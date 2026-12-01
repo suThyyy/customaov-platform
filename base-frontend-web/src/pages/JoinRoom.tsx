@@ -1,6 +1,7 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import { joinOpenRoom } from '../api'
+import { currentUser, joinOpenRoom } from '../api'
+import { demoRoomForInvite, participateRoomV2 } from '../api/roomModes'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Button, ButtonLink } from '../components/ui/Button'
 import { Card } from '../components/ui/primitives'
@@ -12,7 +13,7 @@ export default function JoinRoom() {
   const { inviteCode } = useParams()
   const location = useLocation()
   const navigate = useNavigate()
-  const { user } = useAuth()
+  const { user, role } = useAuth()
   const { notify } = useToast()
   const inputId = useId()
   const pendingRef = useRef(false)
@@ -40,6 +41,13 @@ export default function JoinRoom() {
     setPending(true)
     setError(null)
     try {
+      const demoRoomId=demoRoomForInvite(effectiveInviteCode)
+      if(demoRoomId){
+        await participateRoomV2({id:user?.id??currentUser.id,role:role??'guest'},demoRoomId,'join',trimmed)
+        navigate(`/rooms/${demoRoomId}`,{replace:true,state:null})
+        notify('Đã tham gia phòng','Đã thêm bạn vào hàng chờ thử nghiệm.')
+        return
+      }
       const result = await joinOpenRoom(effectiveInviteCode, trimmed)
       if (result.ok) {
         navigate(`/rooms/${result.data.room_id}`, { replace: true, state: null })

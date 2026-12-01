@@ -1,5 +1,13 @@
 # CHANGELOG – UI/UX refactor (11/2026)
 
+## HUY-31–38 Room Modes v2 — local implementation (30/11/2026)
+
+- Added capability-aware Room Wizard/Console, shared typed v2 service and persistent isolated Mock domain; wired existing CreateRoom/RoomDetail/JoinRoom and discovery adapters. New UI reuses PageHeader, Button, Modal, theme tokens and HUY-23 TeamReveal unchanged.
+- NORMAL defaults, competitive BO1/3/5/7, partial preparation/FIFO/Swap/Kick/fill, participant queue status, per-Game Hero/Lane timing, immutable confirmation and linked Game Detail/history are covered by local domain/contract/Wizard/browser tests. Existing v1/API tests retain their assertions; v1 Wizard is tested explicitly alongside v2 capability tests.
+- Review, exact changed-file scope, SQL order/fingerprints, validation and outstanding gates: `docs/product/ROOM_MODES_LOCAL_REVIEW.md`. No application dependencies, env settings or deployment configuration changed.
+- Rollback before release: reverse only the reviewed v2 route/adapter additions; preserve pre-existing dirty files and HUY-23. Any future database rollback must preserve sealed snapshots/results and use the separate migration review package; no database operation is authorized here.
+- Còn tồn: real Supabase Auth/PostgREST/Realtime/two-client integration, Production parity and hosted UAT NOT TESTED/BLOCKED. No saved MCP screenshots (workspace-path denial); Mock DOM/viewport and browser fixture evidence are distinguished from hosted evidence.
+
 ## HUY-23 Team Reveal — Roulette & Meteor (26/11/2026)
 
 - File mới: `open-room/revealPlan.ts` (kế hoạch trình diễn thuần: thứ tự, reel xác định, thời lượng, khoá), `open-room/TeamReveal.tsx` (sân khấu Xanh/VS/Đỏ, Skip, live region, reduced-motion, phát một lần/khoá qua sessionStorage), `revealPlan.test.ts`, `TeamReveal.test.tsx`.

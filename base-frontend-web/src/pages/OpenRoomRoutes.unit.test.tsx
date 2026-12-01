@@ -49,7 +49,8 @@ vi.mock('../context/AppContext', () => ({
   }),
 }))
 
-import CreateRoom from './CreateRoom'
+// These tests retain the v1 create adapter contract; capability/v2 routes have dedicated tests.
+import { LegacyCreateRoom as CreateRoom } from './CreateRoom'
 import JoinRoom from './JoinRoom'
 
 function InviteStateProbe() {

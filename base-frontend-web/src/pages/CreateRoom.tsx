@@ -1,4 +1,6 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
+import { localRoomModesEnabled, roomModesEnabled } from '../api/roomModes'
+import { RoomModesWizard } from '../components/domain/room-modes/RoomModesWizard'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, BarChart3, Scale, Shuffle, Smile, Swords } from 'lucide-react'
 import { cn } from '../lib/cn'
@@ -121,6 +123,16 @@ function mapApiErrors(err: unknown): RoomConfigErrors | null {
 }
 
 export default function CreateRoom() {
+  const [enabled,setEnabled]=useState<boolean|null>(()=>localRoomModesEnabled())
+  const [error,setError]=useState('')
+  useEffect(()=>{let active=true;roomModesEnabled().then(value=>{if(active)setEnabled(value)},e=>{if(active)setError(e instanceof Error?e.message:'Không đọc được cấu hình phòng.')});return()=>{active=false}},[])
+  if(error) return <p role="alert">{error}</p>
+  if(enabled===null) return <p role="status">Đang tải cấu hình phòng…</p>
+  return enabled?<RoomModesWizard/>:<LegacyCreateRoom/>
+}
+
+/** v1 remains available only when the Backend advertises its legacy contract. */
+export function LegacyCreateRoom() {
   const { canOrganize } = useAuth()
   const navigate = useNavigate()
   const { notify } = useToast()
