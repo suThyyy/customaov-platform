@@ -25,6 +25,7 @@ import type {
   TournamentsParams,
 } from './adapter'
 import { ROOM_MODE_SHORT_LABEL, roomFullTitle } from './types'
+import { demoRoomSummaries } from './roomModes'
 
 const resolved = <T>(value: T, signal?: AbortSignal): Promise<T> =>
   signal?.aborted ? Promise.reject(new DOMException('Aborted', 'AbortError')) : Promise.resolve(value)
@@ -35,11 +36,13 @@ export const mockPlayers = players
 
 export const readMockRooms = (params: RoomsParams = {}) => {
   const q = normalizeVi(params.q?.trim() ?? '')
-  return rooms.filter((room) => {
+  const v2=demoRoomSummaries(currentUser.id)
+  return [...v2,...rooms].filter((room) => {
     if (q && !normalizeVi(`${roomFullTitle(room)} ${room.id} ${room.host.name}`).includes(q)) return false
     if (params.status && room.status !== params.status) return false
     if (params.mode && !normalizeVi(room.modeLabel).includes(normalizeVi(params.mode))) return false
-    if (params.mine && !room.teams.blue.concat(room.teams.red).some((member) => member.player.id === currentUser.id)) return false
+    if (params.mine && !v2.some(s=>s.id===room.id&&s.isMember) && !room.teams.blue.concat(room.teams.red).some((member) => member.player.id === currentUser.id)) return false
+    if(v2.some(s=>s.id===room.id)&&room.visibility==='private'&&!v2.find(s=>s.id===room.id)?.isMember)return false
     return true
   })
 }

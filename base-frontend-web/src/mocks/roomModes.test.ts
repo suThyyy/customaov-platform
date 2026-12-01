@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vitest'
+import { changeRoomModesDemo, createRoomModesDemo, emptyRoomModesDemo, participateRoomModesDemo, roomModesHistory } from './roomModes'
+import type { RoomV2Action, RoomV2Actor, RoomV2Config } from '../api/roomModesTypes'
+const owner:RoomV2Actor={id:'owner',role:'admin'}
+const config:RoomV2Config={name:'Phòng kiểm thử',roomMode:'NORMAL',bestOf:null,access:'private',playStyle:'fun',splitTool:'random'}
+function fixture(bo:1|3|5|7|null=null,count=12) {
+  let store=createRoomModesDemo(emptyRoomModesDemo(),owner,{...config,roomMode:bo?'COMPETITIVE':'NORMAL',bestOf:bo},'room')
+  const state=()=>store.rooms.room
+  const act=(action:RoomV2Action)=>{store=changeRoomModesDemo(store,owner,'room',state().version,crypto.randomUUID(),action)}
+  for(let i=0;i<count;i++)act({kind:'add',name:`P${i}`})
+  const prepare=()=>act({kind:'prepare'})
+  const lineup=()=>act({kind:'lineup',preparationId:state().preparation!.id,players:state().currentPlayers.map((p,i)=>({member_id:p.member_id,team:i<5?'a':'b',skill_mode:'random',skill_value:null,skill_score:null}))})
+  const start=()=>{lineup();act({kind:'start',preparationId:state().preparation!.id});return state().games.at(-1)!}
+  const confirm=()=>act({kind:'confirm',gameId:state().games.at(-1)!.id,matchId:crypto.randomUUID(),winner:'a',confirm:true})
+  return {state,act,prepare,lineup,start,confirm,store:()=>store}
+}
+describe('Room Modes v2 Mock contract',()=>{
+  it.each([1,3,5,7] as const)('plays BO%i with immutable per-Game roster and clinch',bo=>{
+    const f=fixture(bo), snapshots:string[]=[]
+    for(let i=0;i<Math.floor(bo/2)+1;i++){
+      f.prepare();const g=f.start();snapshots.push(JSON.stringify(f.state().gamePlayers.filter(p=>p.game_id===g.id)))
+      f.act({kind:'assign',gameId:g.id,mode:'automatic'});f.confirm()
+      expect(()=>f.act({kind:'assign',gameId:g.id,mode:'manual',players:[]})).toThrow()
+      expect(()=>f.act({kind:'confirm',gameId:g.id,matchId:'correction',winner:'b',confirm:true})).toThrow()
+    }
+    expect(f.state().series?.complete).toBe(true)
+    expect(f.state().series?.blue_wins).toBe(Math.floor(bo/2)+1)
+    f.state().games.forEach((g,i)=>expect(JSON.stringify(f.state().gamePlayers.filter(p=>p.game_id===g.id))).toBe(snapshots[i]))
+    expect(roomModesHistory(f.store(),'room')).toHaveLength(snapshots.length)
+  })
+  it.each([0,7,10,20])('refresh removes ten memberships, preserves history, selects FIFO with %i Waiting',waiting=>{
+    const f=fixture(null,10+waiting);f.prepare();const g=f.start();f.confirm()
+    const old=f.state().gamePlayers.map(p=>p.member_id),before=JSON.stringify(f.store().history[g.id])
+    f.act({kind:'rotate',gameId:g.id,action:'refresh'})
+    expect(f.state().currentPlayers).toHaveLength(Math.min(10,waiting))
+    expect(f.state().members.filter(m=>old.includes(m.id)&&m.status==='active')).toHaveLength(0)
+    expect(JSON.stringify(f.store().history[g.id])).toBe(before)
+    expect(f.state().room.phase_v2).toBe('PREPARING')
+    expect(f.state().room.host_user_id).toBe('owner')
+    expect(()=>f.act({kind:'rotate',gameId:g.id,action:'refresh'})).toThrow()
+  })
+  it('keep preserves eligible roster and leaves kicked vacancies unfilled',()=>{
+    const f=fixture();f.prepare();const g=f.start();f.confirm();const removed=f.state().gamePlayers[0].member_id
+    f.act({kind:'kick',memberId:removed});f.act({kind:'rotate',gameId:g.id,action:'keep'})
+    expect(f.state().currentPlayers).toHaveLength(9)
+    expect(()=>f.start()).toThrow()
+  })
+  it('swaps cross-team slots, then Selected/Waiting at capacity without moving other Waiting',()=>{
+    const f=fixture(null,50);f.prepare();f.lineup();let s=f.state();const x=s.currentPlayers[0],y=s.currentPlayers[5]
+    f.act({kind:'swap',preparationId:s.preparation!.id,first:x.member_id,second:y.member_id})
+    expect(f.state().currentPlayers.find(p=>p.member_id===x.member_id)?.team).toBe('b')
+    s=f.state();const waiting=s.queue.filter(q=>q.status==='waiting'),target=waiting[1].member_id
+    f.act({kind:'swap',preparationId:s.preparation!.id,first:x.member_id,second:target})
+    expect(f.state().queue.filter(q=>q.status==='waiting').map(q=>q.member_id)).toEqual([...waiting.filter(q=>q.member_id!==target).map(q=>q.member_id),x.member_id])
+    f.act({kind:'start',preparationId:f.state().preparation!.id})
+    f.act({kind:'assign',gameId:f.state().games[0].id,mode:'automatic'})
+    expect(f.state().games[0].assignments).toHaveLength(10)
+  })
+  it('kick never automatically fills; explicit fill restores a slot',()=>{
+    const f=fixture();f.prepare();const s=f.state();f.act({kind:'kick',memberId:s.currentPlayers[2].member_id})
+    expect(f.state().currentPlayers).toHaveLength(9)
+    f.act({kind:'fill',preparationId:s.preparation!.id,slot:3,memberId:s.queue.find(q=>q.status==='waiting')!.member_id})
+    expect(f.state().currentPlayers).toHaveLength(10)
+    f.start()
+  })
+  it.each(['user','admin','super_admin'] as const)('denies unrelated %s management',role=>{
+    const f=fixture()
+    expect(()=>changeRoomModesDemo(f.store(),{id:'other',role},'room',f.state().version,'cmd',{kind:'prepare'})).toThrow('quyền')
+  })
+  it('rejects stale version; receipt replay does not mutate twice or accept changed payload',()=>{
+    const f=fixture(),s=f.state(),id='retry',action:RoomV2Action={kind:'add',name:'Retry'}
+    const next=changeRoomModesDemo(f.store(),owner,'room',s.version,id,action)
+    expect(changeRoomModesDemo(next,owner,'room',s.version,id,action)).toBe(next)
+    expect(()=>changeRoomModesDemo(next,owner,'room',s.version,id,{kind:'prepare'})).toThrow()
+    expect(()=>changeRoomModesDemo(next,owner,'room',s.version,'other',action)).toThrow('thay đổi')
+  })
+  it('invalid confirmation leaves Hero/Lane editable; successful confirmation locks it',()=>{
+    const f=fixture();f.prepare();const g=f.start()
+    expect(()=>f.act({kind:'confirm',gameId:g.id,matchId:'',winner:'a',confirm:true})).toThrow()
+    f.act({kind:'assign',gameId:g.id,mode:'automatic'})
+    f.act({kind:'assign',gameId:g.id,mode:'manual',players:[]})
+    f.confirm();expect(()=>f.act({kind:'assign',gameId:g.id,mode:'manual',players:[]})).toThrow()
+  })
+  it('creation retry is idempotent and rejects changed configuration',()=>{
+    const s=createRoomModesDemo(emptyRoomModesDemo(),owner,config,'id')
+    expect(createRoomModesDemo(s,owner,config,'id')).toBe(s)
+    expect(()=>createRoomModesDemo(s,owner,{...config,name:'Khác'},'id')).toThrow()
+  })
+  it('Host membership joins FIFO then is removed by NORMAL refresh without losing ownership',()=>{
+    const f=fixture(null,9)
+    let store=participateRoomModesDemo(f.store(),owner,'room','join','Host')
+    const act=(a:RoomV2Action)=>{store=changeRoomModesDemo(store,owner,'room',store.rooms.room.version,crypto.randomUUID(),a)}
+    act({kind:'prepare'});const s=store.rooms.room
+    act({kind:'lineup',preparationId:s.preparation!.id,players:s.currentPlayers.map((p,i)=>({member_id:p.member_id,team:i<5?'a':'b',skill_mode:'random',skill_value:null,skill_score:null}))})
+    act({kind:'start',preparationId:s.preparation!.id});const g=store.rooms.room.games[0]
+    act({kind:'confirm',gameId:g.id,matchId:'host-match',winner:'a',confirm:true});act({kind:'rotate',gameId:g.id,action:'refresh'})
+    expect(store.rooms.room.members.find(m=>m.user_id===owner.id)?.status).toBe('left')
+    expect(store.rooms.room.room.host_user_id).toBe(owner.id)
+  })
+  it('join/continue are idempotent; leave removes selected slot only in preparation',()=>{
+    const f=fixture(null,9),actor={id:'member',role:'user'} as const
+    let store=participateRoomModesDemo(f.store(),actor,'room','join','Member')
+    expect(participateRoomModesDemo(store,actor,'room','queue')).toBe(store)
+    store=changeRoomModesDemo(store,owner,'room',store.rooms.room.version,'prepare',{kind:'prepare'})
+    store=participateRoomModesDemo(store,actor,'room','leave')
+    expect(store.rooms.room.currentPlayers).toHaveLength(9)
+    expect(()=>participateRoomModesDemo(store,actor,'room','queue')).toThrow()
+  })
+  it('changing split mode clears preparation only, never the previous Game snapshot',()=>{
+    const f=fixture();f.prepare();const g=f.start();f.confirm();f.act({kind:'rotate',gameId:g.id,action:'keep'})
+    const frozen=JSON.stringify(f.state().gamePlayers)
+    f.act({kind:'configure',playStyle:'tryhard',splitTool:'rank'})
+    expect(f.state().currentPlayers.every(p=>p.team===null&&p.skill_score===null)).toBe(true)
+    expect(JSON.stringify(f.state().gamePlayers)).toBe(frozen)
+  })
+})

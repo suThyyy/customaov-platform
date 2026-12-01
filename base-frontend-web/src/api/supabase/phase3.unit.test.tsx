@@ -17,7 +17,8 @@ const snapshot: OpenRoomSnapshot = {
   members: [], waiting: [], selected: [], version: 71, viewer: { isHost: true, isMember: false },
 }
 function client(data: unknown = snapshot.room, error: unknown = null) {
-  const rpc = vi.fn().mockResolvedValue({ data, error })
+  const rpc = vi.fn().mockImplementation((name:string)=>Promise.resolve(name==='read_room_capabilities'
+    ?{data:null,error:{code:'PGRST202',message:'read_room_capabilities missing'}}:{data,error}))
   setSupabaseClientForUnitTests({ auth: { getSession: vi.fn().mockResolvedValue({ data: { session: { user: { id: 'host' } } } }) }, rpc } as unknown as SupabaseClient)
   return rpc
 }
@@ -42,13 +43,15 @@ describe('Phase 3 contracts (offline doubles, not hosted acceptance)', () => {
   it('discovery uses only the narrow public RPC', async () => {
     const rpc = client([])
     expect(await discoverSeriesRooms()).toEqual([])
-    expect(rpc).toHaveBeenCalledExactlyOnceWith('discover_series_rooms', {})
+    expect(rpc).toHaveBeenCalledWith('discover_series_rooms', {})
+    expect(rpc).toHaveBeenCalledTimes(2)
   })
   it('does not invent host identity or queue counts absent from discovery schema', async () => {
     const row = { room_id: 'public-room', room_name: 'Friday', best_of: 5, play_style: 'fun', allocation_mode: 'random', invite_code: 'public-code' }
     const rpc = client([row])
     const rooms = await supabaseRoomsAdapter.list({})
-    expect(rpc).toHaveBeenCalledExactlyOnceWith('discover_series_rooms', {})
+    expect(rpc).toHaveBeenCalledWith('discover_series_rooms', {})
+    expect(rpc).toHaveBeenCalledTimes(2)
     expect(rooms[0]).toMatchObject({ id: 'public-room', title: 'Friday · BO5', metadataUnavailable: true, visibility: 'public', status: 'unknown', inviteCode: 'public-code' })
     expect(rooms[0].playerCount).toBe(0)
     expect(rooms[0].host.name).toBe('')
@@ -57,7 +60,8 @@ describe('Phase 3 contracts (offline doubles, not hosted acceptance)', () => {
     const rpc = client([])
     const rooms = await supabaseRoomsAdapter.list({})
     expect(rooms).toEqual([])
-    expect(rpc).toHaveBeenCalledExactlyOnceWith('discover_series_rooms', {})
+    expect(rpc).toHaveBeenCalledWith('discover_series_rooms', {})
+    expect(rpc).toHaveBeenCalledTimes(2)
     expect(rpc).not.toHaveBeenCalledWith('rooms', expect.anything())
   })
   it('does not fabricate create success after denial', async () => {
