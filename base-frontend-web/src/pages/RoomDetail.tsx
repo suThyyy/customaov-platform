@@ -86,6 +86,7 @@ import { useDismiss } from '../components/layout/hooks'
 import { EmptyState } from '../components/domain/EmptyState'
 import { RoomConfigPanel } from '../components/domain/RoomConfigPanel'
 import { SupabaseRoomView } from '../components/domain/SupabaseRoomView'
+import { RoomModesGate } from '../components/domain/room-modes/RoomModesGate'
 import { MODE_LABEL, splitRoomMembers, type TeamSplitRequest } from '../features/team-split/teamSplit'
 
 const LANE_ICON: Record<Lane, LucideIcon> = {
@@ -137,8 +138,8 @@ const nowHHMM = () => {
  */
 export default function RoomDetail() {
   const { roomId } = useParams()
-  if (roomsAdapter.roomView === 'open-room') return <SupabaseRoomView roomId={roomId} />
-  return roomsAdapter.supportsRealtime ? <ApiRoomDetail /> : <MockRoomDetail />
+  const legacy=roomsAdapter.roomView === 'open-room' ? <SupabaseRoomView roomId={roomId} /> : roomsAdapter.supportsRealtime ? <ApiRoomDetail /> : <MockRoomDetail />
+  return roomId?<RoomModesGate key={roomId} roomId={roomId}>{legacy}</RoomModesGate>:legacy
 }
 
 function MockRoomDetail() {

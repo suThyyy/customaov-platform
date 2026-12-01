@@ -32,7 +32,7 @@ export const supabaseRoomsAdapter: RoomsAdapter = {
     const rows = await discoverSeriesRooms()
     return rows.filter(row => !params.q || row.room_name.toLocaleLowerCase().includes(params.q.toLocaleLowerCase()))
       .filter(row => !params.mode || (row.play_style === 'fun' ? 'friendly' : 'normal') === params.mode)
-      .map(row => ({ id: row.room_id, title: `${row.room_name} · BO${row.best_of}`, thumbnail: '', host: { id: '', name: '', avatar: '' }, modeLabel: row.play_style === 'fun' ? 'Fun' : 'Tryhard', visibility: 'public', playerCount: 0, capacity: 50, status: 'unknown', inviteCode: row.invite_code, isMember: false, teams: { blue: [], red: [] }, metadataUnavailable: true } as Room))
+      .map(row => ({ id: row.room_id, title: `${row.room_name} · ${row.room_mode==='NORMAL'?'Thường':`BO${row.best_of}`}`, thumbnail: '', host: { id: '', name: '', avatar: '' }, modeLabel: row.play_style === 'fun' ? 'Fun' : 'Tryhard', visibility: 'public', playerCount: 0, capacity: 50, status: 'unknown', inviteCode: row.invite_code, isMember: false, teams: { blue: [], red: [] }, metadataUnavailable: true } as Room))
   },
   async page(params) {
     const rooms = await this.list(params)

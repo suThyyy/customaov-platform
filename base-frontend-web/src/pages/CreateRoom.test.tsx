@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import * as api from '../api'
 import { AppProviders } from '../context/AppContext'
 import { resetMockRoomConfigStore } from '../mocks/roomConfig'
-import CreateRoom from './CreateRoom'
+import { LegacyCreateRoom as CreateRoom } from './CreateRoom'
 
 function RoomProbe() {
   const location = useLocation()
