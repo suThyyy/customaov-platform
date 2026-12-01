@@ -1,5 +1,58 @@
 # Room Modes v2 — release finalization / approval package
 
+## Current closeout — Git release completed 2026-12-01
+
+PO approved the final history-preserving DEV/MAIN release, including possible automatic deployment consequences despite unknown Vercel mapping. Both repositories now contain their accepted feature commits on remote dev/main. No conflicts required implementation changes; branches were retained.
+
+| Repository / direction | Merged PR | Merge SHA |
+| --- | --- | --- |
+| Backend feature →dev | [#11](https://github.com/suThyyy/customAOV/pull/11) | `58bbb3b8128cac80c1538e25b330fd3b8258a95e` |
+| Backend dev →main | [#12](https://github.com/suThyyy/customAOV/pull/12) | `8b4e60a8885ad56e92f96e956c08f4018ee2c51b` |
+| Frontend main →dev baseline | [#11](https://github.com/suThyyy/customaov-platform/pull/11) | `5719b9d93206dcf362d20e81400d2cf7b7ff3152` |
+| Frontend feature →dev | [#12](https://github.com/suThyyy/customaov-platform/pull/12) | `e9bc6e1a8a7e813df57f5d942a5cad24bfc79686` |
+| Frontend dev →main | [#13](https://github.com/suThyyy/customaov-platform/pull/13) | `87be3e3426361727a303092a64226a3ae905a682` |
+
+Backend source commit `792ba6010ffde34ef9fcadfb69f2240073c06bd5` and Frontend `698344a1134b04627cd1032f705ae6095a60090f` are reachable from their respective remote main branches. Frontend baseline reconciled72 historical commits with net63 documentation files only. The feature/main PRs contained29 reviewed files, no environment/dependency/CI/deployment configuration changes. Within each repository dev/main have equal file trees, distinct merge SHAs.
+
+Frontend GitHub CI verified PASS on [feature PR](https://github.com/suThyyy/customaov-platform/actions/runs/46580646037), [dev push](https://github.com/suThyyy/customaov-platform/actions/runs/46581431031), [main PR](https://github.com/suThyyy/customaov-platform/actions/runs/46581475400) and [main push](https://github.com/suThyyy/customaov-platform/actions/runs/46582184215). PR logs: frontend60 files/419 tests; team-core15, contracts89, API170 tests, build/lint/typechecks PASS, lint0 errors/2 existing warnings. Backend has no configured PR regression CI; prior disposable SQL results below are local evidence, not CI PASS. Its existing [GitHub Pages workflow](https://github.com/suThyyy/customAOV/actions/runs/46580723932) succeeded after main merge; this is not Vercel frontend acceptance.
+
+Vercel Preview/Production deployed commit and mapping remain **UNKNOWN** from agent evidence; deployment is managed by another person and is outside post-release cleanup. HUY-30–37 remain accepted Done; HUY-38 remains In Review solely for actual Preview acceptance evidence. The two UI discrepancies recorded below still await explicit PO disposition; no speculative bugs or scope expansion.
+
+Database rollout01–07 →09 →08 was already confirmed by PO. Read-only gate observation2026-12-01 05:09:58 UTC: all three true. No SQL replay or Production write occurred during Git release; Git publication never authorizes migration execution.
+
+## Post-release cleanup — local implementation, not published
+
+2026-12-01: PO-approved documentation/ignore cleanup is isolated on Backend `chore/post-release-cleanup-be` at `58bbb3b` and Frontend `chore/post-release-cleanup-fe` at `e9bc6e1`, each created from freshly verified origin/dev. Backend local dev/main and Frontend local dev fast-forwarded only; Frontend local main remains held by stale worktree metadata. No branches/worktrees deleted or pruned; no commit, push, PR, merge, deployment, Production access or Production mutation in cleanup. Database tests used local in-memory PGlite fixtures only.
+
+Frontend changes are limited to AGENTS, its complete byte-identical historical archive, root/frontend README, CONTRIBUTING, this closeout, release register and Vercel playbook. Backend changes are README and a new .gitignore for local env/log/dependency/coverage/private fixture paths. Backend todo.md remains byte-identical, untracked and **not ignored**. App source, contracts, tests, fixtures, dependency files, workflows, Vercel config and local env files are unchanged.
+
+Generated-output checks verified repository-contained paths, no tracked files or reparse points, rebuildable Vite/TypeScript output and source-map/public-asset provenance. Frontend/API dist directories were removed; shared team-core/contracts dist were preserved during manual cleanup because localhost Vite5174 was active. Normal validation builds subsequently regenerated outputs using existing build scripts; no user process was stopped. Logs, screenshots, dependencies and private/local configuration were preserved.
+
+| Fresh cleanup check | Result |
+| --- | --- |
+| Backend Node unit/source suite | PASS115 tests |
+| Historical Phase3 PGlite regression | PASS BO3/5/7; local in-memory fixture |
+| Foundation native PostgreSQL | BLOCKED: prerequisite probe exits1 because HUY31_PG_BIN is unset; detected PG18 lacks pgcrypto extension files |
+| v2/admin-correction/audit native suites | BLOCKED by the same incomplete runtime; not executed, no historical PASS substituted |
+| Historical concurrency | BLOCKED: embedded-postgres dependency missing; no install performed |
+| Legacy role-source/live-parity replay | BLOCKED: original private source fixture/live metadata input unavailable; no guessed export or Production substitute |
+| Frontend typecheck and root lint/typechecks | PASS; lint0 errors/2 existing AppContext warnings |
+| Root full workspace tests | PASS693 tests: team-core15 +contracts89 +frontend419 across60 files +API170 across16 files |
+| Standard root build and explicit Supabase frontend build | PASS; dependency annotation and Supabase bundle-size warnings remain |
+| FE/BE static RPC check | PASS12 command RPCs/all named arguments plus9 create/read/participation definitions; mocked adapter mapping tests also PASS |
+| Documentation local links | PASS34 checked; historical archive remains verbatim |
+| SQL byte preservation | PASS all27 historical migration hashes match pre-cleanup baseline; all9 Room Modes release hashes match approved manifest |
+| Allowlist/whitespace/bounded secret-pattern scan | PASS; index empty, no secrets staged |
+| Browser/hosted/Production E2E | NOT RUN: no UI changes; no hosted acceptance claimed |
+
+Checkout operational finding: system Git core.autocrlf=true converted16 SQL working files during approved local-ref synchronization. Exact pre-cleanup bytes, including two historical mixed-line-ending files, were restored and SHA-256 verified before closeout. SQL content/history and Git configuration are unchanged; index stat metadata was refreshed without staging content. Future checkout must reverify applied SQL bytes rather than assuming clean Git status implies matching file checksums.
+
+Native regression gaps remain explicit environment blockers. Cleanup documentation is ready for review, not an all-database-regressions PASS. Proposed commits for later PO approval: Backend `chore(repo): document released Room Modes and ignore private local artifacts`; Frontend `docs(repo): reconcile release and contribution guidance`, then `docs(agents): modernize workflow and preserve UI refactor notes`. Stage only reviewed file paths after approval. Roll back uncommitted documentation with a reviewed inverse patch for cleanup hunks only; regenerate dist through existing builds. If commits are later authorized, revert individual cleanup commits; never reset shared branches, delete local config/evidence or replay SQL as recovery.
+
+## Historical approval package — preserved for traceability
+
+The following approval-pending statements, branch snapshots and pre-release limitations describe earlier checkpoints. They do not supersede the current closeout above. Migration/UAT provenance and historical acceptance evidence are retained.
+
 > Phase1 authorization received2026-12-01: PO approves the two scoped commits and feature pushes, Backend feature→dev PR and separate FE main→dev baseline PR. No dev/main merge or Production deployment approved. GitHub API access is now available through existing Git credential helper; current checks/PR links will be recorded in Phase1 report. The two UI discrepancies below await explicit PO disposition; no implementation expansion or speculative Bug creation. The earlier approval-pending text below is retained as the reviewed plan.
 
 2026-12-01. **Feature accepted by PO; database released; Git publication pending approval.** No commit/push/merge or deployment performed in this task. No Production mutation or migration rerun. Local tests use disposable PostgreSQL and fake/Mock FE adapters only.

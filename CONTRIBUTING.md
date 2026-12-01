@@ -6,9 +6,10 @@ Xem tổng quan cấu trúc thư mục và cách chạy dự án tại [README.m
 
 ## Quy trình nhánh & Pull Request
 
-- Nhánh `main` được bảo vệ, không push trực tiếp.
-- Mỗi đầu việc tạo một nhánh riêng từ `main` theo quy ước `feat/<tên>` hoặc `fix/<tên>`.
-- Mở Pull Request vào `main`. Cần tối thiểu **1 review** duyệt và **CI xanh** mới được merge.
+- Fetch và kiểm tra working tree/worktrees; tạo nhánh riêng từ `origin/dev` theo quy ước `feat/<tên>`, `fix/<tên>` hoặc `chore/<tên>`. Bảo toàn untracked/ignored files và thay đổi có sẵn.
+- Mở Pull Request vào `dev`; sau review/validation, phát hành bằng PR `dev → main`. Không commit/push trực tiếp main, force-push hoặc rewrite shared history.
+- Chính sách mong muốn: tối thiểu **1 review** và **CI xanh** trước merge. Đây là quy trình dự án, không phải khẳng định GitHub đã enforce: API kiểm tra 01/12/2026 trả `protected=false` cho dev/main. Không tự sửa settings trong task cleanup.
+- Commit, push, PR, merge, xóa branch/worktree và deployment cần authorization trong task. Dev/main có thể tự deploy; mapping thực tế cần evidence từ người phụ trách deployment, xem [playbook](docs/VERCEL_CI_CD.md).
 
 ## Kiểm tra trước khi mở PR
 
@@ -25,8 +26,9 @@ Nếu thay đổi giao diện (UI), chạy thêm kiểm thử E2E và chụp scr
 - **UI / Frontend:** tuân thủ quy tắc thiết kế trong [AGENTS.md](AGENTS.md) (token màu/chữ/spacing, tối đa 1 nút vàng đặc mỗi khung nhìn, không dùng giá trị lẻ…).
 - **Backend API:** xem quy tắc tại [base-backend-api/AGENTS.md](base-backend-api/AGENTS.md).
 - **Hợp đồng API:** cập nhật `docs/product/API.md` và `packages/contracts` trước, rồi mới sửa code FE/BE.
-- **Migration DB:** sinh bằng `drizzle-kit generate`; không sửa tay file migration đã merge.
+- **Migration API Drizzle:** nằm trong `database/`, sinh bằng `drizzle-kit generate`; không sửa migration đã merge. **SQL Supabase:** nằm trong repository riêng `customAOV/db`; giữ nguyên applied bytes/checksums, không tự replay. Room Modes đã apply01–07 →09 →08; xem [register](docs/product/ROOM_MODES_RELEASE_REGISTER.md).
 - **Bảo mật:** không commit file `.env`, khoá bí mật hay thông tin nhạy cảm.
+- **Test safety:** chỉ Mock/local/disposable cho mutations; không dùng Supabase Production để bù môi trường test thiếu. Báo riêng PASS/FAIL/BLOCKED/NOT RUN; local UAT/CI không thay hosted Preview evidence.
 
 ## Lưu ý về tài liệu
 

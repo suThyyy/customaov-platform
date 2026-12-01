@@ -1,54 +1,53 @@
-# React + TypeScript + Vite
+# CustomAOV React frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React + TypeScript + Vite + Tailwind v4, dùng chung source cho Mock, Supabase và HTTP API. Đây là workspace trong monorepo; dependency installation chỉ thực hiện ở root khi được duyệt, không tạo lockfile riêng trong frontend.
 
-Currently, two official plugins are available:
+## Chạy local
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Node theo package.json/CI (CI dùng Node22). Nếu dependencies đã có, từ thư mục này:
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default tseslint.config({
-  extends: [
-    // Remove ...tseslint.configs.recommended and replace with this
-    ...tseslint.configs.recommendedTypeChecked,
-    // Alternatively, use this for stricter rules
-    ...tseslint.configs.strictTypeChecked,
-    // Optionally, add this for stylistic rules
-    ...tseslint.configs.stylisticTypeChecked,
-  ],
-  languageOptions: {
-    // other options...
-    parserOptions: {
-      project: ['./tsconfig.node.json', './tsconfig.app.json'],
-      tsconfigRootDir: import.meta.dirname,
-    },
-  },
-})
+```powershell
+npm.cmd run build:shared
+npm.cmd run dev:mock
+# Hoặc, chạy riêng khi server trước đã dừng:
+npm.cmd run dev:supabase
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Vite dùng cổng5174 và strictPort. Kiểm tra server đang chạy trước khi mở thêm; không tự dừng tiến trình người dùng. Hai mode scripts không có predev hook riêng nên cần shared build khi packages outputs chưa có. Default dev/build giữ nguyên.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+- `.env.mock` được commit, chọn `VITE_DATA_SOURCE=mock`. Mock Auth/Room/domain không gọi Supabase Production.
+- `.env.supabase.local` ignored, chứa selector supabase và Supabase URL/publishable client key được cấp. Không in/commit credentials; không dùng service-role key.
+- Vite cũng đọc `.env.local`; process-level variables có thể override mode files. Kiểm tra conflict bằng tên biến/selector, không log key/token. Không tự rewrite cấu hình local.
+- Source thiếu/sai hiển thị lỗi cấu hình, không tự fallback Mock. API vẫn là supported source; xem [frontend boundaries](../docs/product/FRONTEND_BOUNDARIES.md).
 
-export default tseslint.config({
-  plugins: {
-    // Add the react-x and react-dom plugins
-    'react-x': reactX,
-    'react-dom': reactDom,
-  },
-  rules: {
-    // other rules...
-    // Enable its recommended typescript rules
-    ...reactX.configs['recommended-typescript'].rules,
-    ...reactDom.configs.recommended.rules,
-  },
-})
+Supabase mode dùng Auth/Profile/Room thật. Features chưa tích hợp theo `src/api/sources.ts` vẫn demo; Community/Tournament Mock không phải dữ liệu Production. Không chạy mutation fixtures trên Production chỉ vì localhost đang dùng Supabase.
+
+## Kiến trúc và quyền
+
+Routes ở `src/App.tsx`; adapter selection ở `src/api/source.ts`, `sources.ts`, `adapters.ts`; Mock fixtures/state ở `src/mocks/`; reusable UI/layout ở `src/components/`. Shared packages `@customaov/team-core` và `@customaov/contracts` cung cấp algorithms/contracts; không nhân bản trong component.
+
+Guest dùng Quick Team/public discovery; User tham gia; Admin tổ chức theo ownership; Super Admin dùng capabilities thật. Mock persona switch không cấp quyền Supabase. Route guards không thay RPC/RLS authorization.
+
+Room Modes v2 đã được PO chấp nhận; START khóa roster/team theo Game, Hero/Lane khóa sau confirm thành công. Community/Tournament còn Mock groundwork; UI tồn tại không đồng nghĩa hosted acceptance hoàn chỉnh.
+
+## Verification
+
+```powershell
+npm.cmd run typecheck
+npm.cmd run lint
+npm.cmd test -- --run
+npm.cmd run build
+npm.cmd run build -- --mode supabase
 ```
+
+Supabase-mode build chỉ compile; không xác nhận Auth/PostgREST/Realtime hoặc hosted E2E. Nếu process environment override selector, dùng process-local selector đúng mode và khôi phục sau build; không sửa env files.
+
+Tại root monorepo: `npm.cmd run build`, `npm.cmd run lint`, `npm.cmd test` để kiểm tra mọi workspace; thêm `git diff --check`. Có hai warnings AppContext đã biết; không tăng warnings hoặc xóa test để làm xanh kết quả.
+
+Browser fixtures là Node/Playwright scripts trong scripts; kiểm tra target URL/mode trước khi chạy. Chỉ Mock/local disposable cho mutations. Screenshots/logs/dist/local env tiếp tục ignored; không xóa evidence lịch sử.
+
+## Hướng dẫn và release
+
+- [AGENTS](../AGENTS.md), [CONTRIBUTING](../CONTRIBUTING.md): conventions và workflow feat/fix/chore →dev →main.
+- [Room Modes release](../docs/product/ROOM_MODES_RELEASE_FINALIZATION.md), [migration register](../docs/product/ROOM_MODES_RELEASE_REGISTER.md): SQL đã áp dụng, không replay.
+- [Vercel playbook](../docs/VERCEL_CI_CD.md): deployment do người phụ trách khác quản lý. Actual deployed commit/Preview acceptance cần evidence riêng.
