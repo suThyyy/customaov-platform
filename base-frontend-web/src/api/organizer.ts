@@ -1,27 +1,6 @@
 import type { Series } from '@customaov/contracts'
 import { ApiError } from './client'
-import { endpoints } from './endpoints'
 import type { TournamentDetail } from './types'
-
-/**
- * Thao tác của ban tổ chức (chỉ nguồn API; API.md mục 5).
- * Kết quả trả về (chi tiết giải mới) bị bỏ qua: nơi gọi tải lại chi tiết bằng `reload()`.
- */
-export const organizerActions = {
-  closeRegistration: async (slug: string): Promise<void> => {
-    await endpoints.closeRegistration(slug)
-  },
-  draw: async (slug: string): Promise<void> => {
-    await endpoints.drawTournament(slug)
-  },
-  score: async (slug: string, matchId: string, scoreA: number, scoreB: number): Promise<void> => {
-    await endpoints.scoreMatch(slug, matchId, { scoreA, scoreB })
-  },
-  /** `local` là giá trị ô `datetime-local` ("2026-11-20T19:00"), hiểu theo giờ Việt Nam (UTC+7) */
-  schedule: async (slug: string, matchId: string, local: string): Promise<void> => {
-    await endpoints.scheduleMatch(slug, matchId, { scheduledAt: vietnamIso(local) })
-  },
-}
 
 /** "2026-11-20T19:00" → "2026-11-20T19:00:00+07:00" */
 export const vietnamIso = (local: string): string => `${local.length === 16 ? `${local}:00` : local}+07:00`

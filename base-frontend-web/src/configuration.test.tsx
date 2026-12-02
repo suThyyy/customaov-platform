@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.resetModules() })
-it.each(['', 'invalid'])('renders a visible safe configuration error for source "%s"', async source => {
+it.each(['', 'invalid', 'api'])('renders a visible safe configuration error for source "%s"', async source => {
   vi.stubEnv('VITE_DATA_SOURCE', source)
   vi.resetModules()
   const { default: App } = await import('./App')

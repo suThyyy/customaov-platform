@@ -1,6 +1,10 @@
 # CI/CD và triển khai CustomAOV trên Vercel
 
-Dùng một Vercel Project kết nối với repo GitHub. Preview dành cho kiểm thử trên `dev`. Production phục vụ domain chính từ `main`.
+> Phase B local amendment: root build/lint/test now cover React + team-core + contracts only. Fastify workspace and API integration tests are retired. GitHub Actions and Vercel configuration files are unchanged; the existing `verify` job consumes the updated root scripts. No deployment or live mapping verification was performed in Phase B.
+
+> Cập nhật sau Git release01/12/2026: Vercel do người phụ trách khác quản lý và ngoài phạm vi cleanup. Phần dưới mô tả cấu hình dự kiến trong repo và procedure tham khảo, không xác nhận mapping thực tế hay deployment đang hoạt động. `vercel.json` cho phép dev/main, tắt các branch khác; actual Production Branch/project/env/deployed SHA cần evidence riêng. Không thay deployment config trong cleanup.
+
+Kiến trúc dự kiến: một Vercel Project kết nối GitHub, `dev` dùng Preview/QA và `main` dùng Production.
 
 | Thao tác | GitHub Actions | Vercel |
 | --- | --- | --- |
@@ -30,4 +34,6 @@ codex.cmd mcp list
 
 ## Trạng thái triển khai
 
-Cấu hình được đưa vào [PR #10](https://github.com/suThyyy/customaov-platform/pull/10). Build, lint/typecheck và test đã chạy thành công trên máy local. Kiểm tra trực tiếp Preview, Production và trạng thái bảo vệ `main` sau khi cấu hình được áp dụng.
+Cấu hình được đưa vào [PR #10](https://github.com/suThyyy/customaov-platform/pull/10). Room Modes Git release đã merge dev/main và GitHub CI PASS; xem [release closeout](product/ROOM_MODES_RELEASE_FINALIZATION.md) cho SHA và run links. Vercel MCP trong scope game-hub19 chưa hiển thị project tại checkpoint release nên không xác minh được Preview/Production URL hay deployed SHA; không suy GitHub CI thành deployment PASS. HUY-38 giữ In Review chờ Preview acceptance.
+
+GitHub API kiểm tra01/12/2026 trả `protected=false` cho dev/main. Hướng dẫn protection ở trên là chính sách đề xuất, không phải setting đã enforce; cleanup không chỉnh protection, GitHub Actions hoặc Vercel configuration.

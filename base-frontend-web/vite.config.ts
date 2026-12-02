@@ -8,13 +8,6 @@ export default defineConfig({
   server: {
     port: 5174,
     strictPort: true,
-    proxy: {
-      '/api': {
-        target: process.env.API_TARGET ?? 'http://127.0.0.1:6174',
-        changeOrigin: true,
-        ws: true,
-      },
-    },
   },
   test: {
     // Bound jsdom workers: unrestricted parallel App imports can outlive a

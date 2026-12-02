@@ -47,7 +47,7 @@ export const readMockRooms = (params: RoomsParams = {}) => {
   })
 }
 
-/** Bản mock của `GET /api/rooms` có phân trang (lọc chế độ theo nhãn ngắn trong `modeLabel`) */
+/** Bản mock của adapter tương ứng có phân trang (lọc chế độ theo nhãn ngắn trong `modeLabel`) */
 export const readMockRoomsPage = (params: RoomsPageParams): RoomsPage => {
   const all = readMockRooms({ q: params.q, mode: params.mode ? ROOM_MODE_SHORT_LABEL[params.mode] : undefined })
   const start = (params.page - 1) * params.pageSize
