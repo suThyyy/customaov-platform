@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import type { RoomDetail as ApiRoomDetail, RoomSummary as ApiRoomSummary } from '@customaov/contracts'
+import { useParams } from 'react-router-dom'
 import {
   ArrowLeftRight,
-  DoorOpen,
   Check,
   ChevronRight,
   Clock3,
@@ -57,18 +55,11 @@ import {
 import { useAuth, useToast } from '../context/AppContext'
 import { ListStatus, SkeletonRows } from '../components/ui/ListStatus'
 import {
-  ApiError,
   currentUser,
-  fromApiRoomDetail,
   getRoomConfig,
-  roomActions,
   roomsAdapter,
-  isRoomDetail,
   updateRoomConfig,
-  useApiRoom,
-  useApiRoomMessages,
   useRoom,
-  useRoomChannel,
   useRoomMessages,
   type ChatMessage,
   type Lane,
@@ -77,7 +68,6 @@ import {
   type RoomConfigEditable,
   type RoomMember,
 } from '../api'
-import { mapChatMessage, mapRoom } from '../api/map'
 import { Button, ButtonLink, IconButton } from '../components/ui/Button'
 import { Avatar, Badge } from '../components/ui/primitives'
 import { PageHeader } from '../components/layout/PageHeader'
@@ -134,11 +124,11 @@ const nowHHMM = () => {
 
 /**
  * `/rooms/:roomId`. Chế độ `mock` giữ nguyên hành vi Phase 4b (sửa đội tại chỗ).
- * Chế độ `api` tải phòng từ server, mọi thao tác gọi API và nhận cập nhật qua WebSocket.
+ * Supabase giữ snapshot/Realtime v1 và Room Modes v2 theo capability negotiation.
  */
 export default function RoomDetail() {
   const { roomId } = useParams()
-  const legacy=roomsAdapter.roomView === 'open-room' ? <SupabaseRoomView roomId={roomId} /> : roomsAdapter.supportsRealtime ? <ApiRoomDetail /> : <MockRoomDetail />
+  const legacy=roomsAdapter.roomView === 'open-room' ? <SupabaseRoomView roomId={roomId} /> : <MockRoomDetail />
   return roomId?<RoomModesGate key={roomId} roomId={roomId}>{legacy}</RoomModesGate>:legacy
 }
 
@@ -185,24 +175,6 @@ interface RoomActions {
   exportResult: () => void
   /** Bấm một công cụ ở tab "Công cụ" */
   tool: (title: string, split?: TeamSplitRequest) => void
-}
-
-/** Chỉ có ở chế độ `api`: trạng thái server và các thao tác của thành viên. */
-interface LiveRoom {
-  /** `null` = chưa vào phòng (không phải thành viên) */
-  myRole: RoomRole | null
-  status: ApiRoomDetail['status']
-  result: Side | null
-  /** Người chơi chưa chọn lane (id theo `Player.id`) */
-  unsetLanes: ReadonlySet<string>
-  /** Dòng của chính mình trong một đội (host/người chơi) */
-  me?: RoomMember
-  busy: boolean
-  join: (as: 'player' | 'spectator') => void
-  leave: () => void
-  setLane: (lane: Lane) => void
-  toggleReady: () => void
-  submitResult: (winner: Side) => void
 }
 
 const shareCopy = async (notify: (title: string, description?: string) => void, url: string) => {
@@ -308,317 +280,6 @@ function MockRoomView({ room }: { room: Room }) {
   )
 }
 
-/* ---------------- Chế độ api: server là nguồn sự thật ---------------- */
-
-const errorText = (error: unknown): string =>
-  error instanceof ApiError ? error.message : 'Không kết nối được máy chủ. Vui lòng thử lại.'
-
-function ApiRoomDetail() {
-  const { roomId } = useParams()
-  const [params] = useSearchParams()
-  const joinKey = params.get('key') ?? undefined
-  // key: đổi phòng (hoặc mã mời) thì huỷ kênh realtime cũ và reset toàn bộ state
-  return <ApiRoomLoader key={`${roomId ?? ''}#${joinKey ?? ''}`} code={roomId} joinKey={joinKey} />
-}
-
-function ApiRoomLoader({ code, joinKey }: { code?: string; joinKey?: string }) {
-  const navigate = useNavigate()
-  const { notify, comingSoon } = useToast()
-  const { user } = useAuth()
-  const { state, setRoom, reload } = useApiRoom(code, joinKey)
-  const loaded = state.status === 'ready' ? state.room : undefined
-  const detail = loaded && isRoomDetail(loaded) ? loaded : undefined
-  const myRole = detail?.myRole ?? null
-  const chat = useApiRoomMessages(code, myRole !== null)
-  const { add: addMessage, reload: reloadMessages } = chat
-  const channel = useRoomChannel(code, joinKey, {
-    onRoomUpdated: setRoom,
-    onChatMessage: addMessage,
-    onKicked: () => {
-      notify('Bạn đã bị mời ra khỏi phòng', `Chủ phòng đã mời bạn ra khỏi phòng #${code ?? ''}.`)
-      navigate('/dashboard', { replace: true })
-    },
-    onReconnect: () => {
-      reload()
-      reloadMessages()
-    },
-  })
-  const [busy, setBusy] = useState(false)
-
-  if (state.status === 'loading' || state.status === 'error') {
-    return (
-      <ListStatus status={state.status} onRetry={reload} label="phòng" className="mt-6" skeleton={<SkeletonRows count={6} />}>
-        {null}
-      </ListStatus>
-    )
-  }
-  if (state.status === 'not-found' || !code) return <RoomNotFound code={code} />
-
-  /** Gọi một mutation phòng: thành công thì lấy ảnh chụp mới, lỗi (409/403…) thì toast thông báo của server. */
-  const run = async (failTitle: string, request: () => Promise<ApiRoomDetail>): Promise<ApiRoomDetail | undefined> => {
-    setBusy(true)
-    try {
-      const room = await request()
-      setRoom(room)
-      return room
-    } catch (error) {
-      notify(failTitle, errorText(error))
-      return undefined
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const join = async (as: 'player' | 'spectator') => {
-    // Khán giả muốn vào đội: server yêu cầu rời vai khán giả trước (join khi đã là thành viên → 409).
-    const switching = as === 'player' && myRole === 'spectator'
-    const room = await run(as === 'player' ? 'Không thể vào phòng' : 'Không thể vào xem', async () => {
-      if (switching) await roomActions.leave(code)
-      return roomActions.join(code, joinKey ? { as, key: joinKey } : { as })
-    })
-    if (!room) {
-      if (switching) reload()
-      return
-    }
-    // Phòng riêng tư: lần subscribe đầu có thể bị từ chối khi chưa là thành viên.
-    channel.resubscribe()
-    if (as === 'spectator') {
-      notify(`Đang xem phòng #${room.code}`, 'Khán giả xem được đội hình và chat, nhưng không gửi tin.')
-    } else {
-      const side = room.teams.red.some((m) => m.user.username === user?.username) ? 'red' : 'blue'
-      notify(`Đã vào phòng #${room.code}`, `Bạn ở ${TEAM_NAME[side]}. Chọn lane và bấm sẵn sàng nhé!`)
-    }
-  }
-
-  if (!detail) return <RestrictedRoom room={loaded!} busy={busy} onJoin={() => join('player')} />
-
-  return (
-    <ApiRoomView
-      key={detail.code}
-      detail={detail}
-      username={user?.username}
-      busy={busy}
-      run={run}
-      join={join}
-      onLeft={() => {
-        if (detail.visibility === 'private' && !joinKey) reload()
-      }}
-      chat={chat.state}
-      onMessage={addMessage}
-      onRetryChat={reloadMessages}
-      notify={notify}
-      comingSoon={comingSoon}
-    />
-  )
-}
-
-function ApiRoomView({
-  detail,
-  username,
-  busy,
-  run,
-  join,
-  onLeft,
-  chat,
-  onMessage,
-  onRetryChat,
-  notify,
-  comingSoon,
-}: {
-  detail: ApiRoomDetail
-  username?: string
-  busy: boolean
-  run: (failTitle: string, request: () => Promise<ApiRoomDetail>) => Promise<ApiRoomDetail | undefined>
-  join: (as: 'player' | 'spectator') => void
-  onLeft: () => void
-  chat: ReturnType<typeof useApiRoomMessages>['state']
-  onMessage: ReturnType<typeof useApiRoomMessages>['add']
-  onRetryChat: () => void
-  notify: (title: string, description?: string) => void
-  comingSoon: (feature: string) => void
-}) {
-  const code = detail.code
-  const room = mapRoom(detail)
-  const teams: Teams = room.teams
-  const myRole = detail.myRole
-  const role: RoomRole = myRole ?? 'spectator'
-  const members = [...detail.teams.blue, ...detail.teams.red]
-  const userIdOf = (playerId: string) => members.find((m) => m.user.username === playerId)?.user.id
-  const unsetLanes = new Set(members.filter((m) => m.lane === null).map((m) => m.user.username))
-  const me = username ? [...teams.blue, ...teams.red].find((m) => m.player.id === username) : undefined
-  const nameOf = (playerId: string) => [...teams.blue, ...teams.red].find((m) => m.player.id === playerId)?.player.name
-
-  const split = async (request: TeamSplitRequest) => {
-    const next = await run('Không thể chia đội', () =>
-      roomActions.split(code, request.mode === 'random' ? { mode: 'random' } : { mode: 'tier' }),
-    )
-    if (!next) return
-    if (next.lastSplit?.warning) notify('Chưa đạt mức cân bằng mong muốn', 'Đã chọn phương án chia gần 50/50 nhất có thể.')
-    else notify('Đã chia đội', `${MODE_LABEL[next.lastSplit?.mode ?? (request.mode === 'random' ? 'random' : 'tier')]} · 5 vs 5`)
-  }
-
-  const move = async (playerId: string, to: Side, targetId?: string) => {
-    // Kiểm tra trước bằng đúng luật của server để báo lỗi ngay, không cần gọi API.
-    const check = moveMember(teams, playerId, to, room.capacity / 2, targetId)
-    if (!check.ok) {
-      notify('Không thể đổi đội', check.message)
-      return
-    }
-    if (check.teams === teams) return
-    const userId = userIdOf(playerId)
-    const targetUserId = targetId ? userIdOf(targetId) : undefined
-    if (!userId) return
-    const next = await run('Không thể đổi đội', () =>
-      roomActions.moveMember(code, targetUserId ? { userId, to, targetUserId } : { userId, to }),
-    )
-    if (next) notify(check.swapped ? `Đã đổi chỗ ${nameOf(playerId)} và ${check.swapped}` : `Đã chuyển ${nameOf(playerId)} sang ${TEAM_NAME[to]}`)
-  }
-
-  const kick = async (member: RoomMember) => {
-    const userId = userIdOf(member.player.id)
-    if (!userId) return
-    const next = await run('Không thể mời ra khỏi phòng', () => roomActions.kickMember(code, { userId }))
-    if (next) notify(`Đã mời ${member.player.name} ra khỏi phòng`, 'Chỗ trống có thể mời người khác vào.')
-  }
-
-  const exportResult = async () => {
-    let text: string
-    try {
-      text = await roomActions.export(code)
-    } catch (error) {
-      notify('Không thể xuất kết quả', errorText(error))
-      return
-    }
-    const ok = await copyText(text)
-    notify(
-      ok ? 'Đã sao chép kết quả chia đội' : 'Không thể sao chép',
-      ok ? 'Dán vào Zalo / Discord để gửi cho cả phòng.' : 'Trình duyệt chặn clipboard.',
-    )
-  }
-
-  const randomLanes = async () => {
-    const next = await run('Không thể random lane', () => roomActions.randomLanes(code))
-    if (next) notify('Đã random lane', 'Mỗi đội có đủ 5 vị trí, không trùng nhau.')
-  }
-
-  const live: LiveRoom = {
-    myRole,
-    status: detail.status,
-    result: detail.result?.winner ?? null,
-    unsetLanes,
-    me,
-    busy,
-    join,
-    leave: async () => {
-      const next = await run('Không thể rời phòng', () => roomActions.leave(code))
-      if (!next) return
-      notify(`Đã rời phòng #${code}`)
-      onLeft()
-    },
-    setLane: (lane) => void run('Không thể chọn lane', () => roomActions.updateMe(code, { lane })),
-    toggleReady: async () => {
-      const next = await run('Không thể cập nhật sẵn sàng', () => roomActions.updateMe(code, { ready: !me?.ready }))
-      if (next) notify(me?.ready ? 'Đã huỷ sẵn sàng' : 'Đã sẵn sàng', me?.ready ? undefined : 'Chờ chủ phòng chia đội và bắt đầu.')
-    },
-    submitResult: async (winner) => {
-      const next = await run('Không thể ghi kết quả', () => roomActions.result(code, { winner }))
-      if (next) notify('Đã ghi kết quả trận', `${TEAM_NAME[winner]} thắng. Phòng đã kết thúc.`)
-    },
-  }
-
-  const send = async (text: string): Promise<boolean> => {
-    try {
-      onMessage(await roomActions.createMessage(code, { text }))
-      return true
-    } catch (error) {
-      notify('Không gửi được tin nhắn', errorText(error))
-      return false
-    }
-  }
-
-  const [roomConfig, setRoomConfig] = useState<RoomConfigData>(() => fromApiRoomDetail(detail))
-  const [configPending, setConfigPending] = useState(false)
-
-  const handleUpdateConfig = async (editable: RoomConfigEditable) => {
-    if (configPending) return
-    setConfigPending(true)
-    try {
-      const res = await updateRoomConfig(code, editable)
-      setRoomConfig((prev) => ({ ...prev, ...res.config }))
-      notify('Đã cập nhật cấu hình')
-    } catch (err) {
-      notify('Không thể cập nhật cấu hình', err instanceof Error ? err.message : 'Vui lòng thử lại.')
-    } finally {
-      setConfigPending(false)
-    }
-  }
-
-  return (
-    <RoomView
-      key={room.id}
-      room={room}
-      teams={teams}
-      role={role}
-      live={live}
-      config={roomConfig}
-      configPending={configPending}
-      onUpdateConfig={handleUpdateConfig}
-      actions={{
-        share: () => shareCopy(notify, detail.shareUrl ? new URL(detail.shareUrl, window.location.origin).href : window.location.href),
-        split,
-        move,
-        kick,
-        exportResult,
-        tool: (title, request) => {
-          if (request) void split(request)
-          else if (title === 'Random lane') void randomLanes()
-          else comingSoon(title)
-        },
-      }}
-      chat={(className) => (
-        <RoomChat
-          className={className}
-          status={myRole === null ? 'ready' : chat.status === 'error' ? 'error' : chat.status === 'ready' ? 'ready' : 'loading'}
-          onRetry={onRetryChat}
-          messages={chat.messages.map(mapChatMessage)}
-          meId={username}
-          locked={myRole === null ? 'Vào phòng (người chơi hoặc khán giả) để xem chat.' : undefined}
-          composer={myRole === null ? 'hidden' : can(role, 'chat') && detail.status !== 'finished' ? 'enabled' : 'hidden'}
-          composerNote={
-            myRole === 'spectator' ? 'Khán giả chỉ xem chat. Vào đội để gửi tin nhắn.' : detail.status === 'finished' ? 'Phòng đã kết thúc.' : undefined
-          }
-          onSend={send}
-        />
-      )}
-    />
-  )
-}
-
-/** Phòng riêng tư, người ngoài không có mã mời: chỉ thông tin cơ bản (API.md 9.1). */
-function RestrictedRoom({ room, busy, onJoin }: { room: ApiRoomSummary; busy: boolean; onJoin: () => void }) {
-  const ui = mapRoom(room)
-  return (
-    <div className="flex flex-col">
-      <PageHeader
-        title={<RoomTitle room={ui} />}
-        meta={<RoomInfoList room={ui} playerCount={room.playerCount} config={null} />}
-        actions={
-          <Button leftIcon={<LogIn size={18} aria-hidden />} disabled={busy} onClick={onJoin}>
-            Vào phòng
-          </Button>
-        }
-      />
-      <EmptyState
-        className="mt-6 min-h-60"
-        icon={<Lock size={28} />}
-        as="h2"
-        title="Phòng riêng tư"
-        description="Đội hình và chat chỉ hiện với thành viên hoặc người có liên kết mời của chủ phòng."
-      />
-    </div>
-  )
-}
-
 function RoomTitle({ room }: { room: Room }) {
   return (
     <>
@@ -673,7 +334,7 @@ function RoomInfoList({
   )
 }
 
-/* ---------------- Giao diện trang phòng (dùng chung mock/api) ---------------- */
+/* ---------------- Giao diện trang phòng (Mock legacy presentation) ---------------- */
 
 /**
  * Trang phòng. Góc nhìn theo vai trò (lib/room.ts › ROOM_PERMISSIONS):
@@ -688,7 +349,6 @@ function RoomView({
   role,
   actions,
   chat,
-  live,
   config = null,
   configPending = false,
   onUpdateConfig,
@@ -698,7 +358,6 @@ function RoomView({
   role: RoomRole
   actions: RoomActions
   chat: (className: string) => ReactNode
-  live?: LiveRoom
   config?: RoomConfigData | null
   configPending?: boolean
   onUpdateConfig?: (next: RoomConfigEditable) => void | Promise<void>
@@ -707,15 +366,13 @@ function RoomView({
   const perSide = room.capacity / 2
   const [tab, setTab] = useState<ToolTab>('tools')
   const playerCount = teams.blue.length + teams.red.length
-  const finished = live?.status === 'finished'
-  const busy = live?.busy ?? false
+  const finished = false
+  const busy = false
   const canSplit = can(role, 'split') && !finished
   const canEdit = can(role, 'move') && !finished
-  const outsider = live ? live.myRole === null : false
+  const outsider = false
   // Mock: khán giả + phòng còn chỗ → "Tham gia phòng" (chưa có chức năng).
-  const canJoinMock = !live && role === 'spectator' && roomAction(room, currentUser.id) === 'join'
-  // Api: vào đội được khi chưa là người chơi, phòng đang chờ và còn chỗ.
-  const canJoinTeam = !!live && (live.myRole === null || live.myRole === 'spectator') && live.status === 'waiting' && playerCount < room.capacity
+  const canJoinMock = role === 'spectator' && roomAction(room, currentUser.id) === 'join'
 
   const copyCode = async () => {
     const ok = await copyText(`#${room.id}`)
@@ -740,7 +397,7 @@ function RoomView({
               <RoleBadge role={role} outsider={outsider} />
               {finished && (
                 <Badge tone="neutral" icon={<Trophy size={14} aria-hidden />} className="py-1 text-sm">
-                  {live?.result ? `Đã kết thúc · ${TEAM_NAME[live.result]} thắng` : 'Đã kết thúc'}
+                  Đã kết thúc
                 </Badge>
               )}
             </div>
@@ -772,21 +429,6 @@ function RoomView({
                 Tham gia phòng
               </Button>
             )}
-            {live && canJoinTeam && (
-              <Button leftIcon={<LogIn size={18} aria-hidden />} disabled={busy} onClick={() => live.join('player')}>
-                {live.myRole === 'spectator' ? 'Vào đội' : 'Vào phòng'}
-              </Button>
-            )}
-            {live && live.myRole === null && !finished && (
-              <Button variant="outline" leftIcon={<Eye size={18} aria-hidden />} disabled={busy} onClick={() => live.join('spectator')}>
-                Vào xem
-              </Button>
-            )}
-            {live && live.myRole !== null && !finished && (
-              <Button variant="ghost" leftIcon={<DoorOpen size={18} aria-hidden />} disabled={busy} onClick={live.leave}>
-                Rời phòng
-              </Button>
-            )}
           </>
         }
       />
@@ -806,7 +448,6 @@ function RoomView({
             editable={canEdit}
             canKick={can(role, 'kick')}
             hostId={room.host.id}
-            unsetLanes={live?.unsetLanes}
             onMove={actions.move}
             onKick={actions.kick}
             onInvite={() => comingSoon('Mời người chơi')}
@@ -834,16 +475,6 @@ function RoomView({
           <div id="room-tools-panel" role="tabpanel" aria-labelledby={`room-tools-tab-${tab}`} className="flex-1 p-4">
             {tab === 'tools' ? (
               <>
-                {live?.me && !finished && <MySlot me={live.me} laneUnset={live.unsetLanes.has(live.me.player.id)} busy={busy} onLane={live.setLane} onReady={live.toggleReady} />}
-                {live && role === 'host' && (
-                  <MatchResult
-                    result={live.result}
-                    finished={finished}
-                    full={playerCount === room.capacity}
-                    busy={busy}
-                    onSubmit={live.submitResult}
-                  />
-                )}
                 {finished ? (
                   <p className="mb-3 rounded-btn bg-surface-2/80 px-3 py-2 text-sm text-fg-muted">
                     Phòng đã kết thúc, không thể chia đội hay đổi chỗ nữa.
@@ -922,111 +553,6 @@ function RoleBadge({ role, outsider }: { role: RoomRole; outsider?: boolean }) {
     </Badge>
   )
 }
-
-const LANES: Lane[] = ['TOP', 'JG', 'MID', 'AD', 'SP']
-
-/** (api) Chọn lane và bấm sẵn sàng cho chính mình */
-function MySlot({
-  me,
-  laneUnset,
-  busy,
-  onLane,
-  onReady,
-}: {
-  me: RoomMember
-  laneUnset: boolean
-  busy: boolean
-  onLane: (lane: Lane) => void
-  onReady: () => void
-}) {
-  return (
-    <section aria-labelledby="my-slot-title" className="mb-4 rounded-btn border border-line bg-surface-2/60 p-3">
-      <h3 id="my-slot-title" className="text-sm font-semibold">
-        Vị trí của bạn
-      </h3>
-      <div role="group" aria-label="Chọn lane" className="mt-2 flex flex-wrap gap-2">
-        {LANES.map((lane) => {
-          const Icon = LANE_ICON[lane]
-          const active = !laneUnset && me.lane === lane
-          return (
-            <button
-              key={lane}
-              type="button"
-              aria-pressed={active}
-              title={LANE_NAME[lane]}
-              disabled={busy}
-              onClick={() => !active && onLane(lane)}
-              className={cn(
-                'inline-flex h-10 min-w-16 items-center justify-center gap-2 rounded-btn border px-2 text-sm font-medium transition-colors disabled:opacity-60',
-                active ? 'border-gold/60 bg-gold-tint text-gold' : 'border-line bg-surface-3 text-fg hover:border-gold/35',
-              )}
-            >
-              <Icon size={16} aria-hidden />
-              {lane}
-              <span className="sr-only">({LANE_NAME[lane]})</span>
-            </button>
-          )
-        })}
-      </div>
-      <div className="mt-3 flex flex-wrap items-center gap-3">
-        <Button
-          size="sm"
-          variant={me.ready ? 'outline' : 'gold-outline'}
-          leftIcon={me.ready ? <X size={16} aria-hidden /> : <Check size={16} aria-hidden />}
-          disabled={busy}
-          onClick={onReady}
-        >
-          {me.ready ? 'Huỷ sẵn sàng' : 'Sẵn sàng'}
-        </Button>
-        <span className="text-xs text-fg-muted">{me.ready ? 'Bạn đã sẵn sàng.' : 'Bấm khi đã chọn lane và sẵn sàng vào trận.'}</span>
-      </div>
-    </section>
-  )
-}
-
-/** (api, chủ phòng) Ghi kết quả trận: chỉ khi đủ người và chưa có kết quả (API.md 9.4) */
-function MatchResult({
-  result,
-  finished,
-  full,
-  busy,
-  onSubmit,
-}: {
-  result: Side | null
-  finished: boolean
-  full: boolean
-  busy: boolean
-  onSubmit: (winner: Side) => void
-}) {
-  return (
-    <section aria-labelledby="match-result-title" className="mb-4 rounded-btn border border-line bg-surface-2/60 p-3">
-      <h3 id="match-result-title" className="flex items-center gap-2 text-sm font-semibold">
-        <Trophy size={16} aria-hidden className="text-gold" />
-        Kết quả trận
-      </h3>
-      {result ? (
-        <p className="mt-2 text-sm">
-          <span className="font-semibold">{TEAM_NAME[result]}</span> thắng.
-        </p>
-      ) : finished ? (
-        <p className="mt-2 text-sm text-fg-muted">Phòng đã kết thúc, không có kết quả.</p>
-      ) : (
-        <>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {(['blue', 'red'] as const).map((side) => (
-              <Button key={side} size="sm" variant="outline" disabled={busy || !full} onClick={() => onSubmit(side)}>
-                {TEAM_NAME[side]} thắng
-              </Button>
-            ))}
-          </div>
-          {!full && <p className="mt-2 text-xs text-fg-muted">Cần đủ người chơi ở hai đội mới ghi được kết quả.</p>}
-        </>
-      )}
-    </section>
-  )
-}
-
-/* ---------------- Đội ---------------- */
 
 const DRAG_TYPE = 'text/x-customaov-player'
 

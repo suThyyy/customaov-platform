@@ -68,7 +68,7 @@ export default function HomeUser() {
   const isApi = roomsAdapter.persistsWrites
   const userId = isApi ? user?.username : currentUser.id
   const displayName = isApi ? (user?.displayName ?? '') : currentUser.name
-  // Chế độ api: bảng phòng tự gọi `GET /api/rooms` (phân trang ở server); ở đây chỉ cần "phòng của bạn" (`mine=1`)
+  // Với adapter lưu dữ liệu thật, chỉ lấy phòng của người dùng cho phần tổng quan.
   const roomLoad = useRooms(isApi ? { mine: true } : {})
   const activityLoad = useActivities(RECENT_ACTIVITIES)
   const tournamentLoad = useTournaments(isApi ? { status: 'open', sort: 'deadline', pageSize: 1 } : {})
@@ -81,7 +81,7 @@ export default function HomeUser() {
 
   const openRoom = (r: Room) => navigate(`/rooms/${r.id}`)
   /**
-   * "Vào phòng": chế độ api gọi `POST /api/rooms/:code/join` rồi mới điều hướng (đã là thành viên thì vào thẳng).
+   * "Vào phòng": chờ adapter xác nhận trước khi điều hướng; thành viên có thể vào thẳng.
    * Lỗi (409 phòng đầy / đang là người chơi ở phòng khác — thông báo của server có mã phòng hiện tại) → toast.
    */
   const join = async (r: Room) => {

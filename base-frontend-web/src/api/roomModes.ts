@@ -36,10 +36,9 @@ async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
   }
   return data as T
 }
-/** Explicit capabilities; API and old Supabase remain v1. Never substitute demo data. */
+/** Explicit Supabase capabilities preserve v1 compatibility. Never substitute demo data. */
 export async function roomModesEnabled(roomId?: string): Promise<boolean> {
   if (DATA_SOURCE === 'mock') return roomId ? Boolean(load().rooms[roomId]) : true
-  if (DATA_SOURCE === 'api') return false
   const caps=await readRoomModesCapabilities(roomId)
   return roomId?caps.lifecycle_contract_version===2:caps.v2_mutations_enabled
 }
@@ -68,10 +67,10 @@ export async function participateRoomV2(actor:RoomV2Actor,roomId:string,action:'
   }
   await rpc(action==='leave'?'leave_open_room':'continue_open_room_queue',{p_room_id:roomId})
 }
-/** Synchronous local decision avoids flashing a loader on existing Mock/API routes. */
+/** Synchronous local decision avoids flashing a loader on existing Mock routes. */
 export function localRoomModesEnabled(roomId?:string):boolean|null {
   if(DATA_SOURCE==='mock') {try{return roomId?Boolean(load().rooms[roomId]):true}catch{return null}}
-  return DATA_SOURCE==='api'?false:null
+  return null
 }
 export async function createRoomV2(actor: RoomV2Actor, config: RoomV2Config, commandId: string): Promise<string> {
   if (DATA_SOURCE === 'mock') {

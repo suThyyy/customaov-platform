@@ -25,8 +25,8 @@ function client(data: unknown = snapshot.room, error: unknown = null) {
 afterEach(() => { setSupabaseClientForUnitTests(null); vi.restoreAllMocks() })
 
 describe('Phase 3 contracts (offline doubles, not hosted acceptance)', () => {
-  it.each(['supabase', 'api', 'mock'] as const)('requires explicit %s source', source => expect(resolveDataSource(source)).toBe(source))
-  it.each([undefined, '', 'Supabase', 'other'])('fails closed for %s', source => expect(resolveDataSource(source)).toBe('invalid'))
+  it.each(['supabase', 'mock'] as const)('requires explicit %s source', source => expect(resolveDataSource(source)).toBe(source))
+  it.each([undefined, '', 'api', 'Supabase', 'other'])('fails closed for %s', source => expect(resolveDataSource(source)).toBe('invalid'))
   it.each([3, 5, 7] as const)('creates persisted BO%s with exact configuration', async bestOf => {
     const rpc = client({ ...snapshot.room, best_of: bestOf })
     const result = await createSeriesRoom({ ...config, series: `BO${bestOf}` })
