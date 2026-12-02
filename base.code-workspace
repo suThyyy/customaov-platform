@@ -4,13 +4,7 @@
 			"path": "base-frontend-web"
 		},
 		{
-			"path": "base-backend-api"
-		},
-		{
 			"path": "docs"
-		},
-		{
-			"path": "database"
 		}
 	],
 	"settings": {

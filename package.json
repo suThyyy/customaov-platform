@@ -3,17 +3,14 @@
   "private": true,
   "version": "1.0.0",
   "workspaces": [
-    "base-backend-api",
     "base-frontend-web",
     "packages/*"
   ],
   "scripts": {
-    "build": "npm run build --workspace @customaov/team-core && npm run build --workspace @customaov/contracts && npm run build --workspace @customaov/api && npm run build --workspace base-frontend-web",
-    "dev:all": "node scripts/dev-all.mjs",
-    "dev:api": "npm run dev --workspace @customaov/api",
+    "build": "npm run build --workspace @customaov/team-core && npm run build --workspace @customaov/contracts && npm run build --workspace base-frontend-web",
     "dev:web": "npm run dev --workspace base-frontend-web",
-    "lint": "npm run lint --workspace base-frontend-web && npm run typecheck --workspace @customaov/team-core && npm run typecheck --workspace @customaov/contracts && npm run typecheck --workspace @customaov/api",
-    "test": "npm run test --workspace @customaov/team-core && npm run test --workspace @customaov/contracts && npm run test --workspace base-frontend-web && npm run test --workspace @customaov/api",
+    "lint": "npm run lint --workspace base-frontend-web && npm run typecheck --workspace @customaov/team-core && npm run typecheck --workspace @customaov/contracts",
+    "test": "npm run test --workspace @customaov/team-core && npm run test --workspace @customaov/contracts && npm run test --workspace base-frontend-web",
     "test:e2e": "npm run test:e2e --workspace base-frontend-web"
   },
   "engines": {
