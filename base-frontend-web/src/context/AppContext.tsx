@@ -5,7 +5,7 @@ import { authAdapter, DATA_SOURCE } from '../api'
 import { isOrganizerRole, usePlatformRole, type PlatformRole } from '../api/platformRole'
 
 /* ------------------------------------------------------------------ */
-/* Auth: mock (localStorage) hoặc API (/api/auth/me)                  */
+/* Auth: mock (localStorage) hoặc Supabase Auth                  */
 /* ------------------------------------------------------------------ */
 
 interface AuthState {
@@ -96,8 +96,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
   const auth = useMemo<AuthState>(
     () => ({
       ...roleState,
-      // API mode retains its existing server-owned authorization contract.
-      canOrganize: loggedIn && (DATA_SOURCE === 'api' || (!roleState.roleLoading && !roleState.roleError && isOrganizerRole(roleState.role))),
+      canOrganize: loggedIn && !roleState.roleLoading && !roleState.roleError && isOrganizerRole(roleState.role),
       loggedIn,
       user,
       loading,

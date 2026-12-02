@@ -1,5 +1,7 @@
 # API & schema – customAOV MVP (E2-T01)
 
+> Historical REST contract: standalone Fastify and Frontend `api` mode are retired by the approved Phase B separation. This document is retained for shared Zod contracts, fixtures and history; it is not a supported server endpoint catalog. Current architecture: [ARCHITECTURE_SEPARATION.md](ARCHITECTURE_SEPARATION.md).
+
 > Lead thiết kế ngày 15/11/2026. Nguồn: PRD.md, `base-frontend-web/src/mocks/types.ts`, `src/lib/room.ts`, `src/lib/tournament.ts`, `packages/team-core`.
 > Đây là **hợp đồng**: `packages/contracts` (E2-T03) mã hoá đúng tài liệu này bằng zod. Muốn đổi thì sửa tài liệu này trước (Lead), ghi DECISIONS.md.
 

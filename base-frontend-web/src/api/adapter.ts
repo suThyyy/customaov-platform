@@ -16,7 +16,7 @@ export interface RoomsParams {
   mine?: boolean
 }
 
-/** Tham số danh sách phòng có phân trang ở server (`GET /api/rooms`) */
+/** Tham số danh sách phòng có phân trang ở server (adapter tương ứng) */
 export interface RoomsPageParams {
   q?: string
   mode?: RoomMode
@@ -74,7 +74,7 @@ export interface EmailAuthCapability {
 }
 
 export interface AuthAdapter extends AdapterCapabilities {
-  authFlow?: 'sample' | 'platform' | 'supabase'
+  authFlow?: 'sample' | 'supabase'
   emailAuth?: EmailAuthCapability
   initial(): { loggedIn: boolean; user: Me | null }
   restore(signal?: AbortSignal): Promise<Me | null>

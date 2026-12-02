@@ -1,5 +1,4 @@
 import type { DataAdapter } from './adapter'
-import { httpAdapter } from './http'
 import { mockAdapter } from './mock'
 import { sourceOf, type Feature } from './sources'
 import { supabaseAdapter } from './supabase'
@@ -8,9 +7,8 @@ import { DATA_SOURCE } from './source'
 const adapterFor = <K extends Feature>(feature: K): DataAdapter[K] => {
   const source = sourceOf(feature)
   if (source === 'invalid') return new Proxy({} as DataAdapter[K], {
-    get: () => { throw new Error('Cần cấu hình VITE_DATA_SOURCE=mock, api hoặc supabase.') },
+    get: () => { throw new Error('Cần cấu hình VITE_DATA_SOURCE=mock hoặc supabase. Chế độ API cũ đã ngừng hỗ trợ.') },
   })
-  if (source === 'api') return httpAdapter[feature]
   if (source === 'supabase') return supabaseAdapter[feature as keyof typeof supabaseAdapter] as DataAdapter[K]
   const adapter = mockAdapter[feature]
   if (DATA_SOURCE === 'supabase' && feature === 'search') return {

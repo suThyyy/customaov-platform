@@ -1,5 +1,7 @@
 # Ranh giới frontend và backend Platform
 
+> Superseded historical HUY-13/14 inventory. The later PO decision explicitly retires Fastify/API transport without requiring Supabase parity for demo-only features. Missing/invalid data source now fails explicitly; only `mock` and `supabase` are supported. Preserve the inventory below as history, not active implementation instructions. See [ARCHITECTURE_SEPARATION.md](ARCHITECTURE_SEPARATION.md).
+
 Tài liệu này bắt đầu từ kiểm kê HUY-13 và được cập nhật sau HUY-13b. Nó mô tả ranh giới adapter chuẩn bị cho HUY-14; **không** phải là quyết định xoá backend hiện tại.
 
 ## 1. Kết luận nhanh

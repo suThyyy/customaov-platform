@@ -101,7 +101,7 @@ export const useRooms = (params: RoomsParams = {}): HookResult<Room[]> => {
   return useResource(key, roomsAdapter.initial(params), (signal) => roomsAdapter.list(params, signal), roomsAdapter.readyImmediately, roomsAdapter.isSampleData)
 }
 
-/** Danh sách phòng có lọc/tìm/phân trang ở server (`GET /api/rooms`). Mỗi bộ tham số là một khoá cache. */
+/** Danh sách phòng có lọc/tìm/phân trang ở server (adapter tương ứng). Mỗi bộ tham số là một khoá cache. */
 export const useRoomsPage = (params: RoomsPageParams): HookResult<RoomsPage> => {
   const key = stableKey('rooms', 'rooms-page', params)
   return useResource(
@@ -145,7 +145,7 @@ export const useTournament = (slug: string | undefined): HookResult<TournamentDe
     tournamentsAdapter.isSampleData,
   )
 
-/** Đơn đăng ký của giải (chỉ BTC, chỉ chế độ api). */
+/** Danh sách đăng ký qua adapter; hiện là dữ liệu demo, chưa có Backend Supabase. */
 export const useRegistrations = (slug: string): HookResult<Registration[]> =>
   useResource(stableKey('registrations', 'registrations', { slug }), registrationsAdapter.initial(), (signal) => registrationsAdapter.list(slug, signal), registrationsAdapter.readyImmediately, registrationsAdapter.isSampleData)
 
@@ -162,9 +162,9 @@ export const useActivities = (params: ActivitiesParams = {}): HookResult<Activit
     activitiesAdapter.isSampleData,
   )
 
-/** Chế độ api: chờ người dùng ngừng gõ 250ms mới gọi `GET /api/search`. */
+/** Chờ người dùng ngừng gõ 250ms trước khi gọi adapter tìm kiếm. */
 export const SEARCH_DEBOUNCE_MS = 250
-/** Chế độ api: server từ chối `q` ngắn hơn 2 ký tự (400), nên client không gọi. */
+/** Ngưỡng tìm kiếm khi adapter không cung cấp kết quả tức thời. */
 export const SEARCH_MIN_LENGTH = 2
 
 const EMPTY_SEARCH: SearchResult = { rooms: [], tournaments: [], players: [] }
@@ -183,7 +183,7 @@ export function useDebouncedValue<T>(value: T, delay: number): T {
 export interface SearchHookResult extends HookResult<SearchResult> {
   /** Đang chờ debounce (người dùng vừa gõ, chưa gửi request) */
   pending: boolean
-  /** Chế độ api: từ khoá (đã trim) ngắn hơn SEARCH_MIN_LENGTH, chưa tìm */
+  /** Từ khoá (đã trim) chưa đạt ngưỡng tìm kiếm của adapter. */
   tooShort: boolean
 }
 

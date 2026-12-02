@@ -13,7 +13,7 @@ import { EmptyState } from './EmptyState'
 import { SampleDataBadge } from '../ui/SampleDataBadge'
 
 /**
- * Thành viên phòng: chế độ api dùng `isMember` của server (danh sách không kèm đội);
+ * Thành viên phòng: capability của adapter dùng `isMember` của server (danh sách không kèm đội);
  * chế độ mock suy ra từ `teams` như trước.
  */
 const isMember = (room: Room, userId?: string): boolean => room.isMember ?? isRoomMember(room, userId)
@@ -169,7 +169,7 @@ const MODE_FILTERS: Array<{ id: ModeFilter; label: string }> = [
   { id: 'Tryhard', label: 'Tryhard' },
 ]
 
-/** Chip phong cách → `RoomMode` mà wizard mới gửi lên API. */
+/** Chip phong cách → `RoomMode` mà wizard mới truyền qua adapter. */
 const MODE_FILTER_API: Record<Exclude<ModeFilter, 'all'>, RoomMode> = {
   Fun: 'friendly',
   Tryhard: 'normal',
@@ -178,7 +178,7 @@ const MODE_FILTER_API: Record<Exclude<ModeFilter, 'all'>, RoomMode> = {
 /** Số phòng mỗi trang của danh sách phân trang ở server */
 const ROOMS_PAGE_SIZE = 10
 
-/** Điều khiển lọc/tìm/phân trang khi danh sách được lọc ở server (chế độ api) */
+/** Điều khiển lọc/tìm/phân trang khi danh sách được lọc ở server (capability của adapter) */
 interface ServerListControls {
   mode: ModeFilter
   onModeChange: (mode: ModeFilter) => void
@@ -283,7 +283,7 @@ export function ActiveRoomsCard({
       <FilterChips
         className="mt-3"
         label="Lọc phòng theo chế độ"
-        // Chế độ api: server chỉ trả tổng của bộ lọc đang chọn, nên không hiện số trên từng chip
+        // Capability của adapter: server chỉ trả tổng của bộ lọc đang chọn, nên không hiện số trên từng chip
         options={server ? MODE_FILTERS : MODE_FILTERS.map((f) => ({ ...f, count: counts[f.id] }))}
         value={mode}
         onChange={setMode}
@@ -448,7 +448,7 @@ export function ActiveRoomsCard({
 const SEARCH_DEBOUNCE_MS = 300
 
 /**
- * `ActiveRoomsCard` tự lấy dữ liệu qua `GET /api/rooms` (chế độ api): lọc chế độ, tìm kiếm (`q`)
+ * `ActiveRoomsCard` tự lấy dữ liệu qua adapter tương ứng (capability của adapter): lọc chế độ, tìm kiếm (`q`)
  * và phân trang (`page`, `pageSize`) đều chạy ở server. Trạng thái tải/lỗi qua `ListStatus`.
  */
 export function RemoteActiveRoomsCard(props: ActiveRoomsCardProps) {

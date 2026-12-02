@@ -10,8 +10,6 @@ import {
   type RoomConfigEditable,
 } from './index'
 import { resetMockRoomConfigStore } from '../mocks/roomConfig'
-import { endpoints } from './endpoints'
-import { httpAdapter } from './http'
 
 describe('room config validation', () => {
   it('uses the product defaults', () => {
@@ -109,26 +107,7 @@ describe('Platform API compatibility mapping', () => {
     })
   })
 
-  it('sends the mapped body through the Platform create endpoint', async () => {
-    const create = vi.spyOn(endpoints, 'createRoom').mockResolvedValue({ code: 'AOV-9000' } as never)
-    const config = {
-      name: 'Phòng vui cuối tuần',
-      series: 'BO5' as const,
-      access: 'private' as const,
-      playStyle: 'fun' as const,
-      splitTool: 'tier' as const,
-    }
 
-    await expect(httpAdapter.rooms.createRoomWithConfig(config)).resolves.toEqual({
-      roomId: 'AOV-9000',
-      status: 'OPEN',
-      config,
-      configPersisted: true,
-    })
-    expect(create).toHaveBeenCalledOnce()
-    expect(create.mock.calls[0]?.[0]).toEqual(toApiCreateRoomBody(config))
-    create.mockRestore()
-  })
 })
 
 describe('Supabase room config adapter', () => {
