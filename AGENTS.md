@@ -4,8 +4,8 @@
 
 - Đọc yêu cầu hiện tại, Git status và hướng dẫn thư mục liên quan trước khi sửa. Bảo toàn thay đổi có sẵn; không mở rộng phạm vi ngoài task được duyệt.
 - `base-frontend-web/`: React, TypeScript, Vite, React Router và Tailwind v4. Routes ở `src/App.tsx`, adapters ở `src/api/`, Mock domain/fixtures ở `src/mocks/`.
-- `packages/team-core/`: thuật toán chia đội; `packages/contracts/`: Zod/types dùng chung API HTTP. Không nhân bản contracts hoặc thuật toán trong component.
-- `base-backend-api/`: Fastify/Drizzle API cho data source `api`; đọc [hướng dẫn riêng](base-backend-api/AGENTS.md) trước khi sửa. `database/` thuộc API này, khác SQL Supabase trong repository Backend `customAOV`.
+- `packages/team-core/`: thuật toán chia đội; `packages/contracts/`: domain Zod/types dùng bởi UI/Mock. Giữ contracts cần thiết dù REST service đã retire; không nhân bản thuật toán trong component.
+- Repository `customAOV` sở hữu Supabase SQL/RPC/RLS, security và verification dependencies. Fastify/Drizzle service đã retire khỏi Frontend; historical Drizzle SQL được archive trong Backend, không apply vào Supabase.
 - Contract Supabase/Room: [Supabase contracts](docs/product/SUPABASE_CONTRACTS.md), [Room Modes plan](docs/product/ROOM_MODES_IMPLEMENTATION_PLAN.md), [release register](docs/product/ROOM_MODES_RELEASE_REGISTER.md). Đối chiếu source thực tế khi tài liệu lịch sử khác implementation.
 - Không sửa `_old_web_DO_NOT_EDIT/` hoặc `web_backup_*/`. Các thư mục `docs/dac-ta`, `design-api`, `nghiep-vu`, `tich-hop`, `hdsd`, `json`, `pdf` và `HUONG-DAN-AP-DUNG.md` chỉ là mẫu trình bày, không phải product requirements.
 - Nếu dùng nhiều agent, theo [Orca orchestration](docs/orchestration/ORCHESTRATION.md), [state](docs/orchestration/STATE.md) và checkpoint task. Không tự suy ra yêu cầu dùng nhiều agent cho mọi task.
@@ -22,10 +22,10 @@
 
 ## Data modes, roles và nghiệp vụ
 
-- Cùng một React source hỗ trợ `mock`, `supabase`, `api`; không tạo branch/codebase riêng theo mode. Không thay đổi environment switching khi task không yêu cầu.
+- Cùng một React source hỗ trợ đúng `mock`, `supabase`; mode `api` đã retire và phải báo lỗi cấu hình. Không tự đổi mode hoặc tạo codebase riêng theo mode.
 - Từ `base-frontend-web/`: `npm.cmd run dev:mock` hoặc `npm.cmd run dev:supabase`. Nếu shared outputs chưa có, chạy `npm.cmd run build:shared` trước. Kiểm tra server cổng 5174 trước khi mở thêm; không tự dừng server người dùng.
 - `.env.mock` chứa selector Mock; Supabase credentials ở `.env.supabase.local` ignored. Vite còn đọc `.env.local` và process environment; kiểm tra precedence mà không in key/token.
-- Source thiếu/không hợp lệ là lỗi cấu hình, **không tự fallback Mock**. Supabase dùng Auth/Profile/Room thật; features chưa tích hợp theo `src/api/sources.ts` vẫn demo và phải hiển thị ranh giới dữ liệu mẫu. Giữ API mode hoạt động.
+- Source thiếu/không hợp lệ là lỗi cấu hình, **không tự fallback Mock**. Supabase dùng Auth/Profile/Room thật; features chưa tích hợp theo `src/api/sources.ts` vẫn demo và phải hiển thị ranh giới dữ liệu mẫu. Không khôi phục HTTP/CSRF/WebSocket transport cũ để làm tính năng mới.
 - Mock không gọi Supabase Production; persona/session/persistence Mock không được giả session hoặc quyền Supabase. Dùng dữ liệu ổn định, nhất quán trong `src/mocks/`; ngày fixture cố định chỉ áp dụng fixture tương ứng.
 - Guest dùng Quick Team/public discovery; User tham gia; Admin tổ chức theo ownership; Super Admin quản trị theo capabilities thật. Role selector không cấp quyền Production. `RequireAuth`/`RequireRole` không thay thế RPC/RLS authorization.
 - Routes/redirect theo `src/App.tsx` và `loginHref`; giữ `next` qua login, kiểm tra Guest/User/owner và nonowner Admin/Super Admin. Quick Team công khai, không tạo Room/Queue.
@@ -55,6 +55,8 @@
 - Deployment procedures ở [Vercel playbook](docs/VERCEL_CI_CD.md); database/recovery procedures ở release register và Backend runbook. Repo dự kiến dev Preview/main Production; actual mapping/deployed SHA cần evidence riêng. Vercel do người phụ trách khác quản lý trong cleanup này.
 
 ## Hướng dẫn lịch sử
+
+Phase B theo quyết định PO thay thế hướng dẫn Phase A về giữ API mode: xem [architecture separation](docs/product/ARCHITECTURE_SEPARATION.md). Checkpoint Phase A được giữ trong Git; nguyên bản UI archive bên dưới không thay đổi.
 
 [UI_REFACTOR_NOTES.md](docs/ui-refactor/UI_REFACTOR_NOTES.md) lưu **nguyên byte AGENTS.md trước cleanup**. Đây là lịch sử UI tháng11/2026, không phải chỉ thị toàn cục mới. Giữ [checklist](docs/ui-refactor/UI_UX_CHECKLIST.md) và [changelog](docs/ui-refactor/CHANGELOG-UI.md).
 

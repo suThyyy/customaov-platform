@@ -1,5 +1,7 @@
 # CI/CD và triển khai CustomAOV trên Vercel
 
+> Phase B local amendment: root build/lint/test now cover React + team-core + contracts only. Fastify workspace and API integration tests are retired. GitHub Actions and Vercel configuration files are unchanged; the existing `verify` job consumes the updated root scripts. No deployment or live mapping verification was performed in Phase B.
+
 > Cập nhật sau Git release01/12/2026: Vercel do người phụ trách khác quản lý và ngoài phạm vi cleanup. Phần dưới mô tả cấu hình dự kiến trong repo và procedure tham khảo, không xác nhận mapping thực tế hay deployment đang hoạt động. `vercel.json` cho phép dev/main, tắt các branch khác; actual Production Branch/project/env/deployed SHA cần evidence riêng. Không thay deployment config trong cleanup.
 
 Kiến trúc dự kiến: một Vercel Project kết nối GitHub, `dev` dùng Preview/QA và `main` dùng Production.

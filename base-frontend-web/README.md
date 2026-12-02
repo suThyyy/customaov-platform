@@ -1,6 +1,6 @@
 # CustomAOV React frontend
 
-React + TypeScript + Vite + Tailwind v4, dùng chung source cho Mock, Supabase và HTTP API. Đây là workspace trong monorepo; dependency installation chỉ thực hiện ở root khi được duyệt, không tạo lockfile riêng trong frontend.
+React + TypeScript + Vite + Tailwind v4, dùng chung source cho Mock và Supabase. Standalone Fastify/HTTP API đã retire. Đây là workspace trong monorepo; dependency installation chỉ thực hiện ở root khi được duyệt, không tạo lockfile riêng trong frontend.
 
 ## Chạy local
 
@@ -18,7 +18,7 @@ Vite dùng cổng5174 và strictPort. Kiểm tra server đang chạy trước kh
 - `.env.mock` được commit, chọn `VITE_DATA_SOURCE=mock`. Mock Auth/Room/domain không gọi Supabase Production.
 - `.env.supabase.local` ignored, chứa selector supabase và Supabase URL/publishable client key được cấp. Không in/commit credentials; không dùng service-role key.
 - Vite cũng đọc `.env.local`; process-level variables có thể override mode files. Kiểm tra conflict bằng tên biến/selector, không log key/token. Không tự rewrite cấu hình local.
-- Source thiếu/sai hiển thị lỗi cấu hình, không tự fallback Mock. API vẫn là supported source; xem [frontend boundaries](../docs/product/FRONTEND_BOUNDARIES.md).
+- Source thiếu/sai hoặc `api` hiển thị lỗi cấu hình, không tự fallback Mock. Xem [architecture separation](../docs/product/ARCHITECTURE_SEPARATION.md); các đoạn REST trong [frontend boundaries](../docs/product/FRONTEND_BOUNDARIES.md) chỉ còn là lịch sử.
 
 Supabase mode dùng Auth/Profile/Room thật. Features chưa tích hợp theo `src/api/sources.ts` vẫn demo; Community/Tournament Mock không phải dữ liệu Production. Không chạy mutation fixtures trên Production chỉ vì localhost đang dùng Supabase.
 

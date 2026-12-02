@@ -1,5 +1,7 @@
 # Room Modes v2 — release finalization / approval package
 
+> Phase B local amendment (2026-12-01): Phase A checkpoint commits are Backend `570454b313f328420baeb7c797ad4db901d9bb5c` and Frontend `121c517c8e2fa917c2f61a15f23e20b4c35ea74f` (local only). The later PO-approved architecture separation changes application/configuration source and dependencies; the earlier documentation-only cleanup statements below describe Phase A, not Phase B. Phase B remains uncommitted and unpublished. See [ARCHITECTURE_SEPARATION.md](ARCHITECTURE_SEPARATION.md).
+
 ## Current closeout — Git release completed 2026-12-01
 
 PO approved the final history-preserving DEV/MAIN release, including possible automatic deployment consequences despite unknown Vercel mapping. Both repositories now contain their accepted feature commits on remote dev/main. No conflicts required implementation changes; branches were retained.

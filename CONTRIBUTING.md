@@ -24,9 +24,9 @@ Nếu thay đổi giao diện (UI), chạy thêm kiểm thử E2E và chụp scr
 ## Quy tắc code & dữ liệu
 
 - **UI / Frontend:** tuân thủ quy tắc thiết kế trong [AGENTS.md](AGENTS.md) (token màu/chữ/spacing, tối đa 1 nút vàng đặc mỗi khung nhìn, không dùng giá trị lẻ…).
-- **Backend API:** xem quy tắc tại [base-backend-api/AGENTS.md](base-backend-api/AGENTS.md).
-- **Hợp đồng API:** cập nhật `docs/product/API.md` và `packages/contracts` trước, rồi mới sửa code FE/BE.
-- **Migration API Drizzle:** nằm trong `database/`, sinh bằng `drizzle-kit generate`; không sửa migration đã merge. **SQL Supabase:** nằm trong repository riêng `customAOV/db`; giữ nguyên applied bytes/checksums, không tự replay. Room Modes đã apply01–07 →09 →08; xem [register](docs/product/ROOM_MODES_RELEASE_REGISTER.md).
+- **Backend:** SQL/RPC/RLS và verification thuộc repository riêng `customAOV`; không thêm standalone service vào Frontend. Xem [separation](docs/product/ARCHITECTURE_SEPARATION.md).
+- **Contracts:** giữ `packages/contracts` cho UI/Mock và validation; `docs/product/API.md` ghi REST history, không phải endpoint được hỗ trợ. Chức năng Backend mới cần contract Supabase được review trước.
+- **SQL Supabase:** nằm trong `customAOV/db`; giữ nguyên applied bytes/checksums, không tự replay. Drizzle archive chỉ là retired history, không phải Supabase ledger. Room Modes đã apply01–07 →09 →08; xem [register](docs/product/ROOM_MODES_RELEASE_REGISTER.md).
 - **Bảo mật:** không commit file `.env`, khoá bí mật hay thông tin nhạy cảm.
 - **Test safety:** chỉ Mock/local/disposable cho mutations; không dùng Supabase Production để bù môi trường test thiếu. Báo riêng PASS/FAIL/BLOCKED/NOT RUN; local UAT/CI không thay hosted Preview evidence.
 

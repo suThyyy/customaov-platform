@@ -2,7 +2,7 @@
 
 Room Modes v2 đã được PO chấp nhận sau localhost UAT với Supabase thật. Git release ngày 01/12/2026 đã merge vào dev/main của cả hai repository: Frontend main `87be3e3426361727a303092a64226a3ae905a682`, Backend main `8b4e60a8885ad56e92f96e956c08f4018ee2c51b`. Production SQL đã apply theo thứ tự **01–07 →09 →08**, không replay khi publish Git. Xem [release register](docs/product/ROOM_MODES_RELEASE_REGISTER.md) và [Git closeout](docs/product/ROOM_MODES_RELEASE_FINALIZATION.md). HUY-38 vẫn In Review chờ Preview evidence; Vercel deployment do người phụ trách khác quản lý và không được xác nhận bởi Git release.
 
-Phát triển local: xem [frontend README](base-frontend-web/README.md), [CONTRIBUTING](CONTRIBUTING.md) và [AGENTS](AGENTS.md). Cùng source hỗ trợ `mock`, `supabase`, `api`; chỉ chạy test mutation trên Mock hoặc môi trường local/disposable đã xác minh.
+Phát triển local: xem [frontend README](base-frontend-web/README.md), [CONTRIBUTING](CONTRIBUTING.md) và [AGENTS](AGENTS.md). Cùng source hỗ trợ `mock` và `supabase`; `api`/Fastify đã retire, cấu hình cũ phải báo lỗi rõ ràng. Chỉ test mutation trên Mock hoặc local/disposable đã xác minh. [Architecture separation](docs/product/ARCHITECTURE_SEPARATION.md) ghi scope retire, archive và các phần còn Mock-only.
 
 **Beyond Random Teams. Build Your Competitive Legacy.**
 
