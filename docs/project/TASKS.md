@@ -1,0 +1,102 @@
+# TASKS — Code các luồng theo mock đã duyệt
+
+## Mục tiêu
+
+Đưa ba luồng trong mock `docs/flow-mock/` (Chia đội nhanh, Phòng, Cộng đồng) vào app thật `base-frontend-web`, kèm SQL/RPC Supabase cho phần backend còn thiếu.
+
+## Phạm vi và quyết định đã chốt (10/12/2026)
+
+- **Spec giao diện:** `docs/flow-mock/`. Mở `index.html` bằng trình duyệt; thanh trên cùng cho đổi vai, nhảy bước, xem khổ điện thoại. Câu chữ theo `docs/flow-mock/COPY-STANDARD.md`. Mock là HTML tĩnh, không chép code mock vào app.
+- **Giao diện:** giữ màu, font, component hiện có. Bản đổi giao diện Arena Night hoãn (nhánh `feat/ui-arena-foundation` không merge).
+- **Backend:** làm cả SQL/RPC mới trong repo `customAOV` (github `suThyyy/customAOV`). Chỉ chạy trên Postgres tạm ở máy. Apply lên Supabase thật phải được Owner duyệt riêng từng lần.
+- **Cộng đồng:** gộp mock với `CustomAOV_Community_Product_Blueprint_v0.2.md` (root repo, của Huy Hoàng). Mock làm khung, blueprint bổ sung phần MVP còn thiếu.
+- **Match ID** khi nhập kết quả: không bắt buộc. Kết quả ghi là do chủ phòng nhập, chưa xác minh từ game.
+- **Mở Liên Quân:** Android gọi `intent://open#Intent;scheme=ngame1137;package=com.garena.game.kgvn;...` (scheme lấy từ manifest bản Android 1.64.1.14), không mở được thì sang CH Play. iPhone mở App Store cho tới khi Owner xác nhận `ngame1137://` chạy trên Safari.
+- **ID phòng trong game:** chủ phòng gửi mỗi ván, chỉ chủ phòng và 10 người trong đội hình thấy. Sang ván mới ID tự xóa, có nút "Dùng lại".
+
+## Stack
+
+- Frontend: React 19, TypeScript, Vite, Tailwind v4, React Router 7 (`base-frontend-web/`). Thuật toán chia đội ở `packages/team-core/`, kiểu dữ liệu chung ở `packages/contracts/`.
+- Dữ liệu: hai mode `mock` và `supabase` (`src/api/sources.ts`). Supabase đã chạy thật cho auth, profile, rooms (Room Modes v2).
+- Backend: repo `customAOV`, SQL trong `db/migrations/`, kiểm tra bằng Node + `embedded-postgres` (`tests/*.postgres.mjs`).
+
+## Quy ước
+
+- Mỗi task: một nhánh `feat/*`, `fix/*` hoặc `chore/*` từ `origin/dev` vừa fetch, một Orca worktree, PR vào `dev`. Push, mở PR, merge chỉ khi Owner đồng ý.
+- Task giao diện làm chạy ở mode `mock` trước, rồi mới nối Supabase.
+- Cập nhật `docs/project/` trong chính PR của task.
+- **Kiểm tra FE** (trong `base-frontend-web/`): `npm.cmd run typecheck`, `npm.cmd run lint` (0 lỗi, giữ nguyên 2 warning cũ của AppContext), `npm.cmd test -- --run`, `npm.cmd run build`. Chạy Playwright script trong `scripts/` ở 390/768/1280/1440: không lỗi console, không tràn ngang, so với mock.
+- **Kiểm tra BE** (trong worktree `customAOV`): `npm test` và bộ `npm run test:*` liên quan, có test trường hợp bị từ chối.
+
+## Giai đoạn 0 — Chuẩn bị
+
+- [~] **P0-1 — Đưa mock và file theo dõi vào `dev`**
+  - File: `docs/flow-mock/`, `docs/project/`, `CLAUDE.md`. Nhánh `chore/project-tracking`.
+  - Xong khi: Owner duyệt file này, PR merge vào `dev`.
+  - Kiểm tra: `git diff --check`; mở `docs/flow-mock/index.html` bấm được cả ba trang.
+- [ ] **P0-2 — Môi trường test SQL**
+  - Tạo worktree mới của `customAOV` từ `origin/dev`. Không dùng `D:\ProjectCustom`: bản clone đó đang ở nhánh cũ `redesign/ui-system` và có file sửa dở.
+  - Xong khi: `npm ci`, `npm test`, `npm run test:room-modes` chạy PASS, hoặc ghi BLOCKED kèm lý do. Ghi chú 01/12/2026: PostgreSQL 18 cài sẵn thiếu `pgcrypto`, `HUY31_PG_BIN` chưa đặt. Cài thêm gì phải hỏi Owner.
+- [ ] **P0-3 — Bảng đối chiếu mock, code và backend**
+  - Với từng màn và hành động trong mock: đã có, cần sửa hay làm mới; thuộc FE hay BE; RPC nào dùng.
+  - File ra: `docs/project/GAP.md`. Sau đó sửa lại task giai đoạn 1–3 nếu cần.
+  - Chú ý: hiện chỉ Admin nền tảng tạo được phòng, thể thức và quyền riêng tư cố định lúc tạo (`create_room_v2`), `configure_room_v2` chỉ đổi mức độ và cách chia. Mock thì cấu hình ngay trong phòng và đổi quyền riêng tư lúc nào cũng được.
+  - Xong khi: Owner xem `GAP.md`.
+
+## Giai đoạn 1 — Chia đội nhanh (chỉ frontend, `/quick-team`)
+
+Spec: `docs/flow-mock/quick.html`. File chính: `src/pages/QuickTeam.tsx`, `src/features/quick-team/`.
+
+- [ ] **Q1 — Danh sách người chơi:** nhập tên, dán cả danh sách, chọn mâm hoặc rank cho từng người. Nút hiện rõ, không dùng menu `⋯`. Xong khi: giống mock ở 390 và 1440; có unit test cho phần tách danh sách dán vào.
+- [ ] **Q2 — Chia đội và kết quả:** chọn cách chia (ngẫu nhiên, theo mâm, theo rank), tổng điểm và chênh lệch, đổi chỗ, chia lại. Xong khi: dùng `team-core`, không viết lại thuật toán trong component; có test cho đổi chỗ.
+- [ ] **Q3 — Chia sẻ đội hình:** ô ID phòng trong game (không bắt buộc, chỉ nhận số), sao chép, chia sẻ qua Web Share nếu máy hỗ trợ. Rà chữ theo `COPY-STANDARD.md`. Xong khi: kiểm tra FE PASS, Owner bấm thử.
+
+## Giai đoạn 2 — Phòng (`/rooms/:roomId`)
+
+Spec: `docs/flow-mock/room.html`. File chính: `src/pages/RoomDetail.tsx`, `src/components/domain/SupabaseRoomView.tsx`, `src/components/domain/room-modes/`, `src/api/supabase/`.
+
+Backend (repo `customAOV`):
+
+- [ ] **RB1 — Contract RPC cho phần thiếu:** đổi thể thức hoặc lên BO cao hơn sau khi xong loạt, dừng loạt, hủy ván, ID phòng trong game theo ván, đổi quyền riêng tư, cấu hình trong phòng nếu `GAP.md` chốt bỏ bước chọn lúc tạo. Phải giữ: khóa đội hình sau START, kết quả đã xác nhận không sửa được. Xong khi: Owner duyệt tài liệu contract, chưa viết SQL.
+- [ ] **RB2 — Migration và test local** cho RB1, có test bị từ chối (không phải chủ phòng, sai trạng thái, sai phiên bản). Xong khi: kiểm tra BE PASS. Không apply.
+- [ ] **RB3 — Apply lên Supabase:** chỉ khi Owner duyệt riêng. Có preflight và postflight trong `db/verification/`, ghi vào release register.
+
+Frontend (chạy mode `mock` trước):
+
+- [ ] **R1 — Cấu hình trong phòng:** chọn thể thức (Từng ván, BO3/5/7) và mức độ, bắt buộc chọn, có popup xác nhận; thanh bước Cấu hình → Chia đội → Đang đấu → Kết quả.
+- [ ] **R2 — Gom người và hàng chờ:** thêm người bằng tên tự do hoặc tìm thành viên cộng đồng (CRE-13 trong blueprint), hàng chờ, chọn mâm hoặc rank, danh sách người chưa vào.
+- [ ] **R3 — Chia đội và bắt đầu:** công cụ chia, đổi chỗ, chia sẻ đội hình, popup Bắt đầu trận khóa đội hình.
+- [ ] **R4 — Đang đấu:** xếp đường và tướng, xếp tự động, ID phòng trong game (gửi, sửa, dùng lại, sao chép), nút Mở Liên Quân và Sao chép ID và mở game (chỉ điện thoại), hủy ván.
+- [ ] **R5 — Kết quả và loạt BO:** nhập kết quả (Match ID không bắt buộc), tỷ số loạt, ván tiếp theo, dừng loạt, Chơi tiếp lên BO cao hơn hoặc đổi thể thức sau khi xong loạt, giữ đội hoặc đổi người (Từng ván), đóng phòng, lịch sử ván.
+- [ ] **R6 — Thông tin phòng và vai:** quyền riêng tư đổi lúc nào cũng được, link mời, màn xem trước cho khách, sáu vai (chủ phòng, quản trị viên, người chơi, hàng chờ, người được mời, khách), breadcrumb, thanh nút dính đáy trên điện thoại.
+- [ ] **R7 — Nối Supabase** cho R1–R6 bằng RPC của RB2/RB3. Phần chưa có backend vẫn hiện ranh giới dữ liệu mẫu.
+
+## Giai đoạn 3 — Cộng đồng (`/communities`)
+
+Spec: `docs/flow-mock/community.html` và blueprint v0.2. File hiện có: `src/pages/Communities.tsx`, `src/api/community.ts`, `src/mocks/communities.ts`.
+
+- [ ] **C0 — Chốt phạm vi gộp:** đối chiếu blueprint với mock, liệt kê phần blueprint chưa có (chế độ tham gia 3 kiểu, chế độ đăng bài, mỗi tài khoản sở hữu tối đa 1 cộng đồng...) và chỗ mâu thuẫn. Thống nhất với Huy Hoàng về nhánh `feat/community_mock_UI` (trang `CommunityLab`) để không làm trùng. File ra: `docs/project/COMMUNITY_SCOPE.md`. Xong khi: Owner duyệt.
+- [ ] **CB1 — Backend thành viên:** bảng cộng đồng, thành viên và vai trò, yêu cầu tham gia, lời mời, RLS. Test local.
+- [ ] **CB2 — Backend bài viết:** bài, duyệt bài, ghim, ẩn, xóa, báo cáo, thích, bình luận.
+- [ ] **CB3 — Backend kèo:** kèo, đăng ký, dự bị, hủy đăng ký, thứ tự ưu tiên (đăng ký sớm → dự bị → vào sau), phòng gắn kèo tự mở trước 15 phút.
+- [ ] **CB4 — Backend lịch sử và xếp hạng.**
+- [ ] **C1 — Khám phá, Của tôi, tạo cộng đồng, tham gia, yêu cầu, lời mời.**
+- [ ] **C2 — Bảng tin:** đăng bài, duyệt, ghim, ẩn, xóa, báo cáo, thích, bình luận.
+- [ ] **C3 — Lịch kèo:** tạo, sửa, hủy kèo; đăng ký, dự bị, hủy đăng ký; danh sách đăng ký; tự mở phòng; vào phòng.
+- [ ] **C4 — Thành viên và quản trị:** danh sách, hồ sơ trong cộng đồng (rank, đường, mâm), quản lý thành viên, quyền quản trị, cài đặt, xóa cộng đồng, rời cộng đồng.
+- [ ] **C5 — Xếp hạng và Đã đấu.**
+- [ ] **C6 — Nối Supabase** cho C1–C5 (mỗi phần apply backend cần Owner duyệt riêng).
+
+## Giai đoạn 4 — Hoàn thiện
+
+- [ ] **F1 — Rà toàn app:** chữ theo `COPY-STANDARD.md`, responsive 390/768/1280/1440, bàn phím, focus, contrast.
+- [ ] **F2 — Phát hành:** PR `dev → main` khi Owner duyệt, UAT trên Preview.
+
+## Chờ Owner
+
+- Duyệt file này và cho push nhánh `chore/project-tracking`, mở PR vào `dev`.
+- Thử `ngame1137://` trên Safari iPhone và nút Mở Liên Quân trên Android.
+
+## Việc phát sinh
+
+(chưa có)
