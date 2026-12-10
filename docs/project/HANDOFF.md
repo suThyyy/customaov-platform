@@ -5,18 +5,22 @@ Cập nhật: 10/12/2026 · Claude (Opus 5.5)
 ## Đang ở đâu
 
 - Mock ba luồng đã duyệt bằng mắt, nằm trong `docs/flow-mock/`. Đã thêm ID phòng trong game và nút Mở Liên Quân.
-- Vừa khởi tạo theo dõi dự án (task P0-1) trên nhánh `chore/project-tracking`, worktree `C:/Users/DELL/orca/workspaces/base-workspace/project-tracking`. Chưa push.
+- Theo dõi dự án (P0-1) trên nhánh `chore/project-tracking`, worktree `C:/Users/DELL/orca/workspaces/base-workspace/project-tracking`. Chưa push. Owner chốt làm P0-2, P0-3 trên cùng nhánh này, gộp một PR tài liệu.
+- P0-2 xong: môi trường test SQL chạy PASS ở worktree `C:/Users/DELL/orca/workspaces/ProjectCustom/sql-test-env` (nhánh `chore/sql-test-env`, chưa có thay đổi). Cách đặt `HUY31_PG_BIN` ghi ở mục Stack trong `TASKS.md`.
+- P0-3: `docs/project/GAP.md` đã viết, chờ Owner xem. Chưa sửa `TASKS.md` theo đề xuất trong GAP.
 - Chưa có dòng code app nào cho các luồng mới.
 
 ## Còn dở
 
-- P0-1 chờ Owner duyệt `TASKS.md` và cho push, mở PR vào `dev`.
+- P0-1 chờ Owner duyệt `TASKS.md`, review mock và cho push, mở PR vào `dev`. Không push trước khi Owner review.
+- P0-3 chờ Owner chọn hướng: Q-1…Q-7 (Chia đội nhanh), A–M (Phòng), và duyệt đề xuất sửa task giai đoạn 1–3.
 - Owner chưa thử `ngame1137://` trên điện thoại thật.
+- Nghi lỗi Rời/Vào lại phòng v2 (ghi trong GAP), chưa tái hiện, chưa đưa vào `BUGS.md`.
 
 ## Bước kế tiếp
 
-1. Sau khi P0-1 merge: làm **P0-2** (môi trường test SQL) và **P0-3** (`GAP.md`).
-2. Rồi giai đoạn 1 (Chia đội nhanh, Q1 → Q3).
+1. Owner chọn hướng trong `GAP.md`; áp dụng đề xuất vào `TASKS.md`.
+2. Rồi giai đoạn 1 (Chia đội nhanh, Q1 → Q3); Q-1 quyết định có thêm task `team-core` hay không.
 
 ## Quyết định còn hiệu lực
 

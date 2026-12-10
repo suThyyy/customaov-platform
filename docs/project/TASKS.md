@@ -18,7 +18,7 @@
 
 - Frontend: React 19, TypeScript, Vite, Tailwind v4, React Router 7 (`base-frontend-web/`). Thuật toán chia đội ở `packages/team-core/`, kiểu dữ liệu chung ở `packages/contracts/`.
 - Dữ liệu: hai mode `mock` và `supabase` (`src/api/sources.ts`). Supabase đã chạy thật cho auth, profile, rooms (Room Modes v2).
-- Backend: repo `customAOV`, SQL trong `db/migrations/`, kiểm tra bằng Node + `embedded-postgres` (`tests/*.postgres.mjs`).
+- Backend: repo `customAOV`, SQL trong `db/migrations/`, kiểm tra bằng Node + `embedded-postgres` (`tests/*.postgres.mjs`). Worktree test: `C:/Users/DELL/orca/workspaces/ProjectCustom/sql-test-env`. Trước khi chạy `npm run test:*` trong PowerShell, đặt tạm `$env:HUY31_PG_BIN = (Resolve-Path 'node_modules\@embedded-postgres\windows-x64\native\bin').Path`.
 
 ## Quy ước
 
@@ -34,10 +34,11 @@
   - File: `docs/flow-mock/`, `docs/project/`, `CLAUDE.md`. Nhánh `chore/project-tracking`.
   - Xong khi: Owner duyệt file này, PR merge vào `dev`.
   - Kiểm tra: `git diff --check`; mở `docs/flow-mock/index.html` bấm được cả ba trang.
-- [ ] **P0-2 — Môi trường test SQL**
+- [x] **P0-2 — Môi trường test SQL** (10/12/2026)
   - Tạo worktree mới của `customAOV` từ `origin/dev`. Không dùng `D:\ProjectCustom`: bản clone đó đang ở nhánh cũ `redesign/ui-system` và có file sửa dở.
   - Xong khi: `npm ci`, `npm test`, `npm run test:room-modes` chạy PASS, hoặc ghi BLOCKED kèm lý do. Ghi chú 01/12/2026: PostgreSQL 18 cài sẵn thiếu `pgcrypto`, `HUY31_PG_BIN` chưa đặt. Cài thêm gì phải hỏi Owner.
-- [ ] **P0-3 — Bảng đối chiếu mock, code và backend**
+  - Kết quả: PASS ở `C:/Users/DELL/orca/workspaces/ProjectCustom/sql-test-env`, dùng `embedded-postgres` trong `node_modules` (Owner duyệt). Chi tiết trong WORKLOG.
+- [~] **P0-3 — Bảng đối chiếu mock, code và backend** (`GAP.md` đã viết 10/12/2026, chờ Owner xem và chọn hướng)
   - Với từng màn và hành động trong mock: đã có, cần sửa hay làm mới; thuộc FE hay BE; RPC nào dùng.
   - File ra: `docs/project/GAP.md`. Sau đó sửa lại task giai đoạn 1–3 nếu cần.
   - Chú ý: hiện chỉ Admin nền tảng tạo được phòng, thể thức và quyền riêng tư cố định lúc tạo (`create_room_v2`), `configure_room_v2` chỉ đổi mức độ và cách chia. Mock thì cấu hình ngay trong phòng và đổi quyền riêng tư lúc nào cũng được.
