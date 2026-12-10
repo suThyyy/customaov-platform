@@ -48,9 +48,11 @@
 
 Spec: `docs/flow-mock/quick.html`. File chính: `src/pages/QuickTeam.tsx`, `src/features/quick-team/`.
 
-- [ ] **Q1 — Danh sách người chơi:** nhập tên, dán cả danh sách, chọn mâm hoặc rank cho từng người. Nút hiện rõ, không dùng menu `⋯`. Xong khi: giống mock ở 390 và 1440; có unit test cho phần tách danh sách dán vào.
-- [ ] **Q2 — Chia đội và kết quả:** chọn cách chia (ngẫu nhiên, theo mâm, theo rank), tổng điểm và chênh lệch, đổi chỗ, chia lại. Xong khi: dùng `team-core`, không viết lại thuật toán trong component; có test cho đổi chỗ.
-- [ ] **Q3 — Chia sẻ đội hình:** ô ID phòng trong game (không bắt buộc, chỉ nhận số), sao chép, chia sẻ qua Web Share nếu máy hỗ trợ. Rà chữ theo `COPY-STANDARD.md`. Xong khi: kiểm tra FE PASS, Owner bấm thử.
+Q1–Q3 làm chung trên nhánh `feat/quick-team-flow` (10/12/2026). Owner chốt Q-1…Q-7 trong `GAP.md` theo mock: chia cân nhất (`splitOptimal5v5` trong `team-core`), mặc định Theo mâm, ô ID phòng gõ tự do tối đa 10 ký tự, chữ theo mock. Chờ Owner bấm thử trước khi đánh dấu xong.
+
+- [~] **Q1 — Danh sách người chơi:** nhập tên, dán cả danh sách, chọn mâm hoặc rank cho từng người. Nút hiện rõ, không dùng menu `⋯`. Xong khi: giống mock ở 390 và 1440; có unit test cho phần tách danh sách dán vào.
+- [~] **Q2 — Chia đội và kết quả:** chọn cách chia (ngẫu nhiên, theo mâm, theo rank), tổng điểm và chênh lệch, đổi chỗ, chia lại. Xong khi: dùng `team-core`, không viết lại thuật toán trong component; có test cho đổi chỗ.
+- [~] **Q3 — Chia sẻ đội hình:** ô ID phòng trong game (không bắt buộc, chỉ nhận số), sao chép, chia sẻ qua Web Share nếu máy hỗ trợ. Rà chữ theo `COPY-STANDARD.md`. Xong khi: kiểm tra FE PASS, Owner bấm thử.
 
 ## Giai đoạn 2 — Phòng (`/rooms/:roomId`)
 

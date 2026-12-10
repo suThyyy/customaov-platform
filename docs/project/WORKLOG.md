@@ -2,6 +2,13 @@
 
 Mục mới thêm lên đầu.
 
+## 10/12/2026 · Claude (Opus 5.5) · Q1–Q3 Chia đội nhanh theo mock
+
+- Đã làm: viết lại `/quick-team` theo `quick.html`: 3 nút cách chia (mặc định Theo mâm), danh sách 10 hàng liền khối, dán danh sách (hộp thoại và dán thẳng vào ô), nút xóa tên, phím Enter/Backspace, chọn mâm 1–5 (bảng trượt đáy trên điện thoại), chọn rank 2 cấp, kiểm tra khi bấm Chia đội, thanh cân bằng, đổi chỗ có xem trước chênh lệch và hoàn tác 6 giây, kết quả cũ, xóa danh sách có xác nhận, hộp Chia sẻ đội hình (ID phòng trong game, xem trước, Sao chép, Web Share), chuyển danh sách ↔ kết quả và thanh dính đáy trên điện thoại. Thêm `splitOptimal5v5` vào `team-core` (chọn ngẫu nhiên trong các cách chia chênh ít nhất, tránh lặp Đội Xanh lần trước); luồng Phòng vẫn dùng `splitTeams5v5` như cũ. `Modal` có thêm kiểu `sheet`.
+- Nhánh `feat/quick-team-flow` (tách từ `chore/project-tracking`), worktree `C:/Users/DELL/orca/workspaces/base-workspace/quick-team-flow`.
+- Kiểm tra: typecheck PASS; lint 0 lỗi, 2 warning cũ; `npm test -- --run` 358/358 PASS; build PASS; `team-core` 18/18 PASS; `scripts/e2e-quick-team.mjs` PASS ở 390/768/1280/1440 (không lỗi console, không tràn ngang, không gọi Supabase).
+- Chưa làm: Owner chưa bấm thử. Toast chung của app nằm trên hộp thoại (z-index có sẵn), không sửa trong task này.
+
 ## 10/12/2026 · Claude (Opus 5.5) · P0-3 Bảng đối chiếu GAP.md
 
 - Đã làm: đối chiếu từng màn và hành động trong `quick.html`, `room.html`, `community.html` với code FE và SQL `customAOV` (`sql-test-env`), viết `docs/project/GAP.md`. Có bảng cho ba luồng, danh sách RPC còn thiếu, 7 câu hỏi Chia đội nhanh (Q-1…Q-7), 13 chỗ Phòng khác backend (A–M), các điểm cho C0, và đề xuất sửa task giai đoạn 1–3 (chưa áp dụng vào `TASKS.md`).

@@ -8,7 +8,7 @@ Cập nhật: 10/12/2026 · Claude (Opus 5.5)
 - Theo dõi dự án (P0-1) trên nhánh `chore/project-tracking`, worktree `C:/Users/DELL/orca/workspaces/base-workspace/project-tracking`. Chưa push. Owner chốt làm P0-2, P0-3 trên cùng nhánh này, gộp một PR tài liệu.
 - P0-2 xong: môi trường test SQL chạy PASS ở worktree `C:/Users/DELL/orca/workspaces/ProjectCustom/sql-test-env` (nhánh `chore/sql-test-env`, chưa có thay đổi). Cách đặt `HUY31_PG_BIN` ghi ở mục Stack trong `TASKS.md`.
 - P0-3: `docs/project/GAP.md` đã viết, chờ Owner xem. Chưa sửa `TASKS.md` theo đề xuất trong GAP.
-- Chưa có dòng code app nào cho các luồng mới.
+- Q1–Q3 (Chia đội nhanh) đã ghép vào app trên nhánh `feat/quick-team-flow`, worktree `C:/Users/DELL/orca/workspaces/base-workspace/quick-team-flow`, commit local, chưa push. Chờ Owner bấm thử ở `http://localhost:5174/quick-team` (`npm.cmd run dev:mock`).
 
 ## Còn dở
 
@@ -19,8 +19,8 @@ Cập nhật: 10/12/2026 · Claude (Opus 5.5)
 
 ## Bước kế tiếp
 
-1. Owner chọn hướng trong `GAP.md`; áp dụng đề xuất vào `TASKS.md`.
-2. Rồi giai đoạn 1 (Chia đội nhanh, Q1 → Q3); Q-1 quyết định có thêm task `team-core` hay không.
+1. Owner bấm thử Chia đội nhanh; sửa theo góp ý, rồi xin phép push hai nhánh `chore/project-tracking` và `feat/quick-team-flow` (PR vào `dev`, PR tài liệu trước).
+2. Owner chọn hướng A–M (Phòng) trong `GAP.md`; áp dụng đề xuất sửa `TASKS.md` giai đoạn 2–3.
 
 ## Quyết định còn hiệu lực
 
