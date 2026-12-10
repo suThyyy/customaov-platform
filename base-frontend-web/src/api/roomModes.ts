@@ -3,8 +3,8 @@ import { getSupabaseClient } from './supabase/client'
 import { throwSupabase } from './supabase/errors'
 import { readRoomModesCapabilities } from './supabase/roomModesFoundation'
 import { readHeroCatalog } from './supabase/series'
-import { changeRoomModesDemo, createRoomModesDemo, emptyRoomModesDemo, participateRoomModesDemo, ROOM_DEMO_HEROES, roomModesHistory, type RoomModesDemo } from '../mocks/roomModes'
-import type { RoomV2Action, RoomV2Actor, RoomV2Config, RoomV2Detail, RoomV2History, RoomV2State } from './roomModesTypes'
+import { changeRoomModesDemo, createRoomModesDemo, emptyRoomModesDemo, invitePreviewDemo, lobbyCodeDemo, participateRoomModesDemo, ROOM_DEMO_HEROES, roomModesHistory, type RoomModesDemo } from '../mocks/roomModes'
+import type { RoomV2Action, RoomV2Actor, RoomV2Config, RoomV2Detail, RoomV2History, RoomV2InvitePreview, RoomV2LobbyCode, RoomV2State } from './roomModesTypes'
 
 const KEY = 'customaov.room-modes-demo.v2'
 const EVENT = 'customaov:room-modes'
@@ -28,6 +28,9 @@ async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
     const raw=error.message??''
     if(/FINALIZED/.test(raw))throw new Error('Kết quả đã xác nhận; không thể thay đổi trận này.')
     if(/INVALID_PREPARATION|INVALID_PHASE/.test(raw))throw new Error('Đợt chuẩn bị hoặc trạng thái phòng đã thay đổi. Hãy tải lại.')
+    if(/INVALID_GAME_STATE/.test(raw))throw new Error('Ván này không còn đang diễn ra. Hãy tải lại.')
+    if(/INVALID_UPGRADE/.test(raw))throw new Error('Chỉ nâng lên BO cao hơn khi loạt đang diễn ra.')
+    if(/Invalid lobby code/.test(raw))throw new Error('ID phòng chỉ gồm chữ và số, tối đa 20 ký tự.')
     if(/PAYLOAD_MISMATCH/.test(raw))throw new Error('Mã thao tác đã được sử dụng cho dữ liệu khác.')
     if(/capacity|full|50/i.test(raw))throw new Error('Hàng chờ đã đầy.')
     if(/23505/.test(error.code??''))throw new Error('Dữ liệu bị trùng. Kiểm tra Match ID và trạng thái phòng.')
@@ -72,9 +75,9 @@ export function localRoomModesEnabled(roomId?:string):boolean|null {
   if(DATA_SOURCE==='mock') {try{return roomId?Boolean(load().rooms[roomId]):true}catch{return null}}
   return null
 }
-export async function createRoomV2(actor: RoomV2Actor, config: RoomV2Config, commandId: string): Promise<string> {
+export async function createRoomV2(actor: RoomV2Actor, config: RoomV2Config, commandId: string, hostName?: string): Promise<string> {
   if (DATA_SOURCE === 'mock') {
-    const apply=()=>save(createRoomModesDemo(load(),actor,config,commandId))
+    const apply=()=>save(createRoomModesDemo(load(),actor,config,commandId,hostName))
     if(navigator.locks)await navigator.locks.request(KEY,apply);else apply()
     return commandId
   }
@@ -112,8 +115,24 @@ export async function commandRoomV2(actor: RoomV2Actor, roomId: string, version:
     case 'assign': name='assign_game_v2'; Object.assign(args,{p_game_id:action.gameId,p_mode:action.mode,p_players:action.players??null}); break
     case 'confirm': name='confirm_game_result_v2'; Object.assign(args,{p_game_id:action.gameId,p_match_id:action.matchId,p_winner:action.winner,p_confirm:action.confirm}); break
     case 'rotate': name='rotate_normal_match_v2'; Object.assign(args,{p_completed_game_id:action.gameId,p_action:action.action}); break
+    case 'visibility': name='set_room_visibility_v2'; args.p_visibility=action.visibility; break
+    case 'format': name='set_room_format_v2'; Object.assign(args,{p_room_mode:action.roomMode,p_best_of:action.bestOf}); break
+    case 'upgrade': name='upgrade_series_best_of_v2'; args.p_best_of=action.bestOf; break
+    case 'cancel': name='cancel_game_v2'; args.p_game_id=action.gameId; break
+    case 'abort': name='abort_series_v2'; break
+    case 'nextSeries': name='prepare_next_series_v2'; args.p_keep_players=action.keepPlayers; break
+    case 'requeue': name='requeue_room_member_v2'; args.p_member_id=action.memberId; break
+    case 'lobby': name='set_game_lobby_code_v2'; Object.assign(args,{p_game_id:action.gameId,p_code:action.code}); break
   }
   await rpc(name,args)
+}
+/** In-game room ID of one Game: only the Host and its ten players can read it (never part of Room state). */
+export async function lobbyCodeRoomV2(actor: RoomV2Actor, gameId: string): Promise<RoomV2LobbyCode> {
+  return DATA_SOURCE === 'mock' ? lobbyCodeDemo(load(),actor,gameId) : rpc('read_game_lobby_code_v2',{p_game_id:gameId})
+}
+/** Room summary for an invite link, before joining. Accounts only; never the member list. */
+export async function invitePreviewRoomV2(actor: RoomV2Actor, invite: string): Promise<RoomV2InvitePreview> {
+  return DATA_SOURCE === 'mock' ? invitePreviewDemo(load(),actor,invite) : rpc('read_room_invite_preview_v2',{p_invite_code:invite})
 }
 export async function historyRoomV2(roomId: string): Promise<RoomV2History[]> {
   return DATA_SOURCE === 'mock' ? roomModesHistory(load(),roomId) : rpc('read_room_history_v2',{p_room_id:roomId,p_limit:50})

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { changeRoomModesDemo, createRoomModesDemo, emptyRoomModesDemo, participateRoomModesDemo, roomModesHistory } from './roomModes'
+import { changeRoomModesDemo, createRoomModesDemo, emptyRoomModesDemo, invitePreviewDemo, lobbyCodeDemo, participateRoomModesDemo, roomModesHistory } from './roomModes'
 import type { RoomV2Action, RoomV2Actor, RoomV2Config } from '../api/roomModesTypes'
 const owner:RoomV2Actor={id:'owner',role:'admin'}
 const config:RoomV2Config={name:'Phòng kiểm thử',roomMode:'NORMAL',bestOf:null,access:'private',playStyle:'fun',splitTool:'random'}
@@ -7,7 +7,8 @@ function fixture(bo:1|3|5|7|null=null,count=12) {
   let store=createRoomModesDemo(emptyRoomModesDemo(),owner,{...config,roomMode:bo?'COMPETITIVE':'NORMAL',bestOf:bo},'room')
   const state=()=>store.rooms.room
   const act=(action:RoomV2Action)=>{store=changeRoomModesDemo(store,owner,'room',state().version,crypto.randomUUID(),action)}
-  for(let i=0;i<count;i++)act({kind:'add',name:`P${i}`})
+  // The Host is created as the first member, so `count` includes them.
+  for(let i=0;i<count-1;i++)act({kind:'add',name:`P${i}`})
   const prepare=()=>act({kind:'prepare'})
   const lineup=()=>act({kind:'lineup',preparationId:state().preparation!.id,players:state().currentPlayers.map((p,i)=>({member_id:p.member_id,team:i<5?'a':'b',skill_mode:'random',skill_value:null,skill_score:null}))})
   const start=()=>{lineup();act({kind:'start',preparationId:state().preparation!.id});return state().games.at(-1)!}
@@ -40,7 +41,7 @@ describe('Room Modes v2 Mock contract',()=>{
     expect(()=>f.act({kind:'rotate',gameId:g.id,action:'refresh'})).toThrow()
   })
   it('keep preserves eligible roster and leaves kicked vacancies unfilled',()=>{
-    const f=fixture();f.prepare();const g=f.start();f.confirm();const removed=f.state().gamePlayers[0].member_id
+    const f=fixture();f.prepare();const g=f.start();f.confirm();const removed=f.state().gamePlayers.find(p=>f.state().members.find(m=>m.id===p.member_id)?.user_id!==owner.id)!.member_id
     f.act({kind:'kick',memberId:removed});f.act({kind:'rotate',gameId:g.id,action:'keep'})
     expect(f.state().currentPlayers).toHaveLength(9)
     expect(()=>f.start()).toThrow()
@@ -76,10 +77,77 @@ describe('Room Modes v2 Mock contract',()=>{
   })
   it('invalid confirmation leaves Hero/Lane editable; successful confirmation locks it',()=>{
     const f=fixture();f.prepare();const g=f.start()
-    expect(()=>f.act({kind:'confirm',gameId:g.id,matchId:'',winner:'a',confirm:true})).toThrow()
+    expect(()=>f.act({kind:'confirm',gameId:g.id,matchId:'id',winner:'a',confirm:false})).toThrow()
     f.act({kind:'assign',gameId:g.id,mode:'automatic'})
     f.act({kind:'assign',gameId:g.id,mode:'manual',players:[]})
     f.confirm();expect(()=>f.act({kind:'assign',gameId:g.id,mode:'manual',players:[]})).toThrow()
+  })
+  it('creates the Host as first member and first in the queue',()=>{
+    const s=createRoomModesDemo(emptyRoomModesDemo(),owner,config,'id','Suthy').rooms.id
+    expect(s.members.map(m=>[m.user_id,m.display_name])).toEqual([['owner','Suthy']])
+    expect(s.queue.map(q=>q.member_id)).toEqual([s.members[0].id])
+  })
+  it('accepts a blank Match ID and allows two Games without one',()=>{
+    const f=fixture(3);f.prepare();let g=f.start()
+    f.act({kind:'confirm',gameId:g.id,matchId:'  ',winner:'a',confirm:true})
+    expect(f.state().games[0].match_id).toBeNull()
+    f.prepare();g=f.start();f.act({kind:'confirm',gameId:g.id,matchId:'',winner:'b',confirm:true})
+    expect([f.state().series?.blue_wins,f.state().series?.red_wins]).toEqual([1,1])
+  })
+  it('cancel keeps the ten players and teams, never scores, and the next Game reuses the Series',()=>{
+    const f=fixture(3);f.prepare();const g=f.start()
+    const teams=JSON.stringify(f.state().gamePlayers.map(p=>[p.member_id,p.slot,p.team]))
+    f.act({kind:'cancel',gameId:g.id})
+    const s=f.state()
+    expect([s.room.phase_v2,s.preparation?.planned_game_no,s.series?.blue_wins,s.series?.red_wins]).toEqual(['PREPARING',2,0,0])
+    expect(JSON.stringify(s.currentPlayers.map(p=>[p.member_id,p.slot,p.team]))).toBe(teams)
+    expect(roomModesHistory(f.store(),'room')).toHaveLength(0)
+    f.act({kind:'start',preparationId:s.preparation!.id})
+    expect(f.state().games.map(g=>g.game_no)).toEqual([1,2])
+  })
+  it('abort stops a BO between Games, then format and next Series restart with the same ten',()=>{
+    const f=fixture(5);f.prepare();f.start();f.confirm()
+    expect(()=>f.act({kind:'format',roomMode:'NORMAL',bestOf:null})).toThrow()
+    f.act({kind:'abort'})
+    let s=f.state()
+    expect([s.room.phase_v2,s.series?.complete,s.series?.aborted,s.currentPlayers.length]).toEqual(['SERIES_COMPLETE',true,true,0])
+    const played=s.gamePlayers.map(p=>[p.member_id,p.team])
+    f.act({kind:'nextSeries',keepPlayers:true});s=f.state()
+    expect(s.currentPlayers.map(p=>[p.member_id,p.team])).toEqual(played)
+    expect(s.preparation?.series_id).toBeNull()
+  })
+  it('raises BO only upward while the Series runs, keeping the score',()=>{
+    const f=fixture(3);f.prepare();f.start();f.confirm()
+    expect(()=>f.act({kind:'upgrade',bestOf:3})).toThrow()
+    f.act({kind:'upgrade',bestOf:5})
+    expect([f.state().series?.best_of,f.state().room.best_of,f.state().series?.blue_wins]).toEqual([5,5,1])
+    f.prepare();f.start();f.confirm();expect(f.state().series?.complete).toBe(false)
+  })
+  it('requeue before start fills the slot from the queue; requeue rotation lets the waiting play first',()=>{
+    const f=fixture(null,14);f.prepare();let s=f.state()
+    const moved=s.currentPlayers[3],firstWaiting=s.queue.find(q=>q.status==='waiting')!
+    f.act({kind:'requeue',memberId:moved.member_id});s=f.state()
+    expect(s.currentPlayers.find(p=>p.slot===moved.slot)?.member_id).toBe(firstWaiting.member_id)
+    expect(s.queue.at(-1)?.member_id).toBe(moved.member_id)
+    const g=f.start();f.confirm()
+    const waiting=f.state().queue.filter(q=>q.status==='waiting').map(q=>q.member_id)
+    f.act({kind:'rotate',gameId:g.id,action:'requeue'})
+    expect(f.state().currentPlayers.slice(0,waiting.length).map(p=>p.member_id)).toEqual(waiting)
+    expect(f.state().members.filter(m=>m.status==='active')).toHaveLength(14)
+  })
+  it('lobby code is readable by the Host and the ten players only, hidden after the Game ends',()=>{
+    let f=fixture(3);f.prepare();let g=f.start()
+    f.act({kind:'lobby',gameId:g.id,code:'482913'})
+    expect(()=>f.act({kind:'lobby',gameId:g.id,code:'48 29'})).toThrow()
+    expect(lobbyCodeDemo(f.store(),owner,g.id).code).toBe('482913')
+    expect(JSON.stringify(f.state())).not.toContain('482913')
+    expect(()=>lobbyCodeDemo(f.store(),{id:'stranger',role:'user'},g.id)).toThrow()
+    f.confirm();expect(lobbyCodeDemo(f.store(),owner,g.id).code).toBeNull()
+    f.prepare();g=f.start()
+    expect(lobbyCodeDemo(f.store(),owner,g.id)).toEqual({game_id:g.id,code:null,previous_code:'482913'})
+    f=fixture()
+    expect(invitePreviewDemo(f.store(),{id:'x',role:'user'},f.state().room.invite_code)).toMatchObject({room_name:'Phòng kiểm thử',active_members:12,my_status:null})
+    expect(()=>invitePreviewDemo(f.store(),{id:'x',role:'guest'},f.state().room.invite_code)).toThrow()
   })
   it('creation retry is idempotent and rejects changed configuration',()=>{
     const s=createRoomModesDemo(emptyRoomModesDemo(),owner,config,'id')
@@ -87,7 +155,7 @@ describe('Room Modes v2 Mock contract',()=>{
     expect(()=>createRoomModesDemo(s,owner,{...config,name:'Khác'},'id')).toThrow()
   })
   it('Host membership joins FIFO then is removed by NORMAL refresh without losing ownership',()=>{
-    const f=fixture(null,9)
+    const f=fixture(null,10)
     let store=participateRoomModesDemo(f.store(),owner,'room','join','Host')
     const act=(a:RoomV2Action)=>{store=changeRoomModesDemo(store,owner,'room',store.rooms.room.version,crypto.randomUUID(),a)}
     act({kind:'prepare'});const s=store.rooms.room

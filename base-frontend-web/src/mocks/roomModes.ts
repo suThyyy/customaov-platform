@@ -1,7 +1,10 @@
-import type { RoomV2Action, RoomV2Actor, RoomV2Config, RoomV2Detail, RoomV2History, RoomV2State } from '../api/roomModesTypes'
+import type { RoomV2Action, RoomV2Actor, RoomV2Config, RoomV2Detail, RoomV2History, RoomV2InvitePreview, RoomV2LobbyCode, RoomV2State } from '../api/roomModesTypes'
 
-export const ROOM_DEMO_HEROES = ['Heino', 'Krixi', 'Yorn', 'Violet', 'Valhein', 'Alice', 'Thane', 'Mina', 'Zuka', 'Nakroth']
-export interface RoomModesDemo { rooms: Record<string, RoomV2State>; history: Record<string, RoomV2Detail>; receipts: Record<string, { actor: string; payload: string }> }
+export const ROOM_DEMO_HEROES = ['Heino', 'Krixi', 'Yorn', 'Violet', 'Valhein', 'Alice', 'Thane', 'Mina', 'Zuka', 'Nakroth',
+  'Omen', 'Florentino', 'Richter', 'Murad', 'Keera', 'Aoi', 'Liliana', 'Tulen', 'Hayate', 'Elsu', 'Gildur', 'Aya']
+/** Lobby codes live outside Room state, like game_lobby_codes: only the Host and that Game's ten players read them. */
+export interface RoomModesDemo { rooms: Record<string, RoomV2State>; history: Record<string, RoomV2Detail>; receipts: Record<string, { actor: string; payload: string }>
+  lobby?: Record<string, { room_id: string; code: string; updated_at: string }> }
 export const emptyRoomModesDemo = (): RoomModesDemo => ({ rooms: {}, history: {}, receipts: {} })
 const timestamp = () => new Date().toISOString()
 const uuid = () => crypto.randomUUID()
@@ -9,7 +12,7 @@ const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 function organizer(actor: RoomV2Actor, state?: RoomV2State) {
   if (!['admin', 'super_admin'].includes(actor.role) || state && state.room.host_user_id !== actor.id) throw new Error('Bạn không có quyền quản lý phòng này.')
 }
-export function createRoomModesDemo(store: RoomModesDemo, actor: RoomV2Actor, config: RoomV2Config, roomId: string): RoomModesDemo {
+export function createRoomModesDemo(store: RoomModesDemo, actor: RoomV2Actor, config: RoomV2Config, roomId: string, hostName = 'Chủ phòng'): RoomModesDemo {
   organizer(actor)
   if (config.name.trim().length < 3 || config.name.trim().length > 60 || !['NORMAL', 'COMPETITIVE'].includes(config.roomMode)
     || config.roomMode === 'NORMAL' && config.bestOf !== null || config.roomMode === 'COMPETITIVE' && ![1,3,5,7].includes(config.bestOf ?? 0)) throw new Error('Cấu hình phòng không hợp lệ.')
@@ -24,6 +27,10 @@ export function createRoomModesDemo(store: RoomModesDemo, actor: RoomV2Actor, co
     lifecycle_contract_version: 2, phase_v2: 'OPEN', status: 'open', best_of: config.bestOf, visibility: config.access,
     play_style: config.playStyle, allocation_mode: config.splitTool, version: 1, current_round_no: 0 },
   version: 1, members: [], queue: [], currentPlayers: [], preparation: null, series: null, games: [], gamePlayers: [] }
+  // The Host plays by default: first member and first in the queue (create_room_v2, migration 10).
+  const hostMember = uuid(), joined = timestamp()
+  next.rooms[roomId].members.push({ id: hostMember, room_id: roomId, user_id: actor.id, member_kind: 'account', display_name: hostName.trim().slice(0, 40) || 'Chủ phòng', status: 'active', joined_at: joined, left_at: null })
+  next.rooms[roomId].queue.push({ id: uuid(), room_id: roomId, member_id: hostMember, queue_seq: 1, status: 'waiting', selected_round_no: null, joined_at: joined })
   return next
 }
 export function changeRoomModesDemo(store: RoomModesDemo, actor: RoomV2Actor, roomId: string, expectedVersion: number, commandId: string, action: RoomV2Action): RoomModesDemo {
@@ -82,6 +89,12 @@ export function changeRoomModesDemo(store: RoomModesDemo, actor: RoomV2Actor, ro
       s.members.forEach(m => { if (old.has(m.id) && m.status === 'active') { m.status = 'left'; m.left_at = timestamp() } })
       s.queue.forEach(q => { if (old.has(q.member_id) && ['waiting','selected'].includes(q.status)) q.status = 'removed' })
     }
+    if (action.action === 'requeue') {
+      // Waiting players go first; the ten who played move to the back in slot order.
+      const played = s.gamePlayers.filter(p => p.game_id === action.gameId).sort((a,b) => a.slot-b.slot).map(p => p.member_id)
+      s.queue.forEach(q => { if (played.includes(q.member_id) && ['waiting','selected'].includes(q.status)) q.status = 'removed' })
+      played.filter(id => active(id)).forEach(id => enqueue(id))
+    }
     prepare(action.action === 'keep'); s.preparation!.rotation = action.action
   } else if (action.kind === 'kick') {
     const m = active(action.memberId)
@@ -118,10 +131,11 @@ export function changeRoomModesDemo(store: RoomModesDemo, actor: RoomV2Actor, ro
       }
       game.assignments = clone(rows); game.assignment_mode = action.mode; game.auto_generated ||= action.mode === 'automatic'
     } else {
-      if (!action.confirm || !action.matchId.trim() || action.matchId.trim().length > 128 || !['a','b'].includes(action.winner)) throw new Error('Xác nhận Match ID và bên thắng trước khi lưu.')
-      if (Object.values(next.history).some(d => d.game.match_id === action.matchId.trim())) throw new Error('Match ID đã được sử dụng.')
+      const matchId = action.matchId.trim() || null
+      if (!action.confirm || (matchId?.length ?? 0) > 128 || !['a','b'].includes(action.winner)) throw new Error('Chọn bên thắng và đánh dấu xác nhận trước khi lưu.')
+      if (matchId && Object.values(next.history).some(d => d.game.match_id === matchId)) throw new Error('Match ID đã được sử dụng.')
       if (game.assignments.length && (game.assignments.length !== 10 || game.assignments.some(p => !p.hero || !p.lane))) throw new Error('Hoàn tất hoặc xóa bản nháp Tướng/Đường trước khi kết thúc.')
-      game.match_id = action.matchId.trim(); game.winner = action.winner; game.loser = action.winner === 'a' ? 'b' : 'a'; game.ended_at = timestamp()
+      game.match_id = matchId; game.winner = action.winner; game.loser = action.winner === 'a' ? 'b' : 'a'; game.ended_at = timestamp()
       const series = s.series!
       if (action.winner === 'a') series.blue_wins++; else series.red_wins++
       series.complete = Math.max(series.blue_wins,series.red_wins) >= Math.floor(series.best_of/2)+1
@@ -129,6 +143,60 @@ export function changeRoomModesDemo(store: RoomModesDemo, actor: RoomV2Actor, ro
       next.history[game.id] = { game: clone(game), series: clone(series), roster: { game_id: game.id, room_id: roomId, source_version: 2, snapshot_origin: 'game_start_v2', players: clone(roster) },
         provenance: 'HOST_REPORTED', verification: 'UNVERIFIED', revisions: [{ id: 1, match_id: game.match_id, winner: game.winner, reported_at: game.ended_at, provenance: 'HOST_REPORTED', verification: 'UNVERIFIED' }] }
     }
+  } else if (action.kind === 'visibility') {
+    if (!['public','private'].includes(action.visibility)) throw new Error('Quyền riêng tư không hợp lệ.')
+    s.room.visibility = action.visibility
+  } else if (action.kind === 'format') {
+    if (action.roomMode === 'NORMAL' ? action.bestOf !== null : action.roomMode !== 'COMPETITIVE' || ![1,3,5,7].includes(action.bestOf ?? 0)) throw new Error('Thể thức không hợp lệ.')
+    if (s.series && !s.series.complete || !['OPEN','PREPARING','MATCH_COMPLETE','SERIES_COMPLETE'].includes(s.room.phase_v2)) throw new Error('Chỉ đổi thể thức khi không có loạt đang đấu.')
+    let phase = s.room.phase_v2
+    if (phase === 'MATCH_COMPLETE' && action.roomMode === 'COMPETITIVE') phase = 'SERIES_COMPLETE'
+    else if (phase === 'SERIES_COMPLETE' && action.roomMode === 'NORMAL') phase = 'MATCH_COMPLETE'
+    if (phase === 'MATCH_COMPLETE' && !s.games.some(g => !g.cancelled_at)) phase = 'OPEN'
+    s.room.room_mode = action.roomMode; s.room.best_of = action.bestOf; s.room.phase_v2 = phase
+  } else if (action.kind === 'upgrade') {
+    const series = s.series
+    if (!series || series.complete || s.room.room_mode !== 'COMPETITIVE' || ![3,5,7].includes(action.bestOf) || action.bestOf <= series.best_of) throw new Error('Chỉ nâng thể thức khi loạt đang diễn ra.')
+    series.best_of = action.bestOf; s.room.best_of = action.bestOf
+  } else if (action.kind === 'cancel') {
+    const game = s.games.find(g => g.id === action.gameId)
+    if (!game || game.ended_at || s.room.phase_v2 !== 'IN_GAME') throw new Error('Ván này không còn đang diễn ra.')
+    game.ended_at = game.cancelled_at = timestamp()
+    prepare(true)
+  } else if (action.kind === 'abort') {
+    const series = s.series
+    if (!series || series.complete || s.room.room_mode !== 'COMPETITIVE' || !['BETWEEN_GAMES','PREPARING'].includes(s.room.phase_v2)) throw new Error('Chỉ dừng loạt giữa các ván.')
+    if (s.games.some(g => !g.ended_at)) throw new Error('Hủy ván đang đấu trước khi dừng loạt.')
+    series.complete = true; series.aborted = true
+    if (s.preparation) { s.preparation.state = 'discarded'; s.preparation = null }
+    s.currentPlayers = []
+    s.queue.forEach(q => { if (q.status === 'selected') { q.status = 'waiting'; q.selected_round_no = null } })
+    s.room.phase_v2 = 'SERIES_COMPLETE'
+  } else if (action.kind === 'nextSeries') {
+    if (s.room.phase_v2 !== 'SERIES_COMPLETE' || s.series && !s.series.complete) throw new Error('Loạt hiện tại chưa kết thúc.')
+    prepare(action.keepPlayers)
+  } else if (action.kind === 'requeue') {
+    if (!['OPEN','PREPARING'].includes(s.room.phase_v2) || !active(action.memberId)) throw new Error('Chỉ chuyển người xuống hàng chờ trước khi bắt đầu ván.')
+    const entry = s.queue.find(q => q.member_id === action.memberId && ['waiting','selected'].includes(q.status))
+    if (!entry) throw new Error('Người chơi không còn trong hàng chờ.')
+    const current = s.currentPlayers.find(p => p.member_id === action.memberId)
+    entry.status = 'removed'
+    s.currentPlayers = s.currentPlayers.filter(p => p.member_id !== action.memberId)
+    enqueue(action.memberId)
+    // The first waiting player takes the free slot without a team; the Host re-splits or saves the lineup.
+    const filler = current && waiting().find(q => q.member_id !== action.memberId)
+    if (current && filler) {
+      filler.status = 'selected'; filler.selected_round_no = s.room.current_round_no
+      s.currentPlayers.push({ ...current, member_id: filler.member_id, queue_entry_id: filler.id, team: null, skill_mode: null, skill_value: null, skill_score: null })
+    }
+  } else if (action.kind === 'lobby') {
+    const game = s.games.find(g => g.id === action.gameId)
+    if (!game || game.ended_at || s.room.phase_v2 !== 'IN_GAME') throw new Error('Ván này không còn đang diễn ra.')
+    const code = action.code.trim()
+    next.lobby ??= {}
+    if (!code) delete next.lobby[game.id]
+    else if (!/^[a-z0-9]{1,20}$/i.test(code)) throw new Error('ID phòng chỉ gồm chữ và số, tối đa 20 ký tự.')
+    else next.lobby[game.id] = { room_id: roomId, code, updated_at: timestamp() }
   } else {
     if (s.room.phase_v2 !== 'PREPARING' || s.preparation?.id !== action.preparationId) throw new Error('Đợt chuẩn bị đã thay đổi.')
     if (action.kind === 'lineup') {
@@ -172,6 +240,26 @@ export function changeRoomModesDemo(store: RoomModesDemo, actor: RoomV2Actor, ro
   s.version++; s.room.version=s.version
   next.receipts[key]={actor:actor.id,payload}
   return next
+}
+export function lobbyCodeDemo(store: RoomModesDemo, actor: RoomV2Actor, gameId: string): RoomV2LobbyCode {
+  const s = Object.values(store.rooms).find(r => r.games.some(g => g.id === gameId))
+  const game = s?.games.find(g => g.id === gameId)
+  if (!s || !game) throw new Error('Không tìm thấy ván.')
+  const host = s.room.host_user_id === actor.id
+  const player = s.gamePlayers.some(p => p.game_id === gameId && s.members.some(m => m.id === p.member_id && m.status === 'active' && m.user_id === actor.id))
+  if (!host && !player) throw new Error('Chỉ chủ phòng và 10 người trong ván xem được ID phòng.')
+  const lobby = store.lobby ?? {}
+  const previous = Object.entries(lobby).filter(([id, l]) => l.room_id === s.room.id && id !== gameId).sort((a, b) => b[1].updated_at.localeCompare(a[1].updated_at))[0]
+  return { game_id: gameId, code: game.ended_at ? null : lobby[gameId]?.code ?? null, previous_code: host ? previous?.[1].code ?? null : null }
+}
+export function invitePreviewDemo(store: RoomModesDemo, actor: RoomV2Actor, invite: string): RoomV2InvitePreview {
+  if (actor.role === 'guest') throw new Error('Đăng nhập để xem và vào phòng.')
+  const s = Object.values(store.rooms).find(r => r.room.invite_code === invite.trim())
+  if (!s) throw new Error('Không tìm thấy phòng.')
+  const host = s.members.find(m => m.user_id === s.room.host_user_id)
+  return { room_id: s.room.id, room_name: s.room.room_name, room_mode: s.room.room_mode, best_of: s.room.best_of, play_style: s.room.play_style,
+    visibility: s.room.visibility, status: s.room.status, phase: s.room.phase_v2, host_name: host?.display_name ?? null,
+    active_members: s.members.filter(m => m.status === 'active').length, my_status: s.members.find(m => m.user_id === actor.id)?.status ?? null }
 }
 export function roomModesHistory(store: RoomModesDemo, roomId: string): RoomV2History[] {
   return Object.values(store.history).filter(d=>d.roster.room_id===roomId).map(d=>({...d.game,round_no:d.series.round_no,best_of:d.series.best_of}))

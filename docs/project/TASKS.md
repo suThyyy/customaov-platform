@@ -48,11 +48,13 @@
 
 Spec: `docs/flow-mock/quick.html`. File chính: `src/pages/QuickTeam.tsx`, `src/features/quick-team/`.
 
-Q1–Q3 làm chung trên nhánh `feat/quick-team-flow` (10/12/2026). Owner chốt Q-1…Q-7 trong `GAP.md` theo mock: chia cân nhất (`splitOptimal5v5` trong `team-core`), mặc định Theo mâm, ô ID phòng gõ tự do tối đa 10 ký tự, chữ theo mock. Chờ Owner bấm thử trước khi đánh dấu xong.
+Q1–Q3 làm chung trên nhánh `feat/quick-team-flow` (10/12/2026). Owner chốt Q-1…Q-7 trong `GAP.md` theo mock: chia cân nhất (`splitOptimal5v5` trong `team-core`), mặc định Theo mâm, ô ID phòng gõ tự do tối đa 10 ký tự, chữ theo mock. Owner đã bấm thử và đồng ý (10/12/2026).
 
-- [~] **Q1 — Danh sách người chơi:** nhập tên, dán cả danh sách, chọn mâm hoặc rank cho từng người. Nút hiện rõ, không dùng menu `⋯`. Xong khi: giống mock ở 390 và 1440; có unit test cho phần tách danh sách dán vào.
-- [~] **Q2 — Chia đội và kết quả:** chọn cách chia (ngẫu nhiên, theo mâm, theo rank), tổng điểm và chênh lệch, đổi chỗ, chia lại. Xong khi: dùng `team-core`, không viết lại thuật toán trong component; có test cho đổi chỗ.
-- [~] **Q3 — Chia sẻ đội hình:** ô ID phòng trong game (không bắt buộc, chỉ nhận số), sao chép, chia sẻ qua Web Share nếu máy hỗ trợ. Rà chữ theo `COPY-STANDARD.md`. Xong khi: kiểm tra FE PASS, Owner bấm thử.
+Phòng làm trên nhánh `feat/room-flow` (tách từ `feat/quick-team-flow`); backend trên nhánh `feat/room-flow-rpc` của `customAOV`.
+
+- [x] **Q1 — Danh sách người chơi:** nhập tên, dán cả danh sách, chọn mâm hoặc rank cho từng người. Nút hiện rõ, không dùng menu `⋯`. Xong khi: giống mock ở 390 và 1440; có unit test cho phần tách danh sách dán vào.
+- [x] **Q2 — Chia đội và kết quả:** chọn cách chia (ngẫu nhiên, theo mâm, theo rank), tổng điểm và chênh lệch, đổi chỗ, chia lại. Xong khi: dùng `team-core`, không viết lại thuật toán trong component; có test cho đổi chỗ.
+- [x] **Q3 — Chia sẻ đội hình:** ô ID phòng trong game (không bắt buộc, chỉ nhận số), sao chép, chia sẻ qua Web Share nếu máy hỗ trợ. Rà chữ theo `COPY-STANDARD.md`. Xong khi: kiểm tra FE PASS, Owner bấm thử.
 
 ## Giai đoạn 2 — Phòng (`/rooms/:roomId`)
 
@@ -60,19 +62,19 @@ Spec: `docs/flow-mock/room.html`. File chính: `src/pages/RoomDetail.tsx`, `src/
 
 Backend (repo `customAOV`):
 
-- [ ] **RB1 — Contract RPC cho phần thiếu:** đổi thể thức hoặc lên BO cao hơn sau khi xong loạt, dừng loạt, hủy ván, ID phòng trong game theo ván, đổi quyền riêng tư, cấu hình trong phòng nếu `GAP.md` chốt bỏ bước chọn lúc tạo. Phải giữ: khóa đội hình sau START, kết quả đã xác nhận không sửa được. Xong khi: Owner duyệt tài liệu contract, chưa viết SQL.
-- [ ] **RB2 — Migration và test local** cho RB1, có test bị từ chối (không phải chủ phòng, sai trạng thái, sai phiên bản). Xong khi: kiểm tra BE PASS. Không apply.
+- [x] **RB1 — Contract RPC cho phần thiếu** (10/12/2026, `docs/ROOM_FLOW_V2_CONTRACT.md` trong `customAOV`, nhánh `feat/room-flow-rpc`; Owner cho tự chốt theo A–M)**:** đổi thể thức hoặc lên BO cao hơn sau khi xong loạt, dừng loạt, hủy ván, ID phòng trong game theo ván, đổi quyền riêng tư, cấu hình trong phòng nếu `GAP.md` chốt bỏ bước chọn lúc tạo. Phải giữ: khóa đội hình sau START, kết quả đã xác nhận không sửa được. Xong khi: Owner duyệt tài liệu contract, chưa viết SQL.
+- [x] **RB2 — Migration và test local** (10/12/2026, `20261210_10_room_flow_v2.sql`, `npm run test:room-flow` 106 PASS, chưa apply) cho RB1, có test bị từ chối (không phải chủ phòng, sai trạng thái, sai phiên bản). Xong khi: kiểm tra BE PASS. Không apply.
 - [ ] **RB3 — Apply lên Supabase:** chỉ khi Owner duyệt riêng. Có preflight và postflight trong `db/verification/`, ghi vào release register.
 
 Frontend (chạy mode `mock` trước):
 
-- [ ] **R1 — Cấu hình trong phòng:** chọn thể thức (Từng ván, BO3/5/7) và mức độ, bắt buộc chọn, có popup xác nhận; thanh bước Cấu hình → Chia đội → Đang đấu → Kết quả.
-- [ ] **R2 — Gom người và hàng chờ:** thêm người bằng tên tự do hoặc tìm thành viên cộng đồng (CRE-13 trong blueprint), hàng chờ, chọn mâm hoặc rank, danh sách người chưa vào.
-- [ ] **R3 — Chia đội và bắt đầu:** công cụ chia, đổi chỗ, chia sẻ đội hình, popup Bắt đầu trận khóa đội hình.
-- [ ] **R4 — Đang đấu:** xếp đường và tướng, xếp tự động, ID phòng trong game (gửi, sửa, dùng lại, sao chép), nút Mở Liên Quân và Sao chép ID và mở game (chỉ điện thoại), hủy ván.
-- [ ] **R5 — Kết quả và loạt BO:** nhập kết quả (Match ID không bắt buộc), tỷ số loạt, ván tiếp theo, dừng loạt, Chơi tiếp lên BO cao hơn hoặc đổi thể thức sau khi xong loạt, giữ đội hoặc đổi người (Từng ván), đóng phòng, lịch sử ván.
-- [ ] **R6 — Thông tin phòng và vai:** quyền riêng tư đổi lúc nào cũng được, link mời, màn xem trước cho khách, sáu vai (chủ phòng, quản trị viên, người chơi, hàng chờ, người được mời, khách), breadcrumb, thanh nút dính đáy trên điện thoại.
-- [ ] **R7 — Nối Supabase** cho R1–R6 bằng RPC của RB2/RB3. Phần chưa có backend vẫn hiện ranh giới dữ liệu mẫu.
+- [x] **R1 — Cấu hình trong phòng:** chọn thể thức (Từng ván, BO3/5/7) và mức độ, bắt buộc chọn, có popup xác nhận; thanh bước Cấu hình → Chia đội → Đang đấu → Kết quả.
+- [x] **R2 — Gom người và hàng chờ** (tìm thành viên cộng đồng để sau, cần backend Cộng đồng)**:** thêm người bằng tên tự do hoặc tìm thành viên cộng đồng (CRE-13 trong blueprint), hàng chờ, chọn mâm hoặc rank, danh sách người chưa vào.
+- [x] **R3 — Chia đội và bắt đầu:** công cụ chia, đổi chỗ, chia sẻ đội hình, popup Bắt đầu trận khóa đội hình.
+- [x] **R4 — Đang đấu:** xếp đường và tướng, xếp tự động, ID phòng trong game (gửi, sửa, dùng lại, sao chép), nút Mở Liên Quân và Sao chép ID và mở game (chỉ điện thoại), hủy ván.
+- [x] **R5 — Kết quả và loạt BO:** nhập kết quả (Match ID không bắt buộc), tỷ số loạt, ván tiếp theo, dừng loạt, Chơi tiếp lên BO cao hơn hoặc đổi thể thức sau khi xong loạt, giữ đội hoặc đổi người (Từng ván), đóng phòng, lịch sử ván.
+- [x] **R6 — Thông tin phòng và vai:** quyền riêng tư đổi lúc nào cũng được, link mời, màn xem trước cho khách, sáu vai (chủ phòng, quản trị viên, người chơi, hàng chờ, người được mời, khách), breadcrumb, thanh nút dính đáy trên điện thoại.
+- [~] **R7 — Nối Supabase** (adapter RPC đã viết và có unit test; chưa chạy với Supabase vì RB3 chưa apply) cho R1–R6 bằng RPC của RB2/RB3. Phần chưa có backend vẫn hiện ranh giới dữ liệu mẫu.
 
 ## Giai đoạn 3 — Cộng đồng (`/communities`)
 

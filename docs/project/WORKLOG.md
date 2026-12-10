@@ -2,6 +2,13 @@
 
 Mục mới thêm lên đầu.
 
+## 10/12/2026 · Claude (Opus 5.5) · RB1–RB2, R1–R7 Phòng theo mock
+
+- Backend (`customAOV`, nhánh `feat/room-flow-rpc`, worktree `C:/Users/DELL/orca/workspaces/ProjectCustom/sql-test-env`, commit local `92db72b`): migration `20261210_10_room_flow_v2.sql` thêm đổi quyền riêng tư, đổi thể thức trong phòng, lên BO cao hơn, hủy ván, dừng loạt, chuẩn bị loạt mới, đưa người về hàng chờ, ID phòng trong game theo ván, màn xem trước link mời. Chủ phòng vào phòng ngay khi tạo; Match ID không bắt buộc; lịch sử ẩn ván bị hủy. Contract ở `docs/ROOM_FLOW_V2_CONTRACT.md`. Không sửa migration đã apply.
+- Frontend (nhánh `feat/room-flow`): viết lại console Phòng theo `room.html` (thanh bước, cấu hình, gom người, mâm/rank, bảng người chơi, chia đội, popup bắt đầu, đường/tướng, ID phòng trong game, kết quả, loạt BO, lịch sử, thông tin phòng, hàng chờ); tạo phòng còn một bước; trang mời có màn xem trước. Mock và adapter Supabase có đủ hành động mới.
+- Kiểm tra: BE `test:room-flow` 106 PASS, các bộ test, foundation, room-modes, admin-correction, audit, phase3, concurrency đều PASS. FE typecheck PASS; lint 0 lỗi, 2 warning cũ; test 370/370 PASS; build PASS; `scripts/e2e-room-flow.mjs` 40 PASS, không tràn ngang ở 390/768/1280/1440, không gọi Supabase.
+- Chưa làm: RB3 (apply Supabase) cần Owner duyệt riêng, nên R7 chưa chạy với Supabase thật. Mức chia đội và cấu hình đã xác nhận đang lưu ở trình duyệt (localStorage), chưa có cột backend. Tìm thành viên cộng đồng để thêm vào phòng chờ backend Cộng đồng. Script cũ `scripts/e2e-room-modes-v2.mjs` không còn chạy với giao diện mới; giữ lại làm bằng chứng lịch sử, có ghi chú đầu file.
+
 ## 10/12/2026 · Claude (Opus 5.5) · Q1–Q3 Chia đội nhanh theo mock
 
 - Đã làm: viết lại `/quick-team` theo `quick.html`: 3 nút cách chia (mặc định Theo mâm), danh sách 10 hàng liền khối, dán danh sách (hộp thoại và dán thẳng vào ô), nút xóa tên, phím Enter/Backspace, chọn mâm 1–5 (bảng trượt đáy trên điện thoại), chọn rank 2 cấp, kiểm tra khi bấm Chia đội, thanh cân bằng, đổi chỗ có xem trước chênh lệch và hoàn tác 6 giây, kết quả cũ, xóa danh sách có xác nhận, hộp Chia sẻ đội hình (ID phòng trong game, xem trước, Sao chép, Web Share), chuyển danh sách ↔ kết quả và thanh dính đáy trên điện thoại. Thêm `splitOptimal5v5` vào `team-core` (chọn ngẫu nhiên trong các cách chia chênh ít nhất, tránh lặp Đội Xanh lần trước); luồng Phòng vẫn dùng `splitTeams5v5` như cũ. `Modal` có thêm kiểu `sheet`.
