@@ -7,6 +7,7 @@ export type { TeamCoreErrorCode } from "./errors.js";
 export {
   isTeamSplitMode,
   splitBalanced,
+  splitOptimal5v5,
   splitRandom,
   splitTeams5v5,
 } from "./split.js";
@@ -16,6 +17,7 @@ export type {
   BalancedSplitOptions,
   BalancedTeamSplitResult,
   IdentifiablePlayer,
+  OptimalSplit5v5Options,
   RandomSource,
   RandomSplit5v5Options,
   ScoreKey,

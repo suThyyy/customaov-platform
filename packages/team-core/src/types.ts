@@ -45,6 +45,15 @@ export interface BalancedSplit5v5Options<T> {
   readonly random?: RandomSource;
 }
 
+export interface OptimalSplit5v5Options<T> {
+  readonly mode: TeamSplitMode;
+  /** Required for tier/rank: a finite score ≥ 0 per player. */
+  readonly score?: (player: T) => number;
+  /** Ids of the previous Team A; the split avoids repeating it when possible. */
+  readonly avoidTeamA?: readonly string[];
+  readonly random?: RandomSource;
+}
+
 export type SplitTeams5v5Options<T> =
   | RandomSplit5v5Options
   | BalancedSplit5v5Options<T>;
