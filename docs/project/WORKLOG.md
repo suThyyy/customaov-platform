@@ -2,6 +2,14 @@
 
 Mục mới thêm lên đầu.
 
+## 10/12/2026 · Claude (Opus 5.5) · C0, CB1–CB4, C1–C6 Cộng đồng theo mock
+
+- C0: `docs/project/COMMUNITY_SCOPE.md` ghi 16 quyết định tự chốt theo GAP (Owner cho tự làm). Đáng xem: mọi tài khoản được tạo cộng đồng, tối đa làm chủ 1; không có hẹn giờ mở phòng, người đầu tiên bấm Vào phòng từ 15 phút trước giờ hẹn sẽ mở; chủ phòng của kèo là thành viên thường vẫn điều hành được phòng đó.
+- Backend (`customAOV`, nhánh `feat/community-rpc`, commit local `6391d64`): migration `20261210_11_community_core.sql` (11 bảng, RLS, `list_communities`, `read_community`, `create_community`, `command_community`, `search_invitable_users`) và `20261210_12_community_event_rooms.sql` (`rooms.community_event_id`, `open_event_room`, định nghĩa lại `require_room_organizer` để chủ phòng của kèo vai `user` điều hành đúng phòng đó). Contract ở `docs/COMMUNITY_CONTRACT.md`.
+- Frontend (nhánh `feat/community-flow`): viết lại `/communities` theo `community.html`: Của tôi/Khám phá, lời mời, tạo cộng đồng (bỏ giới hạn chỉ admin), màn người ngoài và khách, 4 tab Lịch kèo/Xếp hạng/Thành viên/Bảng tin, hộp Cần xử lý, Thiết lập và xóa, gợi ý 3 việc đầu tiên. Mở phòng từ kèo tạo phòng riêng tư, người đăng ký vào hàng chờ theo thứ tự, phòng lấy sẵn thể thức của kèo. Ở mode mock có ô "Xem với tư cách" để duyệt mọi vai. Bỏ code Cộng đồng cũ (`mocks/communities.ts`, `CommunityAnnouncements`).
+- Kiểm tra: BE `test:community` 141 PASS; test, room-flow, room-modes, foundation, phase3, admin-correction, audit, concurrency đều PASS. FE typecheck PASS; lint 0 lỗi, 2 warning cũ; test 369/369 PASS; build PASS; `scripts/e2e-community.mjs` 74 PASS, `e2e-room-flow.mjs` 40 PASS, `e2e-roles.mjs` 84 PASS (đã sửa đoạn Cộng đồng cũ), không tràn ngang ở 390/768/1280/1440, không gọi Supabase.
+- Chưa làm: apply `_10`, `_11`, `_12` lên Supabase cần Owner duyệt (migration `_12` định nghĩa lại `require_room_organizer`, cần xem lại gate fingerprint khi apply). Chưa bàn với Huy Hoàng về nhánh `feat/community_mock_UI`. Chưa có màn sửa hồ sơ rank/đường trong cộng đồng. `LoginModal.test.tsx` một lần FAIL khi máy tải nặng, chạy lại PASS.
+
 ## 10/12/2026 · Claude (Opus 5.5) · RB1–RB2, R1–R7 Phòng theo mock
 
 - Backend (`customAOV`, nhánh `feat/room-flow-rpc`, worktree `C:/Users/DELL/orca/workspaces/ProjectCustom/sql-test-env`, commit local `92db72b`): migration `20261210_10_room_flow_v2.sql` thêm đổi quyền riêng tư, đổi thể thức trong phòng, lên BO cao hơn, hủy ván, dừng loạt, chuẩn bị loạt mới, đưa người về hàng chờ, ID phòng trong game theo ván, màn xem trước link mời. Chủ phòng vào phòng ngay khi tạo; Match ID không bắt buộc; lịch sử ẩn ván bị hủy. Contract ở `docs/ROOM_FLOW_V2_CONTRACT.md`. Không sửa migration đã apply.

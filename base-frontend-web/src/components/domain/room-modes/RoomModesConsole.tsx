@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { currentUser } from '../../../api'
+import { communityPersona } from '../../../api/community'
 import { useAuth, useToast } from '../../../context/AppContext'
 import { commandRoomV2, detailGameV2, heroesRoomV2, historyRoomV2, lobbyCodeRoomV2, participateRoomV2, readRoomV2, roomModesIsDemo, subscribeRoomV2 } from '../../../api/roomModes'
 import type { RoomV2Action, RoomV2Actor, RoomV2Detail, RoomV2History, RoomV2LobbyCode, RoomV2State } from '../../../api/roomModesTypes'
@@ -74,8 +75,9 @@ function NextForm({ initial, busy, onSubmit, onCancel }: { initial: Format; busy
 }
 
 export function RoomModesConsole({ roomId }: { roomId: string }) {
-  const { user, role, canOrganize } = useAuth(), { notify } = useToast(), location = useLocation()
-  const actorId = user?.id ?? currentUser.id, actorRole = (role ?? 'guest') as RoomV2Actor['role']
+  const { user, role, canOrganize, loggedIn } = useAuth(), { notify } = useToast(), location = useLocation()
+  // Mock: the Community page's "Xem với tư cách" persona also acts in rooms.
+  const actorId = roomModesIsDemo && loggedIn ? communityPersona() : user?.id ?? currentUser.id, actorRole = (role ?? 'guest') as RoomV2Actor['role']
   const actor = useMemo<RoomV2Actor>(() => ({ id: actorId, role: actorRole }), [actorId, actorRole])
   const [state, setState] = useState<RoomV2State | null>(null), [history, setHistory] = useState<RoomV2History[]>([]), [detail, setDetail] = useState<RoomV2Detail | null>(null)
   const [error, setError] = useState(''), [busy, setBusy] = useState(false), [online, setOnline] = useState(navigator.onLine)
@@ -112,6 +114,9 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
   }, [state])
   const liveGameId = state?.room.phase_v2 === 'IN_GAME' ? state.games.at(-1)?.id ?? '' : '', version = state?.version ?? 0
   useEffect(() => { setDraft(null); setCodeEditing(false); setCodeDraft('') }, [liveGameId])
+  // An event room already has the event's format; the host only confirms it and picks the style.
+  const eventFormat = state?.room.community_event_id ? formatOf(state.room) : undefined
+  useEffect(() => { if (eventFormat !== undefined) setSetup(v => (v.bo === undefined ? { ...v, bo: eventFormat } : v)) }, [eventFormat])
   useEffect(() => {
     let active = true; setLobby(null)
     if (liveGameId) void lobbyCodeRoomV2(actor, liveGameId).then(v => { if (active) setLobby(v) }, () => undefined)
@@ -150,7 +155,8 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
   if (!state) return <div className="mt-6 space-y-3" role={error ? 'alert' : 'status'}><p>{error || 'Đang tải phòng…'}</p>{error && <Button variant="outline" onClick={() => void refresh()}>Thử lại</Button>}</div>
 
   const s = state, tool: SplitTool = s.room.allocation_mode, lv = tool === 'random' ? {} : levels[tool]
-  const host = canOrganize && actor.id === s.room.host_user_id, open = s.room.status === 'open', stage = stageOf(s)
+  // Event rooms (Community) are run by the event host, who may be a plain member.
+  const host = (canOrganize || Boolean(s.room.community_event_id) && loggedIn) && actor.id === s.room.host_user_id, open = s.room.status === 'open', stage = stageOf(s)
   const bo = formatOf(s.room), isBo = s.room.room_mode === 'COMPETITIVE', series = s.series, seriesRunning = Boolean(series && !series.complete)
   const boRunning = isBo && seriesRunning
   const canEditSetup = host && open && ['OPEN', 'PREPARING'].includes(s.room.phase_v2) && !seriesRunning

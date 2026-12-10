@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { changeRoomModesDemo, createRoomModesDemo, emptyRoomModesDemo, invitePreviewDemo, lobbyCodeDemo, participateRoomModesDemo, roomModesHistory } from './roomModes'
+import { changeRoomModesDemo, createEventRoomDemo, createRoomModesDemo, emptyRoomModesDemo, invitePreviewDemo, lobbyCodeDemo, participateRoomModesDemo, roomModesHistory } from './roomModes'
 import type { RoomV2Action, RoomV2Actor, RoomV2Config } from '../api/roomModesTypes'
 const owner:RoomV2Actor={id:'owner',role:'admin'}
 const config:RoomV2Config={name:'Phòng kiểm thử',roomMode:'NORMAL',bestOf:null,access:'private',playStyle:'fun',splitTool:'random'}
@@ -16,6 +16,17 @@ function fixture(bo:1|3|5|7|null=null,count=12) {
   return {state,act,prepare,lineup,start,confirm,store:()=>store}
 }
 describe('Room Modes v2 Mock contract',()=>{
+  it('lets a plain-member event host run the event room, but not a normal room',()=>{
+    const plan={roomId:'ev-room',eventId:'ev-1',name:'Kèo tối thứ Sáu',hostId:'member',hostName:'Minh',format:'bo3' as const,players:[{user_id:'p1',name:'P1'},{user_id:'p2',name:'P2'}]}
+    const store=createEventRoomDemo(emptyRoomModesDemo(),plan), s=store.rooms['ev-room']
+    expect([s.room.room_mode,s.room.best_of,s.room.visibility,s.room.community_event_id]).toEqual(['COMPETITIVE',3,'private','ev-1'])
+    expect(s.queue.map(q=>s.members.find(m=>m.id===q.member_id)!.user_id)).toEqual(['member','p1','p2'])
+    const member:RoomV2Actor={id:'member',role:'user'}
+    expect(changeRoomModesDemo(store,member,'ev-room',s.version,'c1',{kind:'visibility',visibility:'public'}).rooms['ev-room'].room.visibility).toBe('public')
+    expect(()=>changeRoomModesDemo(store,{id:'p1',role:'user'},'ev-room',s.version,'c2',{kind:'visibility',visibility:'public'})).toThrow()
+    const normal=createRoomModesDemo(emptyRoomModesDemo(),owner,config,'room')
+    expect(()=>changeRoomModesDemo(normal,{id:'owner',role:'user'},'room',1,'c3',{kind:'visibility',visibility:'public'})).toThrow()
+  })
   it.each([1,3,5,7] as const)('plays BO%i with immutable per-Game roster and clinch',bo=>{
     const f=fixture(bo), snapshots:string[]=[]
     for(let i=0;i<Math.floor(bo/2)+1;i++){

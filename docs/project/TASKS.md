@@ -78,19 +78,21 @@ Frontend (chạy mode `mock` trước):
 
 ## Giai đoạn 3 — Cộng đồng (`/communities`)
 
-Spec: `docs/flow-mock/community.html` và blueprint v0.2. File hiện có: `src/pages/Communities.tsx`, `src/api/community.ts`, `src/mocks/communities.ts`.
+Spec: `docs/flow-mock/community.html` và blueprint v0.2. File chính: `src/pages/Communities.tsx`, `src/components/domain/community/`, `src/api/community.ts`, `src/api/communityTypes.ts`, `src/mocks/communityFlow.ts`.
 
-- [ ] **C0 — Chốt phạm vi gộp:** đối chiếu blueprint với mock, liệt kê phần blueprint chưa có (chế độ tham gia 3 kiểu, chế độ đăng bài, mỗi tài khoản sở hữu tối đa 1 cộng đồng...) và chỗ mâu thuẫn. Thống nhất với Huy Hoàng về nhánh `feat/community_mock_UI` (trang `CommunityLab`) để không làm trùng. File ra: `docs/project/COMMUNITY_SCOPE.md`. Xong khi: Owner duyệt.
-- [ ] **CB1 — Backend thành viên:** bảng cộng đồng, thành viên và vai trò, yêu cầu tham gia, lời mời, RLS. Test local.
-- [ ] **CB2 — Backend bài viết:** bài, duyệt bài, ghim, ẩn, xóa, báo cáo, thích, bình luận.
-- [ ] **CB3 — Backend kèo:** kèo, đăng ký, dự bị, hủy đăng ký, thứ tự ưu tiên (đăng ký sớm → dự bị → vào sau), phòng gắn kèo tự mở trước 15 phút.
-- [ ] **CB4 — Backend lịch sử và xếp hạng.**
-- [ ] **C1 — Khám phá, Của tôi, tạo cộng đồng, tham gia, yêu cầu, lời mời.**
-- [ ] **C2 — Bảng tin:** đăng bài, duyệt, ghim, ẩn, xóa, báo cáo, thích, bình luận.
-- [ ] **C3 — Lịch kèo:** tạo, sửa, hủy kèo; đăng ký, dự bị, hủy đăng ký; danh sách đăng ký; tự mở phòng; vào phòng.
-- [ ] **C4 — Thành viên và quản trị:** danh sách, hồ sơ trong cộng đồng (rank, đường, mâm), quản lý thành viên, quyền quản trị, cài đặt, xóa cộng đồng, rời cộng đồng.
-- [ ] **C5 — Xếp hạng và Đã đấu.**
-- [ ] **C6 — Nối Supabase** cho C1–C5 (mỗi phần apply backend cần Owner duyệt riêng).
+Cộng đồng làm trên nhánh `feat/community-flow` (tách từ `feat/room-flow`); backend trên nhánh `feat/community-rpc` của `customAOV` (tách từ `feat/room-flow-rpc`).
+
+- [x] **C0 — Chốt phạm vi gộp** (10/12/2026, `docs/project/COMMUNITY_SCOPE.md`; Owner cho tự chốt, chưa bàn với Huy Hoàng)**:** đối chiếu blueprint với mock, liệt kê phần blueprint chưa có (chế độ tham gia 3 kiểu, chế độ đăng bài, mỗi tài khoản sở hữu tối đa 1 cộng đồng...) và chỗ mâu thuẫn. Thống nhất với Huy Hoàng về nhánh `feat/community_mock_UI` (trang `CommunityLab`) để không làm trùng. File ra: `docs/project/COMMUNITY_SCOPE.md`. Xong khi: Owner duyệt.
+- [x] **CB1 — Backend thành viên** (CB1–CB4: migration `_11`, `_12`, `npm run test:community` 141 PASS, chưa apply)**:** bảng cộng đồng, thành viên và vai trò, yêu cầu tham gia, lời mời, RLS. Test local.
+- [x] **CB2 — Backend bài viết:** bài, duyệt bài, ghim, ẩn, xóa, báo cáo, thích, bình luận.
+- [x] **CB3 — Backend kèo** (phòng không tự mở bằng hẹn giờ: người đầu tiên bấm Vào phòng từ 15 phút trước giờ hẹn sẽ mở, quyết định 8 trong `COMMUNITY_SCOPE.md`)**:** kèo, đăng ký, dự bị, hủy đăng ký, thứ tự ưu tiên (đăng ký sớm → dự bị → vào sau), phòng gắn kèo tự mở trước 15 phút.
+- [x] **CB4 — Backend lịch sử và xếp hạng** (Đã đấu lấy từ ván đã xác nhận trong phòng gắn kèo; xếp hạng tính ở frontend từ dữ liệu đó).
+- [x] **C1 — Khám phá, Của tôi, tạo cộng đồng, tham gia, yêu cầu, lời mời.**
+- [x] **C2 — Bảng tin:** đăng bài, duyệt, ghim, ẩn, xóa, báo cáo, thích, bình luận.
+- [x] **C3 — Lịch kèo:** tạo, sửa, hủy kèo; đăng ký, dự bị, hủy đăng ký; danh sách đăng ký; tự mở phòng; vào phòng.
+- [x] **C4 — Thành viên và quản trị** (hồ sơ rank/đường lấy từ hồ sơ game, chưa có màn sửa hồ sơ trong cộng đồng)**:** danh sách, hồ sơ trong cộng đồng (rank, đường, mâm), quản lý thành viên, quyền quản trị, cài đặt, xóa cộng đồng, rời cộng đồng.
+- [x] **C5 — Xếp hạng và Đã đấu.**
+- [~] **C6 — Nối Supabase** (adapter RPC đã viết, cờ `COMMUNITY_RPC_APPLIED = false`; bật sau khi apply `_11`, `_12`) cho C1–C5 (mỗi phần apply backend cần Owner duyệt riêng).
 
 ## Giai đoạn 4 — Hoàn thiện
 

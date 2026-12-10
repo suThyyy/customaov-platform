@@ -62,7 +62,7 @@ export function UserMenu() {
           <div className="my-1 h-px bg-line" />
           {canOrganize && <>
             <Link role="menuitem" to="/dashboard#rooms" onClick={close} className={itemCls}>Quản lý phòng</Link>
-            <Link role="menuitem" to="/communities?filter=managed" onClick={close} className={itemCls}>Quản lý cộng đồng</Link>
+            <Link role="menuitem" to="/communities" onClick={close} className={itemCls}>Quản lý cộng đồng</Link>
             <Link role="menuitem" to="/tournaments" onClick={close} className={itemCls}>Quản lý giải đấu</Link>
             <Link role="menuitem" to="/tournaments/new" onClick={close} className={itemCls}>Tạo giải đấu</Link>
           </>}

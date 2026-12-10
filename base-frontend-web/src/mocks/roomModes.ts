@@ -10,7 +10,24 @@ const timestamp = () => new Date().toISOString()
 const uuid = () => crypto.randomUUID()
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 function organizer(actor: RoomV2Actor, state?: RoomV2State) {
-  if (!['admin', 'super_admin'].includes(actor.role) || state && state.room.host_user_id !== actor.id) throw new Error('Bạn không có quyền quản lý phòng này.')
+  // A community event room is run by the event host, who may be a plain member (Community migration).
+  const eventHost = Boolean(state?.room.community_event_id) && actor.role !== 'guest' && state?.room.host_user_id === actor.id
+  if (!eventHost && (!['admin', 'super_admin'].includes(actor.role) || state && state.room.host_user_id !== actor.id)) throw new Error('Bạn không có quyền quản lý phòng này.')
+}
+/** open_event_room: private room hosted by the event host, RSVP'd members queued in order after the host. */
+export function createEventRoomDemo(store: RoomModesDemo, plan: { roomId: string; eventId: string; name: string; hostId: string; hostName: string; format: 'single' | 'bo3' | 'bo5' | 'bo7'; players: { user_id: string; name: string }[] }): RoomModesDemo {
+  if (store.rooms[plan.roomId]) return store
+  const bestOf = plan.format === 'single' ? null : Number(plan.format.slice(2)) as 3 | 5 | 7
+  const config: RoomV2Config = { name: plan.name.slice(0, 60).padEnd(3, '.'), roomMode: bestOf ? 'COMPETITIVE' : 'NORMAL', bestOf, access: 'private', playStyle: 'fun', splitTool: 'tier' }
+  const next = createRoomModesDemo(store, { id: plan.hostId, role: 'admin' }, config, plan.roomId, plan.hostName)
+  const s = next.rooms[plan.roomId], joined = timestamp()
+  s.room.community_event_id = plan.eventId
+  plan.players.forEach((p, i) => {
+    const id = uuid()
+    s.members.push({ id, room_id: plan.roomId, user_id: p.user_id, member_kind: 'account', display_name: p.name.slice(0, 40), status: 'active', joined_at: joined, left_at: null })
+    s.queue.push({ id: uuid(), room_id: plan.roomId, member_id: id, queue_seq: i + 2, status: 'waiting', selected_round_no: null, joined_at: joined })
+  })
+  return next
 }
 export function createRoomModesDemo(store: RoomModesDemo, actor: RoomV2Actor, config: RoomV2Config, roomId: string, hostName = 'Chủ phòng'): RoomModesDemo {
   organizer(actor)

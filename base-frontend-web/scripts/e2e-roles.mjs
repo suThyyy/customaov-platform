@@ -31,14 +31,16 @@ try {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),false,`${role} ${width}px overflow`); checks++
     }
     // Resource ownership must still restrict ADMIN and SUPER_ADMIN.
-    await persona.selectOption('admin')
-    await page.goto(base + '/communities/ngu-kiet?tab=manage', { waitUntil: 'networkidle' })
-    assert.equal(await page.getByRole('button', { name: 'Lưu thông tin' }).count(),1); checks++
-    await page.getByRole('combobox', { name: /Danh tính quản trị viên/ }).selectOption('other')
-    assert.equal(await page.getByRole('button', { name: 'Lưu thông tin' }).count(),0); checks++
-    await persona.selectOption('super_admin')
-    await page.goto(base + '/communities/ngu-kiet?tab=manage', { waitUntil: 'networkidle' })
-    assert.equal(await page.getByRole('button', { name: 'Lưu thông tin' }).count(),0); checks++
+    // Community management follows the community role, not the platform role (COMMUNITY_SCOPE.md #4).
+    for (const role of ['admin','super_admin']) {
+      await persona.selectOption(role)
+      await page.goto(base + '/communities/arena?tab=settings', { waitUntil: 'networkidle' })
+      assert.equal(await page.getByRole('button', { name: 'Lưu thiết lập' }).count(),0,`${role} is a plain Arena member`); checks++
+    }
+    const asWho = page.getByRole('combobox', { name: /Xem với tư cách/ })
+    await asWho.selectOption('a-linh')
+    assert.equal(await page.getByRole('button', { name: 'Lưu thiết lập' }).count(),1,'Arena owner manages it'); checks++
+    await asWho.selectOption('suthy')
     // Preserve the accepted release's role-independent Quick Team access checks.
     for (const role of ['user','admin','super_admin']) {
       await persona.selectOption(role)

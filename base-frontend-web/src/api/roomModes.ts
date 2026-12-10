@@ -3,7 +3,7 @@ import { getSupabaseClient } from './supabase/client'
 import { throwSupabase } from './supabase/errors'
 import { readRoomModesCapabilities } from './supabase/roomModesFoundation'
 import { readHeroCatalog } from './supabase/series'
-import { changeRoomModesDemo, createRoomModesDemo, emptyRoomModesDemo, invitePreviewDemo, lobbyCodeDemo, participateRoomModesDemo, ROOM_DEMO_HEROES, roomModesHistory, type RoomModesDemo } from '../mocks/roomModes'
+import { changeRoomModesDemo, createEventRoomDemo, createRoomModesDemo, emptyRoomModesDemo, invitePreviewDemo, lobbyCodeDemo, participateRoomModesDemo, ROOM_DEMO_HEROES, roomModesHistory, type RoomModesDemo } from '../mocks/roomModes'
 import type { RoomV2Action, RoomV2Actor, RoomV2Config, RoomV2Detail, RoomV2History, RoomV2InvitePreview, RoomV2LobbyCode, RoomV2State } from './roomModesTypes'
 
 const KEY = 'customaov.room-modes-demo.v2'
@@ -46,6 +46,21 @@ export async function roomModesEnabled(roomId?: string): Promise<boolean> {
   return roomId?caps.lifecycle_contract_version===2:caps.v2_mutations_enabled
 }
 export const roomModesIsDemo = DATA_SOURCE === 'mock'
+/** Mock open_event_room: creates the event room in the Room demo store. */
+export function createDemoEventRoom(plan: Parameters<typeof createEventRoomDemo>[1]): void { save(createEventRoomDemo(load(), plan)) }
+/** Mock read of an event room for Community sessions: closed flag and confirmed games by user id. */
+export function demoRoomOutcome(roomId: string): { closed: boolean; games: { game_no: number; winner: 'blue' | 'red'; blue: string[]; red: string[] }[] } | null {
+  const store = load(), s = store.rooms[roomId]
+  if (!s) return null
+  const userOf = (memberId: string) => s.members.find(m => m.id === memberId)?.user_id ?? null
+  const games = Object.values(store.history).filter(d => d.roster.room_id === roomId && d.game.winner && !(d.game as { cancelled_at?: string | null }).cancelled_at)
+    .sort((a, b) => a.game.started_at.localeCompare(b.game.started_at))
+    .map((d, i) => {
+      const side = (team: 'a' | 'b') => d.roster.players.filter(p => p.team === team).map(p => userOf(p.member_id)).filter((id): id is string => Boolean(id))
+      return { game_no: i + 1, winner: d.game.winner === 'a' ? 'blue' as const : 'red' as const, blue: side('a'), red: side('b') }
+    })
+  return { closed: s.room.status === 'closed', games }
+}
 export function demoRoomForInvite(invite:string):string|undefined {
   return DATA_SOURCE==='mock'?Object.values(load().rooms).find(s=>s.room.invite_code===invite)?.room.id:undefined
 }

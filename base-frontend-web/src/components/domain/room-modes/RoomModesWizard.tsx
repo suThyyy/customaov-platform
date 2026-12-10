@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../context/AppContext'
 import { currentUser } from '../../../api'
 import { createRoomV2, roomModesIsDemo } from '../../../api/roomModes'
+import { communityPersona } from '../../../api/community'
 import type { RoomV2Config } from '../../../api/roomModesTypes'
 import { PageHeader } from '../../layout/PageHeader'
 import { Button } from '../../ui/Button'
@@ -20,7 +21,8 @@ export function RoomModesWizard() {
     if(!canOrganize){setError('Bạn cần quyền quản trị viên để tạo phòng.');return}
     setBusy(true);setError('')
     try{
-      const id=await createRoomV2({id:user?.id??currentUser.id,role:role??'guest'},{name,roomMode:'NORMAL',bestOf:null,access,playStyle:'fun',splitTool:'random'},command.current,user?.displayName??currentUser.name)
+      // Mock: same acting account as the Room console ("Xem với tư cách" on Community).
+      const id=await createRoomV2({id:roomModesIsDemo?communityPersona():user?.id??currentUser.id,role:role??'guest'},{name,roomMode:'NORMAL',bestOf:null,access,playStyle:'fun',splitTool:'random'},command.current,user?.displayName??currentUser.name)
       navigate(`/rooms/${id}`)
     }catch(e){setError(e instanceof Error?e.message:'Không thể tạo phòng.')}finally{setBusy(false)}
   }

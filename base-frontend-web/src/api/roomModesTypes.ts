@@ -17,6 +17,8 @@ export interface RoomV2Header {
   status: 'open' | 'closed'; best_of: 1 | 3 | 5 | 7 | null
   visibility: 'public' | 'private'; play_style: 'fun' | 'tryhard'; allocation_mode: 'random' | 'tier' | 'rank'
   version: number; current_round_no: number
+  /** Set on rooms opened by open_event_room; their host may run them with platform role `user`. */
+  community_event_id?: string | null
 }
 export interface RoomV2Player {
   game_id: string; member_id: string; display_name: string; slot: number; team: Side
