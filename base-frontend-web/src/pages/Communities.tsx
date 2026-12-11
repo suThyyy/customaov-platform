@@ -8,7 +8,7 @@ import { useCommunityActor } from '../components/domain/community/useCommunity'
 import { cn } from '../lib/cn'
 
 /** /communities, /communities/new, /communities/:communityId (docs/flow-mock/community.html). */
-export default function Communities() {
+export default function Communities({ create = false }: { create?: boolean }) {
   const { communityId } = useParams()
   const actor = useCommunityActor()
   return <div className="min-w-0 space-y-4 pb-8">
@@ -18,6 +18,6 @@ export default function Communities() {
         <select className={cn(field, 'h-10 w-auto py-0 text-sm')} value={actor.id} onChange={e => setCommunityPersona(e.target.value)}>
           {COMMUNITY_PERSONAS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}</select></label>}
     </div>}
-    {communityId === 'new' ? <CreateCommunity actor={actor} /> : communityId ? <CommunityDetail key={communityId} actor={actor} id={communityId} /> : <CommunityList actor={actor} />}
+    {create ?<CreateCommunity actor={actor} /> : communityId ? <CommunityDetail key={communityId} actor={actor} id={communityId} /> : <CommunityList actor={actor} />}
   </div>
 }

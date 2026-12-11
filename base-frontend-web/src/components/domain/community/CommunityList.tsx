@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, Plus, Search } from 'lucide-react'
 import { commandCommunity, communityErrorText, createCommunity, readCommunity } from '../../../api/community'
 import { COMMUNITY_LIMITS, type CommunityActor, type CommunityJoinMode, type CommunitySummary } from '../../../api/communityTypes'
-import { useToast } from '../../../context/AppContext'
+import { useAuth, useToast } from '../../../context/AppContext'
 import { normalizeVi } from '../../../lib/text'
 import { cn } from '../../../lib/cn'
 import { PageHeader } from '../../layout/PageHeader'
@@ -32,7 +32,7 @@ function roleBadge(c: CommunitySummary) {
 
 export function CommunityList({ actor }: { actor: CommunityActor | null }) {
   const { list, error, reload } = useCommunityList(actor)
-  const { notify } = useToast(), navigate = useNavigate()
+  const { notify } = useToast(), navigate = useNavigate(), { canOrganize } = useAuth()
   const mine = useMemo(() => (list ?? []).filter(c => c.my_role), [list])
   const [tab, setTab] = useState<'mine' | 'discover' | null>(null)
   const [query, setQuery] = useState('')
@@ -55,7 +55,7 @@ export function CommunityList({ actor }: { actor: CommunityActor | null }) {
 
   return <div className="min-w-0 space-y-6">
     <PageHeader title="Cộng đồng" description="Hẹn kèo 5v5 định kỳ, chia đội nhanh và theo dõi xếp hạng cùng cộng đồng."
-      actions={!owned && <ButtonLink to={actor ? '/communities/new' : loginHref('login', '/communities/new')} variant={mine.length ? 'outline' : 'primary'} leftIcon={<Plus size={16} aria-hidden />}>Tạo cộng đồng</ButtonLink>} />
+      actions={canOrganize && !owned && <ButtonLink to="/communities/new" variant={mine.length ? 'outline' : 'primary'} leftIcon={<Plus size={16} aria-hidden />}>Tạo cộng đồng</ButtonLink>} />
 
     {invites.length > 0 && <section aria-label="Lời mời tham gia cộng đồng" className={cn(panel, 'space-y-3 border-gold/40')}>
       <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-semibold">Lời mời đang chờ ({invites.length})</h2><Badge tone="gold-outline">Dành cho bạn</Badge></div>
@@ -95,9 +95,9 @@ export function CommunityList({ actor }: { actor: CommunityActor | null }) {
 function Empty({ kind, query, onClear, onDiscover }: { kind: 'search' | 'mine' | 'guest' | 'none'; query: string; onClear: () => void; onDiscover: () => void }) {
   const text = {
     search: ['Không tìm thấy cộng đồng phù hợp', `Không có cộng đồng nào khớp với “${query}”. Hãy thử từ khóa ngắn hơn hoặc xóa tìm kiếm.`],
-    mine: ['Bạn chưa tham gia cộng đồng nào', 'Tìm cộng đồng phù hợp ở mục Khám phá hoặc tạo cộng đồng mới.'],
+    mine: ['Bạn chưa tham gia cộng đồng nào', 'Tìm cộng đồng phù hợp ở mục Khám phá.'],
     guest: ['Đăng nhập để xem cộng đồng của bạn', 'Đăng nhập để theo dõi lịch kèo, bảng xếp hạng và hội chơi bạn đã tham gia.'],
-    none: ['Chưa có cộng đồng nào', 'Hãy tạo cộng đồng đầu tiên để hẹn kèo cùng bạn bè.'],
+    none: ['Chưa có cộng đồng nào', 'Cộng đồng mới sẽ xuất hiện ở đây.'],
   }[kind]
   return <div className={cn(panel, 'space-y-3 text-center')}><h2 className="text-lg font-semibold">{text[0]}</h2><p className="text-fg-muted">{text[1]}</p>
     {kind === 'search' && <Button variant="outline" onClick={onClear}>Xóa tìm kiếm</Button>}

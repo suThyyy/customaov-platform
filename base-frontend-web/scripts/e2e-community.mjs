@@ -13,7 +13,7 @@ let checks = 0;
 const verify = (a, b, m) => { assert.deepEqual(a, b, m); checks++ };
 async function open(loggedIn) {
   const context = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1280, height: 900 } });
-  if (loggedIn) await context.addInitScript(() => { localStorage.setItem('customaov.mockLoggedIn', '1'); sessionStorage.setItem('customaov.mockRole', 'user') });
+  if (loggedIn) await context.addInitScript(() => { localStorage.setItem('customaov.mockLoggedIn', '1'); if (!sessionStorage.getItem('customaov.mockRole')) sessionStorage.setItem('customaov.mockRole', 'user') });
   await context.route('**/*', route => { if (/supabase\.(co|in)/.test(new URL(route.request().url()).hostname)) { forbidden.push(route.request().url()); return route.abort() } return route.continue() });
   const page = await context.newPage(); page.on('pageerror', e => errors.push(e.message));
   return page;
@@ -106,8 +106,17 @@ await go('/communities/night');
 await btn('Cần lời mời').waitFor(); checks++;
 await shoot('c11-visitor');
 
-// Create: one owned community per account, then the welcome checklist.
+// Create: platform admins only; one owned community per account, then the welcome checklist.
+await go('/communities');
+await page.getByRole('tab', { name: /^Khám phá/ }).waitFor();
+verify(await page.getByRole('link', { name: 'Tạo cộng đồng' }).count(), 0, 'Plain users do not see Tạo cộng đồng');
 await go('/communities/new');
+await page.getByText('Bạn không có quyền truy cập').waitFor(); checks++;
+await page.getByRole('combobox', { name: /Vai trò kiểm thử/ }).selectOption('admin');
+await page.waitForURL('**/dashboard');
+await go('/communities');
+await page.getByRole('link', { name: 'Tạo cộng đồng' }).click();
+await page.waitForURL('**/communities/new');
 await page.getByLabel('Tên cộng đồng').fill('Hội Chi Chill');
 await btn('Tạo cộng đồng').click();
 await page.getByRole('region', { name: '3 việc đầu tiên' }).waitFor(); checks++;

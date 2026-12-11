@@ -107,4 +107,6 @@ Cộng đồng làm trên nhánh `feat/community-flow` (tách từ `feat/room-fl
 ## Việc phát sinh
 
 - [x] Sửa header chồng chữ, thông báo che hộp thoại, tab Cộng đồng, phòng mẫu dùng giao diện cũ (11/12/2026).
-- [ ] Link "Tạo phòng custom" ở chân trang hiện cho vai Người chơi nhưng bấm vào bị báo không có quyền; chờ Owner chốt quyền tạo phòng.
+- [x] Vai trò theo Huy Hoàng: chỉ Admin tạo phòng, cộng đồng, giải đấu (11/12/2026).
+- [ ] Trang chủ: thẻ "Tạo phòng nhanh" dẫn User tới trang báo không có quyền.
+- [ ] `LoginModal.test.tsx` chập chờn khi máy tải nặng.

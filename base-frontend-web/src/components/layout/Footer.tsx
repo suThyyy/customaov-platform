@@ -8,14 +8,14 @@ import { loginHref } from './nav'
 
 /** Footer chung: liên kết, mạng xã hội, tuyên bố không liên kết với Garena/Tencent */
 export function Footer() {
-  const { loggedIn } = useAuth()
+  const { loggedIn, canOrganize } = useAuth()
   const year = new Date().getFullYear()
 
   const columns: Array<{ title: string; links: Array<{ label: string; to?: string; href?: string }> }> = [
     {
       title: 'Sản phẩm',
       links: [
-        { label: 'Tạo phòng custom', to: loggedIn ? '/rooms/new' : loginHref('start', '/rooms/new') },
+        canOrganize ? { label: 'Tạo phòng custom', to: '/rooms/new' } : { label: 'Chia đội nhanh', to: '/quick-team' },
         { label: 'Giải đấu cộng đồng', to: '/tournaments' },
         { label: 'Hồ sơ người chơi', to: loggedIn ? '/profile' : loginHref('login', '/profile') },
       ],

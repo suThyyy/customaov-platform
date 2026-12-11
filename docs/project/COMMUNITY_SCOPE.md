@@ -8,7 +8,7 @@ Contract kiểu dữ liệu: `base-frontend-web/src/api/communityTypes.ts`. SQL 
 
 | # | Chủ đề | Chốt |
 |---|---|---|
-| 1 | Ai tạo cộng đồng | Mọi tài khoản đã đăng nhập. Mỗi tài khoản làm chủ tối đa 1 cộng đồng (COM-BR-02). Bỏ giới hạn chỉ admin tạo. |
+| 1 | Ai tạo cộng đồng | Chỉ Admin và Super Admin nền tảng (Owner và Huy Hoàng chốt 11/12/2026). Mỗi tài khoản làm chủ tối đa 1 cộng đồng (COM-BR-02). |
 | 2 | Tham gia | 3 chế độ: Tham gia ngay, Cần duyệt, Chỉ qua lời mời. Bỏ cờ Công khai/Riêng tư cũ. Người ngoài thấy giới thiệu, nội quy, chủ, kèo gần nhất; không thấy thành viên, bài viết, xếp hạng. |
 | 3 | Yêu cầu và lời mời | Gửi, hủy yêu cầu; gửi lại sau khi bị từ chối. Mời theo tìm kiếm tài khoản; thu hồi; người được mời chấp nhận hoặc từ chối. Chấp nhận lời mời được vào cả cộng đồng "Cần duyệt". |
 | 4 | Vai | Chủ, Quản trị, Thành viên. Super Admin nền tảng không có quyền riêng trong cộng đồng ở MVP. |

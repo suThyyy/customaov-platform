@@ -41,6 +41,7 @@ export default function App() {
             <Route element={<RequireRole />}>
               <Route path="/tournaments/new" element={<CreateTournament />} />
               <Route path="/rooms/new" element={<CreateRoom />} />
+              <Route path="/communities/new" element={<Communities create />} />
             </Route>
             <Route path="/tournaments/:slug" element={<TournamentDetail />} />
             {/* Nội bộ: cần session (mock) — khách bị chuyển tới /?login=login&next=<route> */}

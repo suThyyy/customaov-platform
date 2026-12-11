@@ -24,7 +24,7 @@ Cập nhật: 11/12/2026 · Claude (Opus 5.5)
 
 ## Bước kế tiếp
 
-1. Owner bấm thử Phòng và Cộng đồng ở localhost; chốt có cho vai Người chơi tạo phòng không (hiện chỉ Quản trị viên).
+1. Owner bấm thử Phòng và Cộng đồng ở localhost.
 2. Xin phép push các nhánh và mở PR vào `dev` (PR tài liệu trước, rồi Chia đội nhanh, Phòng, Cộng đồng), và PR backend `customAOV`.
 3. Xin duyệt apply Supabase, rồi F1 (rà toàn app).
 
@@ -34,6 +34,7 @@ Cập nhật: 11/12/2026 · Claude (Opus 5.5)
 - Làm cả SQL/RPC. Apply Supabase thật cần Owner duyệt riêng từng lần. Migration đã apply giữ nguyên byte; migration mới đánh số sau `_09`.
 - Phòng vẫn dùng `splitTeams5v5`; Chia đội nhanh dùng `splitOptimal5v5`. Giữ hành động `refresh` cũ.
 - Cộng đồng theo `docs/project/COMMUNITY_SCOPE.md` (16 quyết định). Quản trị cộng đồng theo vai trong cộng đồng, không theo vai nền tảng.
+- Vai trò (Owner và Huy Hoàng, 11/12/2026): Super Admin quản lý hệ thống; Admin do Super Admin cấp, tạo phòng, cộng đồng, giải đấu; User chỉ đăng ký, đăng nhập, tham gia.
 - Match ID không bắt buộc.
 - File trạng thái ở `docs/project/` vì `docs/handoff.md` cũ trùng tên `HANDOFF.md` trên Windows.
 

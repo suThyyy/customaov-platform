@@ -33,6 +33,7 @@ const ERRORS: Record<string, string> = {
   not_found: 'Không tìm thấy dữ liệu này. Có thể nó vừa bị xóa.',
   not_member: 'Bạn cần là thành viên cộng đồng.',
   not_manager: 'Chỉ Chủ và Quản trị viên làm được việc này.',
+  not_organizer: 'Chỉ quản trị viên tạo được cộng đồng.',
   not_owner: 'Chỉ Chủ cộng đồng làm được việc này.',
   not_allowed: 'Bạn không có quyền làm việc này.',
   already_owner: 'Mỗi tài khoản chỉ làm chủ một cộng đồng.',

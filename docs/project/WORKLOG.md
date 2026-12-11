@@ -2,6 +2,12 @@
 
 Mục mới thêm lên đầu.
 
+## 11/12/2026 · Claude (Opus 5.5) · Vai trò theo Huy Hoàng
+
+- Owner và Huy Hoàng chốt: Super Admin quản lý hệ thống; Admin do Super Admin cấp, được tạo phòng, cộng đồng, giải đấu; User chỉ đăng ký, đăng nhập và tham gia. Hoàn tác commit cho người chơi thường tạo phòng (`cb5f523`).
+- Tạo cộng đồng giờ chỉ dành cho Admin và Super Admin: route `/communities/new` qua `RequireRole`, ẩn nút với vai khác; SQL `create_community` (migration `_11`, chưa apply) trả `not_organizer`. Chân trang đổi "Tạo phòng custom" thành "Chia đội nhanh" với người không tạo được phòng.
+- Kiểm tra: FE typecheck, build PASS; lint 0 lỗi, 2 warning cũ; test 371/372, `LoginModal.test.tsx` trượt, chạy riêng qua; e2e Chia đội nhanh, Phòng, Cộng đồng, phân quyền PASS ở mode mock. BE `test:community` 143 PASS, `test:room-flow` 106 PASS.
+
 ## 11/12/2026 · Claude (Opus 5.5) · Sửa layout và phòng mẫu
 
 - Đã làm: header không còn chồng chữ (`TopNav.tsx`); thông báo trên điện thoại chuyển lên đầu màn hình và chỉ hiện cái mới nhất (`AppContext.tsx`); bốn tab Cộng đồng vừa khổ 390px (`CommunityDetail.tsx`); phòng mẫu `AOV-1024`…`AOV-1028` mở bằng luồng Phòng mới (`mocks/roomModes.ts`, `api/roomModes.ts`). Test của giao diện phòng cũ giờ render thẳng `MockRoomDetail`.
