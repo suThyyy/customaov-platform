@@ -37,7 +37,7 @@ export function Footer() {
         <div className="flex flex-col gap-3">
           <Brand to={loggedIn ? '/dashboard' : '/'} variant="compact" />
           <p className="max-w-[44ch] text-sm leading-relaxed text-fg-muted">
-            Nền tảng hỗ trợ chơi custom Liên Quân: tạo phòng, chia đội công bằng và tổ chức giải đấu cộng đồng.
+            Nền tảng hỗ trợ chơi custom Liên Quân: vào phòng, chia đội công bằng và tham gia giải đấu cộng đồng.
           </p>
           <ul className="mt-1 flex gap-2" aria-label="Mạng xã hội">
             <SocialLink label="Discord" icon={<MessageCircle size={18} />} />

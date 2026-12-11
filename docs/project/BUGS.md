@@ -2,6 +2,13 @@
 
 Mục mới thêm lên đầu. Tìm ở đây trước khi sửa lỗi.
 
+## 11/12/2026 · Hai file test chập chờn khi chạy cả bộ
+
+- Triệu chứng: `LoginModal.test.tsx` báo vị trí là `/` thay vì `/dashboard`; `configuration.test.tsx` quá hạn 5 giây hoặc tìm thấy hai tiêu đề. Chạy riêng thì qua.
+- Nguyên nhân: test đăng nhập kiểm tra vị trí ngay khi `login` được gọi, trong khi `navigate` chạy trong `startTransition` nên đổi sau. Test cấu hình import cả `App`, lần đầu mất hơn 5 giây khi máy tải nặng; test quá hạn vẫn render và làm hỏng test sau.
+- Cách sửa: dùng `waitFor` cho vị trí; đặt hạn 30 giây cho test import `App`.
+- Phòng tránh: sau điều hướng luôn `waitFor` vị trí; test import cả `App` phải đặt hạn riêng.
+
 ## 11/12/2026 · Header chồng chữ
 
 - Triệu chứng: "Thêm" đè lên nút tìm kiếm và "Đăng nhập" ở 768–850px (vai Khách), và ở 768–800px, 1024–1080px, 1280–1308px (Quản trị viên). Dễ gặp khi zoom trình duyệt.

@@ -100,7 +100,7 @@ Cộng đồng làm trên nhánh `feat/community-flow` (tách từ `feat/room-fl
 
 Làm theo thứ tự V6 → V1 → V2 → V3 → V4 → V5. Vì các nhánh trước chưa vào `dev`, code FE làm thẳng trên `chore/project-tracking` (Owner chọn 11/12/2026); phần SQL tách từ `feat/community-rpc` của `customAOV`. Kiểm tra FE, BE như mục Quy ước.
 
-- [ ] **V6 — Thẻ trang chủ** (nhỏ, chỉ FE)
+- [x] **V6 — Thẻ trang chủ** (11/12/2026, nhỏ, chỉ FE)
   - File: `src/pages/HomeGuest.tsx`, `src/pages/HomeUser.tsx`, `src/components/layout/RequireRole.tsx`.
   - Xong khi: đúng mục 7 của `PLATFORM_ADMIN_FLOW.md`; User bấm hết thẻ trang chủ không gặp trang thiếu quyền.
   - Kiểm tra: kiểm tra FE; `node scripts/e2e-roles.mjs http://localhost:5174`.
@@ -115,7 +115,7 @@ Làm theo thứ tự V6 → V1 → V2 → V3 → V4 → V5. Vì các nhánh trư
   - Kiểm tra: `npm test`, `npm run test:community`, `npm run test:room-flow`.
 - [ ] **V3 — Đề xuất kèo: giao diện và mock** (phụ thuộc V2)
   - File: `ScheduleTab.tsx`, `CommunityDetail.tsx` (Cần xử lý), `communityUi.ts`, `src/api/community.ts`, `src/api/communityTypes.ts`, `src/mocks/communityFlow.ts` và test, `scripts/e2e-community.mjs`.
-  - Xong khi: đạt tiêu chí 1–7 của `EVENT_PROPOSAL_FLOW.md` ở mode mock, khổ 390 và 1280; trình duyệt còn dữ liệu mock cũ vẫn mở được trang.
+  - Xong khi: đạt tiêu chí 1–7 của `EVENT_PROPOSAL_FLOW.md` ở mode mock; thẻ `Tham gia kèo` (`HomeGuest.tsx`) đổi mô tả sang câu có "đề xuất kèo" (mục 7 của `PLATFORM_ADMIN_FLOW.md`); khổ 390 và 1280; trình duyệt còn dữ liệu mock cũ vẫn mở được trang.
   - Kiểm tra: kiểm tra FE; `e2e-community.mjs` có thêm đoạn đề xuất, duyệt, từ chối, rút.
 - [ ] **V4 — Cấp quyền Admin: SQL**
   - File: `db/migrations/20261211_13_platform_role_admin.sql`, test mới `tests/platform-role-admin.postgres.mjs` và script `test:platform-role-admin`, preflight và postflight trong `db/verification/`.
@@ -141,4 +141,5 @@ Làm theo thứ tự V6 → V1 → V2 → V3 → V4 → V5. Vì các nhánh trư
 - [x] Sửa header chồng chữ, thông báo che hộp thoại, tab Cộng đồng, phòng mẫu dùng giao diện cũ (11/12/2026).
 - [x] Vai trò theo Huy Hoàng: chỉ Admin tạo phòng, cộng đồng, giải đấu (11/12/2026).
 - Thẻ "Tạo phòng nhanh" ở trang chủ: chuyển thành task V6.
-- [ ] `LoginModal.test.tsx` chập chờn khi máy tải nặng.
+- [x] `LoginModal.test.tsx` và `configuration.test.tsx` chập chờn khi máy tải nặng (11/12/2026, xem `BUGS.md`).
+- [x] Sửa nốt chữ mời tạo phòng, tổ chức giải ở trang chủ khách, dashboard của User và chân trang (11/12/2026).

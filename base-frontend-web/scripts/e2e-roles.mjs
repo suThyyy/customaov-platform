@@ -47,6 +47,26 @@ try {
       await page.goto(base + '/quick-team', { waitUntil: 'networkidle' })
       assert.match(await page.locator('h1').innerText(),/Chia đội nhanh/); checks++
     }
+    if (width === 1280) {
+      // No home card may send a plain user to the missing-permission screen.
+      const hrefs = scope => page.locator(scope).evaluateAll(links => links.map(a => a.getAttribute('href')))
+      await persona.selectOption('guest')
+      await page.goto(base, { waitUntil: 'networkidle' })
+      const guestCards = await hrefs('#features a')
+      assert.equal(guestCards.length,4); assert.ok(guestCards.includes('/communities')); checks++
+      const targets = guestCards.map(href => new URL(href, base).searchParams.get('next') ?? href)
+      await persona.selectOption('user')
+      await page.waitForURL('**/dashboard')
+      await page.waitForLoadState('networkidle')
+      targets.push(...await hrefs('main a[href^="/"]'))
+      for (const target of new Set(targets)) {
+        await page.goto(base + target, { waitUntil: 'networkidle' })
+        assert.equal(await page.getByText(/không có quyền/).count(),0,`${target} must be open to a plain user`); checks++
+      }
+      await page.goto(base + '/rooms/new', { waitUntil: 'networkidle' })
+      await page.getByRole('link', { name: 'Về trang chủ', exact: true }).click()
+      await page.waitForURL('**/dashboard'); checks++
+    }
     await persona.selectOption('guest')
     await page.goto(base + '/rooms/new', { waitUntil: 'networkidle' })
     assert.equal(new URL(page.url()).searchParams.get('next'),'/rooms/new'); checks++

@@ -2,6 +2,14 @@
 
 Mục mới thêm lên đầu.
 
+## 11/12/2026 · Claude (Opus 5.5) · V6 Thẻ trang chủ
+
+- Thẻ "Tạo phòng nhanh" đổi thành "Tham gia kèo", dẫn thẳng tới `/communities`; đổi bước 1 và hai câu mở đầu từ "Tạo phòng" sang "Vào phòng"; màn thiếu quyền có thêm nút "Về trang chủ". Mô tả thẻ chưa nhắc "đề xuất kèo" vì V3 chưa xong.
+- Sửa nốt chữ mời việc User không có quyền: ba bước, ô trống, khối cuối trang, chân trang; dashboard của User hiện "Giải đấu cộng đồng" thay cho "Tổ chức giải đấu".
+- Hết hai test chập chờn (`LoginModal.test.tsx`, `configuration.test.tsx`), chi tiết trong `BUGS.md`.
+- File: `HomeGuest.tsx`, `HomeUser.tsx`, `RequireRole.tsx`, `RoomsTable.tsx`, `Footer.tsx`, test liên quan, `scripts/e2e-roles.mjs` (thêm đoạn vai User mở hết thẻ và liên kết ở trang chủ).
+- Kiểm tra: typecheck, build, build mode mock PASS; lint 0 lỗi, 2 warning cũ; test 372/372 PASS (3 lần liền); `e2e-roles.mjs` 95 PASS ở mode mock; không lỗi console, không tràn ngang ở 390/768/1280/1440. Chưa chạy với Supabase.
+
 ## 11/12/2026 · Claude (Opus 5.5) · Đặc tả đề xuất kèo, cấp quyền Admin
 
 - Chỉ viết tài liệu, không sửa code. Owner chốt: thành viên đề xuất kèo, người có quyền duyệt; bỏ chuyển quyền chủ; làm màn cấp quyền Admin; sửa thẻ "Tạo phòng nhanh".
