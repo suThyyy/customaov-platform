@@ -6,7 +6,7 @@ import { DEFAULT_BALANCE_LEVEL, DEFAULT_TIER_SCORES, splitTeams5v5 } from '@cust
 import { AppProviders } from '../context/AppContext'
 import { players } from '../mocks'
 import { createMockRoomWithConfig, resetMockRoomConfigStore } from '../mocks/roomConfig'
-import RoomDetail from './RoomDetail'
+import { MockRoomDetail } from './RoomDetail'
 
 vi.mock('@customaov/team-core', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@customaov/team-core')>()
@@ -20,7 +20,7 @@ function renderRoom(roomId: string) {
     <AppProviders>
       <MemoryRouter initialEntries={[`/rooms/${roomId}`]}>
         <Routes>
-          <Route path="/rooms/:roomId" element={<RoomDetail />} />
+          <Route path="/rooms/:roomId" element={<MockRoomDetail />} />
         </Routes>
       </MemoryRouter>
     </AppProviders>,

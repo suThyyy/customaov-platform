@@ -1,6 +1,6 @@
 # HANDOFF
 
-Cập nhật: 10/12/2026 · Claude (Opus 5.5)
+Cập nhật: 11/12/2026 · Claude (Opus 5.5)
 
 ## Đang ở đâu
 
@@ -24,7 +24,7 @@ Cập nhật: 10/12/2026 · Claude (Opus 5.5)
 
 ## Bước kế tiếp
 
-1. Owner bấm thử Phòng và Cộng đồng ở localhost.
+1. Owner bấm thử Phòng và Cộng đồng ở localhost; chốt có cho vai Người chơi tạo phòng không (hiện chỉ Quản trị viên).
 2. Xin phép push các nhánh và mở PR vào `dev` (PR tài liệu trước, rồi Chia đội nhanh, Phòng, Cộng đồng), và PR backend `customAOV`.
 3. Xin duyệt apply Supabase, rồi F1 (rà toàn app).
 

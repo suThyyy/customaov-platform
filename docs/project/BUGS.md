@@ -2,6 +2,20 @@
 
 Mục mới thêm lên đầu. Tìm ở đây trước khi sửa lỗi.
 
+## 11/12/2026 · Header chồng chữ
+
+- Triệu chứng: "Thêm" đè lên nút tìm kiếm và "Đăng nhập" ở 768–850px (vai Khách), và ở 768–800px, 1024–1080px, 1280–1308px (Quản trị viên). Dễ gặp khi zoom trình duyệt.
+- Nguyên nhân: `nav` có `min-w-0` nên bị co, nội dung bên trong tràn đè lên cụm nút. Không làm trang tràn ngang nên e2e không bắt được.
+- Cách sửa: dưới 1280px menu dùng chữ và khoảng cách nhỏ hơn; ô tìm kiếm ngắn lại.
+- Phòng tránh: thêm mục vào header thì đo chồng nhau theo dải bề rộng và đủ 4 vai, không chỉ đo tràn ngang.
+
+## 11/12/2026 · Thông báo che hộp thoại trên điện thoại
+
+- Triệu chứng: ở 390px, thông báo che chỗ chọn bên thắng trong hộp nhập kết quả gần 4 giây.
+- Nguyên nhân: thông báo và hộp thoại trượt đáy cùng neo ở đáy màn hình.
+- Cách sửa: dưới 768px thông báo neo ở đầu màn hình, chỉ hiện cái mới nhất.
+- Phòng tránh: thứ gì neo đáy trên điện thoại phải thử khi có hộp thoại đang mở.
+
 ## 10/12/2026 · `HANDOFF.md` trùng file cũ
 
 - Triệu chứng: tạo `docs/HANDOFF.md` sẽ ghi đè `docs/handoff.md` có sẵn.

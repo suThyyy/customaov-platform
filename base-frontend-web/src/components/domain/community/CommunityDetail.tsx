@@ -50,7 +50,7 @@ export function CommunityDetail({ actor, id }: { actor: CommunityActor | null; i
     {snap.open_room_id && tab !== 'schedule' && <Link to={`/rooms/${snap.open_room_id}`} className="flex items-center justify-between gap-2 rounded-card border border-success/40 bg-success-bg p-4 text-success">
       <span className="flex items-center gap-2"><span aria-hidden className="size-2 rounded-full bg-success" />Phòng kèo đang mở</span><span className="flex items-center gap-1 font-semibold">Vào phòng<ArrowRight size={16} aria-hidden /></span></Link>}
     {params.get('welcome') && snap.my_role === 'owner' && <Welcome onTab={setTab} onDismiss={() => setParams({}, { replace: true })} />}
-    <Tabs items={TABS} value={tab} onChange={setTab} label="Mục trong cộng đồng" idPrefix="community" />
+    <Tabs items={TABS} value={tab} onChange={setTab} label="Mục trong cộng đồng" idPrefix="community" itemClassName="max-md:flex-1 max-md:px-2 max-md:text-sm" />
     <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div id="community-panel" role="tabpanel" aria-labelledby={`community-tab-${tab}`} className="min-w-0">
         {tab === 'schedule' && <ScheduleTab snap={snap} actor={actor} run={run} busy={busy} focusEvent={params.get('event')} />}

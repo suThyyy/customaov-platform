@@ -150,12 +150,12 @@ export function AppProviders({ children }: { children: ReactNode }) {
         <div
           aria-live="polite"
           role="status"
-          className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom)+12px)] z-[100] flex flex-col gap-3 md:inset-x-auto md:right-6 md:bottom-6 md:w-[360px]"
+          className="pointer-events-none fixed inset-x-4 top-[calc(env(safe-area-inset-top)+8px)] z-[100] flex flex-col gap-3 md:inset-x-auto md:top-auto md:right-6 md:bottom-6 md:w-[360px]"
         >
           {toasts.map((t) => (
             <div
               key={t.id}
-              className="pointer-events-auto flex items-start gap-3 rounded-card border border-gold/30 bg-surface-2/95 p-4 shadow-[var(--shadow-card)] backdrop-blur-md [animation:toast-in_220ms_var(--ease-out-soft)]"
+              className="pointer-events-auto flex items-start gap-3 rounded-card max-md:not-last:hidden border border-gold/30 bg-surface-2/95 p-4 shadow-[var(--shadow-card)] backdrop-blur-md [animation:toast-in_220ms_var(--ease-out-soft)]"
             >
               <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-chip bg-gold-tint text-gold">
                 <Construction size={18} aria-hidden />

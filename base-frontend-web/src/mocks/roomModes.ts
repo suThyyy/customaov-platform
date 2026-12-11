@@ -1,4 +1,6 @@
 import type { RoomV2Action, RoomV2Actor, RoomV2Config, RoomV2Detail, RoomV2History, RoomV2InvitePreview, RoomV2LobbyCode, RoomV2State } from '../api/roomModesTypes'
+import { roomFullTitle } from './rooms'
+import type { Room } from './types'
 
 export const ROOM_DEMO_HEROES = ['Heino', 'Krixi', 'Yorn', 'Violet', 'Valhein', 'Alice', 'Thane', 'Mina', 'Zuka', 'Nakroth',
   'Omen', 'Florentino', 'Richter', 'Murad', 'Keera', 'Aoi', 'Liliana', 'Tulen', 'Hayate', 'Elsu', 'Gildur', 'Aya']
@@ -48,6 +50,28 @@ export function createRoomModesDemo(store: RoomModesDemo, actor: RoomV2Actor, co
   const hostMember = uuid(), joined = timestamp()
   next.rooms[roomId].members.push({ id: hostMember, room_id: roomId, user_id: actor.id, member_kind: 'account', display_name: hostName.trim().slice(0, 40) || 'Chủ phòng', status: 'active', joined_at: joined, left_at: null })
   next.rooms[roomId].queue.push({ id: uuid(), room_id: roomId, member_id: hostMember, queue_seq: 1, status: 'waiting', selected_round_no: null, joined_at: joined })
+  return next
+}
+/** Opens a fixture Room (dashboard samples) in the current Room flow, with its players queued; `live` fixtures start game 1. */
+export function createSampleRoomDemo(store: RoomModesDemo, room: Room): RoomModesDemo {
+  if (store.rooms[room.id]) return store
+  const host: RoomV2Actor = { id: room.host.id, role: 'admin' }
+  const config: RoomV2Config = { name: roomFullTitle(room), roomMode: 'NORMAL', bestOf: null, access: room.visibility, playStyle: room.modeLabel === 'Tryhard' ? 'tryhard' : 'fun', splitTool: 'random' }
+  let next = createRoomModesDemo(store, host, config, room.id, room.host.name)
+  const s = next.rooms[room.id], joined = timestamp()
+  const others = [...room.teams.blue, ...room.teams.red].filter(m => m.player.id !== host.id)
+  others.forEach(({ player }, i) => {
+    const id = uuid()
+    s.members.push({ id, room_id: room.id, user_id: player.id, member_kind: 'account', display_name: player.name, status: 'active', joined_at: joined, left_at: null })
+    s.queue.push({ id: uuid(), room_id: room.id, member_id: id, queue_seq: i + 2, status: 'waiting', selected_round_no: null, joined_at: joined })
+  })
+  if (room.status !== 'live') return next
+  const send = (action: RoomV2Action) => { next = changeRoomModesDemo(next, host, room.id, next.rooms[room.id].version, uuid(), action) }
+  send({ kind: 'prepare' })
+  const preparationId = next.rooms[room.id].preparation!.id, blue = new Set(room.teams.blue.map(m => m.player.id))
+  const userOf = (memberId: string) => s.members.find(m => m.id === memberId)?.user_id ?? ''
+  send({ kind: 'lineup', preparationId, players: next.rooms[room.id].currentPlayers.map(p => ({ member_id: p.member_id, team: blue.has(userOf(p.member_id)) ? 'a' : 'b', skill_mode: 'random', skill_value: null, skill_score: null })) })
+  send({ kind: 'start', preparationId })
   return next
 }
 export function changeRoomModesDemo(store: RoomModesDemo, actor: RoomV2Actor, roomId: string, expectedVersion: number, commandId: string, action: RoomV2Action): RoomModesDemo {

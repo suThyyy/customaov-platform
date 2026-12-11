@@ -3,7 +3,8 @@ import { getSupabaseClient } from './supabase/client'
 import { throwSupabase } from './supabase/errors'
 import { readRoomModesCapabilities } from './supabase/roomModesFoundation'
 import { readHeroCatalog } from './supabase/series'
-import { changeRoomModesDemo, createEventRoomDemo, createRoomModesDemo, emptyRoomModesDemo, invitePreviewDemo, lobbyCodeDemo, participateRoomModesDemo, ROOM_DEMO_HEROES, roomModesHistory, type RoomModesDemo } from '../mocks/roomModes'
+import { changeRoomModesDemo, createEventRoomDemo, createRoomModesDemo, createSampleRoomDemo, emptyRoomModesDemo, invitePreviewDemo, lobbyCodeDemo, participateRoomModesDemo, ROOM_DEMO_HEROES, roomModesHistory, type RoomModesDemo } from '../mocks/roomModes'
+import { findRoom, SAMPLE_ROOM_IDS } from '../mocks/rooms'
 import type { RoomV2Action, RoomV2Actor, RoomV2Config, RoomV2Detail, RoomV2History, RoomV2InvitePreview, RoomV2LobbyCode, RoomV2State } from './roomModesTypes'
 
 const KEY = 'customaov.room-modes-demo.v2'
@@ -19,6 +20,14 @@ function load(): RoomModesDemo {
 function save(store: RoomModesDemo) {
   localStorage.setItem(KEY, JSON.stringify(store))
   window.dispatchEvent(new Event(EVENT))
+}
+/** Sample rooms are copied into the demo store on first visit. No event: this runs while the route renders. */
+function hasDemoRoom(roomId: string): boolean {
+  const store = load(), sample = SAMPLE_ROOM_IDS.has(roomId) ? findRoom(roomId) : undefined
+  if (store.rooms[roomId]) return true
+  if (!sample) return false
+  localStorage.setItem(KEY, JSON.stringify(createSampleRoomDemo(store, sample)))
+  return true
 }
 async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await getSupabaseClient().rpc(name, args)
@@ -41,7 +50,7 @@ async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
 }
 /** Explicit Supabase capabilities preserve v1 compatibility. Never substitute demo data. */
 export async function roomModesEnabled(roomId?: string): Promise<boolean> {
-  if (DATA_SOURCE === 'mock') return roomId ? Boolean(load().rooms[roomId]) : true
+  if (DATA_SOURCE === 'mock') return roomId ? hasDemoRoom(roomId) : true
   const caps=await readRoomModesCapabilities(roomId)
   return roomId?caps.lifecycle_contract_version===2:caps.v2_mutations_enabled
 }
@@ -87,7 +96,7 @@ export async function participateRoomV2(actor:RoomV2Actor,roomId:string,action:'
 }
 /** Synchronous local decision avoids flashing a loader on existing Mock routes. */
 export function localRoomModesEnabled(roomId?:string):boolean|null {
-  if(DATA_SOURCE==='mock') {try{return roomId?Boolean(load().rooms[roomId]):true}catch{return null}}
+  if(DATA_SOURCE==='mock') {try{return roomId?hasDemoRoom(roomId):true}catch{return null}}
   return null
 }
 export async function createRoomV2(actor: RoomV2Actor, config: RoomV2Config, commandId: string, hostName?: string): Promise<string> {

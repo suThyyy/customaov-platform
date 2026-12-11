@@ -2,6 +2,11 @@
 
 Mục mới thêm lên đầu.
 
+## 11/12/2026 · Claude (Opus 5.5) · Sửa layout và phòng mẫu
+
+- Đã làm: header không còn chồng chữ (`TopNav.tsx`); thông báo trên điện thoại chuyển lên đầu màn hình và chỉ hiện cái mới nhất (`AppContext.tsx`); bốn tab Cộng đồng vừa khổ 390px (`CommunityDetail.tsx`); phòng mẫu `AOV-1024`…`AOV-1028` mở bằng luồng Phòng mới (`mocks/roomModes.ts`, `api/roomModes.ts`). Test của giao diện phòng cũ giờ render thẳng `MockRoomDetail`.
+- Kiểm tra: typecheck, build PASS; lint 0 lỗi, 2 warning cũ; test 372/372 PASS; e2e Chia đội nhanh, Phòng, Cộng đồng, phân quyền PASS ở mode mock. Chưa chạy với Supabase.
+
 ## 10/12/2026 · Claude (Opus 5.5) · C0, CB1–CB4, C1–C6 Cộng đồng theo mock
 
 - C0: `docs/project/COMMUNITY_SCOPE.md` ghi 16 quyết định tự chốt theo GAP (Owner cho tự làm). Đáng xem: mọi tài khoản được tạo cộng đồng, tối đa làm chủ 1; không có hẹn giờ mở phòng, người đầu tiên bấm Vào phòng từ 15 phút trước giờ hẹn sẽ mở; chủ phòng của kèo là thành viên thường vẫn điều hành được phòng đó.
