@@ -16,6 +16,7 @@ Làm **Giai đoạn 3B trong `TASKS.md`**, V6 và V1 đã xong, làm tiếp **V2
 
 - `EVENT_PROPOSAL_FLOW.md`: đề xuất kèo (V2–V3).
 - `PLATFORM_ADMIN_FLOW.md`: cấp quyền Admin (V4–V5).
+- `GAME_DATA.md`: dữ liệu game và Bách khoa (G1–G7, Giai đoạn 3C). **Hỏi Owner D1–D4 trước**; đề xuất làm G1 → G4 trước V2.
 
 Trước V2: Owner thử Phòng và Cộng đồng trên Preview của `dev`, ổn thì merge `dev` → `main` ở cả hai repo. **Supabase đã có `_10`–`_13` (11/12): không sửa các file đó nữa, V2 viết migration mới** (khác với mục 6 của `EVENT_PROPOSAL_FLOW.md`).
 

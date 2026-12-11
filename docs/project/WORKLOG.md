@@ -2,6 +2,11 @@
 
 Mục mới thêm lên đầu.
 
+## 11/12/2026 · Claude (Opus 5.5) · Khảo sát dữ liệu game
+
+- Chỉ viết tài liệu, không sửa code. Thêm `GAME_DATA.md` và Giai đoạn 3C (G1–G7) trong `TASKS.md`. Chép 5 file JSON của Owner sang `D:\CustomAOV\game-data-raw\` (ngoài repo).
+- Đã kiểm tra: 130 tướng, 112 trang bị, 88 ngọc, 9 phép bổ trợ, 31 phù hiệu; 873 ảnh tải được; 129 tên tướng trong database đều khớp. Lỗi dữ liệu liệt kê ở mục 3 của `GAME_DATA.md`.
+
 ## 11/12/2026 · Claude (Opus 5.5) · Bảng phòng đang hoạt động ở dashboard
 
 - Backend: migration `20261211_13_room_discovery.sql` (đã apply lên Supabase) cho `discover_rooms_v2` trả thêm chủ phòng, số người, trạng thái, đã ở trong phòng hay chưa. Test `npm run test:room-discovery`.

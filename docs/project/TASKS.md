@@ -126,6 +126,39 @@ Làm theo thứ tự V6 → V1 → V2 → V3 → V4 → V5. Vì các nhánh trư
   - Xong khi: đúng mục 5 của `PLATFORM_ADMIN_FLOW.md`, đạt tiêu chí 7.
   - Kiểm tra: kiểm tra FE; `e2e-roles.mjs` có thêm đoạn cấp và thu quyền.
 
+## Giai đoạn 3C — Dữ liệu game và Bách khoa
+
+Đặc tả: `GAME_DATA.md`. Owner yêu cầu 11/12/2026. **Chưa bắt đầu: chờ Owner trả lời D1–D4 ở mục 4.** Mỗi task một phiên, đường dẫn tính từ `base-frontend-web/`. Chỉ FE, trừ G7. Không sửa chung file với V2–V5, trừ `App.tsx` và `nav.ts`.
+
+- [ ] **G1 — Làm sạch dữ liệu** (chờ D1)
+  - File: `game-data/raw/*.json` (chép từ `D:\CustomAOV\game-data-raw\`), `game-data/overrides.json`, `scripts/game-data/build.mjs`, `src/game-data/` và test; sửa `docs/product/PRD.md` theo D1.
+  - Xong khi: đạt tiêu chí 1–3 của `GAME_DATA.md`; lỗi ở mục 3 đã sửa, hoặc để trống và ghi vào `Chờ Owner`.
+  - Kiểm tra: kiểm tra FE; chạy script hai lần, `git diff` không đổi.
+- [ ] **G2 — Ảnh** (phụ thuộc G1, D2)
+  - File: `scripts/game-data/images.mjs`, `public/game-data/`.
+  - Xong khi: đủ 878 ảnh gốc (ảnh dùng chung chỉ lưu một lần), WebP 128px, tổng dưới 6 MB; test báo lỗi khi dữ liệu trỏ tới ảnh không có.
+  - Kiểm tra: kiểm tra FE; mở 10 ảnh bất kỳ.
+- [ ] **G3 — Chọn tướng trong phòng** (phụ thuộc G2)
+  - File: `RoomFlowParts.tsx` (`AssignSheet`), `RoomModesConsole.tsx`, `src/components/domain/game/HeroAvatar.tsx` và `HeroPicker.tsx` mới, test.
+  - Xong khi: đúng mục 6 "Chọn tướng"; đạt tiêu chí 5; tướng không có trong dữ liệu vẫn chọn được bằng chữ.
+  - Kiểm tra: kiểm tra FE; `node scripts/e2e-room-flow.mjs`; xem ở 390 và 1280, mode mock và supabase.
+- [ ] **G4 — Ảnh tướng ở các màn khác của phòng** (phụ thuộc G3)
+  - File: `RoomModesConsole.tsx`, `RoomFlowParts.tsx` (thẻ người chơi, kết quả, chi tiết ván).
+  - Xong khi: ảnh tướng hiện lúc đang đấu, kết quả, lịch sử; tên dài không tràn ở 390px.
+  - Kiểm tra: như G3.
+- [ ] **G5 — Bách khoa: tướng** (phụ thuộc G2, D3)
+  - File: `src/pages/wiki/` mới, `src/App.tsx`, `src/components/layout/nav.ts`, `Footer.tsx`, `scripts/e2e-wiki.mjs` mới.
+  - Xong khi: `/wiki/heroes` và trang từng tướng đúng mục 6; khách xem được; header không chồng chữ ở 768–1310px (xem `BUGS.md`).
+  - Kiểm tra: kiểm tra FE; `e2e-wiki.mjs`, `e2e-roles.mjs`.
+- [ ] **G6 — Bách khoa: trang bị, ngọc, phép bổ trợ, phù hiệu** (phụ thuộc G5)
+  - File: `src/pages/wiki/`, `scripts/e2e-wiki.mjs`.
+  - Xong khi: đạt tiêu chí 4 và 6.
+  - Kiểm tra: như G5.
+- [ ] **G7 — Thêm Evita vào danh mục tướng** (SQL, làm lúc nào cũng được)
+  - File: migration số kế tiếp trong `customAOV`, test; Owner duyệt apply riêng.
+  - Xong khi: Evita chọn được trong phòng; G1 báo khớp 130 tướng.
+  - Kiểm tra: `npm test`, `npm run test:room-flow`.
+
 ## Giai đoạn 4 — Hoàn thiện
 
 - [ ] **F1 — Rà toàn app:** chữ theo `COPY-STANDARD.md`, responsive 390/768/1280/1440, bàn phím, focus, contrast.
@@ -134,6 +167,7 @@ Làm theo thứ tự V6 → V1 → V2 → V3 → V4 → V5. Vì các nhánh trư
 ## Chờ Owner
 
 - Duyệt file này và cho push nhánh `chore/project-tracking`, mở PR vào `dev`.
+- Trả lời D1–D4 trong `GAME_DATA.md` trước khi làm G1.
 - Thử `ngame1137://` trên Safari iPhone và nút Mở Liên Quân trên Android.
 
 ## Việc phát sinh
