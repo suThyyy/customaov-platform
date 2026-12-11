@@ -12,13 +12,13 @@ import { cn } from '../../../lib/cn'
 const field='mt-2 w-full rounded-btn border border-line-strong bg-surface-2 p-3 text-base text-fg focus-visible:outline-gold'
 /** Decision B3: the Room is created with defaults (Từng ván, Vui vẻ, Ngẫu nhiên); the Host confirms the format inside the Room. */
 export function RoomModesWizard() {
-  const { user, role, canOrganize }=useAuth(), navigate=useNavigate()
+  const { user, role, canOrganize, canCreateRoom }=useAuth(), navigate=useNavigate()
   const [name,setName]=useState(''),[access,setAccess]=useState<RoomV2Config['access']>('private')
   const [error,setError]=useState(''),[busy,setBusy]=useState(false)
   const command=useRef(crypto.randomUUID())
   const submit=async()=>{
     if(name.trim().length<3||name.trim().length>60){setError('Tên phòng cần từ 3 đến 60 ký tự.');return}
-    if(!canOrganize){setError('Bạn cần quyền quản trị viên để tạo phòng.');return}
+    if(!canCreateRoom){setError('Bạn chưa có quyền tạo phòng.');return}
     setBusy(true);setError('')
     try{
       // Mock: same acting account as the Room console ("Xem với tư cách" on Community).
@@ -31,9 +31,9 @@ export function RoomModesWizard() {
     <form className="mt-6 max-w-lg space-y-6 rounded-card border border-line bg-surface p-4 md:p-6" onSubmit={e=>{e.preventDefault();void submit()}}>
       <label className="block text-sm font-semibold">Tên phòng<input className={field} value={name} maxLength={60} placeholder="Ví dụ: Custom tối thứ 6" onChange={e=>{setName(e.target.value);setError('');command.current=crypto.randomUUID()}}/></label>
       <div role="radiogroup" aria-label="Quyền riêng tư" className="grid gap-2 sm:grid-cols-2">
-        {([['private','Riêng tư','Chỉ người có link mời mới vào được.'],['public','Công khai','Mọi người đều thấy và vào được.']] as const).map(([key,label,desc])=>
-          <button key={key} type="button" role="radio" aria-checked={access===key} onClick={()=>{setAccess(key);command.current=crypto.randomUUID()}}
-            className={cn('grid gap-1 rounded-btn border p-3 text-left',access===key?'border-gold bg-gold-tint':'border-line-strong bg-surface-2 hover:bg-surface-3')}>
+        {([['private','Riêng tư','Chỉ người có link mời mới vào được.'],['public','Công khai',canOrganize?'Mọi người đều thấy và vào được.':'Chỉ quản trị viên mở được phòng công khai.']] as const).map(([key,label,desc])=>
+          <button key={key} type="button" role="radio" aria-checked={access===key} disabled={key==='public'&&!canOrganize} onClick={()=>{setAccess(key);command.current=crypto.randomUUID()}}
+            className={cn('grid gap-1 rounded-btn border p-3 text-left disabled:cursor-not-allowed disabled:opacity-60',access===key?'border-gold bg-gold-tint':'border-line-strong bg-surface-2 hover:bg-surface-3')}>
             <strong className={cn('text-sm',access===key&&'text-gold')}>{label}</strong><span className="text-xs text-fg-muted">{desc}</span>
           </button>)}
       </div>

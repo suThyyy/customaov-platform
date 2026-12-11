@@ -107,4 +107,5 @@ Cộng đồng làm trên nhánh `feat/community-flow` (tách từ `feat/room-fl
 ## Việc phát sinh
 
 - [x] Sửa header chồng chữ, thông báo che hộp thoại, tab Cộng đồng, phòng mẫu dùng giao diện cũ (11/12/2026).
-- [ ] Link "Tạo phòng custom" ở chân trang hiện cho vai Người chơi nhưng bấm vào bị báo không có quyền; chờ Owner chốt quyền tạo phòng.
+- [x] Người chơi thường tạo phòng Riêng tư, phần giao diện và mock (11/12/2026).
+- [ ] Migration `customAOV` cho người chơi thường tạo phòng Riêng tư; apply cần Owner duyệt.

@@ -50,7 +50,7 @@ export interface BottomNavItem {
   primary?: boolean
 }
 
-export function bottomNavItems(loggedIn: boolean, canOrganize = false): BottomNavItem[] {
+export function bottomNavItems(loggedIn: boolean, canCreateRoom = false): BottomNavItem[] {
   return [
     { label: 'Chia đội', icon: Sparkles, to: '/quick-team', isActive: p => p === '/quick-team' },
     {
@@ -65,19 +65,15 @@ export function bottomNavItems(loggedIn: boolean, canOrganize = false): BottomNa
       to: loggedIn ? '/dashboard#rooms' : '/#rooms',
       isActive: (p, h) => isRoomDetail(p) || h === '#rooms',
     },
-    {
-      label: canOrganize ? 'Tạo phòng' : 'Cộng đồng',
-      icon: canOrganize ? Plus : UsersRound,
-      to: canOrganize ? '/rooms/new' : '/communities',
-      isActive: (p) => canOrganize ? p === '/rooms/new' : p.startsWith('/communities'),
-      primary: canOrganize,
-    },
+    ...(canCreateRoom ? [{ label: 'Tạo phòng', icon: Plus, to: '/rooms/new', isActive: (p: string) => p === '/rooms/new', primary: true }] : []),
+    { label: 'Cộng đồng', icon: UsersRound, to: '/communities', isActive: (p) => p.startsWith('/communities') },
     { label: 'Giải đấu', icon: Trophy, to: '/tournaments', isActive: (p) => p.startsWith('/tournaments') },
-    {
+    // Chỉ đủ 6 ô: khi có nút Tạo phòng, Hồ sơ mở từ avatar ở TopNav.
+    ...(canCreateRoom ? [] : [{
       label: 'Hồ sơ',
       icon: UserRound,
       to: loggedIn ? '/profile' : loginHref('login', '/profile'),
-      isActive: (p) => p.startsWith('/profile'),
-    },
+      isActive: (p: string) => p.startsWith('/profile'),
+    }]),
   ]
 }

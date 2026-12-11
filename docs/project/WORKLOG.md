@@ -2,6 +2,12 @@
 
 Mục mới thêm lên đầu.
 
+## 11/12/2026 · Claude (Opus 5.5) · Người chơi thường tạo phòng
+
+- Owner chốt: người chơi thường tạo được phòng. Đã làm theo hướng chỉ phòng Riêng tư; phòng Công khai vẫn cần Quản trị viên. Thêm `canCreateRoom` (`AppContext.tsx`), `RequireRole roomCreator`, nút Tạo phòng cho vai Người chơi, quyền chủ phòng trong Console và Mock. Thanh đáy điện thoại: có nút + thì Cộng đồng vẫn còn, Hồ sơ mở từ avatar.
+- Supabase chưa đổi: cờ `PLAYER_ROOMS_APPLIED` trong `src/api/platformRole.ts` đang `false`, chờ migration nới `require_room_organizer`, `create_room_v2`, `set_room_visibility_v2`.
+- Kiểm tra: typecheck, build PASS; lint 0 lỗi, 2 warning cũ; test 374/374 PASS (`LoginModal.test.tsx` trượt một lần, chạy lại qua); e2e Chia đội nhanh, Phòng, Cộng đồng, phân quyền (96) PASS ở mode mock.
+
 ## 11/12/2026 · Claude (Opus 5.5) · Sửa layout và phòng mẫu
 
 - Đã làm: header không còn chồng chữ (`TopNav.tsx`); thông báo trên điện thoại chuyển lên đầu màn hình và chỉ hiện cái mới nhất (`AppContext.tsx`); bốn tab Cộng đồng vừa khổ 390px (`CommunityDetail.tsx`); phòng mẫu `AOV-1024`…`AOV-1028` mở bằng luồng Phòng mới (`mocks/roomModes.ts`, `api/roomModes.ts`). Test của giao diện phòng cũ giờ render thẳng `MockRoomDetail`.

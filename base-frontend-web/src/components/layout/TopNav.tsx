@@ -22,7 +22,7 @@ const iconBtn =
  * - ≥ 1280px: ô tìm kiếm dạng nút rộng có Ctrl K, hiện tên người dùng
  */
 export function TopNav() {
-  const { loggedIn, canOrganize } = useAuth()
+  const { loggedIn, canCreateRoom } = useAuth()
   const { comingSoon } = useToast()
   const { pathname, hash } = useLocation()
   const [searchOpen, setSearchOpen] = useState(false)
@@ -94,7 +94,7 @@ export function TopNav() {
                   <span aria-hidden className="absolute top-2.5 right-3 size-2 rounded-full bg-notify ring-2 ring-sidebar" />
                 </button>
                 {/* Viền vàng (không đặc) để mỗi màn chỉ còn 1 nút vàng chính nằm trong nội dung trang */}
-                {canOrganize && <ButtonLink
+                {canCreateRoom && <ButtonLink
                   to="/rooms/new"
                   variant="gold-outline"
                   aria-label="Tạo phòng"

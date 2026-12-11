@@ -16,7 +16,16 @@ function fixture(bo:1|3|5|7|null=null,count=12) {
   return {state,act,prepare,lineup,start,confirm,store:()=>store}
 }
 describe('Room Modes v2 Mock contract',()=>{
-  it('lets a plain-member event host run the event room, but not a normal room',()=>{
+  it('lets a plain player create and run a private room only',()=>{
+    const member:RoomV2Actor={id:'member',role:'user'}
+    const mine=createRoomModesDemo(emptyRoomModesDemo(),member,config,'mine')
+    expect(mine.rooms.mine.room.host_user_id).toBe('member')
+    expect(changeRoomModesDemo(mine,member,'mine',1,'c1',{kind:'add',name:'P'}).rooms.mine.members).toHaveLength(2)
+    expect(()=>changeRoomModesDemo(mine,{id:'other',role:'user'},'mine',1,'c2',{kind:'add',name:'P'})).toThrow('quyền quản lý')
+    expect(()=>createRoomModesDemo(emptyRoomModesDemo(),member,{...config,access:'public'},'x')).toThrow('công khai')
+    expect(()=>createRoomModesDemo(emptyRoomModesDemo(),{id:'guest',role:'guest'},config,'x')).toThrow('quyền quản lý')
+  })
+  it('lets a plain-member event host publish the event room, but not a normal room',()=>{
     const plan={roomId:'ev-room',eventId:'ev-1',name:'Kèo tối thứ Sáu',hostId:'member',hostName:'Minh',format:'bo3' as const,players:[{user_id:'p1',name:'P1'},{user_id:'p2',name:'P2'}]}
     const store=createEventRoomDemo(emptyRoomModesDemo(),plan), s=store.rooms['ev-room']
     expect([s.room.room_mode,s.room.best_of,s.room.visibility,s.room.community_event_id]).toEqual(['COMPETITIVE',3,'private','ev-1'])

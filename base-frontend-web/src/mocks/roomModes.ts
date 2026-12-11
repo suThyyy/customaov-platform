@@ -12,9 +12,11 @@ const timestamp = () => new Date().toISOString()
 const uuid = () => crypto.randomUUID()
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 function organizer(actor: RoomV2Actor, state?: RoomV2State) {
-  // A community event room is run by the event host, who may be a plain member (Community migration).
-  const eventHost = Boolean(state?.room.community_event_id) && actor.role !== 'guest' && state?.room.host_user_id === actor.id
-  if (!eventHost && (!['admin', 'super_admin'].includes(actor.role) || state && state.room.host_user_id !== actor.id)) throw new Error('Bạn không có quyền quản lý phòng này.')
+  if (actor.role === 'guest' || state && state.room.host_user_id !== actor.id) throw new Error('Bạn không có quyền quản lý phòng này.')
+}
+/** Plain players only open private Rooms; a community event host may publish the event Room. */
+function publisher(actor: RoomV2Actor, state?: RoomV2State) {
+  if (!['admin', 'super_admin'].includes(actor.role) && !state?.room.community_event_id) throw new Error('Chỉ quản trị viên mở được phòng công khai.')
 }
 /** open_event_room: private room hosted by the event host, RSVP'd members queued in order after the host. */
 export function createEventRoomDemo(store: RoomModesDemo, plan: { roomId: string; eventId: string; name: string; hostId: string; hostName: string; format: 'single' | 'bo3' | 'bo5' | 'bo7'; players: { user_id: string; name: string }[] }): RoomModesDemo {
@@ -33,6 +35,7 @@ export function createEventRoomDemo(store: RoomModesDemo, plan: { roomId: string
 }
 export function createRoomModesDemo(store: RoomModesDemo, actor: RoomV2Actor, config: RoomV2Config, roomId: string, hostName = 'Chủ phòng'): RoomModesDemo {
   organizer(actor)
+  if (config.access === 'public') publisher(actor)
   if (config.name.trim().length < 3 || config.name.trim().length > 60 || !['NORMAL', 'COMPETITIVE'].includes(config.roomMode)
     || config.roomMode === 'NORMAL' && config.bestOf !== null || config.roomMode === 'COMPETITIVE' && ![1,3,5,7].includes(config.bestOf ?? 0)) throw new Error('Cấu hình phòng không hợp lệ.')
   const next = clone(store)
@@ -186,6 +189,7 @@ export function changeRoomModesDemo(store: RoomModesDemo, actor: RoomV2Actor, ro
     }
   } else if (action.kind === 'visibility') {
     if (!['public','private'].includes(action.visibility)) throw new Error('Quyền riêng tư không hợp lệ.')
+    if (action.visibility === 'public') publisher(actor, s)
     s.room.visibility = action.visibility
   } else if (action.kind === 'format') {
     if (action.roomMode === 'NORMAL' ? action.bestOf !== null : action.roomMode !== 'COMPETITIVE' || ![1,3,5,7].includes(action.bestOf ?? 0)) throw new Error('Thể thức không hợp lệ.')

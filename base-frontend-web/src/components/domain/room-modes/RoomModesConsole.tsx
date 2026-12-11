@@ -75,7 +75,7 @@ function NextForm({ initial, busy, onSubmit, onCancel }: { initial: Format; busy
 }
 
 export function RoomModesConsole({ roomId }: { roomId: string }) {
-  const { user, role, canOrganize, loggedIn } = useAuth(), { notify } = useToast(), location = useLocation()
+  const { user, role, canOrganize, canCreateRoom, loggedIn } = useAuth(), { notify } = useToast(), location = useLocation()
   // Mock: the Community page's "Xem với tư cách" persona also acts in rooms.
   const actorId = roomModesIsDemo && loggedIn ? communityPersona() : user?.id ?? currentUser.id, actorRole = (role ?? 'guest') as RoomV2Actor['role']
   const actor = useMemo<RoomV2Actor>(() => ({ id: actorId, role: actorRole }), [actorId, actorRole])
@@ -156,7 +156,8 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
 
   const s = state, tool: SplitTool = s.room.allocation_mode, lv = tool === 'random' ? {} : levels[tool]
   // Event rooms (Community) are run by the event host, who may be a plain member.
-  const host = (canOrganize || Boolean(s.room.community_event_id) && loggedIn) && actor.id === s.room.host_user_id, open = s.room.status === 'open', stage = stageOf(s)
+  const canPublish = canOrganize || Boolean(s.room.community_event_id)
+  const host = (canCreateRoom || Boolean(s.room.community_event_id) && loggedIn) && actor.id === s.room.host_user_id, open = s.room.status === 'open', stage = stageOf(s)
   const bo = formatOf(s.room), isBo = s.room.room_mode === 'COMPETITIVE', series = s.series, seriesRunning = Boolean(series && !series.complete)
   const boRunning = isBo && seriesRunning
   const canEditSetup = host && open && ['OPEN', 'PREPARING'].includes(s.room.phase_v2) && !seriesRunning
@@ -452,11 +453,11 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
     {canEditSetup && !needsSetup && <Button variant="outline" size="sm" onClick={editSetup}>Sửa cấu hình</Button>}
     <div className="grid gap-2"><span className="text-xs font-semibold text-fg-muted">Quyền riêng tư</span>
       {host && open ? <div role="radiogroup" aria-label="Quyền riêng tư" className="grid grid-cols-2 gap-1 rounded-btn border border-line-strong bg-surface-2 p-1">
-        {(['private', 'public'] as const).map(v => <button key={v} type="button" role="radio" aria-checked={s.room.visibility === v} disabled={disabled}
+        {(['private', 'public'] as const).map(v => <button key={v} type="button" role="radio" aria-checked={s.room.visibility === v} disabled={disabled || v === 'public' && !canPublish}
           onClick={() => { if (s.room.visibility !== v) void perform(send => send({ kind: 'visibility', visibility: v }), v === 'public' ? 'Phòng đã công khai.' : 'Phòng đã chuyển sang riêng tư.') }}
-          className={cn('min-h-9 rounded-btn text-sm font-semibold', s.room.visibility === v ? 'bg-gold-tint text-gold ring-1 ring-gold/40' : 'text-fg-muted hover:text-fg')}>{v === 'public' ? 'Công khai' : 'Riêng tư'}</button>)}
+          className={cn('min-h-9 rounded-btn text-sm font-semibold', v === 'public' && !canPublish && 'cursor-not-allowed opacity-60', s.room.visibility === v ? 'bg-gold-tint text-gold ring-1 ring-gold/40' : 'text-fg-muted hover:text-fg')}>{v === 'public' ? 'Công khai' : 'Riêng tư'}</button>)}
       </div> : <span className="text-sm">{vis}</span>}
-      <span className="text-xs text-fg-muted">{s.room.visibility === 'public' ? 'Mọi người đều thấy và vào được.' : 'Chỉ người có link mời mới vào được.'}</span>
+      <span className="text-xs text-fg-muted">{s.room.visibility === 'public' ? 'Mọi người đều thấy và vào được.' : `Chỉ người có link mời mới vào được.${host && !canPublish ? ' Chỉ quản trị viên mở được phòng công khai.' : ''}`}</span>
     </div>
     <div className="flex flex-wrap gap-2">
       <Button variant="outline" size="sm" onClick={() => setSheet({ kind: 'history' })}>Lịch sử ván ({history.length})</Button>
