@@ -98,7 +98,7 @@ Cộng đồng làm trên nhánh `feat/community-flow` (tách từ `feat/room-fl
 
 Đặc tả: `EVENT_PROPOSAL_FLOW.md` (V1–V3), `PLATFORM_ADMIN_FLOW.md` (V4–V6). Owner yêu cầu 11/12/2026.
 
-Làm theo thứ tự V6 → V1 → V2 → V3 → V4 → V5. Vì các nhánh trước chưa vào `dev`, nhánh mới tách từ `feat/community-flow`; phần SQL tách từ `feat/community-rpc` của `customAOV`. Kiểm tra FE, BE như mục Quy ước.
+Làm theo thứ tự V6 → V1 → V2 → V3 → V4 → V5. Vì các nhánh trước chưa vào `dev`, code FE làm thẳng trên `chore/project-tracking` (Owner chọn 11/12/2026); phần SQL tách từ `feat/community-rpc` của `customAOV`. Kiểm tra FE, BE như mục Quy ước.
 
 - [ ] **V6 — Thẻ trang chủ** (nhỏ, chỉ FE)
   - File: `src/pages/HomeGuest.tsx`, `src/pages/HomeUser.tsx`, `src/components/layout/RequireRole.tsx`.

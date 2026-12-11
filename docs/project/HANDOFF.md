@@ -4,8 +4,8 @@ Cập nhật: 11/12/2026 · Claude (Opus 5.5)
 
 ## Đang ở đâu
 
-- **Làm tiếp ở worktree này:** `C:/Users/DELL/orca/workspaces/base-workspace/quick-team-flow`, nhánh `feat/community-flow`. Worktree `project-tracking` giữ bản `docs/project/` cũ ngày 10/12, đừng đọc ở đó.
-- Ba luồng Chia đội nhanh, Phòng, Cộng đồng đã ghép vào web ở mode `mock`, commit local, chưa push. Các nhánh nối tiếp: `chore/project-tracking` → `feat/quick-team-flow` → `feat/room-flow` → `feat/community-flow`.
+- **Làm tiếp ở worktree này:** `C:/Users/DELL/orca/workspaces/base-workspace/project-tracking`, nhánh `chore/project-tracking`, đã gộp đủ ba luồng và tài liệu (11/12). `feat/community-flow` (worktree `quick-team-flow`) dừng ở đây, không code tiếp.
+- Ba luồng Chia đội nhanh, Phòng, Cộng đồng đã ghép vào web ở mode `mock`, commit local, chưa push. Các nhánh cũ đã nằm trong nhánh này.
 - Backend `customAOV`: worktree `C:/Users/DELL/orca/workspaces/ProjectCustom/sql-test-env`, nhánh `feat/community-rpc` (migration `_10`, `_11`, `_12`). Chỉ chạy Postgres local.
 - 11/12: sửa layout, phòng mẫu dùng giao diện mới, chỉ Admin tạo phòng và cộng đồng.
 
@@ -35,5 +35,5 @@ Sau đó: xin phép push và mở PR, xin duyệt apply Supabase, rồi F1.
 ## Lưu ý
 
 - Root checkout `D:\CustomAOV\base-workspace` luôn ở `main`. Không dùng `D:\ProjectCustom`, không dùng PostgreSQL 18 cài sẵn; đặt `HUY31_PG_BIN` như mục Stack trong `TASKS.md`.
-- Chạy thử: `npm.cmd run dev:mock`, cổng 5174. Ô "Vai trò kiểm thử" đổi vai nền tảng; ô "Xem với tư cách" ở trang Cộng đồng đổi vai cộng đồng.
+- Chạy thử: `npm.cmd run dev:mock`, cổng 5174. Server đang mở ở cổng này có thể vẫn là của worktree `quick-team-flow` (code cũ): kiểm tra trước, hỏi Owner rồi mới tắt. Ô "Vai trò kiểm thử" đổi vai nền tảng; ô "Xem với tư cách" ở trang Cộng đồng đổi vai cộng đồng.
 - `LoginModal.test.tsx` hay chập chờn, chạy riêng thì qua. Không xóa các nhánh chưa push khác khi chưa hỏi.
