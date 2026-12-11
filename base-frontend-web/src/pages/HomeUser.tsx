@@ -101,7 +101,7 @@ export default function HomeUser() {
     userId,
     pendingId: joiningId,
     onJoin: (room: Room) => {
-      if (isApi && room.status === 'unknown' && room.inviteCode) {
+      if (isApi && !room.isMember && room.inviteCode) {
         navigate('/join/discovery', { state: { inviteCode: room.inviteCode } })
         return
       }

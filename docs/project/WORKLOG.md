@@ -2,6 +2,12 @@
 
 Mục mới thêm lên đầu.
 
+## 11/12/2026 · Claude (Opus 5.5) · Bảng phòng đang hoạt động ở dashboard
+
+- Backend: migration `20261211_13_room_discovery.sql` (đã apply lên Supabase) cho `discover_rooms_v2` trả thêm chủ phòng, số người, trạng thái, đã ở trong phòng hay chưa. Test `npm run test:room-discovery`.
+- Frontend: bảng hiện chủ phòng, thể thức, số người, trạng thái; nút "Vào phòng" nếu đã ở trong, "Tham gia" nếu chưa; bỏ mã UUID và hai nút chưa có chức năng (Xem tất cả, dấu ba chấm) ở mode Supabase. File: `RoomsTable.tsx`, `HomeUser.tsx`, `api/supabase/index.ts`, `configuration.ts`.
+- Kiểm tra: typecheck PASS; lint 0 lỗi, 2 warning cũ; test 376/376; `e2e-roles.mjs` 95 PASS; xem với Supabase thật bằng tài khoản mẫu, không tràn ngang ở 390/768/1280.
+
 ## 11/12/2026 · Claude (Opus 5.5) · Sửa cột phòng ở dashboard
 
 - `MyRoomsCard.tsx` mới thay khối "Phòng bạn đang tham gia" (xem `BUGS.md`); sửa thanh thông báo trên cùng còn ghi Cộng đồng là demo (`App.tsx`).

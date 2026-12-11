@@ -57,13 +57,22 @@ describe('RoomsTable finished status', () => {
     const onJoin = vi.fn()
     const { rerender } = render(<RoomCard room={discovered} onJoin={onJoin} onWatch={vi.fn()} />)
     expect(screen.getByText('Trạng thái chưa có')).toBeTruthy()
-    const discoveryJoin = screen.getByRole('button', { name: /Tham gia bằng lời mời Public BO5/ })
-    expect(discoveryJoin.textContent).toContain('Tham gia bằng lời mời')
+    const discoveryJoin = screen.getByRole('button', { name: /Tham gia Public BO5/ })
+    expect(discoveryJoin.textContent).toContain('Tham gia')
     fireEvent.click(discoveryJoin)
     expect(onJoin).toHaveBeenCalledWith(discovered)
 
     rerender(<RoomCard room={{ ...baseRoom, status: 'waiting' }} onJoin={onJoin} onWatch={vi.fn()} />)
     expect(screen.getByText('Đang chờ')).toBeTruthy()
     expect(screen.getByRole('button', { name: /Vào phòng/ }).textContent).toContain('Vào phòng')
+  })
+
+  it('shows real rooms with host, format and player count, and joins by invite unless already inside', () => {
+    const real: Room = { ...baseRoom, id: '5eed0000-0000-4000-8003-000000000022', host: { ...baseRoom.host, name: 'Linh Arena' }, status: 'live', formatLabel: 'BO5', playerCount: 13, capacity: 50, inviteCode: 'invite', isMember: false }
+    const { rerender } = render(<RoomCard room={real} onJoin={vi.fn()} onWatch={vi.fn()} />)
+    for (const text of ['Linh Arena', 'BO5', '13 người', 'Đang diễn ra', 'Tham gia']) expect(screen.getByText(text)).toBeTruthy()
+    expect(document.body.textContent).not.toContain('5eed0000')
+    rerender(<RoomCard room={{ ...real, isMember: true }} onJoin={vi.fn()} onWatch={vi.fn()} />)
+    expect(screen.getByRole('button').textContent).toContain('Vào phòng')
   })
 })

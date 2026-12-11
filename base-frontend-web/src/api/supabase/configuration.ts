@@ -5,7 +5,7 @@ import { rpc, RoomMutationError } from './roomMutations'
 import type { OpenRoomRow } from './types'
 import { readRoomModesCapabilities } from './roomModesFoundation'
 
-export interface DiscoveredRoom { room_id: string; room_name: string; best_of: 1 | 3 | 5 | 7 | null; room_mode?: 'NORMAL'|'COMPETITIVE'|null; play_style: 'fun' | 'tryhard'; allocation_mode: 'random' | 'tier' | 'rank'; invite_code: string }
+export interface DiscoveredRoom { room_id: string; room_name: string; best_of: 1 | 3 | 5 | 7 | null; room_mode?: 'NORMAL'|'COMPETITIVE'|null; play_style: 'fun' | 'tryhard'; allocation_mode: 'random' | 'tier' | 'rank'; invite_code: string; host_name?: string | null; member_count?: number; round_state?: string; is_member?: boolean }
 export const configFromRoom = (room: OpenRoomRow): RoomConfig | null => room.best_of && room.room_name && room.play_style && room.allocation_mode ? {
   name: room.room_name, series: `BO${room.best_of}`, access: room.visibility ?? 'private', playStyle: room.play_style, splitTool: room.allocation_mode,
 } : null
