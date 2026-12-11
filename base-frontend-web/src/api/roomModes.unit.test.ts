@@ -29,6 +29,15 @@ it.each([
  [{kind:'assign',gameId:'g',mode:'manual',players:[]},'assign_game_v2',{p_game_id:'g',p_mode:'manual',p_players:[]}],
  [{kind:'confirm',gameId:'g',matchId:'id',winner:'b',confirm:true},'confirm_game_result_v2',{p_game_id:'g',p_match_id:'id',p_winner:'b',p_confirm:true}],
  [{kind:'rotate',gameId:'g',action:'refresh'},'rotate_normal_match_v2',{p_completed_game_id:'g',p_action:'refresh'}],
+ [{kind:'rotate',gameId:'g',action:'requeue'},'rotate_normal_match_v2',{p_completed_game_id:'g',p_action:'requeue'}],
+ [{kind:'visibility',visibility:'public'},'set_room_visibility_v2',{p_visibility:'public'}],
+ [{kind:'format',roomMode:'COMPETITIVE',bestOf:5},'set_room_format_v2',{p_room_mode:'COMPETITIVE',p_best_of:5}],
+ [{kind:'upgrade',bestOf:7},'upgrade_series_best_of_v2',{p_best_of:7}],
+ [{kind:'cancel',gameId:'g'},'cancel_game_v2',{p_game_id:'g'}],
+ [{kind:'abort'},'abort_series_v2',{}],
+ [{kind:'nextSeries',keepPlayers:true},'prepare_next_series_v2',{p_keep_players:true}],
+ [{kind:'requeue',memberId:'m'},'requeue_room_member_v2',{p_member_id:'m'}],
+ [{kind:'lobby',gameId:'g',code:'482913'},'set_game_lobby_code_v2',{p_game_id:'g',p_code:'482913'}],
 ] as const)('maps %j without changing command/version on retry',async(action,name,args)=>{
   await commandRoomV2(actor,'room',7,'cmd',action as RoomV2Action)
   expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith(name,{p_room_id:'room',p_version:7,p_command_id:'cmd',...args})

@@ -313,7 +313,7 @@ export function ActiveRoomsCard({
                 : `Chưa có phòng “${mode}” nào đang mở`
           }
           description={
-            query ? 'Thử từ khoá khác hoặc bỏ bộ lọc chế độ.' : 'Thử chế độ khác, hoặc tự tạo một phòng để mời bạn bè.'
+            query ? 'Thử từ khoá khác hoặc bỏ bộ lọc chế độ.' : onCreate ? 'Thử chế độ khác, hoặc tự tạo một phòng để mời bạn bè.' : 'Thử chế độ khác, hoặc xem kèo sắp tới ở trang Cộng đồng.'
           }
           action={
             <div className="flex flex-wrap justify-center gap-2">

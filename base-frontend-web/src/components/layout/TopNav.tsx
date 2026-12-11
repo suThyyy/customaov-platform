@@ -46,11 +46,11 @@ export function TopNav() {
 
   return (
     <header className="sticky top-0 z-[60] h-[var(--header-h)] border-b border-line bg-sidebar">
-      <Container wide className="flex h-full items-center gap-2 md:gap-4">
+      <Container wide className="flex h-full items-center gap-2 xl:gap-4">
         <Brand to={loggedIn ? '/dashboard' : '/'} variant="compact" />
 
         <nav aria-label="Điều hướng chính" className="hidden h-full min-w-0 md:block">
-          <ul className="flex h-full items-center gap-1">
+          <ul className="flex h-full items-center xl:gap-1">
             {primary.map((item) => (
               <li key={item.label} className="h-full">
                 <TopNavLink item={item} active={item.isActive?.(pathname, hash) ?? false} />
@@ -71,13 +71,13 @@ export function TopNav() {
             aria-label="Tìm kiếm (Ctrl K)"
             className={cn(
               iconBtn,
-              'xl:w-[220px] xl:justify-start xl:gap-2.5 xl:rounded-btn xl:border xl:border-line xl:bg-surface-2/80 xl:px-3 xl:text-fg-muted xl:hover:border-line-strong',
+              'xl:w-[180px] 2xl:w-[220px] xl:justify-start xl:gap-2.5 xl:rounded-btn xl:border xl:border-line xl:bg-surface-2/80 xl:px-3 xl:text-fg-muted xl:hover:border-line-strong',
               'xl:flex xl:h-10',
             )}
           >
             <Search size={19} aria-hidden />
-            <span className="hidden text-sm xl:inline">Tìm kiếm...</span>
-            <kbd className="ml-auto hidden rounded-btn bg-surface-3 px-1.5 py-0.5 font-sans text-xs xl:inline">Ctrl K</kbd>
+            <span className="hidden text-sm whitespace-nowrap xl:inline">Tìm kiếm...</span>
+            <kbd className="ml-auto hidden rounded-btn bg-surface-3 px-1.5 py-0.5 font-sans text-xs whitespace-nowrap 2xl:inline">Ctrl K</kbd>
           </button>
 
           {loggedIn ? (
@@ -127,7 +127,7 @@ export function TopNav() {
 }
 
 const linkCls =
-  'relative flex h-full items-center gap-2 px-3 text-base whitespace-nowrap transition-colors'
+  'relative flex h-full items-center gap-1 px-2 text-sm whitespace-nowrap transition-colors xl:gap-2 xl:px-3 xl:text-base'
 
 function TopNavLink({ item, active }: { item: NavItem; active: boolean }) {
   return (
@@ -140,7 +140,7 @@ function TopNavLink({ item, active }: { item: NavItem; active: boolean }) {
       <span
         aria-hidden
         className={cn(
-          'absolute inset-x-3 bottom-0 h-[3px] rounded-t-full bg-gold-gradient transition-opacity',
+          'absolute inset-x-2 bottom-0 xl:inset-x-3 h-[3px] rounded-t-full bg-gold-gradient transition-opacity',
           active ? 'opacity-100' : 'opacity-0',
         )}
       />

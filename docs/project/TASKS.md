@@ -1,0 +1,145 @@
+# TASKS — Code các luồng theo mock đã duyệt
+
+## Mục tiêu
+
+Đưa ba luồng trong mock `docs/flow-mock/` (Chia đội nhanh, Phòng, Cộng đồng) vào app thật `base-frontend-web`, kèm SQL/RPC Supabase cho phần backend còn thiếu.
+
+## Phạm vi và quyết định đã chốt (10/12/2026)
+
+- **Spec giao diện:** `docs/flow-mock/`. Mở `index.html` bằng trình duyệt; thanh trên cùng cho đổi vai, nhảy bước, xem khổ điện thoại. Câu chữ theo `docs/flow-mock/COPY-STANDARD.md`. Mock là HTML tĩnh, không chép code mock vào app.
+- **Giao diện:** giữ màu, font, component hiện có. Bản đổi giao diện Arena Night hoãn (nhánh `feat/ui-arena-foundation` không merge).
+- **Backend:** làm cả SQL/RPC mới trong repo `customAOV` (github `suThyyy/customAOV`). Chỉ chạy trên Postgres tạm ở máy. Apply lên Supabase thật phải được Owner duyệt riêng từng lần.
+- **Cộng đồng:** gộp mock với `CustomAOV_Community_Product_Blueprint_v0.2.md` (root repo, của Huy Hoàng). Mock làm khung, blueprint bổ sung phần MVP còn thiếu.
+- **Match ID** khi nhập kết quả: không bắt buộc. Kết quả ghi là do chủ phòng nhập, chưa xác minh từ game.
+- **Mở Liên Quân:** Android gọi `intent://open#Intent;scheme=ngame1137;package=com.garena.game.kgvn;...` (scheme lấy từ manifest bản Android 1.64.1.14), không mở được thì sang CH Play. iPhone mở App Store cho tới khi Owner xác nhận `ngame1137://` chạy trên Safari.
+- **ID phòng trong game:** chủ phòng gửi mỗi ván, chỉ chủ phòng và 10 người trong đội hình thấy. Sang ván mới ID tự xóa, có nút "Dùng lại".
+
+## Stack
+
+- Frontend: React 19, TypeScript, Vite, Tailwind v4, React Router 7 (`base-frontend-web/`). Thuật toán chia đội ở `packages/team-core/`, kiểu dữ liệu chung ở `packages/contracts/`.
+- Dữ liệu: hai mode `mock` và `supabase` (`src/api/sources.ts`). Supabase đã chạy thật cho auth, profile, rooms (Room Modes v2).
+- Backend: repo `customAOV`, SQL trong `db/migrations/`, kiểm tra bằng Node + `embedded-postgres` (`tests/*.postgres.mjs`). Worktree test: `C:/Users/DELL/orca/workspaces/ProjectCustom/sql-test-env`. Trước khi chạy `npm run test:*` trong PowerShell, đặt tạm `$env:HUY31_PG_BIN = (Resolve-Path 'node_modules\@embedded-postgres\windows-x64\native\bin').Path`.
+
+## Quy ước
+
+- Mỗi task: một nhánh `feat/*`, `fix/*` hoặc `chore/*` từ `origin/dev` vừa fetch, một Orca worktree, PR vào `dev`. Push, mở PR, merge chỉ khi Owner đồng ý.
+- Task giao diện làm chạy ở mode `mock` trước, rồi mới nối Supabase.
+- Cập nhật `docs/project/` trong chính PR của task.
+- **Kiểm tra FE** (trong `base-frontend-web/`): `npm.cmd run typecheck`, `npm.cmd run lint` (0 lỗi, giữ nguyên 2 warning cũ của AppContext), `npm.cmd test -- --run`, `npm.cmd run build`. Chạy Playwright script trong `scripts/` ở 390/768/1280/1440: không lỗi console, không tràn ngang, so với mock.
+- **Kiểm tra BE** (trong worktree `customAOV`): `npm test` và bộ `npm run test:*` liên quan, có test trường hợp bị từ chối.
+
+## Giai đoạn 0 — Chuẩn bị
+
+- [~] **P0-1 — Đưa mock và file theo dõi vào `dev`**
+  - File: `docs/flow-mock/`, `docs/project/`, `CLAUDE.md`. Nhánh `chore/project-tracking`.
+  - Xong khi: Owner duyệt file này, PR merge vào `dev`.
+  - Kiểm tra: `git diff --check`; mở `docs/flow-mock/index.html` bấm được cả ba trang.
+- [x] **P0-2 — Môi trường test SQL** (10/12/2026)
+  - Tạo worktree mới của `customAOV` từ `origin/dev`. Không dùng `D:\ProjectCustom`: bản clone đó đang ở nhánh cũ `redesign/ui-system` và có file sửa dở.
+  - Xong khi: `npm ci`, `npm test`, `npm run test:room-modes` chạy PASS, hoặc ghi BLOCKED kèm lý do. Ghi chú 01/12/2026: PostgreSQL 18 cài sẵn thiếu `pgcrypto`, `HUY31_PG_BIN` chưa đặt. Cài thêm gì phải hỏi Owner.
+  - Kết quả: PASS ở `C:/Users/DELL/orca/workspaces/ProjectCustom/sql-test-env`, dùng `embedded-postgres` trong `node_modules` (Owner duyệt). Chi tiết trong WORKLOG.
+- [~] **P0-3 — Bảng đối chiếu mock, code và backend** (`GAP.md` đã viết 10/12/2026, chờ Owner xem và chọn hướng)
+  - Với từng màn và hành động trong mock: đã có, cần sửa hay làm mới; thuộc FE hay BE; RPC nào dùng.
+  - File ra: `docs/project/GAP.md`. Sau đó sửa lại task giai đoạn 1–3 nếu cần.
+  - Chú ý: hiện chỉ Admin nền tảng tạo được phòng, thể thức và quyền riêng tư cố định lúc tạo (`create_room_v2`), `configure_room_v2` chỉ đổi mức độ và cách chia. Mock thì cấu hình ngay trong phòng và đổi quyền riêng tư lúc nào cũng được.
+  - Xong khi: Owner xem `GAP.md`.
+
+## Giai đoạn 1 — Chia đội nhanh (chỉ frontend, `/quick-team`)
+
+Spec: `docs/flow-mock/quick.html`. File chính: `src/pages/QuickTeam.tsx`, `src/features/quick-team/`.
+
+Q1–Q3 làm chung trên nhánh `feat/quick-team-flow` (10/12/2026). Owner chốt Q-1…Q-7 trong `GAP.md` theo mock: chia cân nhất (`splitOptimal5v5` trong `team-core`), mặc định Theo mâm, ô ID phòng gõ tự do tối đa 10 ký tự, chữ theo mock. Owner đã bấm thử và đồng ý (10/12/2026).
+
+Phòng làm trên nhánh `feat/room-flow` (tách từ `feat/quick-team-flow`); backend trên nhánh `feat/room-flow-rpc` của `customAOV`.
+
+- [x] **Q1 — Danh sách người chơi:** nhập tên, dán cả danh sách, chọn mâm hoặc rank cho từng người. Nút hiện rõ, không dùng menu `⋯`. Xong khi: giống mock ở 390 và 1440; có unit test cho phần tách danh sách dán vào.
+- [x] **Q2 — Chia đội và kết quả:** chọn cách chia (ngẫu nhiên, theo mâm, theo rank), tổng điểm và chênh lệch, đổi chỗ, chia lại. Xong khi: dùng `team-core`, không viết lại thuật toán trong component; có test cho đổi chỗ.
+- [x] **Q3 — Chia sẻ đội hình:** ô ID phòng trong game (không bắt buộc, chỉ nhận số), sao chép, chia sẻ qua Web Share nếu máy hỗ trợ. Rà chữ theo `COPY-STANDARD.md`. Xong khi: kiểm tra FE PASS, Owner bấm thử.
+
+## Giai đoạn 2 — Phòng (`/rooms/:roomId`)
+
+Spec: `docs/flow-mock/room.html`. File chính: `src/pages/RoomDetail.tsx`, `src/components/domain/SupabaseRoomView.tsx`, `src/components/domain/room-modes/`, `src/api/supabase/`.
+
+Backend (repo `customAOV`):
+
+- [x] **RB1 — Contract RPC cho phần thiếu** (10/12/2026, `docs/ROOM_FLOW_V2_CONTRACT.md` trong `customAOV`, nhánh `feat/room-flow-rpc`; Owner cho tự chốt theo A–M)**:** đổi thể thức hoặc lên BO cao hơn sau khi xong loạt, dừng loạt, hủy ván, ID phòng trong game theo ván, đổi quyền riêng tư, cấu hình trong phòng nếu `GAP.md` chốt bỏ bước chọn lúc tạo. Phải giữ: khóa đội hình sau START, kết quả đã xác nhận không sửa được. Xong khi: Owner duyệt tài liệu contract, chưa viết SQL.
+- [x] **RB2 — Migration và test local** (10/12/2026, `20261210_10_room_flow_v2.sql`, `npm run test:room-flow` 106 PASS, chưa apply) cho RB1, có test bị từ chối (không phải chủ phòng, sai trạng thái, sai phiên bản). Xong khi: kiểm tra BE PASS. Không apply.
+- [ ] **RB3 — Apply lên Supabase:** chỉ khi Owner duyệt riêng. Có preflight và postflight trong `db/verification/`, ghi vào release register.
+
+Frontend (chạy mode `mock` trước):
+
+- [x] **R1 — Cấu hình trong phòng:** chọn thể thức (Từng ván, BO3/5/7) và mức độ, bắt buộc chọn, có popup xác nhận; thanh bước Cấu hình → Chia đội → Đang đấu → Kết quả.
+- [x] **R2 — Gom người và hàng chờ** (tìm thành viên cộng đồng để sau, cần backend Cộng đồng)**:** thêm người bằng tên tự do hoặc tìm thành viên cộng đồng (CRE-13 trong blueprint), hàng chờ, chọn mâm hoặc rank, danh sách người chưa vào.
+- [x] **R3 — Chia đội và bắt đầu:** công cụ chia, đổi chỗ, chia sẻ đội hình, popup Bắt đầu trận khóa đội hình.
+- [x] **R4 — Đang đấu:** xếp đường và tướng, xếp tự động, ID phòng trong game (gửi, sửa, dùng lại, sao chép), nút Mở Liên Quân và Sao chép ID và mở game (chỉ điện thoại), hủy ván.
+- [x] **R5 — Kết quả và loạt BO:** nhập kết quả (Match ID không bắt buộc), tỷ số loạt, ván tiếp theo, dừng loạt, Chơi tiếp lên BO cao hơn hoặc đổi thể thức sau khi xong loạt, giữ đội hoặc đổi người (Từng ván), đóng phòng, lịch sử ván.
+- [x] **R6 — Thông tin phòng và vai:** quyền riêng tư đổi lúc nào cũng được, link mời, màn xem trước cho khách, sáu vai (chủ phòng, quản trị viên, người chơi, hàng chờ, người được mời, khách), breadcrumb, thanh nút dính đáy trên điện thoại.
+- [~] **R7 — Nối Supabase** (adapter RPC đã viết và có unit test; chưa chạy với Supabase vì RB3 chưa apply) cho R1–R6 bằng RPC của RB2/RB3. Phần chưa có backend vẫn hiện ranh giới dữ liệu mẫu.
+
+## Giai đoạn 3 — Cộng đồng (`/communities`)
+
+Spec: `docs/flow-mock/community.html` và blueprint v0.2. File chính: `src/pages/Communities.tsx`, `src/components/domain/community/`, `src/api/community.ts`, `src/api/communityTypes.ts`, `src/mocks/communityFlow.ts`.
+
+Cộng đồng làm trên nhánh `feat/community-flow` (tách từ `feat/room-flow`); backend trên nhánh `feat/community-rpc` của `customAOV` (tách từ `feat/room-flow-rpc`).
+
+- [x] **C0 — Chốt phạm vi gộp** (10/12/2026, `docs/project/COMMUNITY_SCOPE.md`; Owner cho tự chốt, chưa bàn với Huy Hoàng)**:** đối chiếu blueprint với mock, liệt kê phần blueprint chưa có (chế độ tham gia 3 kiểu, chế độ đăng bài, mỗi tài khoản sở hữu tối đa 1 cộng đồng...) và chỗ mâu thuẫn. Thống nhất với Huy Hoàng về nhánh `feat/community_mock_UI` (trang `CommunityLab`) để không làm trùng. File ra: `docs/project/COMMUNITY_SCOPE.md`. Xong khi: Owner duyệt.
+- [x] **CB1 — Backend thành viên** (CB1–CB4: migration `_11`, `_12`, `npm run test:community` 141 PASS, chưa apply)**:** bảng cộng đồng, thành viên và vai trò, yêu cầu tham gia, lời mời, RLS. Test local.
+- [x] **CB2 — Backend bài viết:** bài, duyệt bài, ghim, ẩn, xóa, báo cáo, thích, bình luận.
+- [x] **CB3 — Backend kèo** (phòng không tự mở bằng hẹn giờ: người đầu tiên bấm Vào phòng từ 15 phút trước giờ hẹn sẽ mở, quyết định 8 trong `COMMUNITY_SCOPE.md`)**:** kèo, đăng ký, dự bị, hủy đăng ký, thứ tự ưu tiên (đăng ký sớm → dự bị → vào sau), phòng gắn kèo tự mở trước 15 phút.
+- [x] **CB4 — Backend lịch sử và xếp hạng** (Đã đấu lấy từ ván đã xác nhận trong phòng gắn kèo; xếp hạng tính ở frontend từ dữ liệu đó).
+- [x] **C1 — Khám phá, Của tôi, tạo cộng đồng, tham gia, yêu cầu, lời mời.**
+- [x] **C2 — Bảng tin:** đăng bài, duyệt, ghim, ẩn, xóa, báo cáo, thích, bình luận.
+- [x] **C3 — Lịch kèo:** tạo, sửa, hủy kèo; đăng ký, dự bị, hủy đăng ký; danh sách đăng ký; tự mở phòng; vào phòng.
+- [x] **C4 — Thành viên và quản trị** (hồ sơ rank/đường lấy từ hồ sơ game, chưa có màn sửa hồ sơ trong cộng đồng)**:** danh sách, hồ sơ trong cộng đồng (rank, đường, mâm), quản lý thành viên, quyền quản trị, cài đặt, xóa cộng đồng, rời cộng đồng.
+- [x] **C5 — Xếp hạng và Đã đấu.**
+- [~] **C6 — Nối Supabase** (adapter RPC đã viết, cờ `COMMUNITY_RPC_APPLIED = false`; bật sau khi apply `_11`, `_12`) cho C1–C5 (mỗi phần apply backend cần Owner duyệt riêng).
+
+## Giai đoạn 3B — Vai trò và đề xuất kèo
+
+Đặc tả: `EVENT_PROPOSAL_FLOW.md` (V1–V3), `PLATFORM_ADMIN_FLOW.md` (V4–V6). Owner yêu cầu 11/12/2026.
+
+Làm theo thứ tự V6 → V1 → V2 → V3 → V4 → V5. Vì các nhánh trước chưa vào `dev`, code FE làm thẳng trên `chore/project-tracking` (Owner chọn 11/12/2026); phần SQL tách từ `feat/community-rpc` của `customAOV`. Kiểm tra FE, BE như mục Quy ước.
+
+- [x] **V6 — Thẻ trang chủ** (11/12/2026, nhỏ, chỉ FE)
+  - File: `src/pages/HomeGuest.tsx`, `src/pages/HomeUser.tsx`, `src/components/layout/RequireRole.tsx`.
+  - Xong khi: đúng mục 7 của `PLATFORM_ADMIN_FLOW.md`; User bấm hết thẻ trang chủ không gặp trang thiếu quyền.
+  - Kiểm tra: kiểm tra FE; `node scripts/e2e-roles.mjs http://localhost:5174`.
+- [x] **V1 — Bỏ chuyển quyền chủ** (11/12/2026, FE, mock, SQL)
+  - File FE: `MembersTab.tsx`, `CommunityDetail.tsx`, `CommunityList.tsx`, `src/api/community.ts`, `src/api/communityTypes.ts`, `src/mocks/communityFlow.ts` và test.
+  - File BE: `db/migrations/20261210_11_community_core.sql`, `tests/community.postgres.mjs`, `docs/COMMUNITY_CONTRACT.md`.
+  - Xong khi: đúng mục 7 của `EVENT_PROPOSAL_FLOW.md`; tìm `transfer_owner` và `owner_must_transfer` trong code không còn kết quả.
+  - Kiểm tra: kiểm tra FE; `node scripts/e2e-community.mjs http://localhost:5174`; `npm run test:community`.
+- [ ] **V2 — Đề xuất kèo: SQL** (phụ thuộc V1)
+  - File: như phần BE của V1.
+  - Xong khi: có bảng, ba action và `proposals` trong `read_community` đúng mục 4 và 6 của `EVENT_PROPOSAL_FLOW.md`; có test cho P1, P2, P6, P9, P10, P12 và các trường hợp bị từ chối. Không apply.
+  - Kiểm tra: `npm test`, `npm run test:community`, `npm run test:room-flow`.
+- [ ] **V3 — Đề xuất kèo: giao diện và mock** (phụ thuộc V2)
+  - File: `ScheduleTab.tsx`, `CommunityDetail.tsx` (Cần xử lý), `communityUi.ts`, `src/api/community.ts`, `src/api/communityTypes.ts`, `src/mocks/communityFlow.ts` và test, `scripts/e2e-community.mjs`.
+  - Xong khi: đạt tiêu chí 1–7 của `EVENT_PROPOSAL_FLOW.md` ở mode mock; thẻ `Tham gia kèo` (`HomeGuest.tsx`) đổi mô tả sang câu có "đề xuất kèo" (mục 7 của `PLATFORM_ADMIN_FLOW.md`); khổ 390 và 1280; trình duyệt còn dữ liệu mock cũ vẫn mở được trang.
+  - Kiểm tra: kiểm tra FE; `e2e-community.mjs` có thêm đoạn đề xuất, duyệt, từ chối, rút.
+- [ ] **V4 — Cấp quyền Admin: SQL**
+  - File: `db/migrations/20261211_13_platform_role_admin.sql`, test mới `tests/platform-role-admin.postgres.mjs` và script `test:platform-role-admin`, preflight và postflight trong `db/verification/`.
+  - Xong khi: đạt tiêu chí 1–6 của `PLATFORM_ADMIN_FLOW.md`. Không apply.
+  - Kiểm tra: `npm test`, `npm run test:platform-role-admin`, `npm run test:room-modes`.
+- [ ] **V5 — Cấp quyền Admin: giao diện và mock** (phụ thuộc V4)
+  - File: `src/pages/PlatformAdmin.tsx` mới, `src/App.tsx`, `src/api/platformAdmin.ts` mới, `src/mocks/platformAccounts.ts` mới và test, `scripts/e2e-roles.mjs`.
+  - Xong khi: đúng mục 5 của `PLATFORM_ADMIN_FLOW.md`, đạt tiêu chí 7.
+  - Kiểm tra: kiểm tra FE; `e2e-roles.mjs` có thêm đoạn cấp và thu quyền.
+
+## Giai đoạn 4 — Hoàn thiện
+
+- [ ] **F1 — Rà toàn app:** chữ theo `COPY-STANDARD.md`, responsive 390/768/1280/1440, bàn phím, focus, contrast.
+- [ ] **F2 — Phát hành:** PR `dev → main` khi Owner duyệt, UAT trên Preview.
+
+## Chờ Owner
+
+- Duyệt file này và cho push nhánh `chore/project-tracking`, mở PR vào `dev`.
+- Thử `ngame1137://` trên Safari iPhone và nút Mở Liên Quân trên Android.
+
+## Việc phát sinh
+
+- [x] Sửa header chồng chữ, thông báo che hộp thoại, tab Cộng đồng, phòng mẫu dùng giao diện cũ (11/12/2026).
+- [x] Vai trò theo Huy Hoàng: chỉ Admin tạo phòng, cộng đồng, giải đấu (11/12/2026).
+- Thẻ "Tạo phòng nhanh" ở trang chủ: chuyển thành task V6.
+- [x] `LoginModal.test.tsx` và `configuration.test.tsx` chập chờn khi máy tải nặng (11/12/2026, xem `BUGS.md`).
+- [x] Sửa nốt chữ mời tạo phòng, tổ chức giải ở trang chủ khách, dashboard của User và chân trang (11/12/2026).

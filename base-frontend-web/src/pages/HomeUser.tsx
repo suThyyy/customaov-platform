@@ -53,8 +53,9 @@ const QUICK_TOOLS: Array<{ icon: ReactNode; title: string; description: string; 
     to: '/rooms/AOV-1024',
   },
   { icon: <BarChart3 size={20} />, title: 'Thống kê & hồ sơ', description: 'Lịch sử trận, thành tích, chỉ số', to: '/profile' },
-  { icon: <Trophy size={20} />, title: 'Tổ chức giải đấu', description: 'Tạo và quản lý giải đấu mini', to: '/tournaments' },
 ]
+const ORGANIZE_TOURNAMENTS = { icon: <Trophy size={20} />, title: 'Tổ chức giải đấu', description: 'Tạo và quản lý giải đấu mini', to: '/tournaments' }
+const JOIN_TOURNAMENTS = { ...ORGANIZE_TOURNAMENTS, title: 'Giải đấu cộng đồng', description: 'Xem và đăng ký giải đấu' }
 
 /**
  * Dashboard. Thứ tự: PageHeader → danh sách phòng (nội dung chính) → cột phụ.
@@ -123,7 +124,7 @@ export default function HomeUser() {
             Xin chào, <span className="text-gold-gradient">{displayName}</span>
           </>
         }
-        description="Tạo phòng, lập đội và theo dõi các giải đấu cộng đồng Custom Liên Quân."
+        description="Vào phòng, lập đội và theo dõi các giải đấu cộng đồng Custom Liên Quân."
         actions={
           <ButtonLink to="/quick-team" variant="gold-outline">Chia đội ngay</ButtonLink>
         }
@@ -222,7 +223,7 @@ export default function HomeUser() {
           <Card className="p-4">
             <SectionTitle size="sm" icon={<Zap size={20} />} title="Công cụ nhanh" />
             <ul className="mt-2 flex flex-col">
-              {QUICK_TOOLS.filter(t => canOrganize || !t.to.startsWith('/rooms/')).map((t, i) => (
+              {[...QUICK_TOOLS.filter(t => canOrganize || !t.to.startsWith('/rooms/')), canOrganize ? ORGANIZE_TOURNAMENTS : JOIN_TOURNAMENTS].map((t, i) => (
                 <li key={t.title} className={cn(i > 0 && 'border-t border-line')}>
                   <Link
                     to={roomsAdapter.roomView === 'open-room' && t.to.startsWith('/rooms/') ? '/rooms/new' : t.to}

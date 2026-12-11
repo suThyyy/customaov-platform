@@ -47,7 +47,8 @@ it('logs in through Supabase and preserves the requested redirect', async () => 
   submit()
   await waitFor(() => expect(state.login).toHaveBeenCalledWith(state.user))
   expect(state.adapter.emailAuth.login).toHaveBeenCalledWith('player@example.invalid', 'local-test-password')
-  expect(screen.getByTestId('location').textContent).toBe('/dashboard')
+  // navigate() chạy trong startTransition nên vị trí đổi sau khi login đã được gọi.
+  await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/dashboard'))
 })
 it('keeps signup pending until OTP confirmation succeeds', async () => {
   mount('register')

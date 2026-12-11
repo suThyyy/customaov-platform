@@ -4,6 +4,7 @@ import type {
   BalancedSplitOptions,
   BalancedTeamSplitResult,
   IdentifiablePlayer,
+  OptimalSplit5v5Options,
   RandomSource,
   ScoreKey,
   ScoreTable,
@@ -336,6 +337,62 @@ export function splitTeams5v5<T extends IdentifiablePlayer>(
   }
 
   return { ...result, mode };
+}
+
+/**
+ * 5v5 split used by Quick Team: tier/rank picks uniformly among the splits with
+ * the smallest score difference; random shuffles. Both avoid returning the
+ * previous Team A when another split exists.
+ */
+export function splitOptimal5v5<T extends IdentifiablePlayer>(
+  players: readonly T[],
+  options: OptimalSplit5v5Options<T>,
+): TeamSplit5v5Result<T> {
+  validatePlayers5v5(players);
+  const { mode } = options;
+  if (!isTeamSplitMode(mode)) {
+    throw new TeamCoreError("INVALID_MODE", `Unsupported team split mode: ${String(mode)}`);
+  }
+  const random = checkedRandom(options.random);
+  const avoidKey = options.avoidTeamA ? [...options.avoidTeamA].sort().join("|") : "";
+  const keyOf = (team: readonly T[]) => team.map((player) => player.id).sort().join("|");
+
+  if (mode === "random") {
+    let result = splitRandom(players, random);
+    for (let attempt = 1; attempt < 6 && keyOf(result.teamA) === avoidKey; attempt += 1) {
+      result = splitRandom(players, random);
+    }
+    return { ...result, mode, warning: false };
+  }
+
+  const score = options.score;
+  if (typeof score !== "function") {
+    throw new TeamCoreError("MISSING_SCORE", "Balanced mode requires score");
+  }
+  const scores = players.map((player) => {
+    const value = score(player);
+    if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
+      throw new TeamCoreError("INVALID_SCORE", `Invalid ${mode} score for player ${player.id}`);
+    }
+    return value;
+  });
+  const total = scores.reduce((sum, value) => sum + value, 0);
+  // Round away float noise (0.5-point tiers) so equal differences compare equal.
+  const diffOf = (indexes: readonly number[]) =>
+    Math.round(Math.abs(total - 2 * indexes.reduce((sum, index) => sum + scores[index]!, 0)) * 1e6);
+
+  const splits = generateCombinations(players.map((_, index) => index), 5);
+  const best = Math.min(...splits.map(diffOf));
+  const optimal = splits.filter((indexes) => diffOf(indexes) === best).map((indexes) => {
+    const inA = new Set(indexes);
+    return {
+      teamA: players.filter((_, index) => inA.has(index)),
+      teamB: players.filter((_, index) => !inA.has(index)),
+    };
+  });
+  const fresh = optimal.filter((split) => keyOf(split.teamA) !== avoidKey);
+  const pool = fresh.length > 0 ? fresh : optimal;
+  return { ...pool[randomIndex(pool.length, random)]!, mode, warning: false };
 }
 
 export function isTeamSplitMode(value: unknown): value is TeamSplitMode {

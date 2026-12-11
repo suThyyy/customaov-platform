@@ -1,0 +1,52 @@
+# BUGS
+
+Mục mới thêm lên đầu. Tìm ở đây trước khi sửa lỗi.
+
+## 11/12/2026 · Hai file test chập chờn khi chạy cả bộ
+
+- Triệu chứng: `LoginModal.test.tsx` báo vị trí là `/` thay vì `/dashboard`; `configuration.test.tsx` quá hạn 5 giây hoặc tìm thấy hai tiêu đề. Chạy riêng thì qua.
+- Nguyên nhân: test đăng nhập kiểm tra vị trí ngay khi `login` được gọi, trong khi `navigate` chạy trong `startTransition` nên đổi sau. Test cấu hình import cả `App`, lần đầu mất hơn 5 giây khi máy tải nặng; test quá hạn vẫn render và làm hỏng test sau.
+- Cách sửa: dùng `waitFor` cho vị trí; đặt hạn 30 giây cho test import `App`.
+- Phòng tránh: sau điều hướng luôn `waitFor` vị trí; test import cả `App` phải đặt hạn riêng.
+
+## 11/12/2026 · Header chồng chữ
+
+- Triệu chứng: "Thêm" đè lên nút tìm kiếm và "Đăng nhập" ở 768–850px (vai Khách), và ở 768–800px, 1024–1080px, 1280–1308px (Quản trị viên). Dễ gặp khi zoom trình duyệt.
+- Nguyên nhân: `nav` có `min-w-0` nên bị co, nội dung bên trong tràn đè lên cụm nút. Không làm trang tràn ngang nên e2e không bắt được.
+- Cách sửa: dưới 1280px menu dùng chữ và khoảng cách nhỏ hơn; ô tìm kiếm ngắn lại.
+- Phòng tránh: thêm mục vào header thì đo chồng nhau theo dải bề rộng và đủ 4 vai, không chỉ đo tràn ngang.
+
+## 11/12/2026 · Thông báo che hộp thoại trên điện thoại
+
+- Triệu chứng: ở 390px, thông báo che chỗ chọn bên thắng trong hộp nhập kết quả gần 4 giây.
+- Nguyên nhân: thông báo và hộp thoại trượt đáy cùng neo ở đáy màn hình.
+- Cách sửa: dưới 768px thông báo neo ở đầu màn hình, chỉ hiện cái mới nhất.
+- Phòng tránh: thứ gì neo đáy trên điện thoại phải thử khi có hộp thoại đang mở.
+
+## 10/12/2026 · `HANDOFF.md` trùng file cũ
+
+- Triệu chứng: tạo `docs/HANDOFF.md` sẽ ghi đè `docs/handoff.md` có sẵn.
+- Nguyên nhân: ổ đĩa Windows không phân biệt chữ hoa chữ thường.
+- Cách sửa: để file trạng thái trong `docs/project/`.
+- Phòng tránh: trước khi tạo file mới, tìm tên không phân biệt hoa thường (`ls docs | grep -i <tên>`).
+
+## 08/12/2026 · Mock: chữ dài tràn trên điện thoại
+
+- Triệu chứng: sau khi đổi nhãn dài hơn, nút trong thẻ kèo và tiêu đề trang quản trị cộng đồng bị đẩy tràn ở 390px.
+- Nguyên nhân: khối chứa thiếu giới hạn chiều rộng (`max-width: 100%`, `min-width: 0`).
+- Cách sửa: thêm giới hạn cho khối nút và cho tên cộng đồng chiếm cả dòng trên điện thoại.
+- Phòng tránh: mỗi lần đổi chữ, chạy lại kiểm tra 390px; con của flex/grid luôn có `min-w-0`.
+
+## 08/12/2026 · Agent: thay hàng loạt làm mất dấu cách
+
+- Triệu chứng: "chọn mâm" thành "chọnmâm".
+- Nguyên nhân: chuỗi cần thay có dấu cách ở cuối nhưng chuỗi thay thế thì không.
+- Cách sửa: sửa tay từng chỗ.
+- Phòng tránh: sau khi thay tất cả, tìm lại chuỗi mới để xem kết quả.
+
+## 11/2026 · Agent: đọc `main` cũ nên báo sai
+
+- Triệu chứng: báo HUY-14 chưa merge trong khi đã merge.
+- Nguyên nhân: so với `main` ở máy chưa cập nhật.
+- Cách sửa: `git fetch origin`, so với `origin/main` hoặc `origin/dev`.
+- Phòng tránh: luôn fetch trước khi tạo nhánh hoặc kết luận nhánh nào đã merge.

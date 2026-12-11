@@ -102,6 +102,9 @@ const roomDefs: Omit<Room, 'playerCount'>[] = [
 /** playerCount suy ra từ teams (không gõ tay) để dashboard và trang phòng luôn khớp */
 export const rooms: Room[] = roomDefs.map((r) => ({ ...r, playerCount: r.teams.blue.length + r.teams.red.length }))
 
+/** Phòng mẫu có sẵn; phòng legacy tạo lúc chạy được push thêm vào `rooms` nên không tính. */
+export const SAMPLE_ROOM_IDS: ReadonlySet<string> = new Set(roomDefs.map((r) => r.id))
+
 export const roomFullTitle = (r: Room): string => (r.highlight ? `${r.title} – ${r.highlight}` : r.title)
 
 export const findRoom = (id: string | undefined): Room | undefined => rooms.find((r) => r.id === id)

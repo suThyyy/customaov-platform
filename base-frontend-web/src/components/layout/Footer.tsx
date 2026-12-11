@@ -8,14 +8,14 @@ import { loginHref } from './nav'
 
 /** Footer chung: liên kết, mạng xã hội, tuyên bố không liên kết với Garena/Tencent */
 export function Footer() {
-  const { loggedIn } = useAuth()
+  const { loggedIn, canOrganize } = useAuth()
   const year = new Date().getFullYear()
 
   const columns: Array<{ title: string; links: Array<{ label: string; to?: string; href?: string }> }> = [
     {
       title: 'Sản phẩm',
       links: [
-        { label: 'Tạo phòng custom', to: loggedIn ? '/rooms/new' : loginHref('start', '/rooms/new') },
+        canOrganize ? { label: 'Tạo phòng custom', to: '/rooms/new' } : { label: 'Chia đội nhanh', to: '/quick-team' },
         { label: 'Giải đấu cộng đồng', to: '/tournaments' },
         { label: 'Hồ sơ người chơi', to: loggedIn ? '/profile' : loginHref('login', '/profile') },
       ],
@@ -37,7 +37,7 @@ export function Footer() {
         <div className="flex flex-col gap-3">
           <Brand to={loggedIn ? '/dashboard' : '/'} variant="compact" />
           <p className="max-w-[44ch] text-sm leading-relaxed text-fg-muted">
-            Nền tảng hỗ trợ chơi custom Liên Quân: tạo phòng, chia đội công bằng và tổ chức giải đấu cộng đồng.
+            Nền tảng hỗ trợ chơi custom Liên Quân: vào phòng, chia đội công bằng và tham gia giải đấu cộng đồng.
           </p>
           <ul className="mt-1 flex gap-2" aria-label="Mạng xã hội">
             <SocialLink label="Discord" icon={<MessageCircle size={18} />} />
