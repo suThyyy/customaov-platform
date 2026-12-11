@@ -69,7 +69,7 @@ Lịch sử gần đây
 
 ## 6. Contract kỹ thuật
 
-Migration mới: `20261211_13_platform_role_admin.sql`. Chỉ phụ thuộc `20261123_01`, `20261123_02` và bảng phòng, nên có thể apply độc lập với `_10`–`_12`. Apply cần Owner duyệt riêng.
+Migration mới: `20261211_14_platform_role_admin.sql`. Chỉ phụ thuộc `20261123_01`, `20261123_02` và bảng phòng, nên có thể apply độc lập với `_10`–`_12`. Apply cần Owner duyệt riêng.
 
 | RPC | Trả về |
 |---|---|

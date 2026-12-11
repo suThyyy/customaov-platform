@@ -52,9 +52,17 @@ describe('Phase 3 contracts (offline doubles, not hosted acceptance)', () => {
     const rooms = await supabaseRoomsAdapter.list({})
     expect(rpc).toHaveBeenCalledWith('discover_series_rooms', {})
     expect(rpc).toHaveBeenCalledTimes(2)
-    expect(rooms[0]).toMatchObject({ id: 'public-room', title: 'Friday · BO5', metadataUnavailable: true, visibility: 'public', status: 'unknown', inviteCode: 'public-code' })
+    expect(rooms[0]).toMatchObject({ id: 'public-room', title: 'Friday', formatLabel: 'BO5', metadataUnavailable: true, visibility: 'public', status: 'unknown', inviteCode: 'public-code' })
     expect(rooms[0].playerCount).toBe(0)
     expect(rooms[0].host.name).toBe('')
+  })
+  it('shows the host, player count, state and membership returned by discovery', async () => {
+    const row = { room_id: 'r', room_name: 'Friday', room_mode: 'NORMAL', best_of: null, play_style: 'fun', allocation_mode: 'random', invite_code: 'code', host_name: 'Linh', member_count: 12, is_member: true }
+    client([{ ...row, round_state: 'active' }, { ...row, round_state: 'ended' }])
+    const rooms = await supabaseRoomsAdapter.list({})
+    expect(rooms[0]).toMatchObject({ title: 'Friday', formatLabel: 'Từng ván', status: 'live', playerCount: 12, isMember: true, metadataUnavailable: false, host: { name: 'Linh' } })
+    expect(rooms[1].status).toBe('waiting')
+    expect(await supabaseRoomsAdapter.list({ q: 'linh' })).toHaveLength(2)
   })
   it('keeps private Rooms out of the public discovery projection', async () => {
     const rpc = client([])

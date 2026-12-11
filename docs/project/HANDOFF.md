@@ -17,11 +17,11 @@ Làm **Giai đoạn 3B trong `TASKS.md`**, V6 và V1 đã xong, làm tiếp **V2
 - `EVENT_PROPOSAL_FLOW.md`: đề xuất kèo (V2–V3).
 - `PLATFORM_ADMIN_FLOW.md`: cấp quyền Admin (V4–V5).
 
-Trước V2: Owner thử Phòng và Cộng đồng trên Preview của `dev`, ổn thì merge `dev` → `main` ở cả hai repo. **Supabase đã có `_10`–`_12` (11/12): không sửa ba file đó nữa, V2 viết migration mới** (khác với mục 6 của `EVENT_PROPOSAL_FLOW.md`).
+Trước V2: Owner thử Phòng và Cộng đồng trên Preview của `dev`, ổn thì merge `dev` → `main` ở cả hai repo. **Supabase đã có `_10`–`_13` (11/12): không sửa các file đó nữa, V2 viết migration mới** (khác với mục 6 của `EVENT_PROPOSAL_FLOW.md`).
 
 ## Còn dở
 
-- Supabase đã apply `_10`–`_12`, web mode Supabase dùng Cộng đồng thật. R7, C6 chờ Owner bấm thử; chưa ai thử luồng đăng nhập trên Supabase thật.
+- Supabase đã apply `_10`–`_13`, web mode Supabase dùng Cộng đồng thật. R7, C6 chờ Owner bấm thử; chưa ai thử luồng đăng nhập trên Supabase thật.
 - Supabase có dữ liệu mẫu (id `5eed0000-`), chi tiết ở đầu `WORKLOG.md`.
 - Mức chia đội và trạng thái đã xác nhận cấu hình của Phòng đang lưu ở trình duyệt.
 - Chưa có màn sửa rank/đường trong cộng đồng; CRE-13 chưa làm.

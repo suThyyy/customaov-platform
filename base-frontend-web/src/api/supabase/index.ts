@@ -31,9 +31,9 @@ export const supabaseRoomsAdapter: RoomsAdapter = {
       return (result.data ?? []).map((row) => ({ id: row.id, title: row.room_name ?? 'Phòng chưa đặt tên', formatLabel: row.best_of ? `BO${row.best_of}` : row.room_mode === 'NORMAL' ? 'Từng ván' : undefined, thumbnail: '', host: { id: row.host_user_id, name: '', avatar: '' }, modeLabel: row.play_style === 'fun' ? 'Fun' : 'Tryhard', visibility: row.visibility, playerCount: 0, capacity: 50, status: row.current_round_state === 'active' ? 'live' : 'waiting', teams: { blue: [], red: [] }, isMember: true, metadataUnavailable: true } as Room))
     }
     const rows = await discoverSeriesRooms()
-    return rows.filter(row => !params.q || row.room_name.toLocaleLowerCase().includes(params.q.toLocaleLowerCase()))
+    return rows.filter(row => !params.q || `${row.room_name} ${row.host_name ?? ''}`.toLocaleLowerCase().includes(params.q.toLocaleLowerCase()))
       .filter(row => !params.mode || (row.play_style === 'fun' ? 'friendly' : 'normal') === params.mode)
-      .map(row => ({ id: row.room_id, title: `${row.room_name} · ${row.room_mode==='NORMAL'?'Thường':`BO${row.best_of}`}`, thumbnail: '', host: { id: '', name: '', avatar: '' }, modeLabel: row.play_style === 'fun' ? 'Fun' : 'Tryhard', visibility: 'public', playerCount: 0, capacity: 50, status: 'unknown', inviteCode: row.invite_code, isMember: false, teams: { blue: [], red: [] }, metadataUnavailable: true } as Room))
+      .map(row => ({ id: row.room_id, title: row.room_name, formatLabel: row.best_of ? `BO${row.best_of}` : 'Từng ván', thumbnail: '', host: { id: '', name: row.host_name ?? '', avatar: '' }, modeLabel: row.play_style === 'fun' ? 'Fun' : 'Tryhard', visibility: 'public', playerCount: row.member_count ?? 0, capacity: 50, status: row.round_state === undefined ? 'unknown' : row.round_state === 'active' ? 'live' : 'waiting', inviteCode: row.invite_code, isMember: row.is_member ?? false, teams: { blue: [], red: [] }, metadataUnavailable: row.member_count === undefined } as Room))
   },
   async page(params) {
     const rooms = await this.list(params)

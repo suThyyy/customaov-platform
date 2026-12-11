@@ -118,7 +118,7 @@ Làm theo thứ tự V6 → V1 → V2 → V3 → V4 → V5. Vì các nhánh trư
   - Xong khi: đạt tiêu chí 1–7 của `EVENT_PROPOSAL_FLOW.md` ở mode mock; thẻ `Tham gia kèo` (`HomeGuest.tsx`) đổi mô tả sang câu có "đề xuất kèo" (mục 7 của `PLATFORM_ADMIN_FLOW.md`); khổ 390 và 1280; trình duyệt còn dữ liệu mock cũ vẫn mở được trang.
   - Kiểm tra: kiểm tra FE; `e2e-community.mjs` có thêm đoạn đề xuất, duyệt, từ chối, rút.
 - [ ] **V4 — Cấp quyền Admin: SQL**
-  - File: `db/migrations/20261211_13_platform_role_admin.sql`, test mới `tests/platform-role-admin.postgres.mjs` và script `test:platform-role-admin`, preflight và postflight trong `db/verification/`.
+  - File: `db/migrations/20261211_14_platform_role_admin.sql`, test mới `tests/platform-role-admin.postgres.mjs` và script `test:platform-role-admin`, preflight và postflight trong `db/verification/`.
   - Xong khi: đạt tiêu chí 1–6 của `PLATFORM_ADMIN_FLOW.md`. Không apply.
   - Kiểm tra: `npm test`, `npm run test:platform-role-admin`, `npm run test:room-modes`.
 - [ ] **V5 — Cấp quyền Admin: giao diện và mock** (phụ thuộc V4)
@@ -143,4 +143,4 @@ Làm theo thứ tự V6 → V1 → V2 → V3 → V4 → V5. Vì các nhánh trư
 - Thẻ "Tạo phòng nhanh" ở trang chủ: chuyển thành task V6.
 - [x] `LoginModal.test.tsx` và `configuration.test.tsx` chập chờn khi máy tải nặng (11/12/2026, xem `BUGS.md`).
 - [x] Sửa nốt chữ mời tạo phòng, tổ chức giải ở trang chủ khách, dashboard của User và chân trang (11/12/2026).
-- [ ] Bảng "Phòng custom đang hoạt động" ở dashboard (mode Supabase): cột Người chơi và Trạng thái chưa có dữ liệu, phòng mình đã ở vẫn hiện "Tham gia bằng lời mời". Cần thêm số người và trạng thái vào `discover_rooms_v2` (migration mới).
+- [x] Bảng "Phòng custom đang hoạt động" ở dashboard: chủ phòng, số người, trạng thái thật, nút đúng theo thành viên (11/12/2026, migration `_13` đã apply).
