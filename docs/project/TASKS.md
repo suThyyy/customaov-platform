@@ -64,7 +64,7 @@ Backend (repo `customAOV`):
 
 - [x] **RB1 — Contract RPC cho phần thiếu** (10/12/2026, `docs/ROOM_FLOW_V2_CONTRACT.md` trong `customAOV`, nhánh `feat/room-flow-rpc`; Owner cho tự chốt theo A–M)**:** đổi thể thức hoặc lên BO cao hơn sau khi xong loạt, dừng loạt, hủy ván, ID phòng trong game theo ván, đổi quyền riêng tư, cấu hình trong phòng nếu `GAP.md` chốt bỏ bước chọn lúc tạo. Phải giữ: khóa đội hình sau START, kết quả đã xác nhận không sửa được. Xong khi: Owner duyệt tài liệu contract, chưa viết SQL.
 - [x] **RB2 — Migration và test local** (10/12/2026, `20261210_10_room_flow_v2.sql`, `npm run test:room-flow` 106 PASS, chưa apply) cho RB1, có test bị từ chối (không phải chủ phòng, sai trạng thái, sai phiên bản). Xong khi: kiểm tra BE PASS. Không apply.
-- [ ] **RB3 — Apply lên Supabase:** chỉ khi Owner duyệt riêng. Có preflight và postflight trong `db/verification/`, ghi vào release register.
+- [x] **RB3 — Apply lên Supabase** (11/12/2026, `_10`, `_11`, `_12`; postflight 104/104, chi tiết ở `docs/RELEASE_10_12.md` của `customAOV`)
 
 Frontend (chạy mode `mock` trước):
 
@@ -74,7 +74,7 @@ Frontend (chạy mode `mock` trước):
 - [x] **R4 — Đang đấu:** xếp đường và tướng, xếp tự động, ID phòng trong game (gửi, sửa, dùng lại, sao chép), nút Mở Liên Quân và Sao chép ID và mở game (chỉ điện thoại), hủy ván.
 - [x] **R5 — Kết quả và loạt BO:** nhập kết quả (Match ID không bắt buộc), tỷ số loạt, ván tiếp theo, dừng loạt, Chơi tiếp lên BO cao hơn hoặc đổi thể thức sau khi xong loạt, giữ đội hoặc đổi người (Từng ván), đóng phòng, lịch sử ván.
 - [x] **R6 — Thông tin phòng và vai:** quyền riêng tư đổi lúc nào cũng được, link mời, màn xem trước cho khách, sáu vai (chủ phòng, quản trị viên, người chơi, hàng chờ, người được mời, khách), breadcrumb, thanh nút dính đáy trên điện thoại.
-- [~] **R7 — Nối Supabase** (adapter RPC đã viết và có unit test; chưa chạy với Supabase vì RB3 chưa apply) cho R1–R6 bằng RPC của RB2/RB3. Phần chưa có backend vẫn hiện ranh giới dữ liệu mẫu.
+- [~] **R7 — Nối Supabase** (adapter RPC đã viết; Supabase đã apply, chờ Owner bấm thử trên Preview) cho R1–R6 bằng RPC của RB2/RB3. Phần chưa có backend vẫn hiện ranh giới dữ liệu mẫu.
 
 ## Giai đoạn 3 — Cộng đồng (`/communities`)
 
@@ -92,7 +92,7 @@ Cộng đồng làm trên nhánh `feat/community-flow` (tách từ `feat/room-fl
 - [x] **C3 — Lịch kèo:** tạo, sửa, hủy kèo; đăng ký, dự bị, hủy đăng ký; danh sách đăng ký; tự mở phòng; vào phòng.
 - [x] **C4 — Thành viên và quản trị** (hồ sơ rank/đường lấy từ hồ sơ game, chưa có màn sửa hồ sơ trong cộng đồng)**:** danh sách, hồ sơ trong cộng đồng (rank, đường, mâm), quản lý thành viên, quyền quản trị, cài đặt, xóa cộng đồng, rời cộng đồng.
 - [x] **C5 — Xếp hạng và Đã đấu.**
-- [~] **C6 — Nối Supabase** (adapter RPC đã viết, cờ `COMMUNITY_RPC_APPLIED = false`; bật sau khi apply `_11`, `_12`) cho C1–C5 (mỗi phần apply backend cần Owner duyệt riêng).
+- [~] **C6 — Nối Supabase** (đã bật ở mode Supabase 11/12/2026, chờ Owner bấm thử trên Preview) cho C1–C5 (mỗi phần apply backend cần Owner duyệt riêng).
 
 ## Giai đoạn 3B — Vai trò và đề xuất kèo
 

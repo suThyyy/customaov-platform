@@ -1,6 +1,4 @@
-// Community adapter. Mode `mock`: local store in src/mocks/communityFlow.ts. Mode `supabase`: customAOV RPCs
-// (migrations _11+). Until those are applied, COMMUNITY_RPC_APPLIED stays false and Supabase mode shows
-// read-only sample data; Mock never fakes a Supabase session.
+// Community adapter. Mode `mock`: local store in src/mocks/communityFlow.ts. Mode `supabase`: customAOV RPCs (migrations _11, _12).
 import { DATA_SOURCE } from './source'
 import { getSupabaseClient } from './supabase/client'
 import { createDemoEventRoom, demoRoomOutcome } from './roomModes'
@@ -14,12 +12,10 @@ const KEY = 'customaov.community-flow.v1'
 const PERSONA_KEY = 'customaov.community-persona'
 const EVENT = 'customaov:community'
 
-/** Flip to true in the release that applies the customAOV Community migrations (Owner approval required). */
-const COMMUNITY_RPC_APPLIED = false
-const source: 'mock' | 'supabase' = DATA_SOURCE === 'supabase' && COMMUNITY_RPC_APPLIED ? 'supabase' : 'mock'
-/** Sample data: Mock mode, or Supabase mode before the Community migrations are applied. */
+const source: 'mock' | 'supabase' = DATA_SOURCE === 'supabase' ? 'supabase' : 'mock'
+/** Sample data: Mock mode only. */
 export const communityIsDemo = source !== 'supabase'
-/** Writes are allowed in Mock mode and against real Supabase RPCs, never on sample data inside Supabase mode. */
+/** False only when the data source is not configured. */
 export const communityCanWrite = DATA_SOURCE === 'mock' || source === 'supabase'
 
 const ERRORS: Record<string, string> = {
