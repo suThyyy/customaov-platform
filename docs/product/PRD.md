@@ -36,7 +36,7 @@ Không có vai trò quản trị hệ thống trong MVP (seed dữ liệu bằng
 - Xem hồ sơ mình và người khác: tên, `@publicId`, UID, giới thiệu, huy hiệu, avatar (URL hoặc chữ cái đầu, như `Avatar` hiện có).
 - **Sửa hồ sơ** (đang là "Tính năng đang phát triển"): tên hiển thị, giới thiệu, avatar URL.
 - Thống kê **chỉ lấy từ dữ liệu customAOV ghi nhận**: số trận custom đã chơi, thắng/thua (chủ phòng nhập kết quả, mục 3.3), thành tích từ giải (vô địch, tham gia).
-- Các phần cần dữ liệu từ game (tướng ưa thích, KDA, vai trò %, trang bị, MVP) **không có trong MVP**. Giữ khung UI và hiện empty state (`EmptyState`/`ListStatus` sẵn có).
+- Các phần cần dữ liệu trận đấu từ game (tướng ưa thích, KDA, vai trò %, trang bị đã dùng, MVP) **không có trong MVP**. Giữ khung UI và hiện empty state (`EmptyState`/`ListStatus` sẵn có).
 
 ### 3.3. Phòng custom (`/dashboard#rooms`, `/rooms/new`, `/rooms/:roomId`)
 - Danh sách phòng công khai: lọc theo chế độ, tìm không dấu, phân trang (UI `ActiveRoomsCard` hiện có).
@@ -69,7 +69,7 @@ Frontend chạy được ở **hai chế độ**: `mock` (dữ liệu `src/mocks
 ## 4. Ngoài phạm vi MVP
 
 - Đăng nhập bằng Google/Facebook/Discord/Garena. Quên mật khẩu qua email.
-- Dữ liệu từ game (tướng, KDA, rank, trang bị, MVP); random tướng; hộp bí ẩn; chế độ trình chiếu.
+- Dữ liệu trận đấu từ game (tướng đã chơi, KDA, rank, trang bị đã dùng, MVP); random tướng; hộp bí ẩn; chế độ trình chiếu. Thông tin tra cứu (tướng, chiêu, trang bị, ngọc...) thì **có dùng** từ 11/12/2026, xem `docs/project/GAME_DATA.md`.
 - Chia đội theo `rank`. Chế độ 3v3/1v1 (UI tạo phòng cho chọn nhưng MVP chỉ xử lý 5v5; lựa chọn khác sẽ bị vô hiệu kèm nhãn "Sắp có").
 - Vòng bảng; nhánh thắng/thua (double elimination); xếp lịch tự động theo giờ.
 - Thông báo (chuông TopNav), BXH, Cộng đồng (đang là mục "Sắp có", giữ nguyên).
@@ -117,6 +117,6 @@ Vì sao không chọn Java/Spring (Java 25 và Maven có trên máy, và các ru
 
 ## 9. Rủi ro và giả định
 
-- AOV và tên tướng là tài sản của nhà phát hành. MVP không dùng ảnh hay dữ liệu game; ảnh mock hiện có chỉ là ảnh minh hoạ.
+- AOV, tên tướng, ảnh và nội dung game là tài sản của nhà phát hành. Owner quyết định có dùng (11/12/2026, thay quyết định cũ là không dùng): không bán quảng cáo, ghi nguồn, giữ dòng không liên kết với Garena, gỡ khi bị yêu cầu. Rủi ro ở mục 4 của `docs/project/GAME_DATA.md`.
 - Quota agent có hạn. ROADMAP ưu tiên model rẻ và có quy tắc leo thang.
 - PGlite khác Postgres thật ở một vài tính năng mở rộng. Không dùng extension. Có một bước chạy test trên Postgres Docker trước khi đóng epic E7.

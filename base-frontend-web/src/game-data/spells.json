@@ -1,0 +1,65 @@
+[
+  {
+    "id": "suy-nhuoc",
+    "name": "Suy nhược",
+    "cooldown": 90,
+    "image": "/game-data/spells/suy-nhuoc.webp",
+    "description": "Giảm 20% sát thương của kẻ địch lân cận gây ra đồng thời tăng 20% miễn thương cho bản thân trong 4 giây."
+  },
+  {
+    "id": "toc-bien",
+    "name": "Tốc biến",
+    "cooldown": 120,
+    "image": "/game-data/spells/toc-bien.webp",
+    "description": "Dịch chuyển trong 1 khoảng cách nhất định theo 1 hướng cụ thể."
+  },
+  {
+    "id": "thanh-tay",
+    "name": "Thanh tẩy",
+    "cooldown": 120,
+    "image": "/game-data/spells/thanh-tay.webp",
+    "description": "Hóa giải tất cả hiệu ứng bất lợi và khống chế, đồng thời miễn dịch với khống chế trong 1.5 giây."
+  },
+  {
+    "id": "ngat-ngu",
+    "name": "Ngất ngư",
+    "cooldown": 90,
+    "image": "/game-data/spells/ngat-ngu.webp",
+    "description": "Làm choáng kẻ địch lân cận và làm chậm đồng thời giảm giáp và giáp phép của chúng trong một khoảng thời gian."
+  },
+  {
+    "id": "cap-cuu",
+    "name": "Cấp cứu",
+    "cooldown": 120,
+    "image": "/game-data/spells/cap-cuu.webp",
+    "description": "Hồi 15% máu cho bản thân và những đồng minh xung quanh, đồng thời tăng 15% tốc chạy cho cả nhóm trong 2 giây."
+  },
+  {
+    "id": "gam-thet",
+    "name": "Gầm thét",
+    "cooldown": 60,
+    "image": "/game-data/spells/gam-thet.webp",
+    "description": "Tăng 15% kháng hiệu ứng, 10% sát thương và 15% hút máu, 30% hút máu phép, kéo dài 7 giây."
+  },
+  {
+    "id": "trung-tri",
+    "name": "Trừng trị",
+    "cooldown": 10,
+    "image": "/game-data/spells/trung-tri.webp",
+    "description": "Gây sát thương chuẩn lên quái rừng và lính, đồng thời làm choáng 1 giây. Tích trữ tối đa 2 lần, mỗi lần mất 45 giây."
+  },
+  {
+    "id": "boc-pha",
+    "name": "Bộc phá",
+    "cooldown": 90,
+    "image": "/game-data/spells/boc-pha.webp",
+    "description": "Gây sát thương chuẩn tương đương 16% máu đã mất của kẻ địch."
+  },
+  {
+    "id": "toc-hanh",
+    "name": "Tốc hành",
+    "cooldown": 100,
+    "image": "/game-data/spells/toc-hanh.webp",
+    "description": "Tăng tốc chạy trong một khoảng thời gian. Kích hoạt lập tức xóa trạng thái bị làm chậm đang gánh chịu và giảm hiệu ứng bị làm chậm khi đang chạy nhanh. Ngoài ra khi rời giao tranh được tăng tốc chạy."
+  }
+]

@@ -2,6 +2,19 @@
 
 Mục mới thêm lên đầu.
 
+## 11/12/2026 · Claude (Opus 5.5) · G1 Làm sạch dữ liệu game
+
+- Owner chốt D1–D4: dùng ảnh và nội dung game, ảnh để trong repo, tên `Bách khoa`, làm G1 → G4 trước V2. Sửa `PRD.md` theo D1.
+- Script `scripts/game-data/build.mjs` đọc file thô và `overrides.json`, xuất 6 file JSON trong `src/game-data/` và `game-data/images.json` (878 ảnh, cho G2). Chưa có màn hình nào dùng.
+- Khác đặc tả: thêm `hero-catalog.json` (129 tên chép từ migration `_04`), trường `cooldown` cho phép bổ trợ. Phù hiệu: `name` là tên (Tương phản), `effect` là công dụng (Tăng sát thương).
+- Theo yêu cầu của Owner: tra nguồn cho mọi chỗ nghi sai và viết lại toàn bộ tên, mô tả theo một chuẩn (`normalize.mjs`). Thêm 2 ngọc tím cấp III Garena thiếu. Lỗi rớt chữ khi cào ghi ở `BUGS.md`. Thêm hướng dẫn sử dụng `GAME_DATA_HDSD.md`.
+- Kiểm tra: typecheck, build, build mode mock PASS; lint 0 lỗi, 2 warning cũ; test 384/384; chạy script hai lần không đổi file nào; sửa tay file xuất ra thì test báo lỗi.
+
+## 11/12/2026 · Claude (Opus 5.5) · Khảo sát dữ liệu game
+
+- Chỉ viết tài liệu, không sửa code. Thêm `GAME_DATA.md` và Giai đoạn 3C (G1–G7) trong `TASKS.md`. Chép 5 file JSON của Owner sang `D:\CustomAOV\game-data-raw\` (ngoài repo).
+- Đã kiểm tra: 130 tướng, 112 trang bị, 88 ngọc, 9 phép bổ trợ, 31 phù hiệu; 873 ảnh tải được; 129 tên tướng trong database đều khớp. Lỗi dữ liệu liệt kê ở mục 3 của `GAME_DATA.md`.
+
 ## 11/12/2026 · Claude (Opus 5.5) · Bảng phòng đang hoạt động ở dashboard
 
 - Backend: migration `20261211_13_room_discovery.sql` (đã apply lên Supabase) cho `discover_rooms_v2` trả thêm chủ phòng, số người, trạng thái, đã ở trong phòng hay chưa. Test `npm run test:room-discovery`.
