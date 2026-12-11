@@ -2,6 +2,12 @@
 
 Mục mới thêm lên đầu.
 
+## 11/12/2026 · Claude (Opus 5.5) · Đặc tả đề xuất kèo, cấp quyền Admin
+
+- Chỉ viết tài liệu, không sửa code. Owner chốt: thành viên đề xuất kèo, người có quyền duyệt; bỏ chuyển quyền chủ; làm màn cấp quyền Admin; sửa thẻ "Tạo phòng nhanh".
+- Thêm `EVENT_PROPOSAL_FLOW.md`, `PLATFORM_ADMIN_FLOW.md` và Giai đoạn 3B (V1–V6) trong `TASKS.md`. Cập nhật `COMMUNITY_SCOPE.md`, `COPY-STANDARD.md` (dòng 23), `HANDOFF.md`.
+- Khảo sát thấy: thành viên rời cộng đồng vẫn là chủ phòng của kèo chưa mở (đưa vào V2, quy tắc P10).
+
 ## 11/12/2026 · Claude (Opus 5.5) · Vai trò theo Huy Hoàng
 
 - Owner và Huy Hoàng chốt: Super Admin quản lý hệ thống; Admin do Super Admin cấp, được tạo phòng, cộng đồng, giải đấu; User chỉ đăng ký, đăng nhập và tham gia. Hoàn tác commit cho người chơi thường tạo phòng (`cb5f523`).

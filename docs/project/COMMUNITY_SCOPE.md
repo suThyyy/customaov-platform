@@ -13,12 +13,12 @@ Contract kiểu dữ liệu: `base-frontend-web/src/api/communityTypes.ts`. SQL 
 | 3 | Yêu cầu và lời mời | Gửi, hủy yêu cầu; gửi lại sau khi bị từ chối. Mời theo tìm kiếm tài khoản; thu hồi; người được mời chấp nhận hoặc từ chối. Chấp nhận lời mời được vào cả cộng đồng "Cần duyệt". |
 | 4 | Vai | Chủ, Quản trị, Thành viên. Super Admin nền tảng không có quyền riêng trong cộng đồng ở MVP. |
 | 5 | Tab | Lịch kèo (mặc định, có Sắp tới / Đã đấu), Xếp hạng, Thành viên, Bảng tin. Bỏ tab Tổng quan, Nội quy riêng, Giải đấu và nút khôi phục dữ liệu mẫu. |
-| 6 | Kèo | Chủ và Quản trị tạo, sửa, hủy. Chủ phòng của kèo là thành viên bất kỳ. Thể thức Từng ván, BO3, BO5, BO7. "Lặp mỗi tuần": khi mở phòng cho kèo lặp, hệ thống tạo sẵn kèo tuần sau nếu chưa có. |
+| 6 | Kèo | Chủ và Quản trị tạo, sửa, hủy. Thành viên đề xuất, Chủ hoặc Quản trị duyệt mới thành kèo (Owner chốt 11/12/2026, `EVENT_PROPOSAL_FLOW.md`; chưa code). Chủ phòng của kèo là thành viên bất kỳ. Thể thức Từng ván, BO3, BO5, BO7. "Lặp mỗi tuần": khi mở phòng cho kèo lặp, hệ thống tạo sẵn kèo tuần sau nếu chưa có. |
 | 7 | Đăng ký | Đi / Dự bị / Hủy. Thứ tự đăng ký quyết định ai vào ván đầu: 10 người "Đi" đầu tiên, còn lại vào hàng chờ, dự bị xếp sau cùng. |
 | 8 | Phòng gắn kèo | Không có bộ hẹn giờ. Từ 15 phút trước giờ hẹn, người đầu tiên bấm Vào phòng (chủ phòng của kèo, Chủ, Quản trị hoặc người đã đăng ký) mở phòng qua RPC `open_event_room` có khóa; phòng do chủ phòng của kèo làm chủ, người đã đăng ký được xếp sẵn theo thứ tự. Chủ và Quản trị mở được bất kỳ lúc nào ("Chơi ngay"). `create_room_v2` và `require_room_organizer` giữ nguyên. |
 | 9 | Kết thúc kèo | Kèo xong khi phòng gắn kèo đóng. Đã đấu và Xếp hạng tính từ các ván đã xác nhận trong phòng gắn kèo; ván bị hủy không tính. |
 | 10 | Bảng tin | Bài ≤2000 ký tự, bình luận ≤500. Thông báo do Chủ/Quản trị đăng, tự ghim. Bật duyệt bài thì bài của thành viên chờ duyệt. Ghim, ẩn, xóa, báo cáo (lý do ≤200), thích, xóa bình luận. Hộp "Cần xử lý" gom yêu cầu, bài chờ duyệt, bài bị báo cáo. |
-| 11 | Thành viên | Danh sách có rank và đường lấy từ hồ sơ game, mâm 1–5 riêng mỗi cộng đồng do Chủ/Quản trị xếp. Chủ đặt/gỡ Quản trị, chuyển quyền chủ (người nhận chưa làm chủ cộng đồng khác), mời ra. Quản trị mời ra thành viên thường. Chủ phải chuyển quyền trước khi rời. |
+| 11 | Thành viên | Danh sách có rank và đường lấy từ hồ sơ game, mâm 1–5 riêng mỗi cộng đồng do Chủ/Quản trị xếp. Chủ đặt/gỡ Quản trị, mời ra. Quản trị mời ra thành viên thường. Bỏ chuyển quyền chủ, Chủ không rời được, chỉ xóa cộng đồng (Owner chốt 11/12/2026; code còn bản cũ tới khi xong V1). |
 | 12 | Thiết lập | Tên, mô tả, nội quy, chế độ tham gia, duyệt bài. Xóa cộng đồng: chỉ Chủ, gõ đúng tên để xác nhận. |
 | 13 | Ngoài MVP | Đề xuất trong `DISCUSSION-02.md` (kèo "Không thành", gia hạn, cảnh báo trùng giờ, "Vắng N kèo", tự đóng phòng), ảnh cộng đồng, nhật ký hoạt động, "Xem với tư cách thành viên", thông báo đẩy, nhận quyền chủ phòng khi chủ vắng. |
 | 14 | Chia sẻ kèo | Link `/communities/:id?event=:eventId` mở tab Lịch kèo và mở sẵn kèo đó. |
@@ -33,7 +33,7 @@ Mọi lệnh đi qua một RPC có phiên bản và `command_id` để chống b
 |---|---|---|
 | `list_communities()` | Mọi người | `CommunitySummary[]`; khách nhận `my_*` rỗng |
 | `read_community(p_community_id uuid)` | Mọi người | `CommunitySnapshot`; người ngoài chỉ có kèo sắp tới gần nhất, không có thành viên, bài, buổi đã đấu |
-| `create_community(p_command_id uuid, p_settings jsonb)` | Tài khoản đã đăng nhập | id cộng đồng |
+| `create_community(p_command_id uuid, p_settings jsonb)` | Admin, Super Admin nền tảng | id cộng đồng |
 | `command_community(p_community_id uuid, p_expected_version int, p_command_id uuid, p_action jsonb)` | Theo từng `CommunityAction` | `void`; sai phiên bản trả lỗi `stale_version` |
 | `search_invitable_users(p_community_id uuid, p_query text)` | Chủ, Quản trị | `CommunityPerson[]`, tối đa 10, bỏ người đã là thành viên |
 | `open_event_room(p_event_id uuid, p_command_id uuid)` | Như quyết định 8 | id phòng; gọi lại khi phòng đã mở trả về phòng cũ |

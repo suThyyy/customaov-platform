@@ -94,6 +94,38 @@ Cộng đồng làm trên nhánh `feat/community-flow` (tách từ `feat/room-fl
 - [x] **C5 — Xếp hạng và Đã đấu.**
 - [~] **C6 — Nối Supabase** (adapter RPC đã viết, cờ `COMMUNITY_RPC_APPLIED = false`; bật sau khi apply `_11`, `_12`) cho C1–C5 (mỗi phần apply backend cần Owner duyệt riêng).
 
+## Giai đoạn 3B — Vai trò và đề xuất kèo
+
+Đặc tả: `EVENT_PROPOSAL_FLOW.md` (V1–V3), `PLATFORM_ADMIN_FLOW.md` (V4–V6). Owner yêu cầu 11/12/2026.
+
+Làm theo thứ tự V6 → V1 → V2 → V3 → V4 → V5. Vì các nhánh trước chưa vào `dev`, nhánh mới tách từ `feat/community-flow`; phần SQL tách từ `feat/community-rpc` của `customAOV`. Kiểm tra FE, BE như mục Quy ước.
+
+- [ ] **V6 — Thẻ trang chủ** (nhỏ, chỉ FE)
+  - File: `src/pages/HomeGuest.tsx`, `src/pages/HomeUser.tsx`, `src/components/layout/RequireRole.tsx`.
+  - Xong khi: đúng mục 7 của `PLATFORM_ADMIN_FLOW.md`; User bấm hết thẻ trang chủ không gặp trang thiếu quyền.
+  - Kiểm tra: kiểm tra FE; `node scripts/e2e-roles.mjs http://localhost:5174`.
+- [ ] **V1 — Bỏ chuyển quyền chủ** (FE, mock, SQL)
+  - File FE: `MembersTab.tsx`, `CommunityDetail.tsx`, `CommunityList.tsx`, `src/api/community.ts`, `src/api/communityTypes.ts`, `src/mocks/communityFlow.ts` và test.
+  - File BE: `db/migrations/20261210_11_community_core.sql`, `tests/community.postgres.mjs`, `docs/COMMUNITY_CONTRACT.md`.
+  - Xong khi: đúng mục 7 của `EVENT_PROPOSAL_FLOW.md`; tìm `transfer_owner` và `owner_must_transfer` trong code không còn kết quả.
+  - Kiểm tra: kiểm tra FE; `node scripts/e2e-community.mjs http://localhost:5174`; `npm run test:community`.
+- [ ] **V2 — Đề xuất kèo: SQL** (phụ thuộc V1)
+  - File: như phần BE của V1.
+  - Xong khi: có bảng, ba action và `proposals` trong `read_community` đúng mục 4 và 6 của `EVENT_PROPOSAL_FLOW.md`; có test cho P1, P2, P6, P9, P10, P12 và các trường hợp bị từ chối. Không apply.
+  - Kiểm tra: `npm test`, `npm run test:community`, `npm run test:room-flow`.
+- [ ] **V3 — Đề xuất kèo: giao diện và mock** (phụ thuộc V2)
+  - File: `ScheduleTab.tsx`, `CommunityDetail.tsx` (Cần xử lý), `communityUi.ts`, `src/api/community.ts`, `src/api/communityTypes.ts`, `src/mocks/communityFlow.ts` và test, `scripts/e2e-community.mjs`.
+  - Xong khi: đạt tiêu chí 1–7 của `EVENT_PROPOSAL_FLOW.md` ở mode mock, khổ 390 và 1280; trình duyệt còn dữ liệu mock cũ vẫn mở được trang.
+  - Kiểm tra: kiểm tra FE; `e2e-community.mjs` có thêm đoạn đề xuất, duyệt, từ chối, rút.
+- [ ] **V4 — Cấp quyền Admin: SQL**
+  - File: `db/migrations/20261211_13_platform_role_admin.sql`, test mới `tests/platform-role-admin.postgres.mjs` và script `test:platform-role-admin`, preflight và postflight trong `db/verification/`.
+  - Xong khi: đạt tiêu chí 1–6 của `PLATFORM_ADMIN_FLOW.md`. Không apply.
+  - Kiểm tra: `npm test`, `npm run test:platform-role-admin`, `npm run test:room-modes`.
+- [ ] **V5 — Cấp quyền Admin: giao diện và mock** (phụ thuộc V4)
+  - File: `src/pages/PlatformAdmin.tsx` mới, `src/App.tsx`, `src/api/platformAdmin.ts` mới, `src/mocks/platformAccounts.ts` mới và test, `scripts/e2e-roles.mjs`.
+  - Xong khi: đúng mục 5 của `PLATFORM_ADMIN_FLOW.md`, đạt tiêu chí 7.
+  - Kiểm tra: kiểm tra FE; `e2e-roles.mjs` có thêm đoạn cấp và thu quyền.
+
 ## Giai đoạn 4 — Hoàn thiện
 
 - [ ] **F1 — Rà toàn app:** chữ theo `COPY-STANDARD.md`, responsive 390/768/1280/1440, bàn phím, focus, contrast.
@@ -108,5 +140,5 @@ Cộng đồng làm trên nhánh `feat/community-flow` (tách từ `feat/room-fl
 
 - [x] Sửa header chồng chữ, thông báo che hộp thoại, tab Cộng đồng, phòng mẫu dùng giao diện cũ (11/12/2026).
 - [x] Vai trò theo Huy Hoàng: chỉ Admin tạo phòng, cộng đồng, giải đấu (11/12/2026).
-- [ ] Trang chủ: thẻ "Tạo phòng nhanh" dẫn User tới trang báo không có quyền.
+- Thẻ "Tạo phòng nhanh" ở trang chủ: chuyển thành task V6.
 - [ ] `LoginModal.test.tsx` chập chờn khi máy tải nặng.
