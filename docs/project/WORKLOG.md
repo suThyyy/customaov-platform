@@ -2,6 +2,12 @@
 
 Mục mới thêm lên đầu.
 
+## 11/12/2026 · Claude (Opus 5.5) · RB3 Apply Supabase, bật Cộng đồng thật
+
+- Apply `_10`, `_11`, `_12` lên Supabase theo yêu cầu của Owner, chạy trong SQL Editor (Edge của Owner). Preflight READY 78/78, postflight DONE 104/104, dữ liệu cũ không đổi. Thêm script kiểm tra và `docs/RELEASE_10_12.md` trong `customAOV`.
+- Bỏ cờ `COMMUNITY_RPC_APPLIED` (`src/api/community.ts`, `src/pages/Communities.tsx`): mode Supabase dùng Cộng đồng thật.
+- Kiểm tra: typecheck PASS; lint 0 lỗi, 2 warning cũ; test 372/372; chạy ở máy với Supabase thật, vai khách, chỉ đọc: trang Cộng đồng tải đúng danh sách trống. Chưa thử tài khoản đăng nhập, chưa merge `main`.
+
 ## 11/12/2026 · Claude (Opus 5.5) · V1 Bỏ chuyển quyền chủ
 
 - Gỡ chuyển quyền chủ khỏi giao diện, mock và SQL: hộp quản lý thành viên không còn nút này; hai câu gợi ý ở Thiết lập và trang tạo cộng đồng bỏ phần nhắc chuyển quyền. Chủ bấm rời nhận lỗi `owner_cannot_leave`.

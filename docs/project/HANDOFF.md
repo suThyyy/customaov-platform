@@ -6,7 +6,7 @@ Cập nhật: 11/12/2026 · Claude (Opus 5.5)
 
 - **Làm tiếp ở worktree này:** `C:/Users/DELL/orca/workspaces/base-workspace/project-tracking`, nhánh `chore/project-tracking`, đã gộp đủ ba luồng và tài liệu (11/12). `feat/community-flow` (worktree `quick-team-flow`) dừng ở đây, không code tiếp.
 - Ba luồng Chia đội nhanh, Phòng, Cộng đồng đã ghép vào web ở mode `mock`. Các nhánh cũ đã nằm trong nhánh này.
-- Backend `customAOV`: worktree `C:/Users/DELL/orca/workspaces/ProjectCustom/sql-test-env`, nhánh `feat/community-rpc` (migration `_10`, `_11`, `_12`). Chỉ chạy Postgres local.
+- Backend `customAOV`: worktree `C:/Users/DELL/orca/workspaces/ProjectCustom/sql-test-env`, nhánh `feat/community-rpc` (đã vào `dev`). Tách nhánh mới từ `origin/dev`. Test chạy Postgres local.
 - 11/12: xong V6 (thẻ trang chủ) và V1 (bỏ chuyển quyền chủ); test FE 372/372.
 - 11/12: sửa layout, phòng mẫu dùng giao diện mới, chỉ Admin tạo phòng và cộng đồng.
 
@@ -17,11 +17,11 @@ Làm **Giai đoạn 3B trong `TASKS.md`**, V6 và V1 đã xong, làm tiếp **V2
 - `EVENT_PROPOSAL_FLOW.md`: đề xuất kèo (V2–V3).
 - `PLATFORM_ADMIN_FLOW.md`: cấp quyền Admin (V4–V5).
 
-Sau đó: xin phép push và mở PR, xin duyệt apply Supabase, rồi F1.
+Trước V2: Owner thử Phòng và Cộng đồng trên Preview của `dev`, ổn thì merge `dev` → `main` ở cả hai repo. **Supabase đã có `_10`–`_12` (11/12): không sửa ba file đó nữa, V2 viết migration mới** (khác với mục 6 của `EVENT_PROPOSAL_FLOW.md`).
 
 ## Còn dở
 
-- Apply `_10`, `_11`, `_12` cần Owner duyệt riêng; sau đó chạy R7, C6 và đổi cờ `COMMUNITY_RPC_APPLIED` (`src/api/community.ts`). `_12` định nghĩa lại `require_room_organizer`, xem lại gate fingerprint khi apply.
+- Supabase đã apply `_10`–`_12`, web mode Supabase dùng Cộng đồng thật. R7, C6 chờ Owner bấm thử; chưa ai thử luồng đăng nhập trên Supabase thật.
 - Mức chia đội và trạng thái đã xác nhận cấu hình của Phòng đang lưu ở trình duyệt.
 - Chưa có màn sửa rank/đường trong cộng đồng; CRE-13 chưa làm.
 - Chưa bàn với Huy Hoàng về nhánh `feat/community_mock_UI`. Owner chưa thử `ngame1137://` trên điện thoại.
