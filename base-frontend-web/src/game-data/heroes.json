@@ -1,0 +1,912 @@
+[
+  {
+    "id": "airi",
+    "name": "Airi",
+    "catalogName": "Airi",
+    "role": "Sát thủ",
+    "image": "/game-data/heroes/airi.webp"
+  },
+  {
+    "id": "aleister",
+    "name": "Aleister",
+    "catalogName": "Aleister",
+    "role": "Pháp sư",
+    "image": "/game-data/heroes/aleister.webp"
+  },
+  {
+    "id": "alice",
+    "name": "Alice",
+    "catalogName": "Alice",
+    "role": "Trợ thủ",
+    "image": "/game-data/heroes/alice.webp"
+  },
+  {
+    "id": "allain",
+    "name": "Allain",
+    "catalogName": "Allain",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/allain.webp"
+  },
+  {
+    "id": "amily",
+    "name": "Amily",
+    "catalogName": "Amily",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/amily.webp"
+  },
+  {
+    "id": "annette",
+    "name": "Annette",
+    "catalogName": "Annette",
+    "role": "Trợ thủ",
+    "image": "/game-data/heroes/annette.webp"
+  },
+  {
+    "id": "aoi",
+    "name": "Aoi",
+    "catalogName": "Aoi",
+    "role": "Sát thủ",
+    "image": "/game-data/heroes/aoi.webp"
+  },
+  {
+    "id": "arduin",
+    "name": "Arduin",
+    "catalogName": "Arduin",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/arduin.webp"
+  },
+  {
+    "id": "arthur",
+    "name": "Arthur",
+    "catalogName": "Arthur",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/arthur.webp"
+  },
+  {
+    "id": "arum",
+    "name": "Arum",
+    "catalogName": "Arum",
+    "role": "Đỡ đòn",
+    "image": "/game-data/heroes/arum.webp"
+  },
+  {
+    "id": "astrid",
+    "name": "Astrid",
+    "catalogName": "Astrid",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/astrid.webp"
+  },
+  {
+    "id": "ata",
+    "name": "Ata",
+    "catalogName": "Ata",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/ata.webp"
+  },
+  {
+    "id": "aya",
+    "name": "Aya",
+    "catalogName": "Aya",
+    "role": "Trợ thủ",
+    "image": "/game-data/heroes/aya.webp"
+  },
+  {
+    "id": "azzenka",
+    "name": "Azzen'Ka",
+    "catalogName": "Azzen'Ka",
+    "role": "Pháp sư",
+    "image": "/game-data/heroes/azzenka.webp"
+  },
+  {
+    "id": "baldum",
+    "name": "Baldum",
+    "catalogName": "Baldum",
+    "role": "Đỡ đòn",
+    "image": "/game-data/heroes/baldum.webp"
+  },
+  {
+    "id": "bijan",
+    "name": "Bijan",
+    "catalogName": "Bijan",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/bijan.webp"
+  },
+  {
+    "id": "billow",
+    "name": "Billow",
+    "catalogName": "Billow",
+    "role": "Sát thủ",
+    "image": "/game-data/heroes/billow.webp"
+  },
+  {
+    "id": "biron",
+    "name": "Biron",
+    "catalogName": "Biron",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/biron.webp"
+  },
+  {
+    "id": "bolt-baron",
+    "name": "Bolt Baron",
+    "catalogName": "Bolt Baron",
+    "role": "Pháp sư",
+    "image": "/game-data/heroes/bolt-baron.webp"
+  },
+  {
+    "id": "bonnie",
+    "name": "Bonnie",
+    "catalogName": "Bonnie",
+    "role": "Pháp sư",
+    "image": "/game-data/heroes/bonnie.webp"
+  },
+  {
+    "id": "bright",
+    "name": "Bright",
+    "catalogName": "Bright",
+    "role": "Xạ thủ",
+    "image": "/game-data/heroes/bright.webp"
+  },
+  {
+    "id": "butterfly",
+    "name": "Butterfly",
+    "catalogName": "Butterfly",
+    "role": "Sát thủ",
+    "image": "/game-data/heroes/butterfly.webp"
+  },
+  {
+    "id": "capheny",
+    "name": "Capheny",
+    "catalogName": "Capheny",
+    "role": "Xạ thủ",
+    "image": "/game-data/heroes/capheny.webp"
+  },
+  {
+    "id": "celica",
+    "name": "Celica",
+    "catalogName": "Celica",
+    "role": "Xạ thủ",
+    "image": "/game-data/heroes/celica.webp"
+  },
+  {
+    "id": "charlotte",
+    "name": "Charlotte",
+    "catalogName": "Charlotte",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/charlotte.webp"
+  },
+  {
+    "id": "chaugnar",
+    "name": "Chaugnar",
+    "catalogName": "Chaugnar",
+    "role": "Trợ thủ",
+    "image": "/game-data/heroes/chaugnar.webp"
+  },
+  {
+    "id": "cresht",
+    "name": "Cresht",
+    "catalogName": "Cresht",
+    "role": "Đỡ đòn",
+    "image": "/game-data/heroes/cresht.webp"
+  },
+  {
+    "id": "darcy",
+    "name": "D'Arcy",
+    "catalogName": "D'Arcy",
+    "role": "Pháp sư",
+    "image": "/game-data/heroes/darcy.webp"
+  },
+  {
+    "id": "dextra",
+    "name": "Dextra",
+    "catalogName": "Dextra",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/dextra.webp"
+  },
+  {
+    "id": "dirak",
+    "name": "Dirak",
+    "catalogName": "Dirak",
+    "role": "Pháp sư",
+    "image": "/game-data/heroes/dirak.webp"
+  },
+  {
+    "id": "dolia",
+    "name": "Dolia",
+    "catalogName": "Dolia",
+    "role": "Trợ thủ",
+    "image": "/game-data/heroes/dolia.webp"
+  },
+  {
+    "id": "dyadia",
+    "name": "Dyadia",
+    "catalogName": "Dyadia",
+    "role": "Trợ thủ",
+    "image": "/game-data/heroes/dyadia.webp"
+  },
+  {
+    "id": "dieu-thuyen",
+    "name": "Điêu Thuyền",
+    "catalogName": "Điêu Thuyền",
+    "role": "Pháp sư",
+    "image": "/game-data/heroes/dieu-thuyen.webp"
+  },
+  {
+    "id": "edras",
+    "name": "Edras",
+    "catalogName": "Edras",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/edras.webp"
+  },
+  {
+    "id": "elandorr",
+    "name": "Eland'orr",
+    "catalogName": "Eland'orr",
+    "role": "Xạ thủ",
+    "image": "/game-data/heroes/elandorr.webp"
+  },
+  {
+    "id": "elsu",
+    "name": "Elsu",
+    "catalogName": "Elsu",
+    "role": "Xạ thủ",
+    "image": "/game-data/heroes/elsu.webp"
+  },
+  {
+    "id": "enzo",
+    "name": "Enzo",
+    "catalogName": "Enzo",
+    "role": "Sát thủ",
+    "image": "/game-data/heroes/enzo.webp"
+  },
+  {
+    "id": "erin",
+    "name": "Erin",
+    "catalogName": "Erin",
+    "role": "Xạ thủ",
+    "image": "/game-data/heroes/erin.webp"
+  },
+  {
+    "id": "errol",
+    "name": "Errol",
+    "catalogName": "Errol",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/errol.webp"
+  },
+  {
+    "id": "evita",
+    "name": "Evita",
+    "catalogName": null,
+    "role": "Pháp sư",
+    "image": "/game-data/heroes/evita.webp"
+  },
+  {
+    "id": "fennik",
+    "name": "Fennik",
+    "catalogName": "Fennik",
+    "role": "Xạ thủ",
+    "image": "/game-data/heroes/fennik.webp"
+  },
+  {
+    "id": "florentino",
+    "name": "Florentino",
+    "catalogName": "Florentino",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/florentino.webp"
+  },
+  {
+    "id": "flowborn",
+    "name": "Flowborn",
+    "catalogName": "Flowborn",
+    "role": "Xạ thủ",
+    "image": "/game-data/heroes/flowborn.webp"
+  },
+  {
+    "id": "flowborn-2",
+    "name": "Flowborn Pháp Sư",
+    "catalogName": "Flowborn Pháp Sư",
+    "role": "Pháp sư",
+    "image": "/game-data/heroes/flowborn-2.webp"
+  },
+  {
+    "id": "gildur",
+    "name": "Gildur",
+    "catalogName": "Gildur",
+    "role": "Trợ thủ",
+    "image": "/game-data/heroes/gildur.webp"
+  },
+  {
+    "id": "goverra",
+    "name": "Goverra",
+    "catalogName": "Goverra",
+    "role": "Pháp sư",
+    "image": "/game-data/heroes/goverra.webp"
+  },
+  {
+    "id": "grakk",
+    "name": "Grakk",
+    "catalogName": "Grakk",
+    "role": "Trợ thủ",
+    "image": "/game-data/heroes/grakk.webp"
+  },
+  {
+    "id": "hayate",
+    "name": "Hayate",
+    "catalogName": "Hayate",
+    "role": "Xạ thủ",
+    "image": "/game-data/heroes/hayate.webp"
+  },
+  {
+    "id": "heino",
+    "name": "Heino",
+    "catalogName": "Heino",
+    "role": "Pháp sư",
+    "image": "/game-data/heroes/heino.webp"
+  },
+  {
+    "id": "helen",
+    "name": "Helen",
+    "catalogName": "Helen",
+    "role": "Trợ thủ",
+    "image": "/game-data/heroes/helen.webp"
+  },
+  {
+    "id": "iggy",
+    "name": "Iggy",
+    "catalogName": "Iggy",
+    "role": "Pháp sư",
+    "image": "/game-data/heroes/iggy.webp"
+  },
+  {
+    "id": "ignis",
+    "name": "Ignis",
+    "catalogName": "Ignis",
+    "role": "Pháp sư",
+    "image": "/game-data/heroes/ignis.webp"
+  },
+  {
+    "id": "ilumia",
+    "name": "Ilumia",
+    "catalogName": "Ilumia",
+    "role": "Pháp sư",
+    "image": "/game-data/heroes/ilumia.webp"
+  },
+  {
+    "id": "ishar",
+    "name": "Ishar",
+    "catalogName": "Ishar",
+    "role": "Pháp sư",
+    "image": "/game-data/heroes/ishar.webp"
+  },
+  {
+    "id": "jinna",
+    "name": "Jinna",
+    "catalogName": "Jinna",
+    "role": "Pháp sư",
+    "image": "/game-data/heroes/jinna.webp"
+  },
+  {
+    "id": "kahlii",
+    "name": "Kahlii",
+    "catalogName": "Kahlii",
+    "role": "Pháp sư",
+    "image": "/game-data/heroes/kahlii.webp"
+  },
+  {
+    "id": "kaine",
+    "name": "Kaine",
+    "catalogName": "Kaine",
+    "role": "Sát thủ",
+    "image": "/game-data/heroes/kaine.webp"
+  },
+  {
+    "id": "keera",
+    "name": "Keera",
+    "catalogName": "Keera",
+    "role": "Sát thủ",
+    "image": "/game-data/heroes/keera.webp"
+  },
+  {
+    "id": "kilgroth",
+    "name": "Kil'Groth",
+    "catalogName": "Kil'Groth",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/kilgroth.webp"
+  },
+  {
+    "id": "kriknak",
+    "name": "Kriknak",
+    "catalogName": "Kriknak",
+    "role": "Sát thủ",
+    "image": "/game-data/heroes/kriknak.webp"
+  },
+  {
+    "id": "krixi",
+    "name": "Krixi",
+    "catalogName": "Krixi",
+    "role": "Pháp sư",
+    "image": "/game-data/heroes/krixi.webp"
+  },
+  {
+    "id": "krizzix",
+    "name": "Krizzix",
+    "catalogName": "Krizzix",
+    "role": "Trợ thủ",
+    "image": "/game-data/heroes/krizzix.webp"
+  },
+  {
+    "id": "lauriel",
+    "name": "Lauriel",
+    "catalogName": "Lauriel",
+    "role": "Pháp sư",
+    "image": "/game-data/heroes/lauriel.webp"
+  },
+  {
+    "id": "laville",
+    "name": "Laville",
+    "catalogName": "Laville",
+    "role": "Xạ thủ",
+    "image": "/game-data/heroes/laville.webp"
+  },
+  {
+    "id": "liliana",
+    "name": "Liliana",
+    "catalogName": "Liliana",
+    "role": "Pháp sư",
+    "image": "/game-data/heroes/liliana.webp"
+  },
+  {
+    "id": "lindis",
+    "name": "Lindis",
+    "catalogName": "Lindis",
+    "role": "Xạ thủ",
+    "image": "/game-data/heroes/lindis.webp"
+  },
+  {
+    "id": "lorion",
+    "name": "Lorion",
+    "catalogName": "Lorion",
+    "role": "Pháp sư",
+    "image": "/game-data/heroes/lorion.webp"
+  },
+  {
+    "id": "lumburr",
+    "name": "Lumburr",
+    "catalogName": "Lumburr",
+    "role": "Đỡ đòn",
+    "image": "/game-data/heroes/lumburr.webp"
+  },
+  {
+    "id": "lu-bo",
+    "name": "Lữ Bố",
+    "catalogName": "Lữ Bố",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/lu-bo.webp"
+  },
+  {
+    "id": "maloch",
+    "name": "Maloch",
+    "catalogName": "Maloch",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/maloch.webp"
+  },
+  {
+    "id": "marja",
+    "name": "Marja",
+    "catalogName": "Marja",
+    "role": "Pháp sư",
+    "image": "/game-data/heroes/marja.webp"
+  },
+  {
+    "id": "max",
+    "name": "Max",
+    "catalogName": "Max",
+    "role": "Đỡ đòn",
+    "image": "/game-data/heroes/max.webp"
+  },
+  {
+    "id": "mganga",
+    "name": "Mganga",
+    "catalogName": "Mganga",
+    "role": "Pháp sư",
+    "image": "/game-data/heroes/mganga.webp"
+  },
+  {
+    "id": "mina",
+    "name": "Mina",
+    "catalogName": "Mina",
+    "role": "Đỡ đòn",
+    "image": "/game-data/heroes/mina.webp"
+  },
+  {
+    "id": "ming",
+    "name": "Ming",
+    "catalogName": "Ming",
+    "role": "Trợ thủ",
+    "image": "/game-data/heroes/ming.webp"
+  },
+  {
+    "id": "moren",
+    "name": "Moren",
+    "catalogName": "Moren",
+    "role": "Xạ thủ",
+    "image": "/game-data/heroes/moren.webp"
+  },
+  {
+    "id": "murad",
+    "name": "Murad",
+    "catalogName": "Murad",
+    "role": "Sát thủ",
+    "image": "/game-data/heroes/murad.webp"
+  },
+  {
+    "id": "nakroth",
+    "name": "Nakroth",
+    "catalogName": "Nakroth",
+    "role": "Sát thủ",
+    "image": "/game-data/heroes/nakroth.webp"
+  },
+  {
+    "id": "natalya",
+    "name": "Natalya",
+    "catalogName": "Natalya",
+    "role": "Pháp sư",
+    "image": "/game-data/heroes/natalya.webp"
+  },
+  {
+    "id": "ngo-khong",
+    "name": "Ngộ Không",
+    "catalogName": "Ngộ Không",
+    "role": "Sát thủ",
+    "image": "/game-data/heroes/ngo-khong.webp"
+  },
+  {
+    "id": "omega",
+    "name": "Omega",
+    "catalogName": "Omega",
+    "role": "Đỡ đòn",
+    "image": "/game-data/heroes/omega.webp"
+  },
+  {
+    "id": "omen",
+    "name": "Omen",
+    "catalogName": "Omen",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/omen.webp"
+  },
+  {
+    "id": "ormarr",
+    "name": "Ormarr",
+    "catalogName": "Ormarr",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/ormarr.webp"
+  },
+  {
+    "id": "paine",
+    "name": "Paine",
+    "catalogName": "Paine",
+    "role": "Sát thủ",
+    "image": "/game-data/heroes/paine.webp"
+  },
+  {
+    "id": "preyta",
+    "name": "Preyta",
+    "catalogName": "Preyta",
+    "role": "Pháp sư",
+    "image": "/game-data/heroes/preyta.webp"
+  },
+  {
+    "id": "qi",
+    "name": "Qi",
+    "catalogName": "Qi",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/qi.webp"
+  },
+  {
+    "id": "quillen",
+    "name": "Quillen",
+    "catalogName": "Quillen",
+    "role": "Sát thủ",
+    "image": "/game-data/heroes/quillen.webp"
+  },
+  {
+    "id": "raz",
+    "name": "Raz",
+    "catalogName": "Raz",
+    "role": "Pháp sư",
+    "image": "/game-data/heroes/raz.webp"
+  },
+  {
+    "id": "richter",
+    "name": "Richter",
+    "catalogName": "Richter",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/richter.webp"
+  },
+  {
+    "id": "rouie",
+    "name": "Rouie",
+    "catalogName": "Rouie",
+    "role": "Trợ thủ",
+    "image": "/game-data/heroes/rouie.webp"
+  },
+  {
+    "id": "rourke",
+    "name": "Rourke",
+    "catalogName": "Rourke",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/rourke.webp"
+  },
+  {
+    "id": "roxie",
+    "name": "Roxie",
+    "catalogName": "Roxie",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/roxie.webp"
+  },
+  {
+    "id": "ryoma",
+    "name": "Ryoma",
+    "catalogName": "Ryoma",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/ryoma.webp"
+  },
+  {
+    "id": "sephera",
+    "name": "Sephera",
+    "catalogName": "Sephera",
+    "role": "Trợ thủ",
+    "image": "/game-data/heroes/sephera.webp"
+  },
+  {
+    "id": "sinestrea",
+    "name": "Sinestrea",
+    "catalogName": "Sinestrea",
+    "role": "Sát thủ",
+    "image": "/game-data/heroes/sinestrea.webp"
+  },
+  {
+    "id": "skud",
+    "name": "Skud",
+    "catalogName": "Skud",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/skud.webp"
+  },
+  {
+    "id": "slimz",
+    "name": "Slimz",
+    "catalogName": "Slimz",
+    "role": "Xạ thủ",
+    "image": "/game-data/heroes/slimz.webp"
+  },
+  {
+    "id": "stuart",
+    "name": "Stuart",
+    "catalogName": "Stuart",
+    "role": "Xạ thủ",
+    "image": "/game-data/heroes/stuart.webp"
+  },
+  {
+    "id": "superman",
+    "name": "Superman",
+    "catalogName": "Superman",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/superman.webp"
+  },
+  {
+    "id": "taara",
+    "name": "Taara",
+    "catalogName": "Taara",
+    "role": "Đỡ đòn",
+    "image": "/game-data/heroes/taara.webp"
+  },
+  {
+    "id": "tachi",
+    "name": "Tachi",
+    "catalogName": "Tachi",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/tachi.webp"
+  },
+  {
+    "id": "tamyn",
+    "name": "Tamyn",
+    "catalogName": "Tamyn",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/tamyn.webp"
+  },
+  {
+    "id": "teemee",
+    "name": "TeeMee",
+    "catalogName": "TeeMee",
+    "role": "Trợ thủ",
+    "image": "/game-data/heroes/teemee.webp"
+  },
+  {
+    "id": "teeri",
+    "name": "Teeri",
+    "catalogName": "Teeri",
+    "role": "Xạ thủ",
+    "image": "/game-data/heroes/teeri.webp"
+  },
+  {
+    "id": "telannas",
+    "name": "Tel'Annas",
+    "catalogName": "Tel'Annas",
+    "role": "Xạ thủ",
+    "image": "/game-data/heroes/telannas.webp"
+  },
+  {
+    "id": "thane",
+    "name": "Thane",
+    "catalogName": "Thane",
+    "role": "Đỡ đòn",
+    "image": "/game-data/heroes/thane.webp"
+  },
+  {
+    "id": "the-flash",
+    "name": "The Flash",
+    "catalogName": "The Flash",
+    "role": "Pháp sư",
+    "image": "/game-data/heroes/the-flash.webp"
+  },
+  {
+    "id": "thorne",
+    "name": "Thorne",
+    "catalogName": "Thorne",
+    "role": "Xạ thủ",
+    "image": "/game-data/heroes/thorne.webp"
+  },
+  {
+    "id": "toro",
+    "name": "Toro",
+    "catalogName": "Toro",
+    "role": "Đỡ đòn",
+    "image": "/game-data/heroes/toro.webp"
+  },
+  {
+    "id": "trieu-van",
+    "name": "Triệu Vân",
+    "catalogName": "Triệu Vân",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/trieu-van.webp"
+  },
+  {
+    "id": "tulen",
+    "name": "Tulen",
+    "catalogName": "Tulen",
+    "role": "Pháp sư",
+    "image": "/game-data/heroes/tulen.webp"
+  },
+  {
+    "id": "valhein",
+    "name": "Valhein",
+    "catalogName": "Valhein",
+    "role": "Xạ thủ",
+    "image": "/game-data/heroes/valhein.webp"
+  },
+  {
+    "id": "veera",
+    "name": "Veera",
+    "catalogName": "Veera",
+    "role": "Pháp sư",
+    "image": "/game-data/heroes/veera.webp"
+  },
+  {
+    "id": "veres",
+    "name": "Veres",
+    "catalogName": "Veres",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/veres.webp"
+  },
+  {
+    "id": "violet",
+    "name": "Violet",
+    "catalogName": "Violet",
+    "role": "Xạ thủ",
+    "image": "/game-data/heroes/violet.webp"
+  },
+  {
+    "id": "volkath",
+    "name": "Volkath",
+    "catalogName": "Volkath",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/volkath.webp"
+  },
+  {
+    "id": "wiro",
+    "name": "Wiro",
+    "catalogName": "Wiro",
+    "role": "Đỡ đòn",
+    "image": "/game-data/heroes/wiro.webp"
+  },
+  {
+    "id": "wisp",
+    "name": "Wisp",
+    "catalogName": "Wisp",
+    "role": "Xạ thủ",
+    "image": "/game-data/heroes/wisp.webp"
+  },
+  {
+    "id": "wonder-woman",
+    "name": "Wonder Woman",
+    "catalogName": "Wonder Woman",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/wonder-woman.webp"
+  },
+  {
+    "id": "xeniel",
+    "name": "Xeniel",
+    "catalogName": "Xeniel",
+    "role": "Trợ thủ",
+    "image": "/game-data/heroes/xeniel.webp"
+  },
+  {
+    "id": "ybneth",
+    "name": "Y'bneth",
+    "catalogName": "Y'bneth",
+    "role": "Đỡ đòn",
+    "image": "/game-data/heroes/ybneth.webp"
+  },
+  {
+    "id": "yan",
+    "name": "Yan",
+    "catalogName": "Yan",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/yan.webp"
+  },
+  {
+    "id": "yena",
+    "name": "Yena",
+    "catalogName": "Yena",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/yena.webp"
+  },
+  {
+    "id": "yorn",
+    "name": "Yorn",
+    "catalogName": "Yorn",
+    "role": "Xạ thủ",
+    "image": "/game-data/heroes/yorn.webp"
+  },
+  {
+    "id": "yue",
+    "name": "Yue",
+    "catalogName": "Yue",
+    "role": "Pháp sư",
+    "image": "/game-data/heroes/yue.webp"
+  },
+  {
+    "id": "zata",
+    "name": "Zata",
+    "catalogName": "Zata",
+    "role": "Pháp sư",
+    "image": "/game-data/heroes/zata.webp"
+  },
+  {
+    "id": "zephys",
+    "name": "Zephys",
+    "catalogName": "Zephys",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/zephys.webp"
+  },
+  {
+    "id": "zill",
+    "name": "Zill",
+    "catalogName": "Zill",
+    "role": "Pháp sư",
+    "image": "/game-data/heroes/zill.webp"
+  },
+  {
+    "id": "zip",
+    "name": "Zip",
+    "catalogName": "Zip",
+    "role": "Trợ thủ",
+    "image": "/game-data/heroes/zip.webp"
+  },
+  {
+    "id": "zuka",
+    "name": "Zuka",
+    "catalogName": "Zuka",
+    "role": "Đấu sĩ",
+    "image": "/game-data/heroes/zuka.webp"
+  }
+]

@@ -1,0 +1,191 @@
+{
+  "text": [
+    ["Giám hồi chiêu", "Giảm hồi chiêu"],
+    ["chí mạng1", "chí mạng"],
+    ["Công Vật lý", "Công vật lý"],
+    ["vậy lý", "vật lý"],
+    ["Giáp phép 3.1", "Giáp phép +3.1"],
+    ["duy n hất", "duy nhất"],
+    ["Tăgn", "Tăng"],
+    ["thuộc tinh", "thuộc tính"],
+    ["tối đâ", "tối đa"],
+    ["Tốc cháy", "Tốc chạy"],
+    ["1% máu tối .", "1% máu tối đa."],
+    ["Thêm mới Nội tại duy nhất thứ 2 –", "Nội tại duy nhất –"],
+    ["120 hồi chiêu:", "120 giây hồi chiêu:"],
+    ["phạm vi. Nội tại duy nhất (Hồi chiêu: 0.3s)", "phạm vi. Hồi chiêu 0.3s"],
+    ["giày cấp II", "giày cấp 2"],
+    ["giây – tối đa 80", "giây. Tối đa 80"],
+    ["giảm giao và", "giảm giáp và"],
+    ["được nhân thêm vàng", "được nhận thêm vàng"],
+    ["vòng sát tiểu thiên thần", "vòng sáng tiểu thiên thần"],
+    ["gây át thương", "gây sát thương"],
+    ["đón đánh", "đòn đánh"],
+    ["đánh thướng", "đánh thường"],
+    ["lưu n gân", "lưu ngân"],
+    ["trúng tướng đích", "trúng tướng địch"],
+    ["vùnglàm", "vùng làm"],
+    ["gâysát", "gây sát"],
+    ["giảmsát", "giảm sát"],
+    ["hồimáu", "hồi máu"],
+    ["giàm tốc", "giảm tốc"],
+    ["dồng thời", "đồng thời"],
+    ["đấnh trúng", "đánh trúng"],
+    ["trung đòn", "trúng đòn"],
+    ["tướng muc tiêu", "tướng mục tiêu"],
+    ["sẽ đươc", "sẽ được"],
+    ["vị trị gần", "vị trí gần"],
+    ["cường hóa hóa", "cường hóa"],
+    ["chịu damage", "chịu sát thương"],
+    ["(ST lần 2:", "(ST lần 2):"],
+    ["/75 + 15cấp chiêu", "75 + 15/cấp chiêu"],
+    ["2 cộng dồn Nếu Richter", "2 cộng dồn. Nếu Richter"],
+    ["Mô tả chiêu:\n", ""],
+    ["Cánh Thuẩn Khiết", "Cánh Thuần Khiết"],
+    ["Celia", "Celica"],
+    ["D'Arcry", "D'Arcy"],
+    ["cường hóa: Darcy", "cường hóa: D'Arcy"],
+    ["Guldur", "Gildur"],
+    ["Lumberr", "Lumburr"],
+    ["HTachi", "Tachi"],
+    ["Agnie", "Roxie"]
+  ],
+  "add": {
+    "runes": [
+      {
+        "note": "Trang Garena thiếu. Chỉ số: samurai-gamers.com/arena-of-valor/arcana-list (Reave). Tạm dùng ảnh Tím III Hút máu phép.",
+        "id": "tim-iii-hut-mau",
+        "name": "Tím III Hút máu",
+        "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/ecf15391090639ed2609ead3646dd1575dbaa5283e1951.png",
+        "description": "Hút máu +1.6%",
+        "color": "NGỌC TÍM",
+        "tier": "NGỌC CẤP III"
+      },
+      {
+        "note": "Trang Garena thiếu. Chỉ số: samurai-gamers.com/arena-of-valor/arcana-list (Tyrant). Tạm dùng ảnh Tím III Máu tối đa/Hồi máu.",
+        "id": "tim-iii-ty-le-chi-mang/mau",
+        "name": "Tím III Tỷ lệ chí mạng/Máu",
+        "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/65754d3fbfc53c9c5ab666fa6e30083f5dbaa5a060d411.png",
+        "description": "Tỷ lệ chí mạng +0.5%\nMáu tối đa +60",
+        "color": "NGỌC TÍM",
+        "tier": "NGỌC CẤP III"
+      }
+    ]
+  },
+  "heroes": {
+    "11596": {
+      "note": "Chữ đặt trong <...> trên trang Garena bị mất khi cào.",
+      "id": "edras",
+      "skills": {
+        "heroSkill-4": { "replace": [["đều giúp giảm 1 giây hồi chiêu.", "đều giúp giảm 1 giây hồi chiêu Khát vọng thôn phệ."]] }
+      }
+    },
+    "bright": {
+      "note": "Chữ đặt trong <...> trên trang Garena bị mất khi cào. Tên chiêu cuối Garena ghi nhầm thành tên chiêu cuối của Thorne.",
+      "skills": {
+        "heroSkill-1": {
+          "replace": [
+            ["cộng dồn 1 lần trong 5 giây", "cộng dồn 1 lần Thần lực ánh sáng trong 5 giây"],
+            ["mang theo, Bright sẽ gây thêm X số lần thành sát thương chuẩn", "mang theo Thần lực ánh sáng, Bright sẽ chuyển số lần cộng dồn đó thành sát thương chuẩn"]
+          ]
+        },
+        "heroSkill-2": {
+          "replace": [
+            ["cộng dồn 1 tầng và gây", "cộng dồn 1 tầng Thần lực ánh sáng và gây"],
+            ["dính thêm 1 tầng, chịu", "dính thêm 1 tầng Thần lực ánh sáng, chịu"],
+            ["bị đánh dấu và Bright", "bị đánh dấu Quang minh phán quyết và Bright"]
+          ]
+        },
+        "heroSkill-3": {
+          "replace": [
+            ["được tăng % tốc đánh", "được tăng tốc đánh"],
+            ["bị đánh dấu, Bright", "bị đánh dấu Quang minh phán quyết, Bright"]
+          ]
+        },
+        "heroSkill-4": {
+          "name": "Bất tử thánh thân",
+          "replace": [
+            ["đánh dấu lên kẻ địch", "đánh dấu Thần lực ánh sáng lên kẻ địch"],
+            ["và gây X chuyển thành sát thương chuẩn", "và chuyển số lần cộng dồn Thần lực ánh sáng thành sát thương chuẩn"]
+          ]
+        }
+      }
+    },
+    "flowborn-2": { "name": "Flowborn Pháp Sư" },
+    "gildur": { "note": "Garena ghi Khác. Owner chốt 11/12/2026.", "role": "Trợ thủ" },
+    "grakk": { "note": "Garena ghi Khác. Owner chốt 11/12/2026.", "role": "Trợ thủ" },
+    "lu-bo": {
+      "note": "Garena dán lẫn tên và mô tả chiêu 2 vào giữa câu, đã bỏ phần dán thừa.",
+      "skills": {
+        "heroSkill-2": {
+          "description": "Lữ Bố xông về phía trước, gây sát thương thường. Kỹ năng này có thể được sử dụng 3 lần liên tiếp và vượt được địa hình. Đòn tấn công thứ ba sẽ hất kẻ thù lên không và làm choáng khi rơi xuống."
+        }
+      }
+    },
+    "richter": {
+      "note": "Garena ghi Chiêu_3. Owner và cellphones.com.vn/sforum đều ghi Công thủ toàn diện.",
+      "skills": { "heroSkill-3": { "name": "Công thủ toàn diện" } }
+    },
+    "thorne": {
+      "skills": { "heroSkill-4": { "replace": [["Horne tụ lực", "Thorne tụ lực"]] } }
+    },
+    "yue": {
+      "note": "Hai chiêu cùng mô tả là đúng, chỉ khác khoảng cách giao điểm: cellphones.com.vn/sforum, bài ra mắt Yue.",
+      "skills": {
+        "heroSkill-2": { "replace": [["sẽ chịu gấp đôi nếu", "sẽ chịu gấp đôi sát thương nếu"]] },
+        "heroSkill-3": { "replace": [["sẽ chịu gấp đôi nếu", "sẽ chịu gấp đôi sát thương nếu"]] }
+      }
+    }
+  },
+  "items": {
+    "dai-dia-than-toc": { "note": "Garena xếp nhầm cấp 2. Owner chốt 11/12/2026, cả 10 món.", "tier": 3 },
+    "giap-cuong-no": { "tier": 3 },
+    "hercule-thinh-no": { "tier": 3 },
+    "sach-truy-hon": { "tier": 3 },
+    "day-chuyen-luc-bao": { "tier": 3 },
+    "truong-hon-mang": { "tier": 3 },
+    "dao-truy-hon": { "tier": 3 },
+    "liem-doat-menh": { "tier": 3 },
+    "guom-uriel": { "tier": 3 },
+    "giap-thong-kho": {
+      "note": "Làm lại ở bản 29/09/2026, trang trang bị của Garena chưa cập nhật.",
+      "tier": 3,
+      "description": "+50 Công vật lý\n+300 Giáp\n+700 Máu tối đa\nKích hoạt chủ động – Phản pháo: Tăng hiệu ứng nội tại Phản phệ lên 25%, kéo dài 3 giây. Hồi chiêu 75 giây.\nNội tại duy nhất – Phản phệ: Khi chịu sát thương, phản lại 5% lượng sát thương đó thành sát thương chuẩn lên kẻ địch. Tính theo sát thương ban đầu trước khi giảm miễn, giảm theo khoảng cách, tối đa giảm 50%."
+    },
+    "riu-leviathan": {
+      "note": "Garena dán nhầm Lùng diệt của Cung bão tố. Đúng theo bản cập nhật 08/04/2026.",
+      "replace": [["0.8% tốc đánh và 0.2% hút máu", "25 máu tối đa và 0.2% giảm hồi chiêu"]]
+    },
+    "guom-loki": {
+      "note": "Garena dán nhầm Lùng diệt của Cung bão tố. Đúng theo bản cập nhật 08/04/2026.",
+      "replace": [["0.8% tốc đánh và 0.2% hút máu", "4 công phép và 0.2% giảm hồi chiêu"]]
+    }
+  },
+  "runes": {
+    "xanh-i-giap-phep": { "note": "Garena để trống. Tính từ cấp III: ngọc nào cũng có cấp I = 30%, cấp II = 62,5%.", "description": "Giáp phép +2.7" },
+    "xanh-i-mau/hoi-chieu": { "note": "Garena để trống. Tính từ cấp III.", "description": "Máu tối đa +11.3\nGiảm hồi chiêu +0.2%" },
+    "xanh-i-toc-danh/xuyen-giap-phep": { "note": "Garena ghi nhầm Xuyên giáp.", "description": "Tốc đánh +0.2%\nXuyên giáp phép +1.9" },
+    "tim-ii-hut-mau/giap-phep": { "note": "Garena ghi nhầm chỉ số cấp III. Tính từ cấp III.", "description": "Hút máu +0.6%\nGiáp phép +2.6" },
+    "do-ii-cong-phep/xuyen-giap-phep": { "note": "Garena ghi dư dấu %.", "description": "Công phép +2.6\nXuyên giáp phép +1.5" }
+  },
+  "spells": {
+    "trung-tri": {
+      "note": "Đổi ở bản 08/07/2026, trang phụ trợ của Garena chưa cập nhật.",
+      "cooldown": 10,
+      "description": "Gây sát thương chuẩn lên quái rừng và lính, đồng thời làm choáng 1 giây. Tích trữ tối đa 2 lần, mỗi lần mất 45 giây."
+    },
+    "toc-hanh": { "note": "Garena không ghi hồi chiêu. Theo cellphones.com.vn/sforum, bài phép bổ trợ.", "cooldown": 100 }
+  },
+  "badges": {
+    "badge1723-group1-skill1": { "note": "Tương phản và Thánh châu bị tráo công dụng.", "effect": "Tăng sát thương" },
+    "badge1723-group1-skill3": { "note": "Tương phản và Thánh châu bị tráo công dụng.", "effect": "Hồi chiêu" },
+    "badge1718-group1-skill3": {
+      "note": "Garena dán nhầm mô tả Chuyển sinh. Theo quantrimang.com, bỏ số vì bài năm 2022.",
+      "description": "Trên đường sông được nhận thêm tốc chạy, đồng thời hồi thêm máu và năng lượng."
+    },
+    "badge1718-group2-skill1": {
+      "note": "Garena dán nhầm mô tả Luyện kim. Theo quantrimang.com, bỏ số vì bài năm 2022.",
+      "description": "Lính và quái rừng bị hạ gục gần đó giúp bản thân tăng máu tối đa vĩnh viễn, có giới hạn cộng dồn."
+    }
+  }
+}

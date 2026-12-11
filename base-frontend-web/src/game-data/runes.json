@@ -1,0 +1,722 @@
+[
+  {
+    "id": "do-i-cong-phep",
+    "name": "Đỏ I Công phép",
+    "color": "do",
+    "tier": 1,
+    "image": "/game-data/runes/do-i-cong-phep.webp",
+    "description": "Công phép +1.6"
+  },
+  {
+    "id": "do-i-cong-phep-toc-danh",
+    "name": "Đỏ I Công phép/Tốc đánh",
+    "color": "do",
+    "tier": 1,
+    "image": "/game-data/runes/do-i-cong-phep-toc-danh.webp",
+    "description": "Công phép +1.3\nTốc đánh +0.2%"
+  },
+  {
+    "id": "do-i-cong-phep-xuyen-giap-phep",
+    "name": "Đỏ I Công phép/Xuyên giáp phép",
+    "color": "do",
+    "tier": 1,
+    "image": "/game-data/runes/do-i-cong-phep-xuyen-giap-phep.webp",
+    "description": "Công phép +1.3\nXuyên giáp phép +0.7"
+  },
+  {
+    "id": "do-i-cong-vat-ly",
+    "name": "Đỏ I Công vật lý",
+    "color": "do",
+    "tier": 1,
+    "image": "/game-data/runes/do-i-cong-vat-ly.webp",
+    "description": "Công vật lý +1"
+  },
+  {
+    "id": "do-i-cong-vat-ly-hut-mau",
+    "name": "Đỏ I Công vật lý/Hút máu",
+    "color": "do",
+    "tier": 1,
+    "image": "/game-data/runes/do-i-cong-vat-ly-hut-mau.webp",
+    "description": "Công vật lý +0.8\nHút máu +0.2%"
+  },
+  {
+    "id": "do-i-cong-vat-ly-xuyen-giap",
+    "name": "Đỏ I Công vật lý/Xuyên giáp",
+    "color": "do",
+    "tier": 1,
+    "image": "/game-data/runes/do-i-cong-vat-ly-xuyen-giap.webp",
+    "description": "Công vật lý +0.6\nXuyên giáp +1.1"
+  },
+  {
+    "id": "do-i-toc-danh-mau-toi-da-giap",
+    "name": "Đỏ I Tốc đánh/Máu tối đa/Giáp",
+    "color": "do",
+    "tier": 1,
+    "image": "/game-data/runes/do-i-toc-danh-mau-toi-da-giap.webp",
+    "description": "Tốc đánh +0.3%\nMáu tối đa +10.1\nGiáp +0.7"
+  },
+  {
+    "id": "do-i-toc-danh-ty-le-chi-mang",
+    "name": "Đỏ I Tốc đánh/Tỷ lệ chí mạng",
+    "color": "do",
+    "tier": 1,
+    "image": "/game-data/runes/do-i-toc-danh-ty-le-chi-mang.webp",
+    "description": "Tốc đánh +0.5%\nTỷ lệ chí mạng +0.2%"
+  },
+  {
+    "id": "do-i-ty-le-chi-mang",
+    "name": "Đỏ I Tỷ lệ chí mạng",
+    "color": "do",
+    "tier": 1,
+    "image": "/game-data/runes/do-i-ty-le-chi-mang.webp",
+    "description": "Tỷ lệ chí mạng +0.5%"
+  },
+  {
+    "id": "do-i-ty-le-chi-mang-sat-thuong-chi-mang",
+    "name": "Đỏ I Tỷ lệ chí mạng/Sát thương chí mạng",
+    "color": "do",
+    "tier": 1,
+    "image": "/game-data/runes/do-i-ty-le-chi-mang-sat-thuong-chi-mang.webp",
+    "description": "Tỷ lệ chí mạng +0.2%\nSát thương chí mạng +1.1%"
+  },
+  {
+    "id": "do-ii-cong-phep",
+    "name": "Đỏ II Công phép",
+    "color": "do",
+    "tier": 2,
+    "image": "/game-data/runes/do-ii-cong-phep.webp",
+    "description": "Công phép +3.3"
+  },
+  {
+    "id": "do-ii-cong-phep-toc-danh",
+    "name": "Đỏ II Công phép/Tốc đánh",
+    "color": "do",
+    "tier": 2,
+    "image": "/game-data/runes/do-ii-cong-phep-xuyen-giap-phep.webp",
+    "description": "Công phép +2.6\nTốc đánh +0.4%"
+  },
+  {
+    "id": "do-ii-cong-phep-xuyen-giap-phep",
+    "name": "Đỏ II Công phép/Xuyên giáp phép",
+    "color": "do",
+    "tier": 2,
+    "image": "/game-data/runes/do-ii-cong-phep-xuyen-giap-phep.webp",
+    "description": "Công phép +2.6\nXuyên giáp phép +1.5"
+  },
+  {
+    "id": "do-ii-cong-vat-ly",
+    "name": "Đỏ II Công vật lý",
+    "color": "do",
+    "tier": 2,
+    "image": "/game-data/runes/do-ii-cong-vat-ly-xuyen-giap.webp",
+    "description": "Công vật lý +2"
+  },
+  {
+    "id": "do-ii-cong-vat-ly-hut-mau",
+    "name": "Đỏ II Công vật lý/Hút máu",
+    "color": "do",
+    "tier": 2,
+    "image": "/game-data/runes/do-ii-cong-vat-ly-xuyen-giap.webp",
+    "description": "Công vật lý +1.6\nHút máu +0.3%"
+  },
+  {
+    "id": "do-ii-cong-vat-ly-xuyen-giap",
+    "name": "Đỏ II Công vật lý/Xuyên giáp",
+    "color": "do",
+    "tier": 2,
+    "image": "/game-data/runes/do-ii-cong-vat-ly-xuyen-giap.webp",
+    "description": "Công vật lý +1.3\nXuyên giáp +2.3"
+  },
+  {
+    "id": "do-ii-toc-danh-mau-toi-da-giap",
+    "name": "Đỏ II Tốc đánh/Máu tối đa/Giáp",
+    "color": "do",
+    "tier": 2,
+    "image": "/game-data/runes/do-ii-toc-danh-mau-toi-da-giap.webp",
+    "description": "Tốc đánh +0.6%\nMáu tối đa +21.1\nGiáp +1.4"
+  },
+  {
+    "id": "do-ii-toc-danh-ty-le-chi-mang",
+    "name": "Đỏ II Tốc đánh/Tỷ lệ chí mạng",
+    "color": "do",
+    "tier": 2,
+    "image": "/game-data/runes/do-ii-toc-danh-ty-le-chi-mang.webp",
+    "description": "Tốc đánh +1%\nTỷ lệ chí mạng +0.3%"
+  },
+  {
+    "id": "do-ii-ty-le-chi-mang",
+    "name": "Đỏ II Tỷ lệ chí mạng",
+    "color": "do",
+    "tier": 2,
+    "image": "/game-data/runes/do-ii-toc-danh-ty-le-chi-mang.webp",
+    "description": "Tỷ lệ chí mạng +1%"
+  },
+  {
+    "id": "do-ii-ty-le-chi-mang-sat-thuong-chi-mang",
+    "name": "Đỏ II Tỷ lệ chí mạng/Sát thương chí mạng",
+    "color": "do",
+    "tier": 2,
+    "image": "/game-data/runes/do-ii-toc-danh-ty-le-chi-mang.webp",
+    "description": "Tỷ lệ chí mạng +0.4%\nSát thương chí mạng +2.3%"
+  },
+  {
+    "id": "do-iii-cong-phep",
+    "name": "Đỏ III Công phép",
+    "color": "do",
+    "tier": 3,
+    "image": "/game-data/runes/do-iii-cong-phep.webp",
+    "description": "Công phép +5.3"
+  },
+  {
+    "id": "do-iii-cong-phep-toc-danh",
+    "name": "Đỏ III Công phép/Tốc đánh",
+    "color": "do",
+    "tier": 3,
+    "image": "/game-data/runes/do-iii-cong-phep.webp",
+    "description": "Công phép +4.2\nTốc đánh +0.6%"
+  },
+  {
+    "id": "do-iii-cong-phep-xuyen-giap-phep",
+    "name": "Đỏ III Công phép/Xuyên giáp phép",
+    "color": "do",
+    "tier": 3,
+    "image": "/game-data/runes/do-iii-cong-phep.webp",
+    "description": "Công phép +4.2\nXuyên giáp phép +2.4"
+  },
+  {
+    "id": "do-iii-cong-vat-ly",
+    "name": "Đỏ III Công vật lý",
+    "color": "do",
+    "tier": 3,
+    "image": "/game-data/runes/do-iii-cong-vat-ly.webp",
+    "description": "Công vật lý +3.2"
+  },
+  {
+    "id": "do-iii-cong-vat-ly-hut-mau",
+    "name": "Đỏ III Công vật lý/Hút máu",
+    "color": "do",
+    "tier": 3,
+    "image": "/game-data/runes/do-iii-cong-vat-ly.webp",
+    "description": "Công vật lý +2.5\nHút máu +0.5%"
+  },
+  {
+    "id": "do-iii-cong-vat-ly-xuyen-giap",
+    "name": "Đỏ III Công vật lý/Xuyên giáp",
+    "color": "do",
+    "tier": 3,
+    "image": "/game-data/runes/do-iii-cong-vat-ly.webp",
+    "description": "Công vật lý +2\nXuyên giáp +3.6"
+  },
+  {
+    "id": "do-iii-toc-danh-mau-toi-da-giap",
+    "name": "Đỏ III Tốc đánh/Máu tối đa/Giáp",
+    "color": "do",
+    "tier": 3,
+    "image": "/game-data/runes/do-iii-toc-danh-mau-toi-da-giap.webp",
+    "description": "Tốc đánh +1%\nMáu tối đa +33.7\nGiáp +2.3"
+  },
+  {
+    "id": "do-iii-toc-danh-ty-le-chi-mang",
+    "name": "Đỏ III Tốc đánh/Tỷ lệ chí mạng",
+    "color": "do",
+    "tier": 3,
+    "image": "/game-data/runes/do-iii-toc-danh-ty-le-chi-mang.webp",
+    "description": "Tốc đánh +1.6%\nTỷ lệ chí mạng +0.5%"
+  },
+  {
+    "id": "do-iii-ty-le-chi-mang",
+    "name": "Đỏ III Tỷ lệ chí mạng",
+    "color": "do",
+    "tier": 3,
+    "image": "/game-data/runes/do-iii-ty-le-chi-mang-sat-thuong-chi-mang.webp",
+    "description": "Tỷ lệ chí mạng +1.6%"
+  },
+  {
+    "id": "do-iii-ty-le-chi-mang-sat-thuong-chi-mang",
+    "name": "Đỏ III Tỷ lệ chí mạng/Sát thương chí mạng",
+    "color": "do",
+    "tier": 3,
+    "image": "/game-data/runes/do-iii-ty-le-chi-mang-sat-thuong-chi-mang.webp",
+    "description": "Tỷ lệ chí mạng +0.7%\nSát thương chí mạng +3.6%"
+  },
+  {
+    "id": "tim-i-cong-phep-hut-mau-phep",
+    "name": "Tím I Công phép/Hút máu phép",
+    "color": "tim",
+    "tier": 1,
+    "image": "/game-data/runes/tim-i-cong-phep-hut-mau-phep.webp",
+    "description": "Công phép +0.7\nHút máu phép +0.3%"
+  },
+  {
+    "id": "tim-i-cong-vat-ly-toc-chay",
+    "name": "Tím I Công vật lý/Tốc chạy",
+    "color": "tim",
+    "tier": 1,
+    "image": "/game-data/runes/tim-i-cong-vat-ly-toc-chay.webp",
+    "description": "Công vật lý +0.5\nTốc chạy +0.3%"
+  },
+  {
+    "id": "tim-i-hut-mau",
+    "name": "Tím I Hút máu",
+    "color": "tim",
+    "tier": 1,
+    "image": "/game-data/runes/tim-i-hut-mau.webp",
+    "description": "Hút máu +0.5%"
+  },
+  {
+    "id": "tim-i-hut-mau-phep",
+    "name": "Tím I Hút máu phép",
+    "color": "tim",
+    "tier": 1,
+    "image": "/game-data/runes/tim-i-hut-mau-phep.webp",
+    "description": "Hút máu phép +0.5%"
+  },
+  {
+    "id": "tim-i-hut-mau-giap-phep",
+    "name": "Tím I Hút máu/Giáp phép",
+    "color": "tim",
+    "tier": 1,
+    "image": "/game-data/runes/tim-i-hut-mau-giap-phep.webp",
+    "description": "Hút máu +0.3%\nGiáp phép +1.2"
+  },
+  {
+    "id": "tim-i-mau-toi-da",
+    "name": "Tím I Máu tối đa",
+    "color": "tim",
+    "tier": 1,
+    "image": "/game-data/runes/tim-i-mau-toi-da.webp",
+    "description": "Máu tối đa +22.5"
+  },
+  {
+    "id": "tim-i-mau-toi-da-hoi-mau",
+    "name": "Tím I Máu tối đa/Hồi máu",
+    "color": "tim",
+    "tier": 1,
+    "image": "/game-data/runes/tim-i-mau-toi-da-hoi-mau.webp",
+    "description": "Máu tối đa +18\nHồi máu/5s +1.4"
+  },
+  {
+    "id": "tim-i-mau-toi-da-hoi-mau-toc-chay",
+    "name": "Tím I Máu tối đa/Hồi máu/Tốc chạy",
+    "color": "tim",
+    "tier": 1,
+    "image": "/game-data/runes/tim-i-mau-toi-da-hoi-mau-toc-chay.webp",
+    "description": "Máu tối đa +13.5\nHồi máu/5s +1.6\nTốc chạy +0.1%"
+  },
+  {
+    "id": "tim-i-toc-danh-toc-chay",
+    "name": "Tím I Tốc đánh/Tốc chạy",
+    "color": "tim",
+    "tier": 1,
+    "image": "/game-data/runes/tim-i-toc-danh-toc-chay.webp",
+    "description": "Tốc đánh +0.3%\nTốc chạy +0.3%"
+  },
+  {
+    "id": "tim-i-ty-le-chi-mang-mau-toi-da",
+    "name": "Tím I Tỷ lệ chí mạng/Máu tối đa",
+    "color": "tim",
+    "tier": 1,
+    "image": "/game-data/runes/tim-i-ty-le-chi-mang-mau-toi-da.webp",
+    "description": "Tỷ lệ chí mạng +0.2%\nMáu tối đa +18"
+  },
+  {
+    "id": "tim-ii-cong-phep-hut-mau-phep",
+    "name": "Tím II Công phép/Hút máu phép",
+    "color": "tim",
+    "tier": 2,
+    "image": "/game-data/runes/tim-ii-cong-phep-hut-mau-phep.webp",
+    "description": "Công phép +1.5\nHút máu phép +0.6%"
+  },
+  {
+    "id": "tim-ii-cong-vat-ly-toc-chay",
+    "name": "Tím II Công vật lý/Tốc chạy",
+    "color": "tim",
+    "tier": 2,
+    "image": "/game-data/runes/tim-ii-cong-vat-ly-toc-chay.webp",
+    "description": "Công vật lý +1\nTốc chạy +0.6%"
+  },
+  {
+    "id": "tim-ii-hut-mau",
+    "name": "Tím II Hút máu",
+    "color": "tim",
+    "tier": 2,
+    "image": "/game-data/runes/tim-ii-hut-mau.webp",
+    "description": "Hút máu +1%"
+  },
+  {
+    "id": "tim-ii-hut-mau-phep",
+    "name": "Tím II Hút máu phép",
+    "color": "tim",
+    "tier": 2,
+    "image": "/game-data/runes/tim-ii-hut-mau-phep.webp",
+    "description": "Hút máu phép +1%"
+  },
+  {
+    "id": "tim-ii-hut-mau-giap-phep",
+    "name": "Tím II Hút máu/Giáp phép",
+    "color": "tim",
+    "tier": 2,
+    "image": "/game-data/runes/tim-ii-hut-mau-giap-phep.webp",
+    "description": "Hút máu +0.6%\nGiáp phép +2.6"
+  },
+  {
+    "id": "tim-ii-mau-toi-da",
+    "name": "Tím II Máu tối đa",
+    "color": "tim",
+    "tier": 2,
+    "image": "/game-data/runes/tim-ii-mau-toi-da.webp",
+    "description": "Máu tối đa +46.9"
+  },
+  {
+    "id": "tim-ii-mau-toi-da-hoi-mau",
+    "name": "Tím II Máu tối đa/Hồi máu",
+    "color": "tim",
+    "tier": 2,
+    "image": "/game-data/runes/tim-ii-mau-toi-da-hoi-mau.webp",
+    "description": "Máu tối đa +37.5\nHồi máu/5s +2.8"
+  },
+  {
+    "id": "tim-ii-mau-toi-da-hoi-mau-toc-chay",
+    "name": "Tím II Máu tối đa/Hồi máu/Tốc chạy",
+    "color": "tim",
+    "tier": 2,
+    "image": "/game-data/runes/tim-ii-mau-toi-da-hoi-mau-toc-chay.webp",
+    "description": "Máu tối đa +28.1\nHồi máu/5s +3.3\nTốc chạy +0.3%"
+  },
+  {
+    "id": "tim-ii-toc-danh-toc-chay",
+    "name": "Tím II Tốc đánh/Tốc chạy",
+    "color": "tim",
+    "tier": 2,
+    "image": "/game-data/runes/tim-ii-toc-danh-toc-chay.webp",
+    "description": "Tốc đánh +0.6%\nTốc chạy +0.6%"
+  },
+  {
+    "id": "tim-ii-ty-le-chi-mang-mau-toi-da",
+    "name": "Tím II Tỷ lệ chí mạng/Máu tối đa",
+    "color": "tim",
+    "tier": 2,
+    "image": "/game-data/runes/tim-ii-ty-le-chi-mang-mau-toi-da.webp",
+    "description": "Tỷ lệ chí mạng +0.3%\nMáu tối đa +37.5"
+  },
+  {
+    "id": "tim-iii-cong-phep-hut-mau-phep",
+    "name": "Tím III Công phép/Hút máu phép",
+    "color": "tim",
+    "tier": 3,
+    "image": "/game-data/runes/tim-iii-cong-phep-hut-mau-phep.webp",
+    "description": "Công phép +2.4\nHút máu phép +1%"
+  },
+  {
+    "id": "tim-iii-cong-vat-ly-toc-chay",
+    "name": "Tím III Công vật lý/Tốc chạy",
+    "color": "tim",
+    "tier": 3,
+    "image": "/game-data/runes/tim-iii-cong-vat-ly-toc-chay.webp",
+    "description": "Công vật lý +1.6\nTốc chạy +1%"
+  },
+  {
+    "id": "tim-iii-hut-mau",
+    "name": "Tím III Hút máu",
+    "color": "tim",
+    "tier": 3,
+    "image": "/game-data/runes/tim-iii-hut-mau-phep.webp",
+    "description": "Hút máu +1.6%"
+  },
+  {
+    "id": "tim-iii-hut-mau-phep",
+    "name": "Tím III Hút máu phép",
+    "color": "tim",
+    "tier": 3,
+    "image": "/game-data/runes/tim-iii-hut-mau-phep.webp",
+    "description": "Hút máu phép +1.6%"
+  },
+  {
+    "id": "tim-iii-hut-mau-giap-phep",
+    "name": "Tím III Hút máu/Giáp phép",
+    "color": "tim",
+    "tier": 3,
+    "image": "/game-data/runes/tim-iii-hut-mau-giap-phep.webp",
+    "description": "Hút máu +1%\nGiáp phép +4.1"
+  },
+  {
+    "id": "tim-iii-mau-toi-da",
+    "name": "Tím III Máu tối đa",
+    "color": "tim",
+    "tier": 3,
+    "image": "/game-data/runes/tim-iii-mau-toi-da.webp",
+    "description": "Máu tối đa +75"
+  },
+  {
+    "id": "tim-iii-mau-toi-da-hoi-mau",
+    "name": "Tím III Máu tối đa/Hồi máu",
+    "color": "tim",
+    "tier": 3,
+    "image": "/game-data/runes/tim-iii-mau-toi-da-hoi-mau.webp",
+    "description": "Máu tối đa +60\nHồi máu/5s +4.5"
+  },
+  {
+    "id": "tim-iii-mau-toi-da-hoi-mau-toc-chay",
+    "name": "Tím III Máu tối đa/Hồi máu/Tốc chạy",
+    "color": "tim",
+    "tier": 3,
+    "image": "/game-data/runes/tim-iii-mau-toi-da-hoi-mau-toc-chay.webp",
+    "description": "Máu tối đa +45\nHồi máu/5s +5.2\nTốc chạy +0.4%"
+  },
+  {
+    "id": "tim-iii-toc-danh-toc-chay",
+    "name": "Tím III Tốc đánh/Tốc chạy",
+    "color": "tim",
+    "tier": 3,
+    "image": "/game-data/runes/tim-iii-toc-danh-toc-chay.webp",
+    "description": "Tốc đánh +1%\nTốc chạy +1%"
+  },
+  {
+    "id": "tim-iii-ty-le-chi-mang-mau-toi-da",
+    "name": "Tím III Tỷ lệ chí mạng/Máu tối đa",
+    "color": "tim",
+    "tier": 3,
+    "image": "/game-data/runes/tim-iii-mau-toi-da-hoi-mau.webp",
+    "description": "Tỷ lệ chí mạng +0.5%\nMáu tối đa +60"
+  },
+  {
+    "id": "xanh-i-cong-phep-giam-hoi-chieu",
+    "name": "Xanh I Công phép/Giảm hồi chiêu",
+    "color": "xanh",
+    "tier": 1,
+    "image": "/game-data/runes/xanh-i-cong-phep-giam-hoi-chieu.webp",
+    "description": "Công phép +0.7\nGiảm hồi chiêu +0.2%"
+  },
+  {
+    "id": "xanh-i-cong-vat-ly-xuyen-giap",
+    "name": "Xanh I Công vật lý/Xuyên giáp",
+    "color": "xanh",
+    "tier": 1,
+    "image": "/game-data/runes/xanh-i-cong-vat-ly-xuyen-giap.webp",
+    "description": "Công vật lý +0.3\nXuyên giáp +1.9"
+  },
+  {
+    "id": "xanh-i-giam-hoi-chieu",
+    "name": "Xanh I Giảm hồi chiêu",
+    "color": "xanh",
+    "tier": 1,
+    "image": "/game-data/runes/xanh-i-giam-hoi-chieu.webp",
+    "description": "Giảm hồi chiêu +0.3%"
+  },
+  {
+    "id": "xanh-i-giap",
+    "name": "Xanh I Giáp",
+    "color": "xanh",
+    "tier": 1,
+    "image": "/game-data/runes/xanh-i-giap.webp",
+    "description": "Giáp +2.7"
+  },
+  {
+    "id": "xanh-i-giap-phep",
+    "name": "Xanh I Giáp phép",
+    "color": "xanh",
+    "tier": 1,
+    "image": "/game-data/runes/xanh-i-giap-phep.webp",
+    "description": "Giáp phép +2.7"
+  },
+  {
+    "id": "xanh-i-giap-giap-phep",
+    "name": "Xanh I Giáp/Giáp phép",
+    "color": "xanh",
+    "tier": 1,
+    "image": "/game-data/runes/xanh-i-giap-giap-phep.webp",
+    "description": "Giáp +1.5\nGiáp phép +1.5"
+  },
+  {
+    "id": "xanh-i-giap-giap-phep-giam-hoi-chieu",
+    "name": "Xanh I Giáp/Giáp phép/Giảm hồi chiêu",
+    "color": "xanh",
+    "tier": 1,
+    "image": "/game-data/runes/xanh-i-giap-giap-phep-giam-hoi-chieu.webp",
+    "description": "Giáp +0.8\nGiáp phép +0.8\nGiảm hồi chiêu +0.2%"
+  },
+  {
+    "id": "xanh-i-hut-mau-phep-giap",
+    "name": "Xanh I Hút máu phép/Giáp",
+    "color": "xanh",
+    "tier": 1,
+    "image": "/game-data/runes/xanh-i-hut-mau-phep-giap.webp",
+    "description": "Hút máu phép +0.2%\nGiáp +1.8"
+  },
+  {
+    "id": "xanh-i-mau-toi-da-giam-hoi-chieu",
+    "name": "Xanh I Máu tối đa/Giảm hồi chiêu",
+    "color": "xanh",
+    "tier": 1,
+    "image": "/game-data/runes/xanh-i-mau-toi-da-giam-hoi-chieu.webp",
+    "description": "Máu tối đa +11.3\nGiảm hồi chiêu +0.2%"
+  },
+  {
+    "id": "xanh-i-toc-danh-xuyen-giap-phep",
+    "name": "Xanh I Tốc đánh/Xuyên giáp phép",
+    "color": "xanh",
+    "tier": 1,
+    "image": "/game-data/runes/xanh-i-toc-danh-xuyen-giap-phep.webp",
+    "description": "Tốc đánh +0.2%\nXuyên giáp phép +1.9"
+  },
+  {
+    "id": "xanh-ii-cong-phep-giam-hoi-chieu",
+    "name": "Xanh II Công phép/Giảm hồi chiêu",
+    "color": "xanh",
+    "tier": 2,
+    "image": "/game-data/runes/xanh-ii-cong-phep-giam-hoi-chieu.webp",
+    "description": "Công phép +1.5\nGiảm hồi chiêu +0.4%"
+  },
+  {
+    "id": "xanh-ii-cong-vat-ly-xuyen-giap",
+    "name": "Xanh II Công vật lý/Xuyên giáp",
+    "color": "xanh",
+    "tier": 2,
+    "image": "/game-data/runes/xanh-ii-cong-vat-ly-xuyen-giap.webp",
+    "description": "Công vật lý +0.6\nXuyên giáp +4"
+  },
+  {
+    "id": "xanh-ii-giam-hoi-chieu",
+    "name": "Xanh II Giảm hồi chiêu",
+    "color": "xanh",
+    "tier": 2,
+    "image": "/game-data/runes/xanh-ii-giam-hoi-chieu.webp",
+    "description": "Giảm hồi chiêu +0.6%"
+  },
+  {
+    "id": "xanh-ii-giap",
+    "name": "Xanh II Giáp",
+    "color": "xanh",
+    "tier": 2,
+    "image": "/game-data/runes/xanh-ii-giap.webp",
+    "description": "Giáp +5.6"
+  },
+  {
+    "id": "xanh-ii-giap-phep",
+    "name": "Xanh II Giáp phép",
+    "color": "xanh",
+    "tier": 2,
+    "image": "/game-data/runes/xanh-ii-giap-phep.webp",
+    "description": "Giáp phép +5.6"
+  },
+  {
+    "id": "xanh-ii-giap-giap-phep",
+    "name": "Xanh II Giáp/Giáp phép",
+    "color": "xanh",
+    "tier": 2,
+    "image": "/game-data/runes/xanh-ii-giap-giap-phep.webp",
+    "description": "Giáp +3.1\nGiáp phép +3.1"
+  },
+  {
+    "id": "xanh-ii-giap-giap-phep-giam-hoi-chieu",
+    "name": "Xanh II Giáp/Giáp phép/Giảm hồi chiêu",
+    "color": "xanh",
+    "tier": 2,
+    "image": "/game-data/runes/xanh-ii-giap-giap-phep-giam-hoi-chieu.webp",
+    "description": "Giáp +1.7\nGiáp phép +1.7\nGiảm hồi chiêu +0.4%"
+  },
+  {
+    "id": "xanh-ii-hut-mau-phep-giap",
+    "name": "Xanh II Hút máu phép/Giáp",
+    "color": "xanh",
+    "tier": 2,
+    "image": "/game-data/runes/xanh-ii-hut-mau-phep-giap.webp",
+    "description": "Hút máu phép +0.4%\nGiáp +3.7"
+  },
+  {
+    "id": "xanh-ii-mau-toi-da-giam-hoi-chieu",
+    "name": "Xanh II Máu tối đa/Giảm hồi chiêu",
+    "color": "xanh",
+    "tier": 2,
+    "image": "/game-data/runes/xanh-ii-mau-toi-da-giam-hoi-chieu.webp",
+    "description": "Máu tối đa +23.4\nGiảm hồi chiêu +0.4%"
+  },
+  {
+    "id": "xanh-ii-toc-danh-xuyen-giap-phep",
+    "name": "Xanh II Tốc đánh/Xuyên giáp phép",
+    "color": "xanh",
+    "tier": 2,
+    "image": "/game-data/runes/xanh-ii-toc-danh-xuyen-giap-phep.webp",
+    "description": "Tốc đánh +0.4%\nXuyên giáp phép +4"
+  },
+  {
+    "id": "xanh-iii-cong-phep-giam-hoi-chieu",
+    "name": "Xanh III Công phép/Giảm hồi chiêu",
+    "color": "xanh",
+    "tier": 3,
+    "image": "/game-data/runes/xanh-iii-cong-phep-giam-hoi-chieu.webp",
+    "description": "Công phép +2.4\nGiảm hồi chiêu +0.7%"
+  },
+  {
+    "id": "xanh-iii-cong-vat-ly-xuyen-giap",
+    "name": "Xanh III Công vật lý/Xuyên giáp",
+    "color": "xanh",
+    "tier": 3,
+    "image": "/game-data/runes/xanh-iii-cong-vat-ly-xuyen-giap.webp",
+    "description": "Công vật lý +0.9\nXuyên giáp +6.4"
+  },
+  {
+    "id": "xanh-iii-giam-hoi-chieu",
+    "name": "Xanh III Giảm hồi chiêu",
+    "color": "xanh",
+    "tier": 3,
+    "image": "/game-data/runes/xanh-iii-giam-hoi-chieu.webp",
+    "description": "Giảm hồi chiêu +1%"
+  },
+  {
+    "id": "xanh-iii-giap",
+    "name": "Xanh III Giáp",
+    "color": "xanh",
+    "tier": 3,
+    "image": "/game-data/runes/xanh-iii-giap.webp",
+    "description": "Giáp +9"
+  },
+  {
+    "id": "xanh-iii-giap-phep",
+    "name": "Xanh III Giáp phép",
+    "color": "xanh",
+    "tier": 3,
+    "image": "/game-data/runes/xanh-iii-giap-phep.webp",
+    "description": "Giáp phép +9"
+  },
+  {
+    "id": "xanh-iii-giap-giap-phep",
+    "name": "Xanh III Giáp/Giáp phép",
+    "color": "xanh",
+    "tier": 3,
+    "image": "/game-data/runes/xanh-iii-giap-giap-phep.webp",
+    "description": "Giáp +5\nGiáp phép +5"
+  },
+  {
+    "id": "xanh-iii-giap-giap-phep-giam-hoi-chieu",
+    "name": "Xanh III Giáp/Giáp phép/Giảm hồi chiêu",
+    "color": "xanh",
+    "tier": 3,
+    "image": "/game-data/runes/xanh-iii-giap-giap-phep-giam-hoi-chieu.webp",
+    "description": "Giáp +2.7\nGiáp phép +2.7\nGiảm hồi chiêu +0.6%"
+  },
+  {
+    "id": "xanh-iii-hut-mau-phep-giap",
+    "name": "Xanh III Hút máu phép/Giáp",
+    "color": "xanh",
+    "tier": 3,
+    "image": "/game-data/runes/xanh-iii-hut-mau-phep-giap.webp",
+    "description": "Hút máu phép +0.7%\nGiáp +5.9"
+  },
+  {
+    "id": "xanh-iii-mau-toi-da-giam-hoi-chieu",
+    "name": "Xanh III Máu tối đa/Giảm hồi chiêu",
+    "color": "xanh",
+    "tier": 3,
+    "image": "/game-data/runes/xanh-iii-mau-toi-da-giam-hoi-chieu.webp",
+    "description": "Máu tối đa +37.5\nGiảm hồi chiêu +0.6%"
+  },
+  {
+    "id": "xanh-iii-toc-danh-xuyen-giap-phep",
+    "name": "Xanh III Tốc đánh/Xuyên giáp phép",
+    "color": "xanh",
+    "tier": 3,
+    "image": "/game-data/runes/xanh-iii-toc-danh-xuyen-giap-phep.webp",
+    "description": "Tốc đánh +0.6%\nXuyên giáp phép +6.4"
+  }
+]

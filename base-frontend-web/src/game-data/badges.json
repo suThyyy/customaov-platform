@@ -1,0 +1,281 @@
+[
+  {
+    "id": "qua-cau-bang-suong",
+    "name": "Quả cầu băng sương",
+    "effect": "Kích hoạt",
+    "branch": "Thành khởi nguyên",
+    "tier": 1,
+    "image": "/game-data/badges/qua-cau-bang-suong.webp",
+    "description": "Sau khi trận đấu bắt đầu 4 phút, bạn sẽ nhận được Quả cầu băng sương. Sau khi sử dụng sẽ được miễn sát thương nhưng không thể công kích, di chuyển và khi kết thúc sẽ nhận được lá chắn, chỉ dùng 1 lần."
+  },
+  {
+    "id": "sieu-hoi-mau",
+    "name": "Siêu hồi máu",
+    "effect": "Bảo mệnh",
+    "branch": "Thành khởi nguyên",
+    "tier": 1,
+    "image": "/game-data/badges/sieu-hoi-mau.webp",
+    "description": "Đổi Hồi máu thành Siêu hồi máu, giúp hồi nhiều máu và năng lượng hơn."
+  },
+  {
+    "id": "mat-ngu",
+    "name": "Mật ngữ",
+    "effect": "Giảm hồi chiêu",
+    "branch": "Thành khởi nguyên",
+    "tier": 1,
+    "image": "/game-data/badges/mat-ngu.webp",
+    "description": "Phụ trợ giảm hồi chiêu."
+  },
+  {
+    "id": "uy-ap",
+    "name": "Uy áp",
+    "effect": "Dọn lính",
+    "branch": "Thành khởi nguyên",
+    "tier": 2,
+    "image": "/game-data/badges/uy-ap.webp",
+    "description": "Sau khi tung chiêu hoặc đòn đánh thường vào lính, lính sẽ bị diệt."
+  },
+  {
+    "id": "tho-san",
+    "name": "Thợ săn",
+    "effect": "Hạ giúp tăng sát thương",
+    "branch": "Thành khởi nguyên",
+    "tier": 2,
+    "image": "/game-data/badges/tho-san.webp",
+    "description": "Mỗi lần hạ hoặc phụ hạ tướng địch sẽ nhận cộng dồn vật lý và công phép."
+  },
+  {
+    "id": "chuyen-sinh",
+    "name": "Chuyển sinh",
+    "effect": "Đầu thai",
+    "branch": "Thành khởi nguyên",
+    "tier": 3,
+    "image": "/game-data/badges/chuyen-sinh.webp",
+    "description": "Sau khi tử vong sẽ nhận được phù hiệu “Hồi sinh”. Sau khi sử dụng sẽ giúp hồi sinh trong tế đàn. Thời gian hồi chiêu của “Hồi sinh” mỗi lần sẽ tăng lên."
+  },
+  {
+    "id": "luyen-kim",
+    "name": "Luyện kim",
+    "effect": "Phát triển",
+    "branch": "Thành khởi nguyên",
+    "tier": 3,
+    "image": "/game-data/badges/luyen-kim.webp",
+    "description": "Chiêu/Đánh thường trúng tướng địch hoặc trụ sẽ được nhận thêm vàng, liên tiếp đánh trúng sẽ nhận thêm lợi ích."
+  },
+  {
+    "id": "tuong-phan",
+    "name": "Tương phản",
+    "effect": "Tăng sát thương",
+    "branch": "Tháp quang minh",
+    "tier": 1,
+    "image": "/game-data/badges/tuong-phan.webp",
+    "description": "Sát thương gây ra cho tướng địch được tăng nhưng sát thương phải chịu cũng tăng lên."
+  },
+  {
+    "id": "sung-man",
+    "name": "Sung mãn",
+    "effect": "Hồi năng lượng",
+    "branch": "Tháp quang minh",
+    "tier": 1,
+    "image": "/game-data/badges/sung-man.webp",
+    "description": "Tung chiêu hoặc đánh thường trúng tướng địch sẽ được hồi tỷ lệ năng lượng tối đa."
+  },
+  {
+    "id": "thanh-chau",
+    "name": "Thánh châu",
+    "effect": "Hồi chiêu",
+    "branch": "Tháp quang minh",
+    "tier": 1,
+    "image": "/game-data/badges/thanh-chau.webp",
+    "description": "Chiêu cuối được giảm thời gian hồi chiêu thêm 10% (nhưng không được vượt quá 40% tối đa)."
+  },
+  {
+    "id": "xuyen-tam",
+    "name": "Xuyên tâm",
+    "effect": "Xuyên",
+    "branch": "Tháp quang minh",
+    "tier": 2,
+    "image": "/game-data/badges/xuyen-tam.webp",
+    "description": "Nhận thêm xuyên giáp và xuyên giáp phép mỗi cấp."
+  },
+  {
+    "id": "bi-quyet",
+    "name": "Bí quyết",
+    "effect": "Tăng sát thương chí mạng",
+    "branch": "Tháp quang minh",
+    "tier": 2,
+    "image": "/game-data/badges/bi-quyet.webp",
+    "description": "Nhận được thêm chí mạng và công phép từ trang bị."
+  },
+  {
+    "id": "thanh-thuan",
+    "name": "Thánh thuẫn",
+    "effect": "Phòng ngự",
+    "branch": "Tháp quang minh",
+    "tier": 3,
+    "image": "/game-data/badges/thanh-thuan.webp",
+    "description": "Sau khi chịu sát thương sẽ nhận được lá chắn và hút máu phép."
+  },
+  {
+    "id": "than-quang",
+    "name": "Thần quang",
+    "effect": "Tăng sát thương",
+    "branch": "Tháp quang minh",
+    "tier": 3,
+    "image": "/game-data/badges/than-quang.webp",
+    "description": "Tung chiêu hoặc đánh thường lần đầu tiên trúng tướng địch sẽ tạo thành sát thương sấm sét."
+  },
+  {
+    "id": "tinh-linh",
+    "name": "Tinh linh",
+    "effect": "Tăng sát thương",
+    "branch": "Tháp quang minh",
+    "tier": 3,
+    "image": "/game-data/badges/tinh-linh.webp",
+    "description": "Đòn đánh thường thứ 3 liên tiếp trúng một tướng địch sẽ nhận được một vòng sáng tiểu thiên thần quanh cơ thể. Tiểu thiên thần sẽ tự động công kích kẻ địch."
+  },
+  {
+    "id": "ma-hoa",
+    "name": "Ma hỏa",
+    "effect": "Tăng sát thương",
+    "branch": "Vực hỗn mang",
+    "tier": 1,
+    "image": "/game-data/badges/ma-hoa.webp",
+    "description": "Đánh thường và tung chiêu sẽ gây thêm sát thương lên tướng địch."
+  },
+  {
+    "id": "du-anh",
+    "name": "Dư ảnh",
+    "effect": "Lướt tăng sát thương",
+    "branch": "Vực hỗn mang",
+    "tier": 1,
+    "image": "/game-data/badges/du-anh.webp",
+    "description": "Mỗi khi dùng lướt sẽ nhận cộng dồn trong 2 giây, tối đa 3 cộng dồn Dư ảnh. Đòn đánh thường sau đó sẽ tiêu hao toàn bộ Dư ảnh để gây sát thương."
+  },
+  {
+    "id": "hap-huyet",
+    "name": "Hấp huyết",
+    "effect": "Hồi phục",
+    "branch": "Vực hỗn mang",
+    "tier": 1,
+    "image": "/game-data/badges/hap-huyet.webp",
+    "description": "Hạ hoặc phụ hạ sẽ được hồi máu đã mất và năng lượng."
+  },
+  {
+    "id": "co-thu",
+    "name": "Cố thủ",
+    "effect": "Kháng hiệu ứng",
+    "branch": "Vực hỗn mang",
+    "tier": 2,
+    "image": "/game-data/badges/co-thu.webp",
+    "description": "Nhận thêm kháng hiệu ứng."
+  },
+  {
+    "id": "cuong-cong",
+    "name": "Cường công",
+    "effect": "Tăng sát thương",
+    "branch": "Vực hỗn mang",
+    "tier": 2,
+    "image": "/game-data/badges/cuong-cong.webp",
+    "description": "Nhận thêm công vật lý và công phép."
+  },
+  {
+    "id": "ma-tinh",
+    "name": "Ma tính",
+    "effect": "Giảm hồi chiêu",
+    "branch": "Vực hỗn mang",
+    "tier": 3,
+    "image": "/game-data/badges/ma-tinh.webp",
+    "description": "Sau khi tung chiêu cuối, lập tức giảm mạnh thời gian hồi các chiêu khác. Hạ hoặc phụ hạ sẽ kéo dài thời gian hiệu ứng."
+  },
+  {
+    "id": "ma-chu",
+    "name": "Ma chú",
+    "effect": "Sát thương chí mạng",
+    "branch": "Vực hỗn mang",
+    "tier": 3,
+    "image": "/game-data/badges/ma-chu.webp",
+    "description": "Tung chiêu hoặc đánh thường trúng tướng địch sẽ cộng dồn dấu ấn. Cộng dồn đủ 3 ấn sẽ lập tức gây sát thương phép."
+  },
+  {
+    "id": "dau-khi",
+    "name": "Đấu khí",
+    "effect": "Sát thương kéo dài",
+    "branch": "Vực hỗn mang",
+    "tier": 3,
+    "image": "/game-data/badges/dau-khi.webp",
+    "description": "Gây sát thương lên tướng địch sẽ cộng dồn. Đủ 10 cộng dồn sẽ kích hoạt giúp bản thân hồi máu và tăng xuyên giáp."
+  },
+  {
+    "id": "canh-gac",
+    "name": "Canh gác",
+    "effect": "Phòng ngự",
+    "branch": "Rừng nguyên sinh",
+    "tier": 1,
+    "image": "/game-data/badges/canh-gac.webp",
+    "description": "Khi đứng gần trụ, bản thân sẽ được nhận kháng hiệu ứng và miễn thương."
+  },
+  {
+    "id": "am-kich",
+    "name": "Ám kích",
+    "effect": "Tăng sát thương",
+    "branch": "Rừng nguyên sinh",
+    "tier": 1,
+    "image": "/game-data/badges/am-kich.webp",
+    "description": "Ở trong bụi cỏ tung đòn đánh thường sẽ cộng thêm sát thương chuẩn."
+  },
+  {
+    "id": "nhay-ben",
+    "name": "Nhạy bén",
+    "effect": "Chạy sông",
+    "branch": "Rừng nguyên sinh",
+    "tier": 1,
+    "image": "/game-data/badges/nhay-ben.webp",
+    "description": "Trên đường sông được nhận thêm tốc chạy, đồng thời hồi thêm máu và năng lượng."
+  },
+  {
+    "id": "sinh-ton",
+    "name": "Sinh tồn",
+    "effect": "Lượng máu",
+    "branch": "Rừng nguyên sinh",
+    "tier": 2,
+    "image": "/game-data/badges/sinh-ton.webp",
+    "description": "Lính và quái rừng bị hạ gục gần đó giúp bản thân tăng máu tối đa vĩnh viễn, có giới hạn cộng dồn."
+  },
+  {
+    "id": "bom-mau",
+    "name": "Bơm máu",
+    "effect": "Hồi máu",
+    "branch": "Rừng nguyên sinh",
+    "tier": 2,
+    "image": "/game-data/badges/bom-mau.webp",
+    "description": "Hiệu quả hồi máu và lá chắn của bản thân tăng thêm."
+  },
+  {
+    "id": "du-hiep",
+    "name": "Du hiệp",
+    "effect": "Giao tranh",
+    "branch": "Rừng nguyên sinh",
+    "tier": 3,
+    "image": "/game-data/badges/du-hiep.webp",
+    "description": "Rời khỏi giao tranh, đòn đánh thường kế tiếp sẽ giảm sát thương địch và làm chậm địch."
+  },
+  {
+    "id": "moc-giap",
+    "name": "Mộc giáp",
+    "effect": "Phòng ngự",
+    "branch": "Rừng nguyên sinh",
+    "tier": 3,
+    "image": "/game-data/badges/moc-giap.webp",
+    "description": "Gánh chịu sát thương sẽ cộng dồn, đủ lần sẽ gây nổ sát thương phép và hồi máu nếu đánh trúng tướng."
+  },
+  {
+    "id": "troi-buoc",
+    "name": "Trói buộc",
+    "effect": "Sát thương khống chế",
+    "branch": "Rừng nguyên sinh",
+    "tier": 3,
+    "image": "/game-data/badges/troi-buoc.webp",
+    "description": "Khi tung chiêu khống chế trúng tướng địch sẽ giúp bản thân tăng giáp và giáp phép, đồng thời nhận hiệu quả thiêu đốt tính theo tỷ lệ lượng máu tối đa."
+  }
+]
