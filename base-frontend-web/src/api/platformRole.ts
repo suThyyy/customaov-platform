@@ -58,7 +58,3 @@ export function usePlatformRole(loggedIn: boolean, userId?: string) {
     },
   }
 }
-
-/** Người chơi thường tạo phòng Riêng tư. Supabase: đổi thành true sau khi apply migration nới `require_room_organizer`. */
-const PLAYER_ROOMS_APPLIED = false
-export const playersCanCreateRooms = DATA_SOURCE === 'mock' || PLAYER_ROOMS_APPLIED

@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Me } from '@customaov/contracts'
 import { Construction, X } from 'lucide-react'
 import { authAdapter, DATA_SOURCE } from '../api'
-import { isOrganizerRole, playersCanCreateRooms, usePlatformRole, type PlatformRole } from '../api/platformRole'
+import { isOrganizerRole, usePlatformRole, type PlatformRole } from '../api/platformRole'
 
 /* ------------------------------------------------------------------ */
 /* Auth: mock (localStorage) hoặc Supabase Auth                  */
@@ -10,8 +10,6 @@ import { isOrganizerRole, playersCanCreateRooms, usePlatformRole, type PlatformR
 
 interface AuthState {
   canOrganize: boolean
-  /** Quản trị viên, hoặc người chơi thường (chỉ phòng Riêng tư). */
-  canCreateRoom: boolean
   role: PlatformRole | null
   roleLoading: boolean
   roleError: string | null
@@ -99,7 +97,6 @@ export function AppProviders({ children }: { children: ReactNode }) {
     () => ({
       ...roleState,
       canOrganize: loggedIn && !roleState.roleLoading && !roleState.roleError && isOrganizerRole(roleState.role),
-      canCreateRoom: loggedIn && !roleState.roleLoading && !roleState.roleError && (isOrganizerRole(roleState.role) || playersCanCreateRooms && roleState.role === 'user'),
       loggedIn,
       user,
       loading,

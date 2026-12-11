@@ -64,7 +64,7 @@ const QUICK_TOOLS: Array<{ icon: ReactNode; title: string; description: string; 
 export default function HomeUser() {
   const navigate = useNavigate()
   const { comingSoon, notify } = useToast()
-  const { user, canOrganize, canCreateRoom } = useAuth()
+  const { user, canOrganize } = useAuth()
   const isApi = roomsAdapter.persistsWrites
   const userId = isApi ? user?.username : currentUser.id
   const displayName = isApi ? (user?.displayName ?? '') : currentUser.name
@@ -112,7 +112,7 @@ export default function HomeUser() {
     onWatch: openRoom,
     onMore: (r: Room) => comingSoon(`Tùy chọn phòng #${r.id}`),
     onSeeAll: () => comingSoon('Danh sách tất cả phòng'),
-    onCreate: canCreateRoom ? () => navigate('/rooms/new') : undefined,
+    onCreate: canOrganize ? () => navigate('/rooms/new') : undefined,
   }
 
   return (
@@ -154,7 +154,7 @@ export default function HomeUser() {
             {myRooms.length === 0 ? (
               <div className="mt-3 flex flex-col items-start gap-3">
                 <p className="text-sm text-fg-muted">Bạn chưa ở trong phòng nào.</p>
-                {canCreateRoom && <ButtonLink to="/rooms/new" variant="outline" size="sm" leftIcon={<Plus size={16} aria-hidden />}>
+                {canOrganize && <ButtonLink to="/rooms/new" variant="outline" size="sm" leftIcon={<Plus size={16} aria-hidden />}>
                   Tạo phòng
                 </ButtonLink>}
               </div>

@@ -19,9 +19,9 @@ try {
       await persona.selectOption(role)
       await page.waitForURL('**/dashboard')
       await page.goto(base + '/rooms/new', { waitUntil: 'networkidle' })
-      assert.match(await page.locator('h1').innerText(),/Tạo phòng/); checks++
-      // Plain players only open private Rooms.
-      assert.equal(await page.getByRole('radio', { name: /Công khai/ }).isDisabled(), role === 'user'); checks++
+      if (role === 'user') assert.match(await page.getByRole('alert').innerText(),/không có quyền/)
+      else assert.match(await page.locator('h1').innerText(),/Tạo phòng/)
+      checks++
       await page.reload({ waitUntil: 'networkidle' })
       assert.equal(await persona.inputValue(),role); checks++
       await page.goto(base + '/platform-admin', { waitUntil: 'networkidle' })

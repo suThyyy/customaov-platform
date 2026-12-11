@@ -40,8 +40,6 @@ export default function App() {
             <Route path="/tournaments" element={<Tournaments />} />
             <Route element={<RequireRole />}>
               <Route path="/tournaments/new" element={<CreateTournament />} />
-            </Route>
-            <Route element={<RequireRole roomCreator />}>
               <Route path="/rooms/new" element={<CreateRoom />} />
             </Route>
             <Route path="/tournaments/:slug" element={<TournamentDetail />} />

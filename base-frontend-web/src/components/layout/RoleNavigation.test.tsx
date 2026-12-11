@@ -17,8 +17,7 @@ function mount(role: string, path = '/dashboard') {
     <Routes>
       <Route path="/" element={<p>Landing</p>} />
       <Route path="/dashboard" element={<p>Dashboard</p>} />
-      <Route element={<RequireRole roomCreator />}><Route path="/rooms/new" element={<p>Room wizard</p>} /></Route>
-      <Route element={<RequireRole />}><Route path="/tournaments/new" element={<p>Organizer wizard</p>} /></Route>
+      <Route element={<RequireRole />}><Route path="/rooms/new" element={<p>Organizer wizard</p>} /></Route>
       <Route element={<RequireRole superAdmin />}><Route path="/platform-admin" element={<p>Platform unavailable</p>} /></Route>
     </Routes>
   </MemoryRouter></AppProviders>)
@@ -26,21 +25,9 @@ function mount(role: string, path = '/dashboard') {
 beforeEach(() => { localStorage.clear(); sessionStorage.clear(); client.mockClear() })
 afterEach(cleanup)
 describe('role navigation and mock persona integration', () => {
-  it('hides room creation from guests', () => {
-    mount('guest')
+  it.each(['guest','user'])('hides organizer navigation for %s', role => {
+    mount(role)
     expect(screen.queryAllByRole('link', { name: 'Tạo phòng' })).toHaveLength(0)
-  })
-  it('lets a plain player create rooms but shows no organizer menus', () => {
-    mount('user')
-    expect(screen.getAllByRole('link', { name: 'Tạo phòng' })).toHaveLength(2)
-    expect(screen.getByRole('link', { name: 'Cộng đồng' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: /^Tài khoản / }))
-    expect(screen.queryByRole('menuitem', { name: 'Quản lý phòng' })).toBeNull()
-  })
-  it('opens the room wizard for a plain player but not for a guest', () => {
-    mount('user', '/rooms/new'); expect(screen.getByText('Room wizard')).toBeTruthy()
-    cleanup(); localStorage.clear()
-    mount('guest', '/rooms/new'); expect(screen.queryByText('Room wizard')).toBeNull()
   })
   it.each(['admin','super_admin'])('shows organizer navigation for %s', role => {
     mount(role)
@@ -60,17 +47,16 @@ describe('role navigation and mock persona integration', () => {
     expect(client).not.toHaveBeenCalled()
   })
   it.each(['user','invalid'])('denies organizer deep links for %s', role => {
-    mount(role, '/tournaments/new'); expect(screen.queryByText('Organizer wizard')).toBeNull()
+    mount(role, '/rooms/new'); expect(screen.queryByText('Organizer wizard')).toBeNull()
     expect(screen.getByRole('alert')).toBeTruthy()
   })
   it('restores an explicitly selected mock admin on a direct URL', () => {
-    mount('admin', '/tournaments/new'); expect(screen.getByText('Organizer wizard')).toBeTruthy()
+    mount('admin', '/rooms/new'); expect(screen.getByText('Organizer wizard')).toBeTruthy()
   })
   it('revokes the organizer UI immediately after persona change', () => {
-    mount('admin', '/tournaments/new')
+    mount('admin', '/rooms/new')
     fireEvent.change(screen.getByRole('combobox', { name: /Vai trò kiểm thử/ }), { target: { value: 'user' } })
     expect(screen.queryByText('Organizer wizard')).toBeNull()
-    fireEvent.change(screen.getByRole('combobox', { name: /Vai trò kiểm thử/ }), { target: { value: 'guest' } })
     expect(screen.queryAllByRole('link', { name: 'Tạo phòng' })).toHaveLength(0)
   })
   it('community navigation remains usable in the secondary menu', () => {
