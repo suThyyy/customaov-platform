@@ -4,10 +4,10 @@ import {
   ArrowRight,
   Box,
   Check,
+  DoorOpen,
   Gamepad2,
   Scale,
   Shuffle,
-  SquarePlus,
   Swords,
   Trophy,
   UsersRound,
@@ -37,9 +37,9 @@ const INTENTS: LoginIntent[] = ['login', 'register', 'start']
 
 const STEPS = [
   {
-    icon: SquarePlus,
-    title: 'Tạo phòng & mời bạn',
-    description: 'Đặt tên phòng, chọn phong cách Fun / Tryhard và gửi mã phòng cho bạn bè.',
+    icon: DoorOpen,
+    title: 'Vào phòng & gọi bạn bè',
+    description: 'Vào phòng bằng link mời hoặc đăng ký kèo trong cộng đồng, rồi rủ bạn bè cùng chơi.',
   },
   {
     icon: Scale,
@@ -150,7 +150,7 @@ export default function HomeGuest() {
               đồng
             </h1>
             <p className="mt-4 max-w-[56ch] text-lg text-fg/90">
-              Tạo phòng, lập đội, chia team công bằng, random lane/tướng và tham gia các giải đấu cộng đồng dành cho
+              Vào phòng, lập đội, chia team công bằng, random lane/tướng và tham gia các giải đấu cộng đồng dành cho
               người chơi Liên Quân.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
@@ -172,10 +172,10 @@ export default function HomeGuest() {
           {/* Tính năng */}
           <section id="features" aria-label="Tính năng nổi bật" className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-2">
             <FeatureCard
-              icon={<SquarePlus strokeWidth={1.6} />}
-              title="Tạo phòng nhanh"
-              description="Lập phòng custom linh hoạt, thiết lập theo ý muốn."
-              to={loginHref('start', '/rooms/new')}
+              icon={<UsersRound strokeWidth={1.6} />}
+              title="Tham gia kèo"
+              description="Vào cộng đồng và đăng ký kèo có sẵn."
+              to="/communities"
             />
             <FeatureCard
               icon={<Scale strokeWidth={1.6} />}
@@ -201,7 +201,7 @@ export default function HomeGuest() {
           <Section
             id="how-it-works"
             eyebrow="Cách hoạt động"
-            title="Lập kèo custom trong 3 bước"
+            title="Chơi custom trong 3 bước"
             description="Không cần bảng tính hay chia đội bằng tay — mọi thứ nằm trong một phòng."
           >
             <ol className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -255,7 +255,7 @@ export default function HomeGuest() {
                 <EmptyState
                   icon={<Gamepad2 size={28} />}
                   title="Chưa có phòng nào đang chờ"
-                  description="Tạo tài khoản và mở phòng đầu tiên cho cộng đồng."
+                  description="Xem kèo sắp tới ở trang Cộng đồng."
                 />
               ) : (
                 <ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -312,10 +312,10 @@ export default function HomeGuest() {
             className="mt-16 overflow-hidden rounded-card border border-gold/30 bg-[radial-gradient(80%_120%_at_100%_0%,rgb(242_180_99/0.18),transparent_60%)] bg-surface p-8 md:p-12"
           >
             <h2 id="cta-title" className="font-display text-2xl font-bold">
-              Sẵn sàng lập kèo custom đầu tiên?
+              Sẵn sàng cho kèo custom đầu tiên?
             </h2>
             <p className="mt-2 max-w-[56ch] text-base text-fg-muted">
-              Tạo tài khoản miễn phí, mở phòng và mời bạn bè — chia đội công bằng chỉ mất vài giây.
+              Tạo tài khoản miễn phí, vào phòng và rủ bạn bè. Chia đội công bằng chỉ mất vài giây.
             </p>
             <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-fg/90">
               {['Miễn phí', 'Không cần cài đặt', 'Đăng nhập bằng tài khoản mẫu để thử'].map((t) => (

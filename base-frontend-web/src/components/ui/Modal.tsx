@@ -17,8 +17,8 @@ export function Modal({
   children: ReactNode
   /** Ghi đè class của panel (vd. độ rộng) */
   className?: string
-  /** 'top': neo gần đầu màn hình (hộp tìm kiếm) */
-  placement?: 'center' | 'top'
+  /** 'top': neo gần đầu màn hình (hộp tìm kiếm); 'sheet': trượt từ đáy trên điện thoại, giữa màn hình từ 768px */
+  placement?: 'center' | 'top' | 'sheet'
 }) {
   const panelRef = useRef<HTMLDivElement>(null)
 
@@ -46,8 +46,9 @@ export function Modal({
   return createPortal(
     <div
       className={cn(
-        'fixed inset-0 z-[90] grid justify-items-center p-4 sm:p-6',
-        placement === 'top' ? 'items-start pt-[10vh]' : 'items-center',
+        'fixed inset-0 z-[90] grid justify-items-center',
+        placement === 'sheet' ? 'items-end md:items-center md:p-6' : 'p-4 sm:p-6',
+        placement === 'top' ? 'items-start pt-[10vh]' : placement === 'center' && 'items-center',
       )}
     >
       <div
@@ -62,6 +63,7 @@ export function Modal({
         aria-labelledby="modal-title"
         className={cn(
           'relative w-full max-w-[440px] rounded-card border border-line-strong bg-surface p-6 shadow-[0_24px_64px_-12px_rgb(0_0_0/0.8)] [animation:pop-in_200ms_var(--ease-out-soft)]',
+          placement === 'sheet' && 'max-h-[85dvh] overflow-y-auto max-md:max-w-none max-md:rounded-b-none max-md:border-b-0 max-md:p-4',
           className,
         )}
       >

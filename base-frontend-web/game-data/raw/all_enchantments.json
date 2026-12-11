@@ -1,0 +1,281 @@
+[
+  {
+    "id": "badge1724-group1-skill1",
+    "name": "Kích hoạt",
+    "branch": "Thành khởi nguyên",
+    "tier": 1,
+    "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/icon-badge.png",
+    "description": "Sau khi trận đấu bắt đầu 4 phút, bạn sẽ nhận được Quả cầu băng sương. Sau khi sử dụng sẽ được miễn sát thương nhưng không thể công kích, di chuyển và khi kết thúc sẽ nhận được lá chắn, chỉ dùng 1 lần.",
+    "effect_name": "Quả cầu băng sương"
+  },
+  {
+    "id": "badge1724-group1-skill2",
+    "name": "Bảo mệnh",
+    "branch": "Thành khởi nguyên",
+    "tier": 1,
+    "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_10105.png",
+    "description": "Đổi Hồi máu thành Siêu hồi máu, giúp hồi nhiều máu và năng lượng hơn.",
+    "effect_name": "Siêu hồi máu"
+  },
+  {
+    "id": "badge1724-group1-skill3",
+    "name": "Giảm hồi chiêu",
+    "branch": "Thành khởi nguyên",
+    "tier": 1,
+    "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_10106.png",
+    "description": "Phụ trợ giảm hồi chiêu.",
+    "effect_name": "Mật ngữ"
+  },
+  {
+    "id": "badge1724-group2-skill1",
+    "name": "Dọn lính",
+    "branch": "Thành khởi nguyên",
+    "tier": 2,
+    "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/icon-badge-2.png",
+    "description": "Sau khi tung chiêu hoặc đòn đánh thường vào lính, lính sẽ bị diệt.",
+    "effect_name": "Uy áp"
+  },
+  {
+    "id": "badge1724-group2-skill2",
+    "name": "Hạ giúp tăng sát thương",
+    "branch": "Thành khởi nguyên",
+    "tier": 2,
+    "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_10202.png",
+    "description": "Mỗi lần hạ hoặc phụ hạ tướng địch sẽ nhận cộng dồn vật lý và công phép.",
+    "effect_name": "Thợ săn"
+  },
+  {
+    "id": "badge1724-group3-skill1",
+    "name": "Đầu thai",
+    "branch": "Thành khởi nguyên",
+    "tier": 3,
+    "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_10302.png",
+    "description": "Sau khi tử vong sẽ nhận được phù hiệu “Hồi sinh”. Sau khi sử dụng sẽ giúp hồi sinh trong tế đàn. Thời gian hồi chiêu của “Hồi sinh” mỗi lần sẽ tăng lên.",
+    "effect_name": "Chuyển sinh"
+  },
+  {
+    "id": "badge1724-group3-skill2",
+    "name": "Phát triển",
+    "branch": "Thành khởi nguyên",
+    "tier": 3,
+    "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_10301.png",
+    "description": "Chiêu/Đánh thường trúng tướng địch hoặc trụ sẽ được nhân thêm vàng, liên tiếp đánh trúng sẽ nhận thêm lợi ích.",
+    "effect_name": "Luyện kim"
+  },
+  {
+    "id": "badge1723-group1-skill1",
+    "name": "Hồi chiêu",
+    "branch": "Tháp quang minh",
+    "tier": 1,
+    "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_20101.png",
+    "description": "Sát thương gây ra cho tướng địch được tăng nhưng sát thương phải chịu cũng tăng lên.",
+    "effect_name": "Tương phản"
+  },
+  {
+    "id": "badge1723-group1-skill2",
+    "name": "Hồi năng lượng",
+    "branch": "Tháp quang minh",
+    "tier": 1,
+    "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_20102.png",
+    "description": "Tung chiêu hoặc đánh thường trúng tướng địch sẽ được hồi tỷ lệ năng lượng tối đa.",
+    "effect_name": "Sung mãn"
+  },
+  {
+    "id": "badge1723-group1-skill3",
+    "name": "Tăng sát thương",
+    "branch": "Tháp quang minh",
+    "tier": 1,
+    "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_20103.png",
+    "description": "Chiêu cuối được giảm thời gian hồi chiêu thêm 10% (nhưng không được vượt quá 40% tối đa)",
+    "effect_name": "Thánh châu"
+  },
+  {
+    "id": "badge1723-group2-skill1",
+    "name": "Xuyên",
+    "branch": "Tháp quang minh",
+    "tier": 2,
+    "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_20202.png",
+    "description": "Nhận thêm xuyên giáp và xuyên giáp phép mỗi cấp.",
+    "effect_name": "Xuyên tâm"
+  },
+  {
+    "id": "badge1723-group2-skill2",
+    "name": "Tăng sát thương chí mạng",
+    "branch": "Tháp quang minh",
+    "tier": 2,
+    "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_20201.png",
+    "description": "Nhận được thêm chí mạng và công phép từ trang bị.",
+    "effect_name": "Bí quyết"
+  },
+  {
+    "id": "badge1723-group3-skill1",
+    "name": "Phòng ngự",
+    "branch": "Tháp quang minh",
+    "tier": 3,
+    "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_20303.png",
+    "description": "Sau khi chịu sát thương sẽ nhận được lá chắn và hút máu phép.",
+    "effect_name": "Thánh thuẫn"
+  },
+  {
+    "id": "badge1723-group3-skill2",
+    "name": "Tăng sát thương",
+    "branch": "Tháp quang minh",
+    "tier": 3,
+    "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_20302.png",
+    "description": "Tung chiêu hoặc đánh thường lần đầu tiên trúng tướng địch sẽ tạo thành sát thương sấm sét.",
+    "effect_name": "Thần quang"
+  },
+  {
+    "id": "badge1723-group3-skill3",
+    "name": "Tăng sát thương",
+    "branch": "Tháp quang minh",
+    "tier": 3,
+    "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_20301.png",
+    "description": "Đòn đánh thường thứ 3 liên tiếp trúng một tướng địch sẽ nhận được một vòng sát tiểu thiên thần quanh cơ thể. Tiểu thiên thần sẽ tự động công kích kẻ địch.",
+    "effect_name": "Tinh linh"
+  },
+  {
+    "id": "badge1722-group1-skill1",
+    "name": "Tăng sát thương",
+    "branch": "Vực hỗn mang",
+    "tier": 1,
+    "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_30104.png",
+    "description": "Đánh thường và tung chiêu sẽ gây thêm sát thương lên tướng địch.",
+    "effect_name": "Ma hỏa"
+  },
+  {
+    "id": "badge1722-group1-skill2",
+    "name": "Lướt tăng sát thương",
+    "branch": "Vực hỗn mang",
+    "tier": 1,
+    "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_30102.png",
+    "description": "Mỗi khi dùng lướt sẽ nhận cộng dồn trong 2 giây, tối đa 3 cộng dồn Dư ảnh. Đòn đánh thường sau đó sẽ tiêu hao toàn bộ Dư ảnh để gây sát thương.",
+    "effect_name": "Dư ảnh"
+  },
+  {
+    "id": "badge1722-group1-skill3",
+    "name": "Hồi phục",
+    "branch": "Vực hỗn mang",
+    "tier": 1,
+    "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_30101.png",
+    "description": "Hạ hoặc phụ hạ sẽ được hồi máu đã mất và năng lượng.",
+    "effect_name": "Hấp huyết"
+  },
+  {
+    "id": "badge1722-group2-skill1",
+    "name": "Kháng hiệu ứng",
+    "branch": "Vực hỗn mang",
+    "tier": 2,
+    "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_30202.png",
+    "description": "Nhận thêm kháng hiệu ứng.",
+    "effect_name": "Cố thủ"
+  },
+  {
+    "id": "badge1722-group2-skill2",
+    "name": "Tăng sát thương",
+    "branch": "Vực hỗn mang",
+    "tier": 2,
+    "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_30201.png",
+    "description": "Nhận thêm công vật lý và công phép.",
+    "effect_name": "Cường công"
+  },
+  {
+    "id": "badge1722-group3-skill1",
+    "name": "Giảm hồi chiêu",
+    "branch": "Vực hỗn mang",
+    "tier": 3,
+    "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_30304.png",
+    "description": "Sau khi tung chiêu cuối, lập tức giảm mạnh thời gian hồi các chiêu khác. Hạ hoặc phụ hạ sẽ kéo dài thời gian hiệu ứng.",
+    "effect_name": "Ma tính"
+  },
+  {
+    "id": "badge1722-group3-skill2",
+    "name": "Sát thương chí mạng",
+    "branch": "Vực hỗn mang",
+    "tier": 3,
+    "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_30302.png",
+    "description": "Tung chiêu hoặc đánh thường trúng tướng địch sẽ cộng dồn dấu ấn. Cộng dồn đủ 3 ấn sẽ lập tức gây sát thương phép.",
+    "effect_name": "Ma chú"
+  },
+  {
+    "id": "badge1722-group3-skill3",
+    "name": "Sát thương kéo dài",
+    "branch": "Vực hỗn mang",
+    "tier": 3,
+    "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_30301.png",
+    "description": "Gây sát thương lên tướng địch sẽ cộng dồn. Đủ 10 cộng dồn sẽ kích hoạt giúp bản thân hồi máu và tăng xuyên giáp.",
+    "effect_name": "Đấu khí"
+  },
+  {
+    "id": "badge1718-group1-skill1",
+    "name": "Phòng ngự",
+    "branch": "Rừng nguyên sinh",
+    "tier": 1,
+    "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_40103.png",
+    "description": "Khi đứng gần trụ, bản thân sẽ được nhận kháng hiệu ứng và miễn thương",
+    "effect_name": "Canh gác"
+  },
+  {
+    "id": "badge1718-group1-skill2",
+    "name": "Tăng sát thương",
+    "branch": "Rừng nguyên sinh",
+    "tier": 1,
+    "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_40102.png",
+    "description": "Ở trong bụi cỏ tung đòn đánh thường sẽ cộng thêm sát thương chuẩn",
+    "effect_name": "Ám kích"
+  },
+  {
+    "id": "badge1718-group1-skill3",
+    "name": "Chạy sông",
+    "branch": "Rừng nguyên sinh",
+    "tier": 1,
+    "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_40101.png",
+    "description": "Sau khi tử vong sẽ nhận được phù hiệu “Hồi sinh”. Sau khi sử dụng sẽ hồi sinh trong tế đàn. “Hồi sinh” càng về sau càng tăng thêm thời gian hồi chiêu.",
+    "effect_name": "Nhạy bén"
+  },
+  {
+    "id": "badge1718-group2-skill1",
+    "name": "Lượng máu",
+    "branch": "Rừng nguyên sinh",
+    "tier": 2,
+    "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_40202.png",
+    "description": "Chiêu/Đánh thường trúng tướng địch hoặc trụ sẽ được nhân thêm vàng, liên tiếp đánh trúng sẽ nhận thêm lợi ích.",
+    "effect_name": "Sinh tồn"
+  },
+  {
+    "id": "badge1718-group2-skill2",
+    "name": "Hồi máu",
+    "branch": "Rừng nguyên sinh",
+    "tier": 2,
+    "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_40201.png",
+    "description": "Hiệu quả hồi máu và lá chắn của bản thân tăng thêm",
+    "effect_name": "Bơm máu"
+  },
+  {
+    "id": "badge1718-group3-skill1",
+    "name": "Giao tranh",
+    "branch": "Rừng nguyên sinh",
+    "tier": 3,
+    "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_40307.png",
+    "description": "Rời khỏi giao tranh, đòn đánh thường kế tiếp sẽ giảm sát thương địch và làm chậm địch",
+    "effect_name": "Du hiệp"
+  },
+  {
+    "id": "badge1718-group3-skill2",
+    "name": "Phòng ngự",
+    "branch": "Rừng nguyên sinh",
+    "tier": 3,
+    "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_40306.png",
+    "description": "Gánh chịu sát thương sẽ cộng dồn, đủ lần sẽ gây nổ sát thương phép và hồi máu nếu đánh trúng tướng",
+    "effect_name": "Mộc giáp"
+  },
+  {
+    "id": "badge1718-group3-skill3",
+    "name": "Sát thương khống chế",
+    "branch": "Rừng nguyên sinh",
+    "tier": 3,
+    "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_40303.png",
+    "description": "Khi tung chiêu khống chế trúng tướng địch sẽ giúp bản thân tăng giáp và giáp phép, đồng thời nhận hiệu quả thiêu đốt tính theo tỷ lệ lượng máu tối đa",
+    "effect_name": "Trói buộc"
+  }
+]

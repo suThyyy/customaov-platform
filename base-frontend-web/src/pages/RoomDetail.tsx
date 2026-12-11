@@ -132,7 +132,7 @@ export default function RoomDetail() {
   return roomId?<RoomModesGate key={roomId} roomId={roomId}>{legacy}</RoomModesGate>:legacy
 }
 
-function MockRoomDetail() {
+export function MockRoomDetail() {
   const { roomId } = useParams()
   const load = useRoom(roomId)
   const room = load.data

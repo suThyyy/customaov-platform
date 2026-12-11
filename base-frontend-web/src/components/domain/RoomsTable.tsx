@@ -18,11 +18,13 @@ import { SampleDataBadge } from '../ui/SampleDataBadge'
  */
 const isMember = (room: Room, userId?: string): boolean => room.isMember ?? isRoomMember(room, userId)
 
+/** Phòng thật mà mình chưa ở trong: vào bằng lời mời, không mở thẳng. */
+const byInvite = (room: Room, userId?: string): boolean => !isMember(room, userId) && (room.status === 'unknown' || Boolean(room.inviteCode))
+
 /** Như `roomAction`, nhưng nhận biết thành viên qua `isMember` */
 const actionOf = (room: Room, userId?: string): RoomAction => {
-  if (room.status === 'unknown') return 'join'
   if (room.status === 'finished') return 'view'
-  return isMember(room, userId) ? 'join' : roomAction(room)
+  return isMember(room, userId) || byInvite(room, userId) ? 'join' : roomAction(room)
 }
 
 export function RoomStatusBadge({ status }: { status: Room['status'] }) {
@@ -62,9 +64,9 @@ export function RoomActionButton({
         onClick={() => onJoin(room)}
         disabled={pendingId !== undefined}
         aria-busy={pending || undefined}
-        aria-label={`${room.status === 'unknown' ? 'Tham gia bằng lời mời' : 'Vào phòng'} ${roomFullTitle(room)}`}
+        aria-label={`${byInvite(room, userId) ? 'Tham gia' : 'Vào phòng'} ${roomFullTitle(room)}`}
       >
-        {pending ? 'Đang mở lời mời…' : joinLabel?.(room) ?? (room.status === 'unknown' ? 'Tham gia bằng lời mời' : 'Vào phòng')}
+        {pending ? 'Đang mở lời mời…' : joinLabel?.(room) ?? (byInvite(room, userId) ? 'Tham gia' : 'Vào phòng')}
       </Button>
     )
   }
@@ -91,8 +93,8 @@ function PlayerCount({ room }: { room: Room }) {
       <span className={cn('inline-flex items-center gap-2 tabular', full && 'text-fg-muted')}>
         <UserRound size={16} aria-hidden className="text-fg-muted" />
         <span>
-          {room.playerCount} / {room.capacity}
-          <span className="sr-only"> người chơi</span>
+          {/* Phòng thật không giới hạn 10 người: người thừa vào hàng chờ. */}
+          {room.formatLabel ? `${room.playerCount} người` : <>{room.playerCount} / {room.capacity}<span className="sr-only"> người chơi</span></>}
         </span>
       </span>
       {full && room.status === 'waiting' && <Badge tone="neutral">Đủ người</Badge>}
@@ -102,17 +104,18 @@ function PlayerCount({ room }: { room: Room }) {
 
 /** Dòng phụ dưới tên phòng: #mã · chủ phòng · chế độ */
 function RoomMeta({ room, userId }: { room: Room; userId?: string }) {
-  if (room.metadataUnavailable) return <p className="mt-1 text-sm text-fg-muted">{room.modeLabel} · {room.visibility === 'public' ? 'Công khai' : 'Riêng tư'}</p>
+  if (room.metadataUnavailable) return <p className="mt-1 text-sm text-fg-muted">{room.formatLabel && `${room.formatLabel} · `}{room.modeLabel} · {room.visibility === 'public' ? 'Công khai' : 'Riêng tư'}</p>
   return (
     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted">
-      <span className="tabular">#{room.id}</span>
+      {!room.formatLabel && <span className="tabular">#{room.id}</span>}
       <span className="inline-flex items-center gap-2">
         <Avatar src={room.host.avatar} name={room.host.name} alt="" size={20} />
         <span className="text-fg">{room.host.name}</span>
         {room.host.crowned && <CrownMark size={14} />}
       </span>
+      {room.formatLabel && <Chip>{room.formatLabel}</Chip>}
       <Chip>{room.modeLabel}</Chip>
-      {isMember(room, userId) && <Badge tone="gold-outline">Phòng của bạn</Badge>}
+      {!room.formatLabel && isMember(room, userId) && <Badge tone="gold-outline">Phòng của bạn</Badge>}
     </div>
   )
 }
@@ -253,18 +256,18 @@ export function ActiveRoomsCard({
         size="lg"
         icon={<Gamepad2 size={24} className="fill-gold/15" />}
         title="Phòng custom đang hoạt động"
-        action={<span className="flex items-center gap-2"><SampleDataBadge show={roomsAdapter.showsSampleBadge} /><SeeAllLink onClick={onSeeAll}>Xem tất cả</SeeAllLink></span>}
+        action={<span className="flex items-center gap-2"><SampleDataBadge show={roomsAdapter.showsSampleBadge} />{!server && <SeeAllLink onClick={onSeeAll}>Xem tất cả</SeeAllLink>}</span>}
       />
       {server && (
         <div role="search" aria-label="Tìm phòng" className="mt-3">
           <label className="relative flex h-10 w-full min-w-0 items-center rounded-btn border border-line-strong bg-surface/80 transition-colors focus-within:border-gold/60 hover:border-white/30">
             <Search size={18} aria-hidden className="pointer-events-none absolute left-4 text-fg-muted" />
-            <span className="sr-only">Tìm phòng theo tên, mã phòng hoặc chủ phòng</span>
+            <span className="sr-only">Tìm phòng theo tên hoặc chủ phòng</span>
             <input
               type="search"
               value={server.query}
               onChange={(e) => server.onQueryChange(e.target.value)}
-              placeholder="Tìm theo tên phòng, mã phòng, chủ phòng…"
+              placeholder="Tìm theo tên phòng, chủ phòng…"
               className="h-full w-full min-w-0 bg-transparent pr-12 pl-12 text-sm text-fg outline-none placeholder:text-fg-subtle [&::-webkit-search-cancel-button]:hidden"
             />
             {server.query && (
@@ -313,7 +316,7 @@ export function ActiveRoomsCard({
                 : `Chưa có phòng “${mode}” nào đang mở`
           }
           description={
-            query ? 'Thử từ khoá khác hoặc bỏ bộ lọc chế độ.' : 'Thử chế độ khác, hoặc tự tạo một phòng để mời bạn bè.'
+            query ? 'Thử từ khoá khác hoặc bỏ bộ lọc chế độ.' : onCreate ? 'Thử chế độ khác, hoặc tự tạo một phòng để mời bạn bè.' : 'Thử chế độ khác, hoặc xem kèo sắp tới ở trang Cộng đồng.'
           }
           action={
             <div className="flex flex-wrap justify-center gap-2">
@@ -411,14 +414,14 @@ export function ActiveRoomsCard({
                               pendingId={pendingId}
                               className="min-w-28"
                             />
-                            <IconButton
+                            {!server && <IconButton
                               label={`Tùy chọn phòng ${room.id}`}
                               variant="ghost"
                               className="size-8"
                               onClick={() => onMore(room)}
                             >
                               <MoreHorizontal size={18} aria-hidden />
-                            </IconButton>
+                            </IconButton>}
                           </div>
                         </td>
                       </tr>

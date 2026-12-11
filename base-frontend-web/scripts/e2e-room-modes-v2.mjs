@@ -1,3 +1,4 @@
+// Superseded by scripts/e2e-room-flow.mjs: this script targets the Room UI before the room.html redesign (December 2026) and no longer passes. Kept as historical evidence referenced by docs/product/ROOM_MODES_LOCAL_REVIEW.md.
 // Local Mock browser acceptance only. Refuses hosted URLs and blocks every Supabase request.
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';

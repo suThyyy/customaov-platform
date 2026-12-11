@@ -1,0 +1,35 @@
+<title>Mock luồng CustomAOV</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="kit.css">
+<style>
+/* Trang mở đầu của mock, giữ nguyên màu và font của sản phẩm. Một tông tối cố định. */
+body { background: var(--bg); padding: 32px max(5vw, 16px, env(safe-area-inset-right, 0px)) 48px max(5vw, 16px, env(safe-area-inset-left, 0px)); }
+.wrap { max-width: 960px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
+.start { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; }
+.start a { display: grid; align-content: space-between; gap: 12px; padding: 24px; font-size: 16px; line-height: 24px; }
+.start a:hover { border-color: var(--line-strong); background: var(--surface-2); }
+.start strong { font: 600 20px/28px "Be Vietnam Pro", Inter, sans-serif; display: block; margin-bottom: 8px; }
+.start span:last-child { color: var(--gold); font-weight: 600; }
+li { padding: 12px 0; border-top: 1px solid var(--line); font-size: 16px; line-height: 24px; }
+</style>
+<div class="wrap">
+  <header class="stack" style="gap:8px"><h1>Bấm thử luồng Chia đội, Phòng và Cộng đồng</h1><p class="muted" style="font-size:16px;line-height:24px">Dữ liệu là mẫu. Thanh trên cùng của mỗi trang cho đổi vai, nhảy bước và xem khổ điện thoại.</p></header>
+  <nav class="start" aria-label="Chọn luồng">
+    <a class="card" href="quick.html"><div><strong>Chia đội nhanh</strong><span class="muted">Đủ người, chỉ cần chia — không cần đăng nhập hay tạo phòng.</span></div><span>Mở Chia đội nhanh</span></a>
+    <a class="card" href="room.html"><div><strong>Phòng lẻ</strong><span class="muted">Rủ bạn qua link, chia đội, xếp đường và lưu kết quả ván đấu.</span></div><span>Mở Phòng lẻ</span></a>
+    <a class="card" href="community.html"><div><strong>Cộng đồng</strong><span class="muted">Nhóm chơi lâu dài: hẹn kèo, đăng ký trước, tới giờ tự mở phòng.</span></div><span>Mở Cộng đồng</span></a>
+  </nav>
+  <section><h2 style="margin-bottom:12px">Những phần cần thêm backend</h2><ol>
+    <li>Lịch kèo và đăng ký kèo.</li>
+    <li>Phòng tự mở trước giờ hẹn, ghi nhận ai đã vào phòng.</li>
+    <li>Đổi thể thức trong phòng, nâng BO, dừng loạt, hủy ván.</li>
+    <li>Lưu ID phòng trong game cho từng ván, chỉ chủ phòng và hai đội xem được.</li>
+    <li>Hồ sơ trong cộng đồng: rank, đường, mâm.</li>
+    <li>Lịch sử kèo và xếp hạng của cộng đồng.</li>
+    <li>Chủ và quản trị viên cộng đồng được mở phòng.</li>
+    <li>Phòng gắn với cộng đồng, thành viên vào không cần link mời.</li>
+    <li>Thêm tài khoản thành viên thật vào hàng chờ.</li>
+    <li>Khách chưa đăng nhập xem trước được phòng từ link mời.</li>
+  </ol></section>
+</div>

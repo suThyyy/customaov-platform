@@ -1,0 +1,1839 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chia đội nhanh — Đấu Trường Lập Đội</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="kit.css">
+<style>
+  .toast { pointer-events: none; }
+
+  /* Đầu trang gọn */
+  .qk-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px 16px;
+  }
+  .qk-head-text { display: grid; gap: 4px; min-width: 0; }
+  .qk-sub { font-size: 14px; line-height: 20px; color: var(--fg-muted); }
+
+  /* Thanh chọn cách chia + thao tác phụ */
+  .qk-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .segmented {
+    display: inline-flex;
+    padding: 4px;
+    gap: 4px;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-btn);
+  }
+  .segmented button {
+    min-height: 36px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--fg-muted);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background-color .15s var(--ease), color .15s var(--ease);
+  }
+  .segmented button:hover:not([aria-checked="true"]) { color: var(--fg); }
+  .segmented button[aria-checked="true"] {
+    background: var(--gold-tint);
+    color: var(--gold);
+    box-shadow: inset 0 0 0 1px rgb(242 180 99 / .4);
+  }
+
+  /* Bố cục 2 cột trên desktop */
+  .qk-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+  .qk-col { min-width: 0; display: grid; gap: 16px; }
+
+  /* Danh sách 10 người liền khối */
+  .roster-card {
+    padding: 0;
+    overflow: hidden;
+  }
+  .roster-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 16px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--line);
+  }
+  .roster-title { font-size: 16px; line-height: 24px; font-weight: 600; }
+  .roster-legend { font-size: 12px; line-height: 16px; color: var(--fg-muted); }
+
+  .roster-list { display: grid; }
+  .roster-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 4px 12px 4px 16px;
+    border-bottom: 1px solid var(--line);
+    transition: background-color .12s var(--ease), box-shadow .12s var(--ease);
+  }
+  .roster-row:last-child { border-bottom: 0; }
+  .roster-row:focus-within {
+    background: var(--surface-2);
+    box-shadow: inset 3px 0 0 var(--gold);
+  }
+  .roster-row.has-dup {
+    box-shadow: inset 3px 0 0 var(--danger);
+    background: rgb(59 26 28 / .28);
+  }
+  .roster-row.has-warn {
+    box-shadow: inset 3px 0 0 var(--warning);
+    background: rgb(58 44 24 / .24);
+  }
+  .row-num {
+    width: 20px;
+    flex: none;
+    text-align: right;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 600;
+    color: var(--fg-subtle);
+    font-variant-numeric: tabular-nums;
+  }
+  .row-input-wrap {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .name-input {
+    width: 100%;
+    min-width: 0;
+    height: 36px;
+    padding: 4px 8px;
+    border: 1px solid transparent;
+    border-radius: var(--r-btn);
+    background: transparent;
+    color: var(--fg);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    transition: border-color .12s var(--ease), background-color .12s var(--ease);
+  }
+  .name-input::placeholder { color: var(--fg-subtle); font-weight: 400; }
+  .name-input:focus {
+    outline: none;
+    border-color: rgb(242 180 99 / .55);
+    background: var(--surface-3);
+  }
+  .row-dup-tag {
+    flex: none;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: var(--danger-bg);
+    color: var(--danger);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .clear-btn {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-btn);
+    background: none;
+    color: var(--fg-subtle);
+    font-size: 14px;
+  }
+  .clear-btn:hover { background: var(--surface-3); color: var(--fg); }
+
+  /* Nút chọn Mâm 1-5 liền nhau trên desktop */
+  .tier-pills {
+    flex: none;
+    display: inline-flex;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-btn);
+    background: var(--surface-2);
+    overflow: hidden;
+  }
+  .tier-pills.is-missing { border-color: var(--warning); }
+  .tier-pill {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-right: 1px solid var(--line);
+    background: none;
+    color: var(--fg-muted);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    transition: background-color .12s var(--ease), color .12s var(--ease);
+  }
+  .tier-pill:last-child { border-right: 0; }
+  .tier-pill:hover { background: var(--surface-3); color: var(--fg); }
+  .tier-pill[aria-checked="true"] {
+    background: var(--gold-tint);
+    color: var(--gold);
+    font-weight: 700;
+  }
+
+  /* Chip Mâm (mobile) & Chip Rank (desktop + mobile) */
+  .level-chip {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-btn);
+    background: var(--surface-2);
+    color: var(--fg-muted);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 600;
+    white-space: nowrap;
+    max-width: 136px;
+    transition: background-color .12s var(--ease), border-color .12s var(--ease), color .12s var(--ease);
+  }
+  .level-chip:hover { background: var(--surface-3); color: var(--fg); }
+  .level-chip.is-set {
+    border-color: rgb(242 180 99 / .4);
+    background: var(--gold-tint);
+    color: var(--gold);
+  }
+  .level-chip.is-missing {
+    border-color: var(--warning);
+    background: var(--warning-bg);
+    color: var(--warning);
+  }
+  .tier-chip-mobile { display: none; }
+
+  /* Banner thông báo dán thừa / đổi dữ liệu */
+  .notice-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: var(--r-btn);
+    background: var(--warning-bg);
+    border: 1px solid rgb(240 179 94 / .4);
+    color: var(--warning);
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .notice-bar.is-danger {
+    background: var(--danger-bg);
+    border-color: rgb(240 122 115 / .4);
+    color: var(--danger);
+  }
+
+  /* Thanh trạng thái + nút chính của danh sách */
+  .roster-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+    padding: 16px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+  }
+  .status-line {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--fg-muted);
+    min-width: 0;
+  }
+  .status-line strong { color: var(--fg); font-weight: 600; }
+  .status-line.is-error { color: var(--warning); }
+  .status-line.is-error strong { color: var(--warning); }
+  .status-line.is-danger { color: var(--danger); }
+  .status-line.is-danger strong { color: var(--danger); }
+  .status-line.is-ready { color: var(--success); }
+  .status-line.is-ready strong { color: var(--success); }
+
+  /* Khối kết quả */
+  .result-empty {
+    display: grid;
+    gap: 12px;
+    padding: 32px 24px;
+    background: var(--surface);
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--r-card);
+    text-align: center;
+    justify-items: center;
+  }
+  .result-empty p { max-width: 320px; }
+
+  .balance-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: var(--r-btn);
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .balance-bar { flex: 1; min-width: 80px; height: 8px; border-radius: 999px; background: var(--red-bg); overflow: hidden; }
+  .balance-fill { height: 100%; background: var(--blue); border-radius: 999px; transition: width .25s var(--ease); }
+  .score-blue { color: var(--blue-fg); }
+  .score-red { color: var(--red-fg); }
+
+  .teams-board {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .team-col {
+    display: grid;
+    align-content: start;
+    border-radius: var(--r-card);
+    overflow: hidden;
+    min-width: 0;
+  }
+  .team-col.blue { background: var(--blue-body); border: 1px solid rgb(59 140 240 / .3); }
+  .team-col.red { background: var(--red-body); border: 1px solid rgb(226 69 63 / .3); }
+  .team-col-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .team-col.blue .team-col-head { background: var(--blue-bg); }
+  .team-col.red .team-col-head { background: var(--red-bg); }
+  .team-title {
+    font-family: "Be Vietnam Pro", Inter, system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 700;
+  }
+  .team-col.blue .team-title { color: var(--blue-fg); }
+  .team-col.red .team-title { color: var(--red-fg); }
+
+  .t-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 8px 0 12px;
+    border-bottom: 1px solid var(--line);
+    min-width: 0;
+  }
+  .t-row:last-child { border-bottom: 0; }
+  .t-row:hover { background: rgb(255 255 255 / .04); }
+  .t-row-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+  }
+  .t-name {
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .t-level {
+    flex: none;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--fg-muted);
+    white-space: nowrap;
+  }
+  .row-act-btn {
+    flex: none;
+    min-height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-btn);
+    background: var(--surface-3);
+    color: var(--fg);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .row-act-btn:hover { background: var(--surface-4); border-color: var(--gold); color: var(--gold); }
+  .row-act-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  .avatar.xs { width: 24px; height: 24px; font-size: 12px; line-height: 16px; }
+  .avatar.sm { width: 32px; height: 32px; font-size: 12px; line-height: 16px; }
+  .av-0 { background: #263650; color: #d8e7ff; }
+  .av-1 { background: #372a47; color: #e8dafc; }
+  .av-2 { background: #233b33; color: #cdeee0; }
+  .av-3 { background: #413322; color: #f6e1c4; }
+  .av-4 { background: #3e272c; color: #f7d6dc; }
+  .av-5 { background: #243940; color: #cfeaf2; }
+
+  .result-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 8px;
+  }
+
+  /* Thông báo hoàn tác đổi đội (6 giây) */
+  .undo-bar {
+    position: fixed;
+    z-index: 22;
+    left: 50%;
+    top: 64px;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    padding: 8px 12px 8px 16px;
+    background: var(--surface-4);
+    border: 1px solid var(--gold);
+    border-radius: var(--r-btn);
+    box-shadow: 0 12px 32px rgb(0 0 0 / .6);
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .undo-bar .btn { min-height: 36px; padding: 0 12px; color: var(--gold); }
+
+  /* Dialog / Bottom Sheet */
+  dialog.sheet {
+    width: min(500px, calc(100vw - 32px));
+    max-height: 85dvh;
+    overflow-y: auto;
+    padding: 24px;
+  }
+  dialog.sheet.is-mobile-sheet {
+    position: fixed;
+    inset: auto 0 0 0;
+    margin: 0 auto;
+    width: min(390px, 100vw);
+    max-width: 100vw;
+    max-height: 84dvh;
+    padding: 16px;
+    border-radius: var(--r-card) var(--r-card) 0 0;
+    border-bottom: 0;
+    animation: slideUp .18s var(--ease);
+  }
+  @keyframes slideUp {
+    from { transform: translateY(20px); opacity: .75; }
+    to { transform: none; opacity: 1; }
+  }
+  .sheet-handle {
+    display: none;
+    width: 40px;
+    height: 4px;
+    margin: 0 auto 8px;
+    border-radius: 999px;
+    background: var(--line-strong);
+  }
+  dialog.sheet.is-mobile-sheet .sheet-handle { display: block; }
+
+  /* Bảng chọn Mâm 5 nút lớn */
+  .tier-big-list { display: grid; gap: 8px; }
+  .tier-big-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    padding: 8px 16px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-btn);
+    background: var(--surface-2);
+    text-align: left;
+  }
+  .tier-big-btn:hover { background: var(--surface-3); }
+  .tier-big-btn[aria-checked="true"] {
+    border-color: var(--gold);
+    background: var(--gold-tint);
+  }
+  .tier-big-title { font-size: 16px; line-height: 24px; font-weight: 700; color: var(--fg); }
+  .tier-big-btn[aria-checked="true"] .tier-big-title { color: var(--gold); }
+  .tier-big-desc { font-size: 12px; line-height: 16px; color: var(--fg-muted); }
+
+  /* Bảng chọn Rank 2 cấp */
+  .rank-tier-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .rank-group-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-btn);
+    background: var(--surface-2);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+    text-align: left;
+  }
+  .rank-group-btn:hover { background: var(--surface-3); }
+  .rank-group-btn[aria-pressed="true"] {
+    border-color: var(--gold);
+    background: var(--gold-tint);
+    color: var(--gold);
+  }
+  .rank-sub-box {
+    display: grid;
+    gap: 8px;
+    padding: 12px;
+    border-radius: var(--r-btn);
+    background: var(--surface-2);
+    border: 1px solid rgb(242 180 99 / .35);
+  }
+  .rank-sub-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
+    gap: 8px;
+  }
+  .rank-sub-btn {
+    min-height: 44px;
+    padding: 0 8px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-btn);
+    background: var(--surface-3);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 700;
+    color: var(--fg);
+  }
+  .rank-sub-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .rank-sub-btn[aria-checked="true"] {
+    border-color: var(--gold);
+    background: var(--gold-tint);
+    color: var(--gold);
+  }
+
+  /* Ứng viên đổi đội */
+  .cand-list { display: grid; gap: 8px; }
+  .cand-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-btn);
+    background: var(--surface-2);
+    text-align: left;
+  }
+  .cand-btn:hover { background: var(--surface-3); border-color: var(--line-strong); }
+  .cand-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+  .cand-name { font-size: 14px; line-height: 20px; font-weight: 600; overflow-wrap: break-word; }
+  .cand-diff { flex: none; font-size: 12px; line-height: 16px; color: var(--fg-muted); white-space: nowrap; }
+  .cand-diff.good { color: var(--success); }
+
+  /* Hộp dán & hộp gửi đội hình */
+  .paste-textarea, .share-textarea {
+    width: 100%;
+    min-height: 224px;
+    padding: 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-btn);
+    background: var(--surface-2);
+    color: var(--fg);
+    font: 400 14px/20px Inter, system-ui, sans-serif;
+    resize: vertical;
+  }
+  .mobile-only { display: none; }
+
+  /* Responsive bằng @container app */
+  @container app (max-width: 1023px) {
+    .qk-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  }
+
+  @container app (max-width: 767px) {
+    .page { padding: 16px 16px 24px; gap: 12px; }
+    .qk-controls { gap: 8px; }
+    .segmented { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .segmented button { min-height: 36px; padding: 0 8px; font-size: 14px; }
+    .qk-sub-actions { width: 100%; display: flex; justify-content: space-between; gap: 8px; }
+    .qk-sub-actions .btn { flex: 1; min-height: 44px; padding: 0 12px; font-size: 14px; }
+
+    .roster-head { padding: 10px 12px; }
+    .roster-legend { display: none; }
+    .roster-row { min-height: 44px; padding: 2px 8px 2px 12px; gap: 6px; }
+    .name-input { height: 40px; font-size: 16px; padding: 4px 6px; }
+    .clear-btn { width: 32px; height: 32px; }
+    .tier-pills { display: none; }
+    .tier-chip-mobile { display: inline-flex; }
+    .level-chip { min-height: 36px; padding: 0 10px; max-width: 120px; }
+
+    /* Mobile: ẩn cột chưa active, chuyển đổi giữa danh sách và kết quả */
+    .qk-grid.mobile-show-list .qk-result-col { display: none; }
+    .qk-grid.mobile-show-result .qk-input-col { display: none; }
+    .page:has(.mobile-show-result) :is(.qk-head, .qk-controls) { display: none; }
+    .page:has(.mobile-show-result) .teams-board { gap: 8px; }
+    .mobile-only { display: inline-flex; }
+
+    .teams-board { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .t-row { height: 44px; }
+    .row-act-btn { min-height: 32px; padding: 0 12px; }
+
+    /* Thanh dính đáy trên bottomnav (bottom: 64px) */
+    .roster-foot, .result-sticky {
+      position: sticky;
+      bottom: 64px;
+      z-index: 9;
+      padding: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--r-card);
+      box-shadow: 0 -8px 24px rgb(0 0 0 / .45);
+    }
+    .roster-foot { flex-direction: column; align-items: stretch; gap: 8px; }
+    .roster-foot-btns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .roster-foot-btns.has-two { grid-template-columns: auto minmax(0, 1fr); }
+    .roster-foot-btns .btn { width: 100%; min-height: 44px; }
+
+    .result-actions {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 8px;
+      padding-top: 0;
+    }
+    .result-actions .btn { width: 100%; min-height: 44px; }
+  }
+</style>
+</head>
+<body>
+<script src="kit.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  /* ==================== DANH MỤC MÂM & RANK ==================== */
+  const TIER_SCORES = { '1': 8, '2': 4, '3': 2, '4': 1, '5': 0.5 };
+  const TIER_META = [
+    { key: '1', label: 'Mâm 1', desc: 'Mạnh nhất · gánh đội' },
+    { key: '2', label: 'Mâm 2', desc: 'Khá mạnh · ổn định' },
+    { key: '3', label: 'Mâm 3', desc: 'Trung bình · đều tay' },
+    { key: '4', label: 'Mâm 4', desc: 'Cơ bản · chơi giao lưu' },
+    { key: '5', label: 'Mâm 5', desc: 'Mới chơi · cần hỗ trợ' },
+  ];
+
+  const RANK_CATALOG = [
+    ['dong-iii', 'Đồng III', 1], ['dong-ii', 'Đồng II', 2], ['dong-i', 'Đồng I', 3],
+    ['bac-iii', 'Bạc III', 4], ['bac-ii', 'Bạc II', 5], ['bac-i', 'Bạc I', 6],
+    ['vang-iv', 'Vàng IV', 7], ['vang-iii', 'Vàng III', 8], ['vang-ii', 'Vàng II', 9], ['vang-i', 'Vàng I', 10],
+    ['bach-kim-v', 'Bạch Kim V', 11], ['bach-kim-iv', 'Bạch Kim IV', 12], ['bach-kim-iii', 'Bạch Kim III', 13], ['bach-kim-ii', 'Bạch Kim II', 14], ['bach-kim-i', 'Bạch Kim I', 15],
+    ['kim-cuong-v', 'Kim Cương V', 16], ['kim-cuong-iv', 'Kim Cương IV', 17], ['kim-cuong-iii', 'Kim Cương III', 18], ['kim-cuong-ii', 'Kim Cương II', 19], ['kim-cuong-i', 'Kim Cương I', 20],
+    ['tinh-anh-v', 'Tinh Anh V', 21], ['tinh-anh-iv', 'Tinh Anh IV', 22], ['tinh-anh-iii', 'Tinh Anh III', 23], ['tinh-anh-ii', 'Tinh Anh II', 24], ['tinh-anh-i', 'Tinh Anh I', 25],
+    ['cao-thu', 'Cao Thủ', 28],
+    ['dai-cao-thu-iv', 'Đại Cao Thủ IV', 30], ['dai-cao-thu-iii', 'Đại Cao Thủ III', 32], ['dai-cao-thu-ii', 'Đại Cao Thủ II', 34], ['dai-cao-thu-i', 'Đại Cao Thủ I', 36],
+    ['chien-tuong', 'Chiến Tướng', 40],
+    ['chien-than', 'Chiến Thần', 45],
+  ];
+  const RANK_MAP = Object.fromEntries(RANK_CATALOG.map(([id, label, score]) => [id, { id, label, score }]));
+
+  const RANK_GROUPS = [
+    { key: 'dong', label: 'Đồng', items: [['dong-iii', 'III'], ['dong-ii', 'II'], ['dong-i', 'I']] },
+    { key: 'bac', label: 'Bạc', items: [['bac-iii', 'III'], ['bac-ii', 'II'], ['bac-i', 'I']] },
+    { key: 'vang', label: 'Vàng', items: [['vang-iv', 'IV'], ['vang-iii', 'III'], ['vang-ii', 'II'], ['vang-i', 'I']] },
+    { key: 'bach-kim', label: 'Bạch Kim', items: [['bach-kim-v', 'V'], ['bach-kim-iv', 'IV'], ['bach-kim-iii', 'III'], ['bach-kim-ii', 'II'], ['bach-kim-i', 'I']] },
+    { key: 'kim-cuong', label: 'Kim Cương', items: [['kim-cuong-v', 'V'], ['kim-cuong-iv', 'IV'], ['kim-cuong-iii', 'III'], ['kim-cuong-ii', 'II'], ['kim-cuong-i', 'I']] },
+    { key: 'tinh-anh', label: 'Tinh Anh', items: [['tinh-anh-v', 'V'], ['tinh-anh-iv', 'IV'], ['tinh-anh-iii', 'III'], ['tinh-anh-ii', 'II'], ['tinh-anh-i', 'I']] },
+    { key: 'cao-thu', label: 'Cao Thủ', singleId: 'cao-thu', items: [] },
+    { key: 'dai-cao-thu', label: 'Đại Cao Thủ', items: [['dai-cao-thu-iv', 'IV'], ['dai-cao-thu-iii', 'III'], ['dai-cao-thu-ii', 'II'], ['dai-cao-thu-i', 'I']] },
+    { key: 'chien-tuong', label: 'Chiến Tướng', singleId: 'chien-tuong', items: [] },
+    { key: 'chien-than', label: 'Chiến Thần', singleId: 'chien-than', items: [] },
+  ];
+
+  const MODE_LABEL = { random: 'Ngẫu nhiên', tier: 'Theo mâm', rank: 'Theo rank' };
+
+  function makePresetPlayers(preset) {
+    const empty = Array.from({ length: 10 }, (_, i) => ({
+      id: `p-${i + 1}`, name: '', tier: '', rank: '', colorIdx: i % 6,
+    }));
+    if (preset === 'empty') return empty;
+    const sample = [
+      { name: 'Minh Khôi', tier: '1', rank: 'chien-tuong' },
+      { name: 'Hoàng Long', tier: '2', rank: 'cao-thu' },
+      { name: 'Gia Bảo', tier: '3', rank: 'tinh-anh-ii' },
+      { name: 'Thảo Vy', tier: '4', rank: 'kim-cuong-i' },
+      { name: 'Quốc Anh', tier: '', rank: '' },
+      { name: 'Tuấn Kiệt', tier: '', rank: '' },
+      { name: 'Ngọc Trâm', tier: '', rank: '' },
+      { name: 'Đức Huy', tier: '2', rank: 'dai-cao-thu-iv' },
+      { name: 'Hải Đăng', tier: '3', rank: 'tinh-anh-iii' },
+      { name: 'Mèo Ú', tier: '5', rank: 'bach-kim-i' },
+    ];
+    const count = preset === 'ten' ? 10 : 7;
+    for (let i = 0; i < count; i++) {
+      empty[i].name = sample[i].name;
+      empty[i].tier = preset === 'ten'
+        ? (sample[i].tier || ['1', '3', '4'][i % 3])
+        : sample[i].tier;
+      empty[i].rank = preset === 'ten'
+        ? (sample[i].rank || ['cao-thu', 'tinh-anh-i', 'kim-cuong-ii'][i % 3])
+        : sample[i].rank;
+    }
+    return empty;
+  }
+
+  /* ==================== THUẬT TOÁN CHIA TỐI ƯU 126 CÁCH ==================== */
+  function cleanName(name) {
+    return String(name || '').normalize('NFC').trim().replace(/\s+/gu, ' ');
+  }
+
+  function getScore(player, mode) {
+    if (mode === 'tier') return TIER_SCORES[player.tier] || 0;
+    if (mode === 'rank') return RANK_MAP[player.rank]?.score || 0;
+    return 0;
+  }
+
+  function fmtNum(n) {
+    const r = Math.round(n * 10) / 10;
+    return Number.isInteger(r) ? String(r) : r.toFixed(1);
+  }
+
+  function initialsOf(name) {
+    const parts = cleanName(name).split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    return (parts[0] || '?').slice(0, 2).toUpperCase();
+  }
+
+  function computeOptimalSplit(items, mode, prevBlueKey = '') {
+    if (mode === 'random') {
+      let pick = null;
+      for (let attempt = 0; attempt < 6; attempt++) {
+        const arr = items.slice();
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+        }
+        const blue = arr.slice(0, 5);
+        const key = blue.map((x) => x.id).sort().join('|');
+        pick = { blue, red: arr.slice(5, 10) };
+        if (key !== prevBlueKey) break;
+      }
+      return pick;
+    }
+
+    // Vét cạn toàn bộ C(9, 4) = 126 cách chia không phân biệt thứ tự đội
+    const scores = items.map((p) => Math.round(getScore(p, mode) * 2)); // nhân 2 để số nguyên tuyệt đối (0.5 -> 1)
+    const total = scores.reduce((a, b) => a + b, 0);
+    let minDiff = Infinity;
+    let best = [];
+
+    for (let a = 1; a <= 6; a++) {
+      for (let b = a + 1; b <= 7; b++) {
+        for (let c = b + 1; c <= 8; c++) {
+          for (let d = c + 1; d <= 9; d++) {
+            const sumA = scores[0] + scores[a] + scores[b] + scores[c] + scores[d];
+            const diff = Math.abs(total - 2 * sumA);
+            if (diff < minDiff) {
+              minDiff = diff;
+              best = [[0, a, b, c, d]];
+            } else if (diff === minDiff) {
+              best.push([0, a, b, c, d]);
+            }
+          }
+        }
+      }
+    }
+
+    // Mở rộng cả 2 chiều Xanh/Đỏ để người #1 không luôn cố định ở Đội Xanh
+    const candidates = [];
+    best.forEach((idxs) => {
+      const setA = new Set(idxs);
+      const blue = [];
+      const red = [];
+      items.forEach((p, i) => (setA.has(i) ? blue : red).push(p));
+      candidates.push({ blue, red, key: blue.map((x) => x.id).sort().join('|') });
+      candidates.push({ blue: red, red: blue, key: red.map((x) => x.id).sort().join('|') });
+    });
+
+    const fresh = prevBlueKey ? candidates.filter((c) => c.key !== prevBlueKey) : candidates;
+    const pool = fresh.length ? fresh : candidates;
+    const chosen = pool[Math.floor(Math.random() * pool.length)];
+    return { blue: chosen.blue, red: chosen.red, minDiff: minDiff / 2 };
+  }
+
+  /* ==================== TRẠNG THÁI ==================== */
+  let state = {
+    preset: 'seven',
+    mode: 'tier', // 'random' | 'tier' | 'rank'
+    players: makePresetPlayers('seven'),
+    showValidation: false,
+    pasteOverflowMsg: '',
+    result: null, // { mode, blue: Player[], red: Player[], manual: boolean }
+    stale: false,
+    mobileView: 'list', // 'list' | 'result'
+    gameRoomCode: '',
+  };
+  let undoSwap = null;
+
+  function isCompactApp() {
+    const app = document.querySelector('.app');
+    return app ? app.getBoundingClientRect().width <= 767 : window.innerWidth <= 767;
+  }
+
+  function createSheetDialog(ariaTitleId) {
+    const d = document.createElement('dialog');
+    d.className = 'sheet' + (isCompactApp() ? ' is-mobile-sheet' : '');
+    if (ariaTitleId) d.setAttribute('aria-labelledby', ariaTitleId);
+    return d;
+  }
+
+  function clearUndo() {
+    if (undoSwap?.timer) clearTimeout(undoSwap.timer);
+    undoSwap = null;
+    document.querySelector('.undo-bar')?.remove();
+  }
+
+  function showUndo(prevBlue, prevRed, prevManual, msg) {
+    clearUndo();
+    const timer = setTimeout(() => clearUndo(), 6000);
+    undoSwap = { blue: prevBlue.slice(), red: prevRed.slice(), manual: prevManual, timer };
+    const bar = document.createElement('div');
+    bar.className = 'undo-bar';
+    bar.setAttribute('role', 'status');
+    bar.innerHTML = `<span>${esc(msg)}</span><button type="button" class="btn ghost" id="btn-undo-swap">Hoàn tác</button>`;
+    bar.querySelector('#btn-undo-swap').addEventListener('click', () => {
+      if (!undoSwap || !state.result) return;
+      state.result.blue = undoSwap.blue;
+      state.result.red = undoSwap.red;
+      state.result.manual = undoSwap.manual;
+      clearUndo();
+      shell.toast('Đã hoàn tác đổi chỗ.');
+      renderResultSection();
+    });
+    document.body.append(bar);
+  }
+
+  /* ==================== PHÂN TÍCH TÍNH HỢP LỆ ==================== */
+  function analyzeRoster() {
+    const cleaned = state.players.map((p) => cleanName(p.name));
+    const lowerCounts = {};
+    cleaned.forEach((n) => {
+      if (!n) return;
+      const k = n.toLocaleLowerCase('vi');
+      lowerCounts[k] = (lowerCounts[k] || 0) + 1;
+    });
+
+    const dupFlags = cleaned.map((n) => Boolean(n && lowerCounts[n.toLocaleLowerCase('vi')] > 1));
+    const dupCount = dupFlags.filter(Boolean).length;
+    const filledCount = cleaned.filter(Boolean).length;
+    const missingNameIdx = cleaned.findIndex((n) => !n);
+
+    const missingLevelFlags = state.players.map((p, i) => {
+      if (state.mode === 'random') return false;
+      if (!cleaned[i]) return false;
+      return state.mode === 'tier' ? !TIER_SCORES[p.tier] : !RANK_MAP[p.rank];
+    });
+    const missingLevelNamed = missingLevelFlags.filter(Boolean).length;
+    const missingLevelAll = state.mode === 'random'
+      ? 0
+      : state.players.filter((p) => (state.mode === 'tier' ? !TIER_SCORES[p.tier] : !RANK_MAP[p.rank])).length;
+
+    const valid = filledCount === 10 && dupCount === 0 && missingLevelAll === 0;
+    return {
+      cleaned, dupFlags, dupCount, filledCount, missingNameIdx,
+      missingLevelFlags, missingLevelNamed, missingLevelAll, valid,
+    };
+  }
+
+  function markEdited() {
+    clearUndo();
+    if (state.result && !state.stale) {
+      state.stale = true;
+      renderResultSection();
+    }
+  }
+
+  /* ==================== CẬP NHẬT TRẠNG THÁI TẠI CHỖ (KHÔNG MẤT FOCUS) ==================== */
+  function syncRosterStatusAndRows() {
+    const info = analyzeRoster();
+    const listEl = document.getElementById('qk-roster-list');
+    if (listEl) {
+      const rows = listEl.querySelectorAll('.roster-row');
+      rows.forEach((row, i) => {
+        const p = state.players[i];
+        const isDup = info.dupFlags[i];
+        const isMissName = state.showValidation && !info.cleaned[i];
+        const isMissLvl = state.showValidation && info.cleaned[i] && info.missingLevelFlags[i];
+
+        row.classList.toggle('has-dup', isDup);
+        row.classList.toggle('has-warn', !isDup && (isMissName || isMissLvl));
+
+        const dupTag = row.querySelector('.row-dup-tag');
+        if (dupTag) dupTag.hidden = !isDup;
+
+        const clr = row.querySelector('.clear-btn');
+        if (clr) clr.hidden = !p.name;
+
+        const input = row.querySelector('.name-input');
+        if (input) {
+          input.setAttribute('aria-invalid', String(isDup || isMissName));
+          input.placeholder = (!p.name && i === info.missingNameIdx) ? 'Nhập tên' : '';
+        }
+
+        if (state.mode === 'tier') {
+          const pills = row.querySelector('.tier-pills');
+          if (pills) {
+            pills.classList.toggle('is-missing', isMissLvl);
+            pills.querySelectorAll('.tier-pill').forEach((btn) => {
+              const active = p.tier === btn.dataset.tierVal;
+              btn.setAttribute('aria-checked', String(active));
+              btn.tabIndex = (p.tier ? active : btn.dataset.tierVal === '1') ? 0 : -1;
+            });
+          }
+          const chip = row.querySelector('.tier-chip-mobile');
+          if (chip) {
+            chip.textContent = p.tier ? `Mâm ${p.tier}` : 'Chọn mâm';
+            chip.classList.toggle('is-set', Boolean(p.tier));
+            chip.classList.toggle('is-missing', isMissLvl);
+          }
+        } else if (state.mode === 'rank') {
+          const chip = row.querySelector('.rank-chip');
+          if (chip) {
+            chip.textContent = RANK_MAP[p.rank]?.label || 'Chọn rank';
+            chip.classList.toggle('is-set', Boolean(RANK_MAP[p.rank]));
+            chip.classList.toggle('is-missing', isMissLvl);
+          }
+        }
+      });
+    }
+
+    const noticeSlot = document.getElementById('qk-paste-notice');
+    if (noticeSlot) {
+      if (state.pasteOverflowMsg) {
+        noticeSlot.hidden = false;
+        noticeSlot.innerHTML = `<span>${esc(state.pasteOverflowMsg)}</span><button type="button" class="btn ghost" id="btn-dismiss-paste" style="min-height:32px;padding:0 8px">Đóng</button>`;
+        noticeSlot.querySelector('#btn-dismiss-paste')?.addEventListener('click', () => {
+          state.pasteOverflowMsg = '';
+          syncRosterStatusAndRows();
+        });
+      } else {
+        noticeSlot.hidden = true;
+        noticeSlot.innerHTML = '';
+      }
+    }
+
+    const statusEl = document.getElementById('qk-status-line');
+    if (statusEl) {
+      const parts = [`<strong>${info.filledCount}/10 người</strong>`];
+      if (info.dupCount > 0) {
+        parts.push('Có tên trùng nhau');
+      } else if (state.mode !== 'random') {
+        const missCount = info.filledCount === 10 ? info.missingLevelAll : info.missingLevelNamed;
+        if (missCount > 0) parts.push(`Còn ${missCount} người chưa chọn ${state.mode === 'tier' ? 'mâm' : 'rank'}`);
+        else if (info.filledCount === 10) parts.push('Sẵn sàng chia đội');
+      } else if (info.filledCount === 10) {
+        parts.push('Sẵn sàng chia đội');
+      }
+      statusEl.innerHTML = parts.join(' · ');
+      statusEl.className = 'status-line' + (
+        info.dupCount > 0
+          ? ' is-danger'
+          : (state.showValidation && !info.valid)
+            ? ' is-error'
+            : info.valid
+              ? ' is-ready'
+              : ''
+      );
+    }
+
+    const splitBtn = document.getElementById('btn-split');
+    const viewResBtn = document.getElementById('btn-view-result');
+    const footBtns = document.getElementById('qk-foot-btns');
+    if (splitBtn) {
+      const isPrimarySplit = !state.result || state.stale;
+      splitBtn.className = isPrimarySplit ? 'btn primary lg' : 'btn outline';
+      splitBtn.textContent = state.result ? 'Chia lại' : 'Chia đội';
+    }
+    if (viewResBtn && footBtns) {
+      const showViewRes = Boolean(state.result);
+      viewResBtn.hidden = !showViewRes;
+      footBtns.classList.toggle('has-two', showViewRes);
+    }
+  }
+
+  /* ==================== DÁN NHIỀU DÒNG ==================== */
+  function parseLines(text) {
+    return String(text || '')
+      .split(/\r?\n/)
+      .map((line) => line.replace(/^\s*(?:\d+\s*[.)\-:]|[-–—•*+])\s*/u, '').trim().replace(/\s+/gu, ' '))
+      .filter(Boolean)
+      .map((n) => n.slice(0, 60));
+  }
+
+  function applyPastedNames(names, startIdx = 0) {
+    if (!names.length) return;
+    markEdited();
+    let idx = startIdx;
+    let placed = 0;
+    const overflow = [];
+    names.forEach((name) => {
+      if (idx < 10) {
+        state.players[idx].name = name;
+        const inp = document.getElementById(`qk-name-${idx}`);
+        if (inp) inp.value = name;
+        idx += 1;
+        placed += 1;
+      } else {
+        overflow.push(name);
+      }
+    });
+
+    if (overflow.length > 0) {
+      const sample = overflow.slice(0, 3).join(', ') + (overflow.length > 3 ? '…' : '');
+      state.pasteOverflowMsg = `Đã điền ${placed} người (tối đa 10). Bỏ qua ${overflow.length} người thừa: ${sample}.`;
+    } else {
+      state.pasteOverflowMsg = '';
+      shell.toast(`Đã điền ${placed} tên vào danh sách.`);
+    }
+    syncRosterStatusAndRows();
+    const nextFocus = Math.min(9, idx);
+    document.getElementById(`qk-name-${nextFocus}`)?.focus();
+  }
+
+  function openPasteDialog() {
+    const d = createSheetDialog('paste-dlg-title');
+    d.innerHTML = `
+      <div class="stack">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="row between">
+          <h2 id="paste-dlg-title">Dán danh sách người chơi</h2>
+          <button type="button" class="btn ghost icon" id="pd-x" aria-label="Đóng">✕</button>
+        </div>
+        <label class="field">
+          <span>Danh sách tên</span>
+          <span class="small">Mỗi người một dòng. Tự bỏ số thứ tự và gạch đầu dòng.</span>
+          <textarea class="paste-textarea" id="pd-text" placeholder="1. Nam&#10;2. Hùng&#10;3. Thảo Vy&#10;..."></textarea>
+        </label>
+        <p class="small muted" id="pd-count" role="status">Tối đa 10 người. Dán nhiều hơn thì chỉ lấy 10 người đầu.</p>
+        <div class="row" style="justify-content:flex-end">
+          <button type="button" class="btn ghost" id="pd-cancel">Hủy</button>
+          <button type="button" class="btn primary" id="pd-apply" disabled>Điền vào danh sách</button>
+        </div>
+      </div>`;
+    document.body.append(d);
+
+    const ta = d.querySelector('#pd-text');
+    const cnt = d.querySelector('#pd-count');
+    const applyBtn = d.querySelector('#pd-apply');
+
+    ta.addEventListener('input', () => {
+      const parsed = parseLines(ta.value);
+      applyBtn.disabled = parsed.length === 0;
+      if (parsed.length === 0) {
+        cnt.textContent = 'Tối đa 10 người. Dán nhiều hơn thì chỉ lấy 10 người đầu.';
+        cnt.style.color = '';
+      } else if (parsed.length > 10) {
+        cnt.textContent = `Có ${parsed.length} tên. Chỉ lấy 10 người đầu, bỏ ${parsed.length - 10} người cuối.`;
+        cnt.style.color = 'var(--warning)';
+      } else {
+        cnt.textContent = `${parsed.length}/10 người`;
+        cnt.style.color = 'var(--success)';
+      }
+    });
+
+    d.querySelector('#pd-x').addEventListener('click', () => d.close());
+    d.querySelector('#pd-cancel').addEventListener('click', () => d.close());
+    applyBtn.addEventListener('click', () => {
+      const parsed = parseLines(ta.value);
+      if (!parsed.length) return;
+      // Nếu dán đủ 10 hoặc danh sách đang trống -> điền từ hàng 1; nếu ít hơn và có ô trống -> điền từ ô trống đầu tiên
+      const firstEmpty = state.players.findIndex((p) => !cleanName(p.name));
+      const startAt = (parsed.length >= 10 || firstEmpty < 0) ? 0 : firstEmpty;
+      d.close();
+      applyPastedNames(parsed, startAt);
+    });
+    d.addEventListener('close', () => d.remove());
+    d.showModal();
+    ta.focus();
+  }
+
+  /* ==================== BẢNG CHỌN MÂM (390PX) & RANK (2 CẤP) TỰ SANG NGƯỜI KẾ ==================== */
+  function findNextMissingIndex(afterIdx, field) {
+    const check = (idx) => {
+      const p = state.players[idx];
+      if (!cleanName(p.name)) return false;
+      return field === 'tier' ? !TIER_SCORES[p.tier] : !RANK_MAP[p.rank];
+    };
+    for (let step = 1; step <= 10; step++) {
+      const idx = (afterIdx + step) % 10;
+      if (check(idx)) return idx;
+    }
+    return -1;
+  }
+
+  function openTierSheet(startIdx) {
+    let idx = startIdx;
+    const d = createSheetDialog('tier-sheet-title');
+
+    function draw() {
+      const p = state.players[idx];
+      const displayName = cleanName(p.name) || `Người chơi ${idx + 1}`;
+      const remaining = state.players.filter((x) => cleanName(x.name) && !TIER_SCORES[x.tier]).length;
+
+      d.innerHTML = `
+        <div class="stack">
+          <div class="sheet-handle" aria-hidden="true"></div>
+          <div class="row between">
+            <div class="stack" style="gap:4px;min-width:0">
+              <h2 id="tier-sheet-title" style="font-size:16px;line-height:24px">${esc(displayName)}</h2>
+              <span class="small muted">Người ${idx + 1}/10${remaining > 0 ? ` · Còn ${remaining} người chưa chọn mâm` : ' · Đã đủ mâm'}</span>
+            </div>
+            <button type="button" class="btn ghost icon" id="ts-x" aria-label="Đóng">✕</button>
+          </div>
+          <div class="tier-big-list" role="radiogroup" aria-label="Chọn mâm cho ${esc(displayName)}">
+            ${TIER_META.map((t) => `
+              <button type="button" role="radio" class="tier-big-btn" data-pick-tier="${t.key}" aria-checked="${p.tier === t.key}">
+                <span class="tier-big-title">${t.label}</span>
+                <span class="tier-big-desc">${t.desc}</span>
+              </button>`).join('')}
+          </div>
+        </div>`;
+
+      d.querySelector('#ts-x').addEventListener('click', () => d.close());
+      d.querySelectorAll('[data-pick-tier]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.players[idx].tier = btn.dataset.pickTier;
+          markEdited();
+          syncRosterStatusAndRows();
+          const next = findNextMissingIndex(idx, 'tier');
+          if (next >= 0) {
+            idx = next;
+            draw();
+          } else {
+            d.close();
+          }
+        });
+      });
+    }
+
+    document.body.append(d);
+    draw();
+    d.addEventListener('close', () => d.remove());
+    d.showModal();
+  }
+
+  function openRankPicker(startIdx) {
+    let idx = startIdx;
+    let activeGroupKey = '';
+    const d = createSheetDialog('rank-sheet-title');
+
+    function syncGroupForCurrent() {
+      const curRank = state.players[idx]?.rank || '';
+      const found = RANK_GROUPS.find((g) => g.singleId === curRank || g.items.some(([id]) => id === curRank));
+      activeGroupKey = found && !found.singleId ? found.key : '';
+    }
+
+    function commitRank(rankId) {
+      state.players[idx].rank = rankId;
+      markEdited();
+      syncRosterStatusAndRows();
+      const next = findNextMissingIndex(idx, 'rank');
+      if (next >= 0) {
+        idx = next;
+        syncGroupForCurrent();
+        draw();
+      } else {
+        d.close();
+      }
+    }
+
+    function draw() {
+      const p = state.players[idx];
+      const displayName = cleanName(p.name) || `Người chơi ${idx + 1}`;
+      const remaining = state.players.filter((x) => cleanName(x.name) && !RANK_MAP[x.rank]).length;
+      const activeGroup = RANK_GROUPS.find((g) => g.key === activeGroupKey);
+
+      d.innerHTML = `
+        <div class="stack">
+          <div class="sheet-handle" aria-hidden="true"></div>
+          <div class="row between">
+            <div class="stack" style="gap:4px;min-width:0">
+              <h2 id="rank-sheet-title" style="font-size:16px;line-height:24px">${esc(displayName)}</h2>
+              <span class="small muted">Người ${idx + 1}/10${remaining > 0 ? ` · Còn ${remaining} người chưa chọn rank` : ' · Đã đủ rank'}</span>
+            </div>
+            <button type="button" class="btn ghost icon" id="rs-x" aria-label="Đóng">✕</button>
+          </div>
+
+          <div class="rank-tier-grid" aria-label="Chọn bậc rank">
+            ${RANK_GROUPS.map((g) => {
+              const isSelected = g.singleId ? p.rank === g.singleId : activeGroupKey === g.key;
+              return `
+                <button type="button" class="rank-group-btn" data-rank-group="${g.key}" aria-pressed="${isSelected}">
+                  <span>${esc(g.label)}</span>
+                  <span class="small muted">${g.singleId ? 'Chọn' : `${g.items.length} bậc`}</span>
+                </button>`;
+            }).join('')}
+          </div>
+
+          ${activeGroup ? `
+            <div class="rank-sub-box" aria-label="Chọn phân hạng ${esc(activeGroup.label)}">
+              <span class="small" style="font-weight:600;color:var(--gold)">Chọn phân hạng ${esc(activeGroup.label)}</span>
+              <div class="rank-sub-row" role="radiogroup">
+                ${activeGroup.items.map(([rid, roman]) => `
+                  <button type="button" role="radio" class="rank-sub-btn" data-pick-rank="${rid}" aria-checked="${p.rank === rid}">${roman}</button>`).join('')}
+              </div>
+            </div>` : '<p class="small muted">Chọn bậc rank trước, sau đó chọn phân hạng nếu có.</p>'}
+        </div>`;
+
+      d.querySelector('#rs-x').addEventListener('click', () => d.close());
+      d.querySelectorAll('[data-rank-group]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const g = RANK_GROUPS.find((x) => x.key === btn.dataset.rankGroup);
+          if (!g) return;
+          if (g.singleId) {
+            commitRank(g.singleId);
+          } else {
+            activeGroupKey = g.key;
+            draw();
+          }
+        });
+      });
+      d.querySelectorAll('[data-pick-rank]').forEach((btn) => {
+        btn.addEventListener('click', () => commitRank(btn.dataset.pickRank));
+      });
+    }
+
+    syncGroupForCurrent();
+    document.body.append(d);
+    draw();
+    d.addEventListener('close', () => d.remove());
+    d.showModal();
+  }
+
+  /* ==================== ĐỔI NGƯỜI & GỬI ĐỘI HÌNH ==================== */
+  function postSwapDiff(sideA, idA, idB) {
+    if (!state.result || state.result.mode === 'random') return null;
+    const blue = state.result.blue.slice();
+    const red = state.result.red.slice();
+    if (sideA === 'blue') {
+      const ia = blue.findIndex((x) => x.id === idA);
+      const ib = red.findIndex((x) => x.id === idB);
+      const tmp = blue[ia]; blue[ia] = red[ib]; red[ib] = tmp;
+    } else {
+      const ia = red.findIndex((x) => x.id === idA);
+      const ib = blue.findIndex((x) => x.id === idB);
+      const tmp = red[ia]; red[ia] = blue[ib]; blue[ib] = tmp;
+    }
+    const bp = blue.reduce((s, p) => s + getScore(p, state.result.mode), 0);
+    const rp = red.reduce((s, p) => s + getScore(p, state.result.mode), 0);
+    const diff = Math.round(Math.abs(bp - rp) * 10) / 10;
+    return diff === 0
+      ? { text: 'Cân bằng', good: true }
+      : { text: `Chênh ${fmtNum(diff)}đ`, good: false };
+  }
+
+  function openSwapSheet(side, playerId) {
+    if (!state.result || state.stale) return;
+    const team = side === 'blue' ? state.result.blue : state.result.red;
+    const opp = side === 'blue' ? state.result.red : state.result.blue;
+    const me = team.find((x) => x.id === playerId);
+    if (!me) return;
+
+    const d = createSheetDialog('swap-dlg-title');
+    d.innerHTML = `
+      <div class="stack">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="row between">
+          <div class="row" style="gap:12px;min-width:0">
+            <span class="avatar sm av-${me.colorIdx}" aria-hidden="true">${esc(initialsOf(me.name))}</span>
+            <div class="stack" style="gap:4px;min-width:0">
+              <h2 id="swap-dlg-title" style="font-size:16px;line-height:24px">${esc(me.name)}</h2>
+              <span class="small muted">${side === 'blue' ? 'Đội Xanh' : 'Đội Đỏ'}${state.result.mode === 'tier' ? ` · Mâm ${me.tier}` : state.result.mode === 'rank' ? ` · ${RANK_MAP[me.rank]?.label || ''}` : ''}</span>
+            </div>
+          </div>
+          <button type="button" class="btn ghost icon" id="sw-x" aria-label="Đóng">✕</button>
+        </div>
+
+        <div class="stack" style="gap:8px">
+          <span class="small muted" style="font-weight:600">Đổi chỗ với ${side === 'blue' ? 'Đội Đỏ' : 'Đội Xanh'}</span>
+          <div class="cand-list">
+            ${opp.map((op) => {
+              const diff = postSwapDiff(side, me.id, op.id);
+              return `
+                <button type="button" class="cand-btn" data-swap-target="${esc(op.id)}">
+                  <span class="cand-left">
+                    <span class="avatar xs av-${op.colorIdx}" aria-hidden="true">${esc(initialsOf(op.name))}</span>
+                    <span class="cand-name">${esc(op.name)}</span>
+                  </span>
+                  ${diff ? `<span class="cand-diff${diff.good ? ' good' : ''}">${esc(diff.text)}</span>` : '<span class="cand-diff">Đổi chỗ</span>'}
+                </button>`;
+            }).join('')}
+          </div>
+        </div>
+      </div>`;
+
+    document.body.append(d);
+    d.querySelector('#sw-x').addEventListener('click', () => d.close());
+    d.querySelectorAll('[data-swap-target]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.dataset.swapTarget;
+        const prevBlue = state.result.blue.slice();
+        const prevRed = state.result.red.slice();
+        const prevManual = state.result.manual;
+        let targetName = '';
+        if (side === 'blue') {
+          const ia = state.result.blue.findIndex((x) => x.id === playerId);
+          const ib = state.result.red.findIndex((x) => x.id === targetId);
+          targetName = state.result.red[ib].name;
+          const tmp = state.result.blue[ia];
+          state.result.blue[ia] = state.result.red[ib];
+          state.result.red[ib] = tmp;
+        } else {
+          const ia = state.result.red.findIndex((x) => x.id === playerId);
+          const ib = state.result.blue.findIndex((x) => x.id === targetId);
+          targetName = state.result.blue[ib].name;
+          const tmp = state.result.red[ia];
+          state.result.red[ia] = state.result.blue[ib];
+          state.result.blue[ib] = tmp;
+        }
+        state.result.manual = true;
+        d.close();
+        renderResultSection();
+        showUndo(prevBlue, prevRed, prevManual, `Đã đổi chỗ ${me.name} và ${targetName}.`);
+      });
+    });
+    d.addEventListener('close', () => d.remove());
+    d.showModal();
+  }
+
+  function buildShareText() {
+    const r = state.result;
+    if (!r) return '';
+    const lines = [];
+    lines.push(`Chia đội nhanh · ${MODE_LABEL[r.mode]}${r.manual ? ' · Chỉnh tay' : ''}`);
+    if (state.gameRoomCode.trim()) lines.push(`ID phòng trong game:${state.gameRoomCode.trim()}`);
+    lines.push('');
+    lines.push('Đội Xanh:');
+    r.blue.forEach((p, i) => lines.push(`${i + 1}. ${p.name}`));
+    lines.push('');
+    lines.push('Đội Đỏ:');
+    r.red.forEach((p, i) => lines.push(`${i + 1}. ${p.name}`));
+    return lines.join('\n');
+  }
+
+  function openShareDialog() {
+    if (!state.result || state.stale) return;
+    const hasWebShare = typeof navigator.share === 'function';
+    const d = createSheetDialog('share-dlg-title');
+    d.innerHTML = `
+      <div class="stack">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="row between">
+          <h2 id="share-dlg-title">Chia sẻ đội hình</h2>
+          <button type="button" class="btn ghost icon" id="sh-x" aria-label="Đóng">✕</button>
+        </div>
+        <label class="field">
+          <span>ID phòng trong game <span class="small muted">(không bắt buộc)</span></span>
+          <input class="input" id="sh-code" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="Ví dụ: 482913" value="${esc(state.gameRoomCode)}">
+        </label>
+        <label class="field">
+          <span>Xem trước nội dung</span>
+          <textarea class="share-textarea" id="sh-preview" readonly></textarea>
+        </label>
+        <p class="small" id="sh-fallback" style="color:var(--warning)" hidden>Không thể tự sao chép. Nội dung đã chọn sẵn — hãy sao chép thủ công.</p>
+        <div class="row" style="justify-content:flex-end">
+          <button type="button" class="btn ghost" id="sh-close">Đóng</button>
+          ${hasWebShare ? '<button type="button" class="btn outline" id="sh-native">Chia sẻ</button>' : ''}
+          <button type="button" class="btn primary" id="sh-copy">Sao chép</button>
+        </div>
+      </div>`;
+    document.body.append(d);
+
+    const codeInp = d.querySelector('#sh-code');
+    const preview = d.querySelector('#sh-preview');
+    const fallback = d.querySelector('#sh-fallback');
+    preview.value = buildShareText();
+
+    codeInp.addEventListener('input', (e) => {
+      state.gameRoomCode = e.target.value;
+      preview.value = buildShareText();
+    });
+
+    d.querySelector('#sh-copy').addEventListener('click', async () => {
+      fallback.hidden = true;
+      try {
+        if (!navigator.clipboard?.writeText) throw new Error('no-clipboard');
+        await navigator.clipboard.writeText(preview.value);
+        shell.toast('Đã sao chép đội hình.');
+      } catch {
+        fallback.hidden = false;
+        preview.focus();
+        preview.select();
+        try { preview.setSelectionRange(0, preview.value.length); } catch {}
+      }
+    });
+
+    d.querySelector('#sh-native')?.addEventListener('click', async () => {
+      try { await navigator.share({ title: 'Đội hình 5v5', text: preview.value }); } catch {}
+    });
+
+    d.querySelector('#sh-x').addEventListener('click', () => d.close());
+    d.querySelector('#sh-close').addEventListener('click', () => d.close());
+    d.addEventListener('close', () => d.remove());
+    d.showModal();
+  }
+
+  /* ==================== CHIA ĐỘI ==================== */
+  function runSplit() {
+    state.showValidation = true;
+    const info = analyzeRoster();
+    syncRosterStatusAndRows();
+
+    if (!info.valid) {
+      if (info.dupCount > 0) {
+        const firstDup = info.dupFlags.findIndex(Boolean);
+        document.getElementById(`qk-name-${firstDup}`)?.focus();
+        shell.toast('Có tên trùng nhau. Hãy sửa lại trước khi chia đội.');
+      } else if (info.missingNameIdx >= 0) {
+        document.getElementById(`qk-name-${info.missingNameIdx}`)?.focus();
+        shell.toast(`Thiếu ${10 - info.filledCount} người để đủ 10.`);
+      } else {
+        const firstMissLvl = info.missingLevelFlags.findIndex(Boolean);
+        if (firstMissLvl >= 0) {
+          if (state.mode === 'tier' && isCompactApp()) openTierSheet(firstMissLvl);
+          else if (state.mode === 'rank') openRankPicker(firstMissLvl);
+          else document.querySelector(`[data-tier-row="${firstMissLvl}"]`)?.focus();
+        }
+        shell.toast(`Còn ${info.missingLevelAll} người chưa chọn ${state.mode === 'tier' ? 'mâm' : 'rank'}.`);
+      }
+      return;
+    }
+
+    clearUndo();
+    const entries = state.players.map((p) => ({ ...p, name: cleanName(p.name) }));
+    const prevKey = state.result ? state.result.blue.map((x) => x.id).sort().join('|') : '';
+    const split = computeOptimalSplit(entries, state.mode, prevKey);
+    state.result = {
+      mode: state.mode,
+      blue: split.blue,
+      red: split.red,
+      manual: false,
+    };
+    state.stale = false;
+    state.mobileView = 'result';
+    syncMobileViewClass();
+    syncRosterStatusAndRows();
+    renderResultSection();
+    shell.toast('Đã chia đội.');
+  }
+
+  function syncMobileViewClass() {
+    const grid = document.getElementById('qk-grid');
+    if (!grid) return;
+    grid.classList.toggle('mobile-show-result', state.mobileView === 'result' && Boolean(state.result));
+    grid.classList.toggle('mobile-show-list', !(state.mobileView === 'result' && Boolean(state.result)));
+  }
+
+  /* ==================== RENDER KHỐI DANH SÁCH (CHỈ KHI ĐỔI MODE / PRESET) ==================== */
+  function renderRosterRows() {
+    const listEl = document.getElementById('qk-roster-list');
+    const legendEl = document.getElementById('qk-roster-legend');
+    if (!listEl) return;
+
+    if (legendEl) {
+      legendEl.textContent = state.mode === 'tier'
+        ? 'Mâm 1 mạnh nhất · Mâm 5 mới chơi'
+        : state.mode === 'rank'
+          ? 'Chọn bậc rank cho từng người'
+          : 'Chia ngẫu nhiên 5v5';
+    }
+
+    listEl.innerHTML = state.players.map((p, i) => {
+      let levelControl = '';
+      if (state.mode === 'tier') {
+        levelControl = `
+          <div class="tier-pills" role="radiogroup" aria-label="Mâm cho người chơi ${i + 1}" data-tier-group="${i}">
+            ${['1', '2', '3', '4', '5'].map((t) => `
+              <button type="button" role="radio" class="tier-pill" data-tier-row="${i}" data-tier-val="${t}" aria-checked="${p.tier === t}" tabindex="${(p.tier ? p.tier === t : t === '1') ? '0' : '-1'}">${t}</button>`).join('')}
+          </div>
+          <button type="button" class="level-chip tier-chip-mobile${p.tier ? ' is-set' : ''}" data-open-tier="${i}" aria-label="Chọn mâm cho người chơi ${i + 1}">${p.tier ? `Mâm ${p.tier}` : 'Chọn mâm'}</button>`;
+      } else if (state.mode === 'rank') {
+        levelControl = `
+          <button type="button" class="level-chip rank-chip${RANK_MAP[p.rank] ? ' is-set' : ''}" data-open-rank="${i}" aria-label="Chọn rank cho người chơi ${i + 1}">${esc(RANK_MAP[p.rank]?.label || 'Chọn rank')}</button>`;
+      }
+
+      return `
+        <li class="roster-row" data-row-idx="${i}">
+          <span class="row-num" aria-hidden="true">${i + 1}</span>
+          <div class="row-input-wrap">
+            <input
+              type="text"
+              id="qk-name-${i}"
+              class="name-input"
+              maxlength="60"
+              value="${esc(p.name)}"
+              aria-label="Tên người chơi ${i + 1}"
+              autocomplete="off"
+              data-name-idx="${i}"
+            >
+            <span class="row-dup-tag" hidden>Trùng tên</span>
+            <button type="button" class="clear-btn" data-clear-idx="${i}" aria-label="Xóa tên người chơi ${i + 1}" ${p.name ? '' : 'hidden'}>✕</button>
+          </div>
+          ${levelControl}
+        </li>`;
+    }).join('');
+
+    // Gắn sự kiện một lần cho toàn bộ 10 hàng — không bao giờ render lại khi đang gõ
+    listEl.querySelectorAll('.name-input').forEach((inp) => {
+      const idx = Number(inp.dataset.nameIdx);
+      inp.addEventListener('input', (e) => {
+        state.players[idx].name = e.target.value;
+        markEdited();
+        syncRosterStatusAndRows();
+      });
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (idx < 9) document.getElementById(`qk-name-${idx + 1}`)?.focus();
+          else document.getElementById('btn-split')?.focus();
+        } else if (e.key === 'Backspace' && inp.value === '' && idx > 0) {
+          e.preventDefault();
+          const prev = document.getElementById(`qk-name-${idx - 1}`);
+          if (prev) {
+            prev.focus();
+            prev.setSelectionRange(prev.value.length, prev.value.length);
+          }
+        }
+      });
+      inp.addEventListener('paste', (e) => {
+        const text = e.clipboardData?.getData('text') || '';
+        if (!/\r?\n/.test(text)) return;
+        const parsed = parseLines(text);
+        if (parsed.length <= 1) return;
+        e.preventDefault();
+        applyPastedNames(parsed, idx);
+      });
+    });
+
+    listEl.querySelectorAll('[data-clear-idx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.clearIdx);
+        state.players[idx].name = '';
+        const inp = document.getElementById(`qk-name-${idx}`);
+        if (inp) { inp.value = ''; inp.focus(); }
+        markEdited();
+        syncRosterStatusAndRows();
+      });
+    });
+
+    listEl.querySelectorAll('[data-tier-row]').forEach((btn) => {
+      const idx = Number(btn.dataset.tierRow);
+      btn.addEventListener('click', () => {
+        state.players[idx].tier = btn.dataset.tierVal;
+        markEdited();
+        syncRosterStatusAndRows();
+      });
+      btn.addEventListener('keydown', (e) => {
+        const cur = Number(btn.dataset.tierVal);
+        let nextVal = null;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') nextVal = cur === 5 ? 1 : cur + 1;
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') nextVal = cur === 1 ? 5 : cur - 1;
+        else if (['1', '2', '3', '4', '5'].includes(e.key)) nextVal = Number(e.key);
+        if (nextVal !== null) {
+          e.preventDefault();
+          state.players[idx].tier = String(nextVal);
+          markEdited();
+          syncRosterStatusAndRows();
+          listEl.querySelector(`[data-tier-row="${idx}"][data-tier-val="${nextVal}"]`)?.focus();
+        }
+      });
+    });
+
+    listEl.querySelectorAll('[data-open-tier]').forEach((btn) => {
+      btn.addEventListener('click', () => openTierSheet(Number(btn.dataset.openTier)));
+    });
+    listEl.querySelectorAll('[data-open-rank]').forEach((btn) => {
+      btn.addEventListener('click', () => openRankPicker(Number(btn.dataset.openRank)));
+    });
+
+    syncRosterStatusAndRows();
+  }
+
+  /* ==================== RENDER KHỐI KẾT QUẢ ==================== */
+  function renderResultSection() {
+    const col = document.getElementById('qk-result-col');
+    if (!col) return;
+
+    if (!state.result) {
+      col.innerHTML = `
+        <section class="result-empty" aria-label="Kết quả chia đội">
+          <h2>Kết quả chia đội</h2>
+          <p class="muted">Nhập đủ 10 người rồi bấm Chia đội. Sau đó có thể đổi chỗ và chia sẻ đội hình.</p>
+        </section>`;
+      syncMobileViewClass();
+      return;
+    }
+
+    const r = state.result;
+    const showScore = r.mode !== 'random';
+    const bp = showScore ? r.blue.reduce((s, p) => s + getScore(p, r.mode), 0) : 0;
+    const rp = showScore ? r.red.reduce((s, p) => s + getScore(p, r.mode), 0) : 0;
+    const diff = Math.round(Math.abs(bp - rp) * 10) / 10;
+    const pct = (bp + rp) > 0 ? Math.round((bp / (bp + rp)) * 100) : 50;
+
+    function teamColHtml(side, list, totalPts) {
+      const title = side === 'blue' ? 'Đội Xanh' : 'Đội Đỏ';
+      return `
+        <div class="team-col ${side}">
+          <div class="team-col-head">
+            <span class="team-title">${title}</span>
+            <span class="small muted">${showScore ? `${fmtNum(totalPts)}đ · ` : ''}${list.length}/5</span>
+          </div>
+          <div>
+            ${list.map((p) => {
+              const lvl = r.mode === 'tier' ? `Mâm ${p.tier}` : r.mode === 'rank' ? (RANK_MAP[p.rank]?.label || '') : '';
+              return `
+                <div class="t-row" data-result-row>
+                  <button type="button" class="t-row-main" data-swap-side="${side}" data-swap-id="${esc(p.id)}" ${state.stale ? 'disabled' : ''} title="${esc(p.name)}">
+                    <span class="avatar xs av-${p.colorIdx}" aria-hidden="true">${esc(initialsOf(p.name))}</span>
+                    <span class="t-name">${esc(p.name)}</span>
+                    ${lvl ? `<span class="t-level">${esc(lvl)}</span>` : ''}
+                  </button>
+                  <button type="button" class="row-act-btn" data-swap-side="${side}" data-swap-id="${esc(p.id)}" ${state.stale ? 'disabled' : ''}>Đổi chỗ</button>
+                </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+    }
+
+    col.innerHTML = `
+      <section class="card stack" aria-label="Kết quả chia đội">
+        <div class="row between">
+          <div class="row" style="gap:8px">
+            <button type="button" class="btn ghost mobile-only" id="btn-edit-list" style="min-height:36px;padding:0 8px">← Sửa danh sách</button>
+            <h2>Kết quả</h2>
+          </div>
+          <div class="row" style="gap:8px">
+            <span class="badge">${MODE_LABEL[r.mode]}</span>
+            ${r.manual ? '<span class="badge gold">Chỉnh tay</span>' : ''}
+          </div>
+        </div>
+
+        ${state.stale ? '<div class="notice-bar" role="status">Danh sách đã thay đổi. Bấm Chia lại để cập nhật đội hình.</div>' : ''}
+
+        ${showScore ? `
+          <div class="balance-strip" aria-label="Tổng điểm và chênh lệch">
+            <span class="score-blue"><strong>Xanh ${fmtNum(bp)}đ</strong></span>
+            <div class="balance-bar" aria-hidden="true"><div class="balance-fill" style="width:${pct}%"></div></div>
+            <span class="score-red"><strong>${fmtNum(rp)}đ Đỏ</strong></span>
+            <span class="badge ${diff === 0 ? 'success' : ''}" id="qk-diff-badge">${diff === 0 ? 'Cân bằng' : `Chênh ${fmtNum(diff)}đ`}</span>
+          </div>` : ''}
+
+        <div class="teams-board">
+          ${teamColHtml('blue', r.blue, bp)}
+          ${teamColHtml('red', r.red, rp)}
+        </div>
+
+        <div class="result-sticky">
+          <div class="result-actions">
+            <button type="button" class="btn ${state.stale ? 'primary lg' : 'outline'}" id="btn-resplit">Chia lại</button>
+            <button type="button" class="btn ${state.stale ? 'outline' : 'primary lg'}" id="btn-share-lineup" ${state.stale ? 'disabled' : ''}>Chia sẻ đội hình</button>
+          </div>
+        </div>
+      </section>`;
+
+    col.querySelector('#btn-edit-list')?.addEventListener('click', () => {
+      state.mobileView = 'list';
+      syncMobileViewClass();
+    });
+    col.querySelectorAll('[data-swap-id]').forEach((btn) => {
+      btn.addEventListener('click', () => openSwapSheet(btn.dataset.swapSide, btn.dataset.swapId));
+    });
+    col.querySelector('#btn-resplit')?.addEventListener('click', runSplit);
+    col.querySelector('#btn-share-lineup')?.addEventListener('click', openShareDialog);
+    syncMobileViewClass();
+  }
+
+  /* ==================== KHUNG CHÍNH ==================== */
+  function mountPage() {
+    shell.main.innerHTML = `
+      <header class="qk-head">
+        <div class="qk-head-text">
+          <h1>Chia đội nhanh</h1>
+          <p class="qk-sub">Nhập đủ 10 người rồi chia 5v5 ngay. Không cần đăng nhập hay tạo phòng.</p>
+        </div>
+      </header>
+
+      <div class="qk-controls">
+        <div class="segmented" role="radiogroup" aria-label="Cách chia đội" id="qk-mode-group">
+          ${['random', 'tier', 'rank'].map((m) => `
+            <button type="button" role="radio" data-mode="${m}" aria-checked="${state.mode === m}">${MODE_LABEL[m]}</button>`).join('')}
+        </div>
+        <div class="row qk-sub-actions">
+          <button type="button" class="btn outline" id="btn-open-paste">Dán danh sách</button>
+          <button type="button" class="btn ghost" id="btn-clear-all">Xóa danh sách</button>
+        </div>
+      </div>
+
+      <div class="qk-grid mobile-show-list" id="qk-grid">
+        <div class="qk-col qk-input-col">
+          <section class="card roster-card" aria-label="Danh sách 10 người chơi">
+            <div class="roster-head">
+              <span class="roster-title">Danh sách người chơi</span>
+              <span class="roster-legend" id="qk-roster-legend"></span>
+            </div>
+            <ol class="roster-list" id="qk-roster-list"></ol>
+          </section>
+
+          <div class="notice-bar" id="qk-paste-notice" role="status" hidden></div>
+
+          <div class="roster-foot" aria-label="Trạng thái và chia đội">
+            <span class="status-line" id="qk-status-line" role="status"></span>
+            <div class="row roster-foot-btns" id="qk-foot-btns">
+              <button type="button" class="btn outline mobile-only" id="btn-view-result" hidden>Xem kết quả</button>
+              <button type="button" class="btn primary lg" id="btn-split">Chia đội</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="qk-col qk-result-col" id="qk-result-col"></div>
+      </div>`;
+
+    document.querySelectorAll('#qk-mode-group [data-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextMode = btn.dataset.mode;
+        if (state.mode === nextMode) return;
+        state.mode = nextMode;
+        document.querySelectorAll('#qk-mode-group [data-mode]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === nextMode)));
+        markEdited();
+        renderRosterRows();
+      });
+    });
+
+    document.getElementById('btn-open-paste').addEventListener('click', openPasteDialog);
+    document.getElementById('btn-clear-all').addEventListener('click', async () => {
+      const hasData = state.players.some((p) => p.name || p.tier || p.rank) || Boolean(state.result);
+      if (hasData) {
+        const ok = await shell.confirm({
+          title: 'Xóa toàn bộ danh sách?',
+          text: 'Toàn bộ tên, mâm/rank và kết quả chia đội sẽ bị xóa.',
+          action: 'Xóa danh sách',
+          danger: true,
+        });
+        if (!ok) return;
+      }
+      clearUndo();
+      state.players = makePresetPlayers('empty');
+      state.result = null;
+      state.stale = false;
+      state.showValidation = false;
+      state.pasteOverflowMsg = '';
+      state.mobileView = 'list';
+      renderRosterRows();
+      renderResultSection();
+      shell.toast('Đã xóa danh sách.');
+      document.getElementById('qk-name-0')?.focus();
+    });
+
+    document.getElementById('btn-split').addEventListener('click', runSplit);
+    document.getElementById('btn-view-result').addEventListener('click', () => {
+      state.mobileView = 'result';
+      syncMobileViewClass();
+    });
+
+    renderRosterRows();
+    renderResultSection();
+  }
+
+  function applyPreset(preset) {
+    clearUndo();
+    state.preset = preset;
+    state.mode = 'tier';
+    state.players = makePresetPlayers(preset);
+    state.showValidation = false;
+    state.pasteOverflowMsg = '';
+    state.result = null;
+    state.stale = false;
+    state.mobileView = 'list';
+    state.gameRoomCode = '';
+    document.querySelectorAll('#qk-mode-group [data-mode]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === state.mode)));
+    renderRosterRows();
+    renderResultSection();
+  }
+
+  /* ==================== KHỞI TẠO SHELL ==================== */
+  const shell = mountShell({
+    page: 'quick',
+    wide: false,
+    controls: [
+      {
+        id: 'preset',
+        label: 'Dữ liệu',
+        value: 'seven',
+        options: [
+          ['empty', 'Trống'],
+          ['seven', '7 người'],
+          ['ten', 'Đủ 10'],
+        ],
+        onChange: (val) => applyPreset(val),
+      },
+    ],
+    onReset: () => {
+      shell.setControl('preset', 'seven');
+      applyPreset('seven');
+      shell.toast('Đã khôi phục dữ liệu mẫu.');
+    },
+  });
+
+  shell.setMe('');
+  document.querySelector('#me button')?.addEventListener('click', () => {
+    shell.toast('Chia đội nhanh dùng được ngay, không cần đăng nhập.');
+  });
+
+  mountPage();
+})();
+</script>
+</body>
+</html>

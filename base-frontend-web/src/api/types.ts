@@ -95,6 +95,8 @@ export type Room = Omit<MockRoom, 'status'> & {
   inviteCode?: string
   isMember?: boolean
   metadataUnavailable?: boolean
+  /** "Từng ván" | "BO3"… */
+  formatLabel?: string
 }
 
 /** Nhãn phong cách ngắn thay cho nhãn mode của wizard cũ. */

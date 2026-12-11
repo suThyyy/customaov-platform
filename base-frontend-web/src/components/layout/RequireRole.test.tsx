@@ -23,6 +23,7 @@ describe('RequireRole', () => {
     auth.role = role; mount()
     expect(screen.queryByText('protected-content')).toBeNull()
     expect(screen.getByRole('alert')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Về trang chủ' }).getAttribute('href')).toBe('/')
   })
   it.each(['admin', 'super_admin'])('allows organizer %s', role => {
     auth.role = role; mount(); expect(screen.getByText('protected-content')).toBeTruthy()

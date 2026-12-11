@@ -1,0 +1,1010 @@
+[
+  {
+    "id": "chuy-bang-suong",
+    "name": "Chùy băng sương",
+    "group": "Công",
+    "tier": 3,
+    "price": 2060,
+    "image": "/game-data/items/chuy-bang-suong.webp",
+    "description": "+60 Công vật lý\n+30% Tốc đánh\n+900 Máu tối đa\nNội tại duy nhất – Đông băng: Đánh thường và tung chiêu làm chậm 5% – 10% tốc chạy của mục tiêu trong 1.5 giây, cộng dồn tối đa 2 lần.\nNội tại duy nhất – Hàn khí: Đánh thường và tung chiêu gây thêm 140 – 280 (+45% công vật lý thêm) sát thương vật lý. Hồi chiêu 3 giây."
+  },
+  {
+    "id": "huyet-anh-dao",
+    "name": "Huyết ảnh đao",
+    "group": "Công",
+    "tier": 2,
+    "price": 830,
+    "image": "/game-data/items/huyet-anh-dao.webp",
+    "description": "+30 Công vật lý\n+10% Hút máu\nNội tại – Huyết yến: Khi bản thân thấp hơn 30% máu, trong 5 giây tích lũy hồi 400 – 610 máu tối đa. Hồi chiêu 20 giây."
+  },
+  {
+    "id": "the-uoc-carano",
+    "name": "Thệ ước Carano",
+    "group": "Phép",
+    "tier": 3,
+    "price": 2050,
+    "image": "/game-data/items/the-uoc-carano.webp",
+    "description": "+180 Công phép\n+12% Hút máu phép\n+5% Tốc chạy\nNội tại duy nhất – Bảo hộ khẩn cấp: Khi máu dưới 30%, lập tức hóa giải khống chế đồng thời nhận lá chắn chặn 510 – 1000 (+ 100% công phép + 8% máu thêm) sát thương trong 4 giây và tăng 30% tốc chạy trong thời gian hiệu lực."
+  },
+  {
+    "id": "ma-phap-truong-bao",
+    "name": "Ma pháp trường bào",
+    "group": "Phép",
+    "tier": 3,
+    "price": 2160,
+    "image": "/game-data/items/ma-phap-truong-bao.webp",
+    "description": "+120 Công phép\n+900 Máu tối đa\nNội tại duy nhất – Linh thể: Nhận 26 – 40 (+2% máu bản thân) công phép, tối đa không vượt quá 100 điểm.\nNội tại – Phá phép: Nhận 32 – 60 (+3% máu bản thân thêm) xuyên giáp phép, tối đa không vượt quá 150 điểm."
+  },
+  {
+    "id": "cau-chiem-tinh",
+    "name": "Cầu chiêm tinh",
+    "group": "Phép",
+    "tier": 2,
+    "price": 800,
+    "image": "/game-data/items/cau-chiem-tinh.webp",
+    "description": "+80 Công phép\nNội tại duy nhất – Vang vọng: Tung chiêu bùng nổ trong phạm vi gây 180 sát thương phép. Hồi chiêu 5 giây."
+  },
+  {
+    "id": "diet-than-cung",
+    "name": "Diệt thần cung",
+    "group": "Công",
+    "tier": 3,
+    "price": 2980,
+    "image": "/game-data/items/diet-than-cung.webp",
+    "description": "+50 Công vật lý\n+30% Tốc đánh\n+10% Tỷ lệ chí mạng\nNội tại duy nhất – Phá thần: Đòn đánh thường kèm 50 sát thương vật lý (gấp đôi với tướng đánh xa). Hồi chiêu 0.35 giây.\nNội tại duy nhất – Xuyên thấu: Tăng 20% xuyên giáp (gấp đôi với tướng đánh xa)."
+  },
+  {
+    "id": "huyet-cung",
+    "name": "Huyết cung",
+    "group": "Công",
+    "tier": 2,
+    "price": 1100,
+    "image": "/game-data/items/huyet-cung.webp",
+    "description": "+40 Công vật lý\n+10% Tốc đánh\nNội tại duy nhất – Xuyên thấu: Tăng 10% xuyên giáp (gấp đôi với tướng đánh xa)."
+  },
+  {
+    "id": "liet-hoa-than-toc",
+    "name": "Liệt hỏa thần tốc",
+    "group": "Trợ thủ",
+    "tier": 3,
+    "price": 1900,
+    "image": "/game-data/items/liet-hoa-than-toc.webp",
+    "description": "+1200 Máu tối đa\n+8% Tốc chạy\nKích hoạt – Thần tốc: Tốc chạy của các tướng đồng minh trong phạm vi sẽ tăng dần trong vòng 2 giây, lên tới 20% – 100%, kéo dài 4 giây. Khi đi ngang qua một tướng đồng minh không được tăng tốc, hiệu ứng này sẽ được đồng bộ hóa với tướng đồng minh. Khi tấn công hoặc bị tướng địch đánh trúng sẽ chỉ giữ lại 20% tốc độ tăng thêm. Hồi chiêu 75 giây.\nNội tại – Tưởng thưởng: Tăng 32 – 60 thuộc tính chủ đạo (1 thuộc tính chủ đạo = 1 công vật lý hoặc 2 công phép). Tăng 400 – 820 máu tối đa.\nNội tại – Hậu cần: Mỗi 3 giây tăng 8 kinh nghiệm và tăng 8 vàng cho tướng ít vàng nhất trong đội.\nNội tại – Khiêm nhường: Khi xung quanh có đồng đội, nếu lính và quái rừng bị tiêu diệt sẽ giúp đồng đội nhận toàn bộ vàng và kinh nghiệm còn bản thân sẽ được nhận 30% – 50% vàng và kinh nghiệm. (Tăng theo thời gian, đến phút 13 sẽ đạt tối đa)\nNội tại – Cực ảnh: Tăng 5% tốc đánh và 5% giảm hồi chiêu bản thân và đồng đội."
+  },
+  {
+    "id": "liet-hoa-mo-troi",
+    "name": "Liệt hỏa mở trói",
+    "group": "Trợ thủ",
+    "tier": 3,
+    "price": 1900,
+    "image": "/game-data/items/liet-hoa-mo-troi.webp",
+    "description": "+1200 Máu tối đa\n+8% Tốc chạy\nKích hoạt – Mở trói: Hóa giải tất cả hiệu ứng khống chế cho bản thân và đồng đội trong phạm vi đồng thời miễn khống trong 0.5 giây. Hồi chiêu 90 giây.\nNội tại – Tưởng thưởng: Tăng 32 – 60 thuộc tính chủ đạo (1 thuộc tính chủ đạo = 1 công vật lý hoặc 2 công phép). Tăng 400 – 820 máu tối đa.\nNội tại – Hậu cần: Mỗi 3 giây tăng 8 kinh nghiệm và tăng 8 vàng cho tướng ít vàng nhất trong đội.\nNội tại – Khiêm nhường: Khi xung quanh có đồng đội, nếu lính và quái rừng bị tiêu diệt sẽ giúp đồng đội nhận toàn bộ vàng và kinh nghiệm còn bản thân sẽ được nhận 30% – 50% vàng và kinh nghiệm. (Tăng theo thời gian, đến phút 13 sẽ đạt tối đa)\nNội tại – Cực ảnh: Tăng 5% tốc đánh và 5% giảm hồi chiêu bản thân và đồng đội."
+  },
+  {
+    "id": "liet-hoa-hoi-huyet",
+    "name": "Liệt hỏa hồi huyết",
+    "group": "Trợ thủ",
+    "tier": 3,
+    "price": 1900,
+    "image": "/game-data/items/liet-hoa-hoi-huyet.webp",
+    "description": "+1200 Máu tối đa\n+8% Tốc chạy\nKích hoạt – Hồi huyết: Bản thân gắn liên kết với 1 tướng đồng minh (ít máu nhất trong phạm vi) và trong 5 giây hồi 500 – 1000 + 20% máu tối đa cùng 25% năng lượng tối đa cho cả 2. Vượt quá cự ly nhất định liên kết sẽ đứt. Bị tướng địch tấn công hoặc tấn công tướng địch, hiệu quả hồi phục chỉ còn 20% hiệu lực. Mỗi 50 giây dự trữ 1 lần, tối đa dự trữ 2 lần.\nNội tại – Tưởng thưởng: Tăng 32 – 60 thuộc tính chủ đạo (1 thuộc tính chủ đạo = 1 công vật lý hoặc 2 công phép). Tăng 400 – 820 máu tối đa.\nNội tại – Hậu cần: Mỗi 3 giây tăng 8 kinh nghiệm và tăng 8 vàng cho tướng ít vàng nhất trong đội.\nNội tại – Khiêm nhường: Khi xung quanh có đồng đội, nếu lính và quái rừng bị tiêu diệt sẽ giúp đồng đội nhận toàn bộ vàng và kinh nghiệm còn bản thân sẽ được nhận 30% – 50% vàng và kinh nghiệm. (Tăng theo thời gian, đến phút 13 sẽ đạt tối đa)\nNội tại – Cực ảnh: Tăng 5% tốc đánh và 5% giảm hồi chiêu bản thân và đồng đội."
+  },
+  {
+    "id": "liet-hoa-ma-nhan",
+    "name": "Liệt hỏa ma nhãn",
+    "group": "Trợ thủ",
+    "tier": 3,
+    "price": 1900,
+    "image": "/game-data/items/liet-hoa-ma-nhan.webp",
+    "description": "+1200 Máu tối đa\n+8% Tốc chạy\nKích hoạt – Ma nhãn: Liên tục phát quang tầm nhìn chuẩn trong phạm vi xung quanh 4 giây và lập tức gây 2 lần sát thương phép cho tướng địch lân cận trong 2 giây. Mỗi lần gây sát thương tương đương với 8% máu tướng địch hiện tại kèm làm chậm 50%. Hồi chiêu 45 giây.\nNội tại – Tưởng thưởng: Tăng 32 – 60 thuộc tính chủ đạo (1 thuộc tính chủ đạo = 1 công vật lý hoặc 2 công phép). Tăng 400 – 820 máu tối đa.\nNội tại – Hậu cần: Mỗi 3 giây tăng 8 kinh nghiệm và tăng 8 vàng cho tướng ít vàng nhất trong đội.\nNội tại – Khiêm nhường: Khi xung quanh có đồng đội, nếu lính và quái rừng bị tiêu diệt sẽ giúp đồng đội nhận toàn bộ vàng và kinh nghiệm còn bản thân sẽ được nhận 30% – 50% vàng và kinh nghiệm. (Tăng theo thời gian, đến phút 13 sẽ đạt tối đa)\nNội tại – Cực ảnh: Tăng 5% tốc đánh và 5% giảm hồi chiêu bản thân và đồng đội."
+  },
+  {
+    "id": "liet-hoa-than-khien",
+    "name": "Liệt hỏa thần khiên",
+    "group": "Trợ thủ",
+    "tier": 3,
+    "price": 1900,
+    "image": "/game-data/items/liet-hoa-than-khien.webp",
+    "description": "+1200 Máu tối đa\n+8% Tốc chạy\nKích hoạt – Thần khiên: Lập tức tạo 1 lớp lá chắn giúp hấp thu 680 – 1800 sát thương cho bản thân và đồng đội lân cận trong 3 giây. Hồi chiêu 60 giây.\nNội tại – Tưởng thưởng: Tăng 32 – 60 thuộc tính chủ đạo (1 thuộc tính chủ đạo = 1 công vật lý hoặc 2 công phép). Tăng 400 – 820 máu tối đa.\nNội tại – Hậu cần: Mỗi 3 giây tăng 8 kinh nghiệm và tăng 8 vàng cho tướng ít vàng nhất trong đội.\nNội tại – Khiêm nhường: Khi xung quanh có đồng đội, nếu lính và quái rừng bị tiêu diệt sẽ giúp đồng đội nhận toàn bộ vàng và kinh nghiệm còn bản thân sẽ được nhận 30% – 50% vàng và kinh nghiệm. (Tăng theo thời gian, đến phút 13 sẽ đạt tối đa)\nNội tại – Cực ảnh: Tăng 5% tốc đánh và 5% giảm hồi chiêu bản thân và đồng đội."
+  },
+  {
+    "id": "dai-dia-hoi-huyet",
+    "name": "Đại địa hồi huyết",
+    "group": "Trợ thủ",
+    "tier": 3,
+    "price": 1900,
+    "image": "/game-data/items/dai-dia-hoi-huyet.webp",
+    "description": "+1200 Máu tối đa\n+8% Tốc chạy\nKích hoạt – Hồi huyết: Bản thân gắn liên kết với 1 tướng đồng minh (ít máu nhất trong phạm vi) và trong 5 giây hồi 500 – 1000 + 20% máu tối đa cùng 25% năng lượng tối đa cho cả 2. Vượt quá cự ly nhất định liên kết sẽ đứt. Bị tướng địch tấn công hoặc tấn công tướng địch, hiệu quả hồi phục chỉ còn 20% hiệu lực. Mỗi 50 giây dự trữ 1 lần, tối đa dự trữ 2 lần.\nNội tại – Hậu cần: Mỗi 3 giây tăng 8 kinh nghiệm và tăng 8 vàng cho tướng ít vàng nhất trong đội.\nNội tại – Khiêm nhường: Khi xung quanh có đồng đội, nếu lính và quái rừng bị tiêu diệt sẽ giúp đồng đội nhận toàn bộ vàng và kinh nghiệm còn bản thân sẽ được nhận 30% – 50% vàng và kinh nghiệm. (Tăng theo thời gian, đến phút 13 sẽ đạt tối đa)\nNội tại – Nguyên lực: Tăng 32 – 60 song giáp cho bản thân và đồng đội lân cận.\nNội tại – Tưởng thưởng: Tăng 32 – 60 thuộc tính chủ đạo (1 thuộc tính chủ đạo = 1 công vật lý hoặc 2 công phép). Tăng 400 – 820 máu tối đa."
+  },
+  {
+    "id": "dai-dia-ma-nhan",
+    "name": "Đại địa ma nhãn",
+    "group": "Trợ thủ",
+    "tier": 3,
+    "price": 1900,
+    "image": "/game-data/items/dai-dia-ma-nhan.webp",
+    "description": "+1200 Máu tối đa\n+8% Tốc chạy\nKích hoạt – Ma nhãn: Liên tục phát quang tầm nhìn chuẩn trong phạm vi xung quanh 4 giây và lập tức gây 2 lần sát thương phép cho tướng địch lân cận trong 2 giây. Mỗi lần gây sát thương tương đương với 8% máu tướng địch hiện tại kèm làm chậm 50%. Hồi chiêu 45 giây.\nNội tại – Hậu cần: Mỗi 3 giây tăng 8 kinh nghiệm và tăng 8 vàng cho tướng ít vàng nhất trong đội.\nNội tại – Khiêm nhường: Khi xung quanh có đồng đội, nếu lính và quái rừng bị tiêu diệt sẽ giúp đồng đội nhận toàn bộ vàng và kinh nghiệm còn bản thân sẽ được nhận 30% – 50% vàng và kinh nghiệm. (Tăng theo thời gian, đến phút 13 sẽ đạt tối đa)\nNội tại – Nguyên lực: Tăng 32 – 60 song giáp cho bản thân và đồng đội lân cận.\nNội tại – Tưởng thưởng: Tăng 32 – 60 thuộc tính chủ đạo (1 thuộc tính chủ đạo = 1 công vật lý hoặc 2 công phép). Tăng 400 – 820 máu tối đa."
+  },
+  {
+    "id": "dai-dia-than-khien",
+    "name": "Đại địa thần khiên",
+    "group": "Trợ thủ",
+    "tier": 3,
+    "price": 1900,
+    "image": "/game-data/items/dai-dia-than-khien.webp",
+    "description": "+1200 Máu tối đa\n+8% Tốc chạy\nKích hoạt – Thần khiên: Lập tức tạo 1 lớp lá chắn giúp hấp thu 680 – 1800 sát thương cho bản thân và đồng đội lân cận trong 3 giây. Hồi chiêu 60 giây.\nNội tại – Hậu cần: Mỗi 3 giây tăng 8 kinh nghiệm và tăng 8 vàng cho tướng ít vàng nhất trong đội.\nNội tại – Khiêm nhường: Khi xung quanh có đồng đội, nếu lính và quái rừng bị tiêu diệt sẽ giúp đồng đội nhận toàn bộ vàng và kinh nghiệm còn bản thân sẽ được nhận 30% – 50% vàng và kinh nghiệm. (Tăng theo thời gian, đến phút 13 sẽ đạt tối đa)\nNội tại – Nguyên lực: Tăng 32 – 60 song giáp cho bản thân và đồng đội lân cận.\nNội tại – Tưởng thưởng: Tăng 32 – 60 thuộc tính chủ đạo (1 thuộc tính chủ đạo = 1 công vật lý hoặc 2 công phép). Tăng 400 – 820 máu tối đa."
+  },
+  {
+    "id": "dai-dia-mo-troi",
+    "name": "Đại địa mở trói",
+    "group": "Trợ thủ",
+    "tier": 3,
+    "price": 1900,
+    "image": "/game-data/items/dai-dia-mo-troi.webp",
+    "description": "+1200 Máu tối đa\n+8% Tốc chạy\nKích hoạt – Mở trói: Hóa giải tất cả hiệu ứng khống chế cho bản thân và đồng đội trong phạm vi đồng thời miễn khống trong 0.5 giây. Hồi chiêu 90 giây.\nNội tại – Hậu cần: Mỗi 3 giây tăng 8 kinh nghiệm và tăng 8 vàng cho tướng ít vàng nhất trong đội.\nNội tại – Khiêm nhường: Khi xung quanh có đồng đội, nếu lính và quái rừng bị tiêu diệt sẽ giúp đồng đội nhận toàn bộ vàng và kinh nghiệm còn bản thân sẽ được nhận 30% – 50% vàng và kinh nghiệm. (Tăng theo thời gian, đến phút 13 sẽ đạt tối đa)\nNội tại – Nguyên lực: Tăng 32 – 60 song giáp cho bản thân và đồng đội lân cận.\nNội tại – Tưởng thưởng: Tăng 32 – 60 thuộc tính chủ đạo (1 thuộc tính chủ đạo = 1 công vật lý hoặc 2 công phép). Tăng 400 – 820 máu tối đa."
+  },
+  {
+    "id": "dai-dia-than-toc",
+    "name": "Đại địa thần tốc",
+    "group": "Trợ thủ",
+    "tier": 3,
+    "price": 1900,
+    "image": "/game-data/items/dai-dia-than-toc.webp",
+    "description": "+1200 Máu tối đa\n+8% Tốc chạy\nKích hoạt – Thần tốc: Tốc chạy của các tướng đồng minh trong phạm vi sẽ tăng dần trong vòng 2 giây, lên tới 20% – 100%, kéo dài 4 giây. Khi đi ngang qua một tướng đồng minh không được tăng tốc, hiệu ứng này sẽ được đồng bộ hóa với tướng đồng minh. Khi tấn công hoặc bị tướng địch đánh trúng sẽ chỉ giữ lại 20% tốc độ tăng thêm. Hồi chiêu 75 giây.\nNội tại – Hậu cần: Mỗi 3 giây tăng 8 kinh nghiệm và tăng 8 vàng cho tướng ít vàng nhất trong đội.\nNội tại – Khiêm nhường: Khi xung quanh có đồng đội, nếu lính và quái rừng bị tiêu diệt sẽ giúp đồng đội nhận toàn bộ vàng và kinh nghiệm còn bản thân sẽ được nhận 30% – 50% vàng và kinh nghiệm. (Tăng theo thời gian, đến phút 13 sẽ đạt tối đa)\nNội tại – Nguyên lực: Tăng 32 – 60 song giáp cho bản thân và đồng đội lân cận.\nNội tại – Tưởng thưởng: Tăng 32 – 60 thuộc tính chủ đạo (1 thuộc tính chủ đạo = 1 công vật lý hoặc 2 công phép). Tăng 400 – 820 máu tối đa."
+  },
+  {
+    "id": "hoa-he-bao-thach",
+    "name": "Hỏa hệ bảo thạch",
+    "group": "Trợ thủ",
+    "tier": 2,
+    "price": 900,
+    "image": "/game-data/items/hoa-he-bao-thach.webp",
+    "description": "+600 Máu tối đa\n+5% Tốc chạy\nNội tại – Tưởng thưởng: Tăng 16 – 30 thuộc tính chủ đạo (1 thuộc tính chủ đạo = 1 công vật lý hoặc 2 công phép). Tăng 200 – 410 máu tối đa.\nNội tại – Hậu cần: Mỗi 3 giây tăng 6 kinh nghiệm và tăng 6 vàng cho tướng ít vàng nhất trong đội.\nNội tại – Khiêm nhường: Khi xung quanh có đồng đội, nếu lính và quái rừng bị tiêu diệt sẽ giúp đồng đội nhận toàn bộ vàng và kinh nghiệm còn bản thân sẽ được nhận 30% – 50% vàng và kinh nghiệm. (Tăng theo thời gian, đến phút 13 sẽ đạt tối đa)\nNội tại – Cực ảnh: Tăng 5% tốc đánh và 5% giảm hồi chiêu cho bản thân và đồng đội."
+  },
+  {
+    "id": "tho-he-bao-thach",
+    "name": "Thổ hệ bảo thạch",
+    "group": "Trợ thủ",
+    "tier": 2,
+    "price": 900,
+    "image": "/game-data/items/tho-he-bao-thach.webp",
+    "description": "+600 Máu tối đa\n+5% Tốc chạy\nNội tại – Tưởng thưởng: Tăng 16 – 30 thuộc tính chủ đạo (1 thuộc tính chủ đạo = 1 công vật lý hoặc 2 công phép). Tăng 200 – 410 máu tối đa.\nNội tại – Hậu cần: Mỗi 3 giây tăng 6 kinh nghiệm và tăng 6 vàng cho tướng ít vàng nhất trong đội.\nNội tại – Khiêm nhường: Khi xung quanh có đồng đội, nếu lính và quái rừng bị tiêu diệt sẽ giúp đồng đội nhận toàn bộ vàng và kinh nghiệm còn bản thân sẽ được nhận 30% – 50% vàng và kinh nghiệm. (Tăng theo thời gian, đến phút 13 sẽ đạt tối đa)\nNội tại – Nguyên lực: Tăng 32 – 60 song giáp cho bản thân và đồng đội lân cận."
+  },
+  {
+    "id": "nguyen-to-bao-thach",
+    "name": "Nguyên tố bảo thạch",
+    "group": "Trợ thủ",
+    "tier": 1,
+    "price": 300,
+    "image": "/game-data/items/nguyen-to-bao-thach.webp",
+    "description": "+5% Tốc chạy\nNội tại – Hậu cần: Mỗi 3 giây tăng 6 kinh nghiệm và tăng 6 vàng cho tướng ít vàng nhất trong đội.\nNội tại – Khiêm nhường: Khi xung quanh có đồng đội, nếu lính và quái rừng bị tiêu diệt sẽ giúp đồng đội nhận toàn bộ vàng và kinh nghiệm còn bản thân sẽ được nhận 30% – 50% vàng và kinh nghiệm. (Tăng theo thời gian, đến 13 phút sẽ đạt tối đa)"
+  },
+  {
+    "id": "giay-hermes",
+    "name": "Giày Hermes",
+    "group": "Tốc độ",
+    "tier": 2,
+    "price": 700,
+    "image": "/game-data/items/giay-hermes.webp",
+    "description": "+300 Máu tối đa\nNội tại duy nhất – Gia tốc: +70 Tốc chạy.\nNội tại duy nhất – Nhanh nhạy: Tăng 60 tốc chạy khi thoát khỏi trạng thái giao tranh.\nHoán đổi miễn phí với các giày cấp 2. Hồi chiêu 3 phút."
+  },
+  {
+    "id": "giay-du-muc",
+    "name": "Giày du mục",
+    "group": "Tốc độ",
+    "tier": 2,
+    "price": 700,
+    "image": "/game-data/items/giay-du-muc.webp",
+    "description": "+20% Tốc đánh\nNội tại duy nhất – Gia tốc: +60 Tốc chạy.\nNội tại duy nhất: Đánh thường hồi 20 máu (Hồi chiêu 0.3 giây) (Giảm 1 nửa hiệu ứng đối với đơn vị không phải tướng).\nHoán đổi miễn phí với các giày cấp 2. Hồi chiêu 3 phút."
+  },
+  {
+    "id": "giay-phu-thuy",
+    "name": "Giày phù thủy",
+    "group": "Tốc độ",
+    "tier": 2,
+    "price": 700,
+    "image": "/game-data/items/giay-phu-thuy.webp",
+    "description": "Nội tại duy nhất: +60 Tốc chạy.\nNội tại duy nhất: +100 Xuyên giáp phép.\nHoán đổi miễn phí với các giày cấp 2. Hồi chiêu 3 phút."
+  },
+  {
+    "id": "giay-thuat-si",
+    "name": "Giày thuật sĩ",
+    "group": "Tốc độ",
+    "tier": 2,
+    "price": 700,
+    "image": "/game-data/items/giay-thuat-si.webp",
+    "description": "+15% Giảm hồi chiêu\nNội tại duy nhất – Gia tốc: +60 Tốc chạy.\nNội tại duy nhất: Giảm 15% hồi chiêu tối đa kỹ năng phụ trợ.\nHoán đổi miễn phí với các giày cấp 2. Hồi chiêu 3 phút."
+  },
+  {
+    "id": "giay-kien-cuong",
+    "name": "Giày kiên cường",
+    "group": "Tốc độ",
+    "tier": 2,
+    "price": 700,
+    "image": "/game-data/items/giay-kien-cuong.webp",
+    "description": "+90 Giáp phép\nNội tại duy nhất – Gia tốc: +60 Tốc chạy.\nNội tại duy nhất: +35% Kháng hiệu ứng (kháng hiệu ứng là giảm thời gian chịu các loại khống chế).\nHoán đổi miễn phí với các giày cấp 2. Hồi chiêu 3 phút."
+  },
+  {
+    "id": "giay-ho-ve",
+    "name": "Giày hộ vệ",
+    "group": "Tốc độ",
+    "tier": 2,
+    "price": 700,
+    "image": "/game-data/items/giay-ho-ve.webp",
+    "description": "+110 Giáp\nNội tại duy nhất – Gia tốc: +60 Tốc chạy.\nNội tại duy nhất: Giảm 10% sát thương vật lý phải chịu.\nHoán đổi miễn phí với các giày cấp 2. Hồi chiêu 3 phút."
+  },
+  {
+    "id": "giay-thep",
+    "name": "Giày thép",
+    "group": "Tốc độ",
+    "tier": 1,
+    "price": 250,
+    "image": "/game-data/items/giay-thep.webp",
+    "description": "Nội tại duy nhất – Gia tốc: +30 Tốc chạy."
+  },
+  {
+    "id": "nham-thuan",
+    "name": "Nham thuẫn",
+    "group": "Thủ",
+    "tier": 3,
+    "price": 1980,
+    "image": "/game-data/items/nham-thuan.webp",
+    "description": "+1200 Máu tối đa\n+240 Giáp\nKích hoạt – Tích tụ: Nhận lá chắn tương đương (30% máu tối đa + 10% máu đã mất) trong 3 giây và giảm 70% sát thương gây ra trong thời gian này. Hồi chiêu 60 giây. Có thể dùng khi bị khống chế."
+  },
+  {
+    "id": "phu-chu-truong-sinh",
+    "name": "Phù chú trường sinh",
+    "group": "Thủ",
+    "tier": 3,
+    "price": 2190,
+    "image": "/game-data/items/phu-chu-truong-sinh.webp",
+    "description": "+150 Giáp\n+100 Giáp phép\n+1500 Máu tối đa\nNội tại duy nhất – Trường sinh: Mỗi 2 giây hồi 1% máu tối đa. Nếu trong 3 giây không bị tướng địch hoặc trụ tấn công, hiệu quả hồi phục sẽ trở thành 4%."
+  },
+  {
+    "id": "ao-choang-bang-gia",
+    "name": "Áo choàng băng giá",
+    "group": "Thủ",
+    "tier": 3,
+    "price": 1970,
+    "image": "/game-data/items/ao-choang-bang-gia.webp",
+    "description": "+10% Giảm hồi chiêu\n+200 Giáp\n+800 Máu tối đa\nNội tại duy nhất – Sức mạnh nguyên tố: Sau khi tung chiêu, trong 5 giây sẽ khiến đòn đánh kế gây thêm 100 (+30% công vật lý) sát thương vật lý lan trong phạm vi 3m quanh mục tiêu kèm 30% làm chậm địch (tướng đánh xa làm chậm chỉ được 20%) trong 0.5 giây. Hồi chiêu 0.65 giây."
+  },
+  {
+    "id": "giap-ho-menh",
+    "name": "Giáp hộ mệnh",
+    "group": "Thủ",
+    "tier": 3,
+    "price": 2400,
+    "image": "/game-data/items/giap-ho-menh.webp",
+    "description": "+120 Giáp\nNội tại duy nhất – Chiến khí: Tăng sát thương bản thân gây ra thêm 10%.\nNội tại duy nhất – Phục sinh: Tướng sẽ sống lại sau 2 giây tại nơi bị hạ gục với 2100 – 3500 máu. Hồi chiêu 150 giây. Đặc biệt mỗi trận chỉ có tác dụng 2 lần."
+  },
+  {
+    "id": "huan-chuong-troy",
+    "name": "Huân chương Troy",
+    "group": "Thủ",
+    "tier": 3,
+    "price": 2320,
+    "image": "/game-data/items/huan-chuong-troy.webp",
+    "description": "+200 Giáp phép\n+1000 Máu tối đa\n+10% Giảm hồi chiêu\nNội tại duy nhất – Hộ thân: Rời khỏi giao tranh nhận được một lớp bảo hộ giúp hấp thu 460 – 1300 sát thương phép.\nNội tại duy nhất – Nội lực: Nhận 0 – 112 giáp phép (tăng theo cấp)."
+  },
+  {
+    "id": "giap-gaia",
+    "name": "Giáp Gaia",
+    "group": "Thủ",
+    "tier": 3,
+    "price": 2180,
+    "image": "/game-data/items/giap-gaia.webp",
+    "description": "+200 Giáp phép\n+1200 Máu tối đa\nNội tại duy nhất – Hồi phục: Khi chịu sát thương, tướng hồi 4% máu tối đa trong 2 giây (hồi chiêu 10 giây).\nNội tại duy nhất – Huyết thống: Mỗi 10% máu bị mất thì hiệu ứng hồi máu sẽ tăng 5%."
+  },
+  {
+    "id": "khien-huyen-thoai",
+    "name": "Khiên huyền thoại",
+    "group": "Thủ",
+    "tier": 3,
+    "price": 2180,
+    "image": "/game-data/items/khien-huyen-thoai.webp",
+    "description": "+360 Giáp\n+400 Năng lượng\n+20% Giảm hồi chiêu\nNội tại duy nhất – Trói buộc tinh thần: Giảm 30% tốc đánh của kẻ địch lân cận trong phạm vi 5m."
+  },
+  {
+    "id": "khien-that-truyen",
+    "name": "Khiên thất truyền",
+    "group": "Thủ",
+    "tier": 3,
+    "price": 2100,
+    "image": "/game-data/items/khien-that-truyen.webp",
+    "description": "+275 Giáp\n+1200 Máu tối đa\nNội tại duy nhất – Lính gác: Nếu tướng chịu sát thương, giảm 30% tốc đánh và 15% tốc chạy của những đối thủ đã ra đòn đánh."
+  },
+  {
+    "id": "ao-choang-than-ra",
+    "name": "Áo choàng thần Ra",
+    "group": "Thủ",
+    "tier": 3,
+    "price": 2060,
+    "image": "/game-data/items/ao-choang-than-ra.webp",
+    "description": "+1000 Máu tối đa\n+225 Giáp\n+60 Hồi máu/5s\nNội tại duy nhất – Hỏa diệm: Gây 2% máu tối đa thành sát thương phép mỗi giây lên những kẻ địch cạnh bên (tăng 50% sát thương lên quái và lính).\nNội tại duy nhất – Tróc nã: Hỏa diệm gây sát thương thiêu đốt và giảm 40% hiệu ứng hồi máu của địch trong 3 giây."
+  },
+  {
+    "id": "giap-cuong-no",
+    "name": "Giáp cuồng nộ",
+    "group": "Thủ",
+    "tier": 3,
+    "price": 1900,
+    "image": "/game-data/items/giap-cuong-no.webp",
+    "description": "+225 Giáp\n+1200 Máu tối đa\n+5% Tốc chạy\nNội tại duy nhất – Điên cuồng: Sau khi chịu sát thương, gia tăng 1% tốc chạy và sát thương gây ra thêm 2%, hiệu ứng có thể cộng dồn 5 lần, kéo dài 3 giây."
+  },
+  {
+    "id": "hercule-thinh-no",
+    "name": "Hercule thịnh nộ",
+    "group": "Thủ",
+    "tier": 3,
+    "price": 2000,
+    "image": "/game-data/items/hercule-thinh-no.webp",
+    "description": "+80 Công vật lý\n+240 Giáp\nNội tại duy nhất – Cuồng nộ: Khi máu của tướng xuống dưới 40%, tăng 20% hút máu (chỉ đánh gần) và tạo ra một lớp lá chắn 880 – 2000 trong 8 giây. Hồi chiêu 60 giây."
+  },
+  {
+    "id": "giap-thong-kho",
+    "name": "Giáp thống khổ",
+    "group": "Thủ",
+    "tier": 3,
+    "price": 1940,
+    "image": "/game-data/items/giap-thong-kho.webp",
+    "description": "+50 Công vật lý\n+300 Giáp\n+700 Máu tối đa\nKích hoạt – Phản pháo: Tăng hiệu ứng nội tại Phản phệ lên 25%, kéo dài 3 giây. Hồi chiêu 75 giây.\nNội tại duy nhất – Phản phệ: Khi chịu sát thương, phản lại 5% lượng sát thương đó thành sát thương chuẩn lên kẻ địch. Tính theo sát thương ban đầu trước khi giảm miễn, giảm theo khoảng cách, tối đa giảm 50%."
+  },
+  {
+    "id": "giap-hiep-si",
+    "name": "Giáp hiệp sĩ",
+    "group": "Thủ",
+    "tier": 2,
+    "price": 730,
+    "image": "/game-data/items/giap-hiep-si.webp",
+    "description": "+210 Giáp\nNội tại duy nhất – Lính gác: Nếu tướng chịu sát thương, giảm 15% tốc đánh của những đối thủ đã ra đòn đánh."
+  },
+  {
+    "id": "gang-bach-kim",
+    "name": "Găng bạch kim",
+    "group": "Thủ",
+    "tier": 2,
+    "price": 660,
+    "image": "/game-data/items/gang-bach-kim.webp",
+    "description": "+10% Giảm hồi chiêu\n+110 Giáp"
+  },
+  {
+    "id": "dai-khang-phep",
+    "name": "Đai kháng phép",
+    "group": "Thủ",
+    "tier": 2,
+    "price": 1000,
+    "image": "/game-data/items/dai-khang-phep.webp",
+    "description": "+700 Máu tối đa\n+110 Giáp phép\nNội tại duy nhất – Hồi phục: Nếu chịu sát thương, tướng sẽ hồi 4% máu tối đa trong 2 giây. Hồi chiêu 15 giây."
+  },
+  {
+    "id": "tim-incubus",
+    "name": "Tim Incubus",
+    "group": "Thủ",
+    "tier": 2,
+    "price": 720,
+    "image": "/game-data/items/tim-incubus.webp",
+    "description": "+150 Giáp\nNội tại duy nhất – Hỏa diệm: Gây 50 – 78 sát thương phép mỗi giây lên những kẻ địch cạnh bên (tăng 50% sát thương lên quái và lính)."
+  },
+  {
+    "id": "giap-chan",
+    "name": "Giáp chân",
+    "group": "Thủ",
+    "tier": 2,
+    "price": 900,
+    "image": "/game-data/items/giap-chan.webp",
+    "description": "+1000 Máu tối đa"
+  },
+  {
+    "id": "day-chuyen-hong-ngoc",
+    "name": "Dây chuyền hồng ngọc",
+    "group": "Thủ",
+    "tier": 1,
+    "price": 540,
+    "image": "/game-data/items/day-chuyen-hong-ngoc.webp",
+    "description": "+600 Máu tối đa"
+  },
+  {
+    "id": "bua-suc-manh",
+    "name": "Bùa sức mạnh",
+    "group": "Thủ",
+    "tier": 1,
+    "price": 140,
+    "image": "/game-data/items/bua-suc-manh.webp",
+    "description": "+30 Hồi máu/5s"
+  },
+  {
+    "id": "gang-giac-dau",
+    "name": "Găng giác đấu",
+    "group": "Thủ",
+    "tier": 1,
+    "price": 220,
+    "image": "/game-data/items/gang-giac-dau.webp",
+    "description": "+90 Giáp phép"
+  },
+  {
+    "id": "giap-nhe",
+    "name": "Giáp nhẹ",
+    "group": "Thủ",
+    "tier": 1,
+    "price": 220,
+    "image": "/game-data/items/giap-nhe.webp",
+    "description": "+90 Giáp"
+  },
+  {
+    "id": "nhan-hong-ngoc",
+    "name": "Nhẫn hồng ngọc",
+    "group": "Thủ",
+    "tier": 1,
+    "price": 300,
+    "image": "/game-data/items/nhan-hong-ngoc.webp",
+    "description": "+300 Máu tối đa"
+  },
+  {
+    "id": "xuyen-tam-lenh",
+    "name": "Xuyên tâm lệnh",
+    "group": "Phép",
+    "tier": 3,
+    "price": 1980,
+    "image": "/game-data/items/xuyen-tam-lenh.webp",
+    "description": "+140 Công phép\n+500 Máu tối đa\nNội tại – Oán chú: Tung chiêu trúng kẻ địch sẽ giảm 10% công phép và 100 giáp phép của mục tiêu, kéo dài 3 giây."
+  },
+  {
+    "id": "bang-nhan-skadi",
+    "name": "Băng nhẫn Skadi",
+    "group": "Phép",
+    "tier": 3,
+    "price": 2100,
+    "image": "/game-data/items/bang-nhan-skadi.webp",
+    "description": "+140 Công phép\n+600 Máu tối đa\n+5% Giảm hồi chiêu\nNội tại duy nhất – Giáp băng: Nhận (+50% công phép) giáp, giáp phép, nhưng không vượt quá 230 điểm."
+  },
+  {
+    "id": "qua-cau-bang-suong",
+    "name": "Quả cầu băng sương",
+    "group": "Phép",
+    "tier": 3,
+    "price": 2200,
+    "image": "/game-data/items/qua-cau-bang-suong.webp",
+    "description": "+220 Công phép\n+12% Hút máu phép\nKích hoạt – Phong ấn: Trở thành bất khả xâm phạm và bất động trong 1.5 giây. Sau khi kết thúc sẽ nhận 1 lá chắn giúp chặn 500 (+ mỗi cấp*40) (+50% công phép) trong 1 giây. Hồi chiêu 75 giây."
+  },
+  {
+    "id": "mat-na-berith",
+    "name": "Mặt nạ Berith",
+    "group": "Phép",
+    "tier": 3,
+    "price": 1800,
+    "image": "/game-data/items/mat-na-berith.webp",
+    "description": "+140 Công phép\n+10% Giảm hồi chiêu\n+600 Máu tối đa\nNội tại – Thống khổ: Chiêu thức trúng đích khiến kẻ địch chịu 80 (2% máu hiện tại mục tiêu) thành sát thương phép mỗi giây trong 3 giây. (Sát thương tối đa lên quái rừng: 200)"
+  },
+  {
+    "id": "truong-bang",
+    "name": "Trượng băng",
+    "group": "Phép",
+    "tier": 3,
+    "price": 2020,
+    "image": "/game-data/items/truong-bang.webp",
+    "description": "+140 Công phép\n+850 Máu tối đa\n+5% Tốc chạy\nNội tại duy nhất – Giá băng: Chiêu thức gây sát thương đồng thời làm chậm 20% tốc chạy của đối thủ trong 2 giây."
+  },
+  {
+    "id": "thap-tu-kiem",
+    "name": "Thập tự kiếm",
+    "group": "Phép",
+    "tier": 3,
+    "price": 1900,
+    "image": "/game-data/items/thap-tu-kiem.webp",
+    "description": "+180 Công phép\n+20% Tốc đánh\n+5% Tốc chạy\nNội tại duy nhất – Cấp nhận: Đòn đánh thường kế tiếp tăng 15% tốc đánh cộng thêm trong 4 giây; cộng dồn 2 lần.\nNội tại duy nhất – Thánh quang: Đòn đánh thường gây 40 (+20% công phép thêm) sát thương phép. Hồi chiêu 0.35 giây."
+  },
+  {
+    "id": "quyen-truong-rhea",
+    "name": "Quyền trượng Rhea",
+    "group": "Phép",
+    "tier": 3,
+    "price": 2050,
+    "image": "/game-data/items/quyen-truong-rhea.webp",
+    "description": "+160 Công phép\n+800 Máu tối đa\n+25% Hút máu phép\nNội tại – Chuyển hóa: Mỗi 2% hút máu phép chuyển thành 1% giảm hồi chiêu."
+  },
+  {
+    "id": "ngoc-dai-phap-su",
+    "name": "Ngọc đại pháp sư",
+    "group": "Phép",
+    "tier": 3,
+    "price": 1800,
+    "image": "/game-data/items/ngoc-dai-phap-su.webp",
+    "description": "+140 Công phép\n+10% Giảm hồi chiêu\nNội tại duy nhất – Trường tồn: Mỗi 30 giây nhận thêm 12 công phép, và 120 máu. Hiệu ứng cộng dồn tối đa 10 lần.\nNội tại duy nhất – Tưởng thưởng anh hùng: Khi tướng lên cấp, hồi phục 20% máu và 10% năng lượng trong 3 giây."
+  },
+  {
+    "id": "vuong-mien-hecate",
+    "name": "Vương miện Hecate",
+    "group": "Phép",
+    "tier": 3,
+    "price": 2400,
+    "image": "/game-data/items/vuong-mien-hecate.webp",
+    "description": "+240 Công phép\nNội tại duy nhất – Thuật sư: +35% Công phép."
+  },
+  {
+    "id": "truong-bung-no",
+    "name": "Trượng bùng nổ",
+    "group": "Phép",
+    "tier": 3,
+    "price": 1800,
+    "image": "/game-data/items/truong-bung-no.webp",
+    "description": "+200 Công phép\n+5% Tốc chạy\nNội tại duy nhất – Vang vọng: Tạo nên một vùng nổ nhỏ gây 120 (+40% công phép thêm) sát thương phép xung quanh mục tiêu bị trúng chiêu. Hồi chiêu 5 giây."
+  },
+  {
+    "id": "sach-thanh",
+    "name": "Sách thánh",
+    "group": "Phép",
+    "tier": 3,
+    "price": 2610,
+    "image": "/game-data/items/sach-thanh.webp",
+    "description": "+350 Công phép\n+10% Giảm hồi chiêu\nNội tại duy nhất – Pháp thể: Mỗi 100 công phép tăng 0.5% sát thương gây ra và 0.5% tỷ lệ miễn thương."
+  },
+  {
+    "id": "guom-hien-triet",
+    "name": "Gươm hiền triết",
+    "group": "Phép",
+    "tier": 3,
+    "price": 2100,
+    "image": "/game-data/items/guom-hien-triet.webp",
+    "description": "+140 Công phép\n+600 Máu tối đa\n+10% Giảm hồi chiêu\nNội tại duy nhất – Diệt thần: Tung chiêu hoặc đánh thường trúng tướng địch sẽ cộng dồn 10 – 24 xuyên giáp phép, tối đa cộng dồn 10 lần, kéo dài 3 giây."
+  },
+  {
+    "id": "guom-tan-the",
+    "name": "Gươm tận thế",
+    "group": "Phép",
+    "tier": 3,
+    "price": 1800,
+    "image": "/game-data/items/guom-tan-the.webp",
+    "description": "+180 Công phép\n+10% Giảm hồi chiêu\n+5% Tốc chạy\nNội tại duy nhất – Sức mạnh nguyên tố: Sau khi tung chiêu, đòn đánh kế tiếp gây thêm (30% công vật lý + 80% công phép) sát thương phép. Hồi chiêu 2 giây."
+  },
+  {
+    "id": "sach-truy-hon",
+    "name": "Sách truy hồn",
+    "group": "Phép",
+    "tier": 3,
+    "price": 1900,
+    "image": "/game-data/items/sach-truy-hon.webp",
+    "description": "+140 Công phép\n+600 Máu tối đa\n+10% Giảm hồi chiêu\nNội tại duy nhất – Tróc nã: Đòn đánh thường/tung chiêu gây sát thương sẽ khiến mục tiêu bị giảm 40% hiệu quả hồi máu, kéo dài trong 3 giây."
+  },
+  {
+    "id": "day-chuyen-luc-bao",
+    "name": "Dây chuyền lục bảo",
+    "group": "Phép",
+    "tier": 3,
+    "price": 1800,
+    "image": "/game-data/items/day-chuyen-luc-bao.webp",
+    "description": "+160 Công phép\n+15% Giảm hồi chiêu\n+25 Hồi năng lượng/5s\nNội tại duy nhất – Hiền giả: Mỗi giây hồi 1% năng lượng."
+  },
+  {
+    "id": "truong-hon-mang",
+    "name": "Trượng hỗn mang",
+    "group": "Phép",
+    "tier": 3,
+    "price": 2050,
+    "image": "/game-data/items/truong-hon-mang.webp",
+    "description": "+180 Công phép\n+10% Giảm hồi chiêu\nNội tại duy nhất: +40% Xuyên giáp phép."
+  },
+  {
+    "id": "huyet-truong",
+    "name": "Huyết trượng",
+    "group": "Phép",
+    "tier": 2,
+    "price": 800,
+    "image": "/game-data/items/huyet-truong.webp",
+    "description": "+80 Công phép\n+12% Hút máu phép"
+  },
+  {
+    "id": "vong-duc-hanh",
+    "name": "Vòng đức hạnh",
+    "group": "Phép",
+    "tier": 2,
+    "price": 720,
+    "image": "/game-data/items/vong-duc-hanh.webp",
+    "description": "+60 Công phép\n+20 Hồi năng lượng/5s\n+5% Giảm hồi chiêu"
+  },
+  {
+    "id": "phuong-hoang-le",
+    "name": "Phượng hoàng lệ",
+    "group": "Phép",
+    "tier": 2,
+    "price": 500,
+    "image": "/game-data/items/phuong-hoang-le.webp",
+    "description": "+50 Công phép\nNội tại duy nhất – Tưởng thưởng anh hùng: Khi tướng lên cấp, hồi phục 20% máu và 10% năng lượng trong 3 giây."
+  },
+  {
+    "id": "mat-na-ma-quai",
+    "name": "Mặt nạ ma quái",
+    "group": "Phép",
+    "tier": 2,
+    "price": 960,
+    "image": "/game-data/items/mat-na-ma-quai.webp",
+    "description": "+100 Công phép\nNội tại duy nhất – Diệt thần: +75 Xuyên giáp phép."
+  },
+  {
+    "id": "guom-nguyen-to",
+    "name": "Gươm nguyên tố",
+    "group": "Phép",
+    "tier": 2,
+    "price": 820,
+    "image": "/game-data/items/guom-nguyen-to.webp",
+    "description": "+40 Công phép\n+10% Giảm hồi chiêu\nNội tại duy nhất – Sức mạnh nguyên tố: Sau khi tung chiêu, đòn đánh thường tiếp theo của tướng gây thêm (30% công vật lý + 18% công phép) sát thương phép. Hồi chiêu 3 giây."
+  },
+  {
+    "id": "so-ma-thuat",
+    "name": "Sớ ma thuật",
+    "group": "Phép",
+    "tier": 2,
+    "price": 820,
+    "image": "/game-data/items/so-ma-thuat.webp",
+    "description": "+120 Công phép"
+  },
+  {
+    "id": "nhan-ma-phap",
+    "name": "Nhẫn ma pháp",
+    "group": "Phép",
+    "tier": 1,
+    "price": 300,
+    "image": "/game-data/items/nhan-ma-phap.webp",
+    "description": "Nội tại duy nhất: +5% Giảm hồi chiêu."
+  },
+  {
+    "id": "sach-co",
+    "name": "Sách cổ",
+    "group": "Phép",
+    "tier": 1,
+    "price": 540,
+    "image": "/game-data/items/sach-co.webp",
+    "description": "+80 Công phép"
+  },
+  {
+    "id": "day-chuyen-ma-thuat",
+    "name": "Dây chuyền ma thuật",
+    "group": "Phép",
+    "tier": 1,
+    "price": 120,
+    "image": "/game-data/items/day-chuyen-ma-thuat.webp",
+    "description": "+10 Hồi năng lượng/5s"
+  },
+  {
+    "id": "nhan-lapis",
+    "name": "Nhẫn Lapis",
+    "group": "Phép",
+    "tier": 1,
+    "price": 220,
+    "image": "/game-data/items/nhan-lapis.webp",
+    "description": "+300 Năng lượng tối đa"
+  },
+  {
+    "id": "sach-phep",
+    "name": "Sách phép",
+    "group": "Phép",
+    "tier": 1,
+    "price": 300,
+    "image": "/game-data/items/sach-phep.webp",
+    "description": "+40 Công phép"
+  },
+  {
+    "id": "cung-bao-to",
+    "name": "Cung bão tố",
+    "group": "Đi rừng",
+    "tier": 3,
+    "price": 2000,
+    "image": "/game-data/items/cung-bao-to.webp",
+    "description": "+30% Tốc đánh\n+15% Hút máu\n+7% Tốc chạy\nNội tại duy nhất – Lốc xoáy: Mỗi đòn đánh thường tích một điểm cộng dồn hiệu ứng lên nạn nhân, thứ sẽ gây thêm 15 – 19 sát thương phép; tối đa cộng dồn hiệu ứng 6 lần. Hồi chiêu 0.3 giây.\nNội tại duy nhất – Lùng diệt: Bản thân hoặc đồng đội lân cận hạ mỗi con quái rừng giúp tăng 0.8% tốc đánh và 0.2% hút máu, tối đa cộng dồn 25 lần.\nNội tại – Khiêm nhường: Khi xung quanh có đồng đội, họ sẽ nhận toàn bộ vàng và kinh nghiệm từ lính, bản thân chỉ nhận 50% vàng và kinh nghiệm. Hiệu ứng này sẽ bị xóa vào phút thứ 4. Sát thương lên lính giảm 25% (cũng xóa vào phút thứ 4).\nNội tại duy nhất – Săn bắt: Đòn đánh hoặc tung chiêu sẽ gây thêm 60 – 172 sát thương chuẩn lên quái rừng mỗi 0.5 giây, kéo dài 2 giây. Nhận thêm 35% kinh nghiệm khi tiêu diệt quái rừng."
+  },
+  {
+    "id": "kiem-truy-hon",
+    "name": "Kiếm truy hồn",
+    "group": "Đi rừng",
+    "tier": 3,
+    "price": 2000,
+    "image": "/game-data/items/kiem-truy-hon.webp",
+    "description": "+90 Công vật lý\n+5% Giảm hồi chiêu\n+8% Tốc chạy\nNhận hiệu ứng tê tái.\nNội tại duy nhất – Săn bắt: Đòn đánh thường hoặc chiêu sẽ gây thêm 60 – 172 sát thương chuẩn lên quái rừng mỗi 0.5 giây, kéo dài 2 giây. Nhận thêm 35% kinh nghiệm khi tiêu diệt quái rừng.\nNội tại duy nhất – Xuyến chắn: +60 xuyên giáp.\nNội tại duy nhất – Lùng diệt: Bản thân hoặc đồng đội lân cận hạ mỗi con quái rừng giúp tăng 2 công vật lý và 0.2% giảm hồi chiêu, tối đa cộng dồn 25 lần.\nNội tại – Khiêm nhường: Khi xung quanh có đồng đội, họ sẽ nhận toàn bộ vàng và kinh nghiệm từ lính, bản thân chỉ nhận 50% vàng và kinh nghiệm. Hiệu ứng này sẽ bị xóa vào phút thứ 4. Sát thương lên lính giảm 25% (cũng xóa vào phút thứ 4)."
+  },
+  {
+    "id": "riu-leviathan",
+    "name": "Rìu Leviathan",
+    "group": "Đi rừng",
+    "tier": 3,
+    "price": 2000,
+    "image": "/game-data/items/riu-leviathan.webp",
+    "description": "+1200 Máu tối đa\n+5% Giảm hồi chiêu\n+6% Tốc chạy\nNhận hiệu ứng tê tái.\nNội tại duy nhất – Hỏa diệm: Gây 2% máu tối đa thành sát thương phép mỗi giây lên những kẻ địch cạnh bên (tăng 100% sát thương lên quái).\nNội tại duy nhất – Lùng diệt: Bản thân hoặc đồng đội lân cận hạ mỗi con quái rừng giúp tăng 25 máu tối đa và 0.2% giảm hồi chiêu, tối đa cộng dồn 25 lần.\nNội tại – Khiêm nhường: Khi xung quanh có đồng đội, họ sẽ nhận toàn bộ vàng và kinh nghiệm từ lính, bản thân chỉ nhận 50% vàng và kinh nghiệm. Hiệu ứng này sẽ bị xóa vào phút thứ 4. Sát thương lên lính giảm 25% (cũng xóa vào phút thứ 4).\nNội tại duy nhất – Săn bắt: Đòn đánh hoặc tung chiêu sẽ gây thêm 60 – 172 sát thương chuẩn lên quái rừng mỗi 0.5 giây, kéo dài 2 giây. Nhận thêm 35% kinh nghiệm khi tiêu diệt quái rừng."
+  },
+  {
+    "id": "guom-loki",
+    "name": "Gươm Loki",
+    "group": "Đi rừng",
+    "tier": 3,
+    "price": 2000,
+    "image": "/game-data/items/guom-loki.webp",
+    "description": "+150 Công phép\n+5% Giảm hồi chiêu\n+7% Tốc chạy\nNhận hiệu ứng tê tái.\nNội tại duy nhất – Lùng diệt: Bản thân hoặc đồng đội lân cận hạ mỗi con quái rừng giúp tăng 4 công phép và 0.2% giảm hồi chiêu, tối đa cộng dồn 25 lần.\nNội tại – Khiêm nhường: Khi xung quanh có đồng đội, họ sẽ nhận toàn bộ vàng và kinh nghiệm từ lính, bản thân chỉ nhận 50% vàng và kinh nghiệm. Hiệu ứng này sẽ bị xóa vào phút thứ 4. Sát thương lên lính giảm 25% (cũng xóa vào phút thứ 4).\nNội tại duy nhất – Săn bắt: Đòn đánh hoặc tung chiêu sẽ gây thêm 60 – 172 sát thương chuẩn lên quái rừng mỗi 0.5 giây, kéo dài 2 giây. Nhận thêm 35% kinh nghiệm khi tiêu diệt quái rừng.\nNội tại – Sức mạnh nguyên tố: Sau khi tung chiêu, đòn đánh thường tiếp theo gây thêm (35% công vật lý + 50% công phép) sát thương phép. Hồi chiêu 2 giây."
+  },
+  {
+    "id": "cung-gio-loc",
+    "name": "Cung gió lốc",
+    "group": "Đi rừng",
+    "tier": 2,
+    "price": 700,
+    "image": "/game-data/items/cung-gio-loc.webp",
+    "description": "+12% Tốc đánh\nNhận hiệu ứng tê tái.\nNội tại duy nhất – Lùng diệt: Bản thân hoặc đồng đội lân cận hạ mỗi con quái rừng giúp tăng 0.8% tốc đánh và 0.2% hút máu, tối đa cộng dồn 15 lần.\nNội tại – Khiêm nhường: Khi xung quanh có đồng đội, họ sẽ nhận toàn bộ vàng và kinh nghiệm từ lính, bản thân chỉ nhận 50% vàng và kinh nghiệm. Hiệu ứng này sẽ bị xóa vào phút thứ 4. Sát thương lên lính giảm 25% (cũng xóa vào phút thứ 4).\nNội tại duy nhất – Săn bắt: Đòn đánh hoặc tung chiêu sẽ gây thêm 60 – 172 sát thương chuẩn lên quái rừng mỗi 0.5 giây, kéo dài 2 giây. Nhận thêm 35% kinh nghiệm khi tiêu diệt quái rừng."
+  },
+  {
+    "id": "dao-truy-kich",
+    "name": "Đao truy kích",
+    "group": "Đi rừng",
+    "tier": 2,
+    "price": 700,
+    "image": "/game-data/items/dao-truy-kich.webp",
+    "description": "+25 Công vật lý\nNhận hiệu ứng tê tái.\nNội tại duy nhất – Lùng diệt: Bản thân hoặc đồng đội lân cận hạ mỗi con quái rừng giúp tăng 2 công vật lý và 0.2% giảm hồi chiêu, tối đa cộng dồn 15 lần.\nNội tại – Khiêm nhường: Khi xung quanh có đồng đội, họ sẽ nhận toàn bộ vàng và kinh nghiệm từ lính, bản thân chỉ nhận 50% vàng và kinh nghiệm. Hiệu ứng này sẽ bị xóa vào phút thứ 4. Sát thương lên lính giảm 25% (cũng xóa vào phút thứ 4).\nNội tại duy nhất – Săn bắt: Đòn đánh hoặc tung chiêu sẽ gây thêm 60 – 172 sát thương chuẩn lên quái rừng mỗi 0.5 giây, kéo dài 2 giây. Nhận thêm 35% kinh nghiệm khi tiêu diệt quái rừng."
+  },
+  {
+    "id": "riu-gnoll",
+    "name": "Rìu Gnoll",
+    "group": "Đi rừng",
+    "tier": 2,
+    "price": 700,
+    "image": "/game-data/items/riu-gnoll.webp",
+    "description": "+400 Máu tối đa\nNhận hiệu ứng tê tái.\nNội tại duy nhất – Hỏa diệm: Gây 50 – 78 sát thương phép mỗi giây lên những kẻ địch cạnh bên (tăng 100% sát thương lên quái và lính).\nNội tại duy nhất – Lùng diệt: Bản thân hoặc đồng đội lân cận hạ mỗi con quái rừng giúp tăng 25 máu tối đa và 0.2% giảm hồi chiêu, tối đa cộng dồn 15 lần.\nNội tại – Khiêm nhường: Khi xung quanh có đồng đội, họ sẽ nhận toàn bộ vàng và kinh nghiệm từ lính, bản thân chỉ nhận 50% vàng và kinh nghiệm. Hiệu ứng này sẽ bị xóa vào phút thứ 4. Sát thương lên lính giảm 25% (cũng xóa vào phút thứ 4).\nNội tại duy nhất – Săn bắt: Đòn đánh hoặc tung chiêu sẽ gây thêm 60 – 172 sát thương chuẩn lên quái rừng mỗi 0.5 giây, kéo dài 2 giây. Nhận thêm 35% kinh nghiệm khi tiêu diệt quái rừng."
+  },
+  {
+    "id": "guom-hien-te",
+    "name": "Gươm hiến tế",
+    "group": "Đi rừng",
+    "tier": 2,
+    "price": 700,
+    "image": "/game-data/items/guom-hien-te.webp",
+    "description": "+40 Công phép\nNhận hiệu ứng tê tái.\nNội tại duy nhất – Lùng diệt: Bản thân hoặc đồng đội lân cận hạ mỗi con quái rừng giúp tăng 4 công phép và 0.2% giảm hồi chiêu, tối đa cộng dồn 15 lần.\nNội tại – Khiêm nhường: Khi xung quanh có đồng đội, họ sẽ nhận toàn bộ vàng và kinh nghiệm từ lính, bản thân chỉ nhận 50% vàng và kinh nghiệm. Hiệu ứng này sẽ bị xóa vào phút thứ 4. Sát thương lên lính giảm 25% (cũng xóa vào phút thứ 4).\nNội tại duy nhất – Săn bắt: Đòn đánh hoặc tung chiêu sẽ gây thêm 60 – 172 sát thương chuẩn lên quái rừng mỗi 0.5 giây, kéo dài 2 giây. Nhận thêm 35% kinh nghiệm khi tiêu diệt quái rừng."
+  },
+  {
+    "id": "rua-tho-san",
+    "name": "Rựa thợ săn",
+    "group": "Đi rừng",
+    "tier": 1,
+    "price": 250,
+    "image": "/game-data/items/rua-tho-san.webp",
+    "description": "Khi trang bị đi rừng được nâng cấp, Trừng trị sẽ trở thành Tê Cóng. Tê Cóng có thể vừa gây sát thương vừa làm chậm tốc chạy của tướng địch.\nNội tại – Khiêm nhường: Khi xung quanh có đồng đội, họ sẽ nhận toàn bộ vàng và kinh nghiệm từ lính, bản thân chỉ nhận 50% vàng và kinh nghiệm. Hiệu ứng này sẽ bị xóa vào phút thứ 4. Sát thương lên lính giảm 25% (cũng xóa vào phút thứ 4).\nNội tại duy nhất – Thợ săn: Hạ quái rừng giúp tăng 20% kinh nghiệm. Đòn đánh thường/chiêu trúng đích sẽ gây 50 – 120 sát thương chuẩn lên quái rừng mỗi 0.5 giây, kéo dài 2 giây."
+  },
+  {
+    "id": "xa-nhat-cung",
+    "name": "Xạ nhật cung",
+    "group": "Công",
+    "tier": 3,
+    "price": 2000,
+    "image": "/game-data/items/xa-nhat-cung.webp",
+    "description": "+30% Tốc đánh\n+10% Tỷ lệ chí mạng\n+5% Tốc chạy\nNội tại duy nhất – Ngắm chuẩn: Đòn đánh thường gây thêm 50 sát thương vật lý (tăng gấp đôi với tướng đánh xa, hồi chiêu 0.35 giây).\nKích hoạt – Xạ nhật: Tăng phạm vi tầm bắn của đòn đánh thường thêm 150 và 20% tốc chạy trong 5 giây (chỉ có tác dụng với tướng đánh xa). Hồi chiêu 60 giây."
+  },
+  {
+    "id": "thuong-xuyen-pha",
+    "name": "Thương xuyên phá",
+    "group": "Công",
+    "tier": 3,
+    "price": 1900,
+    "image": "/game-data/items/thuong-xuyen-pha.webp",
+    "description": "+110 Công vật lý\nNội tại duy nhất – Khinh công: Rời khỏi trạng thái giao tranh giúp tăng 10% tốc chạy.\nNội tại duy nhất – Nghiền ép: Tăng 40 – 180 chỉ số xuyên giáp."
+  },
+  {
+    "id": "vuot-hung-tan",
+    "name": "Vuốt hung tàn",
+    "group": "Công",
+    "tier": 3,
+    "price": 1960,
+    "image": "/game-data/items/vuot-hung-tan.webp",
+    "description": "+30% Tốc đánh\n+20% Tỷ lệ chí mạng\n+5% Tốc chạy\nNội tại duy nhất – Hung bạo: Các đòn đánh thường trúng đích giúp tăng tốc đánh thêm 10%, kéo dài 2 giây, cộng dồn tối đa 5 lần."
+  },
+  {
+    "id": "cung-ta-ma",
+    "name": "Cung tà ma",
+    "group": "Công",
+    "tier": 3,
+    "price": 2250,
+    "image": "/game-data/items/cung-ta-ma.webp",
+    "description": "+90 Công vật lý\n+10% Hút máu\n+10% Tỷ lệ chí mạng\nKích hoạt – Hấp huyết: Tăng 60% hút máu trong 3 giây. Hồi chiêu 60 giây (chỉ hữu hiệu với tướng đánh xa)."
+  },
+  {
+    "id": "thuong-khung-kiem",
+    "name": "Thương khung kiếm",
+    "group": "Công",
+    "tier": 3,
+    "price": 2120,
+    "image": "/game-data/items/thuong-khung-kiem.webp",
+    "description": "+100 Công vật lý\n+10% Giảm hồi chiêu\n+500 Máu tối đa\nKích hoạt – Bất khuất: Nhận 40% miễn thương trong 2 giây, có thể dùng khi bị khống chế. Hồi chiêu 90 giây.\nNội tại duy nhất – Trì trệ: Tung chiêu trúng sẽ làm chậm tướng địch đầu tiên 30% và giảm 20% sát thương hắn gây ra trong 3 giây. Hồi chiêu 8 giây."
+  },
+  {
+    "id": "nanh-fenrir",
+    "name": "Nanh Fenrir",
+    "group": "Công",
+    "tier": 3,
+    "price": 2800,
+    "image": "/game-data/items/nanh-fenrir.webp",
+    "description": "+180 Công vật lý\n+5% Giảm hồi chiêu\nNội tại duy nhất – Chinh phạt: Khi máu của mục tiêu xuống dưới 50% sẽ chịu thêm 30% sát thương."
+  },
+  {
+    "id": "song-dao-bao-tap",
+    "name": "Song đao bão táp",
+    "group": "Công",
+    "tier": 3,
+    "price": 1920,
+    "image": "/game-data/items/song-dao-bao-tap.webp",
+    "description": "+35% Tốc đánh\n+25% Tỷ lệ chí mạng\n+7% Tốc chạy\nNội tại duy nhất – Cuồng phong: Tăng 35% kháng hiệu ứng trong 2 giây sau khi đánh chí mạng. Kháng hiệu ứng là giảm thời gian chịu các loại khống chế."
+  },
+  {
+    "id": "guom-sam-set",
+    "name": "Gươm sấm sét",
+    "group": "Công",
+    "tier": 3,
+    "price": 1840,
+    "image": "/game-data/items/guom-sam-set.webp",
+    "description": "+35% Tốc đánh\n+8% Tốc chạy\nNội tại duy nhất – Chớp giật: Đòn đánh thường gây thêm 45 – 87 sát thương phép. Mỗi 3 đòn đánh thường sẽ phóng ra một chùm sét gây 150 – 430 sát thương phép lên 1 mục tiêu và lan ra các mục tiêu khác trong phạm vi. Hồi chiêu 0.3 giây."
+  },
+  {
+    "id": "phuc-hop-kiem",
+    "name": "Phức hợp kiếm",
+    "group": "Công",
+    "tier": 3,
+    "price": 2150,
+    "image": "/game-data/items/phuc-hop-kiem.webp",
+    "description": "+70 Công vật lý\n+15% Tốc đánh\n+10% Giảm hồi chiêu\n+600 Máu tối đa\nNội tại duy nhất – Cuồng bạo: Đòn đánh thường tăng 10% tốc chạy.\nNội tại duy nhất – Sức mạnh nguyên tố: Trong vòng 5 giây sau khi tung chiêu, đòn đánh thường tiếp theo của tướng gây thêm 100% công vật lý sát thương vật lý. Hồi chiêu 2 giây."
+  },
+  {
+    "id": "quy-kiem",
+    "name": "Quỷ kiếm",
+    "group": "Công",
+    "tier": 3,
+    "price": 1800,
+    "image": "/game-data/items/quy-kiem.webp",
+    "description": "+100 Công vật lý\n+25% Hút máu\n+600 Máu tối đa\nNội tại duy nhất – Huyết yến: Khi máu bản thân dưới 30%, trong 5 giây sẽ hồi tổng cộng 400 – 610 máu. Hồi chiêu 20 giây."
+  },
+  {
+    "id": "kiem-muramasa",
+    "name": "Kiếm Muramasa",
+    "group": "Công",
+    "tier": 3,
+    "price": 2020,
+    "image": "/game-data/items/kiem-muramasa.webp",
+    "description": "+80 Công vật lý\n+10% Giảm hồi chiêu\n+500 Máu tối đa\nNội tại duy nhất – Xuyên thấu: +35% xuyên giáp."
+  },
+  {
+    "id": "thanh-kiem",
+    "name": "Thánh kiếm",
+    "group": "Công",
+    "tier": 3,
+    "price": 2120,
+    "image": "/game-data/items/thanh-kiem.webp",
+    "description": "+100 Công vật lý\nNội tại duy nhất: +25% Tỷ lệ chí mạng.\nNội tại duy nhất – Thánh kiếm: Sau khi đánh chí mạng giúp tăng (3 – 45) tốc chạy trong 1.5 giây (chỉ hữu hiệu khi dùng bởi tướng đánh xa).\nNội tại duy nhất: Sát thương chí mạng tăng 40%."
+  },
+  {
+    "id": "kiem-fafnir",
+    "name": "Kiếm Fafnir",
+    "group": "Công",
+    "tier": 3,
+    "price": 2040,
+    "image": "/game-data/items/kiem-fafnir.webp",
+    "description": "+60 Công vật lý\n+30% Tốc đánh\n+10% Hút máu\nNội tại duy nhất – Hơi thở rồng: Đòn đánh thường gây thêm sát thương vật lý tương đương 8% máu hiện tại của mục tiêu. Hồi chiêu 0.3 giây. Tối đa 80 lên quái rừng."
+  },
+  {
+    "id": "thuong-longinus",
+    "name": "Thương Longinus",
+    "group": "Công",
+    "tier": 3,
+    "price": 2030,
+    "image": "/game-data/items/thuong-longinus.webp",
+    "description": "+80 Công vật lý\n+15% Giảm hồi chiêu\n+500 Máu tối đa\nNội tại duy nhất – Phá giáp: +60 Xuyên giáp.\nNội tại duy nhất – Toái giáp: Gây sát thương sẽ trừ 6% giáp của nạn nhân, cộng dồn lên đến 4 lần, kéo dài 5 giây (hồi chiêu 0.3 giây)."
+  },
+  {
+    "id": "dao-truy-hon",
+    "name": "Đao truy hồn",
+    "group": "Công",
+    "tier": 3,
+    "price": 1900,
+    "image": "/game-data/items/dao-truy-hon.webp",
+    "description": "+80 Công vật lý\n+800 Máu tối đa\n+10% Giảm hồi chiêu\nNội tại duy nhất – Tróc nã: Đòn đánh thường/tung chiêu gây sát thương sẽ khiến mục tiêu bị giảm 40% hiệu quả hồi máu, kéo dài 3 giây."
+  },
+  {
+    "id": "liem-doat-menh",
+    "name": "Liềm đoạt mệnh",
+    "group": "Công",
+    "tier": 3,
+    "price": 2000,
+    "image": "/game-data/items/liem-doat-menh.webp",
+    "description": "+75 Công vật lý\n+15% Tốc đánh\n+500 Máu tối đa\nNội tại duy nhất – Thần linh can thiệp: Miễn nhiễm sát thương chí tử và vô địch 0.75 giây đồng thời tăng 25% tốc chạy & 25% tốc đánh. Sau 4 phút mang theo, thời gian hiệu ứng vô địch sẽ kéo dài đến 1.5 giây. Hồi chiêu 120 giây."
+  },
+  {
+    "id": "guom-uriel",
+    "name": "Gươm Uriel",
+    "group": "Công",
+    "tier": 3,
+    "price": 2000,
+    "image": "/game-data/items/guom-uriel.webp",
+    "description": "+80 Công vật lý\n+25% Tốc đánh\n+200 Giáp phép\nNội tại duy nhất – Bảo hộ ma pháp: Khi máu tướng xuống dưới 40%, Phong Ấn Uriel giúp tăng lá chắn trong 5 giây giúp chặn 600 – 2000 sát thương phép, +25% kháng hiệu ứng, tăng 30% tốc chạy trong 5 giây. Hồi chiêu 75 giây.\nNội tại duy nhất – Cuồng bạo: Đòn đánh thường tăng 10% tốc chạy."
+  },
+  {
+    "id": "phi-tieu",
+    "name": "Phi tiêu",
+    "group": "Công",
+    "tier": 2,
+    "price": 750,
+    "image": "/game-data/items/phi-tieu.webp",
+    "description": "+20% Tốc đánh\nNội tại duy nhất – Điểm yếu: Đòn đánh thường sẽ được tăng sát thương vật lý thêm 21 – 35 với tướng đánh gần hoặc 42 – 70 với tướng đánh xa. Hồi chiêu 0.3 giây."
+  },
+  {
+    "id": "thuong-dau-si",
+    "name": "Thương đấu sĩ",
+    "group": "Công",
+    "tier": 2,
+    "price": 830,
+    "image": "/game-data/items/thuong-dau-si.webp",
+    "description": "+50 Công vật lý\nNội tại duy nhất – Phá giáp: +60 Xuyên giáp."
+  },
+  {
+    "id": "song-dao",
+    "name": "Song đao",
+    "group": "Công",
+    "tier": 2,
+    "price": 780,
+    "image": "/game-data/items/song-dao.webp",
+    "description": "+25% Tốc đánh\n+5% Tốc chạy"
+  },
+  {
+    "id": "chuy-co",
+    "name": "Chùy cổ",
+    "group": "Công",
+    "tier": 2,
+    "price": 740,
+    "image": "/game-data/items/chuy-co.webp",
+    "description": "+25 Công vật lý\n+15% Tốc đánh\nNội tại duy nhất – Cuồng bạo: Đòn đánh thường tăng 10% tốc chạy."
+  },
+  {
+    "id": "kiem-dai",
+    "name": "Kiếm dài",
+    "group": "Công",
+    "tier": 1,
+    "price": 910,
+    "image": "/game-data/items/kiem-dai.webp",
+    "description": "+80 Công vật lý"
+  },
+  {
+    "id": "chuy-xich",
+    "name": "Chùy xích",
+    "group": "Công",
+    "tier": 1,
+    "price": 450,
+    "image": "/game-data/items/chuy-xich.webp",
+    "description": "+40 Công vật lý"
+  },
+  {
+    "id": "chuy-mau",
+    "name": "Chùy máu",
+    "group": "Công",
+    "tier": 1,
+    "price": 410,
+    "image": "/game-data/items/chuy-mau.webp",
+    "description": "+10 Công vật lý\n+8% Hút máu"
+  },
+  {
+    "id": "gang-tay",
+    "name": "Găng tay",
+    "group": "Công",
+    "tier": 1,
+    "price": 300,
+    "image": "/game-data/items/gang-tay.webp",
+    "description": "+8% Tỷ lệ chí mạng"
+  },
+  {
+    "id": "dao-gam",
+    "name": "Dao găm",
+    "group": "Công",
+    "tier": 1,
+    "price": 290,
+    "image": "/game-data/items/dao-gam.webp",
+    "description": "+10% Tốc đánh"
+  },
+  {
+    "id": "kiem-ngan",
+    "name": "Kiếm ngắn",
+    "group": "Công",
+    "tier": 1,
+    "price": 250,
+    "image": "/game-data/items/kiem-ngan.webp",
+    "description": "+20 Công vật lý"
+  }
+]

@@ -1,0 +1,118 @@
+# WORKLOG
+
+Mục mới thêm lên đầu.
+
+## 11/12/2026 · Claude (Opus 5.5) · G1 Làm sạch dữ liệu game
+
+- Owner chốt D1–D4: dùng ảnh và nội dung game, ảnh để trong repo, tên `Bách khoa`, làm G1 → G4 trước V2. Sửa `PRD.md` theo D1.
+- Script `scripts/game-data/build.mjs` đọc file thô và `overrides.json`, xuất 6 file JSON trong `src/game-data/` và `game-data/images.json` (878 ảnh, cho G2). Chưa có màn hình nào dùng.
+- Khác đặc tả: thêm `hero-catalog.json` (129 tên chép từ migration `_04`), trường `cooldown` cho phép bổ trợ. Phù hiệu: `name` là tên (Tương phản), `effect` là công dụng (Tăng sát thương).
+- Theo yêu cầu của Owner: tra nguồn cho mọi chỗ nghi sai và viết lại toàn bộ tên, mô tả theo một chuẩn (`normalize.mjs`). Thêm 2 ngọc tím cấp III Garena thiếu. Lỗi rớt chữ khi cào ghi ở `BUGS.md`. Thêm hướng dẫn sử dụng `GAME_DATA_HDSD.md`.
+- Kiểm tra: typecheck, build, build mode mock PASS; lint 0 lỗi, 2 warning cũ; test 384/384; chạy script hai lần không đổi file nào; sửa tay file xuất ra thì test báo lỗi.
+
+## 11/12/2026 · Claude (Opus 5.5) · Khảo sát dữ liệu game
+
+- Chỉ viết tài liệu, không sửa code. Thêm `GAME_DATA.md` và Giai đoạn 3C (G1–G7) trong `TASKS.md`. Chép 5 file JSON của Owner sang `D:\CustomAOV\game-data-raw\` (ngoài repo).
+- Đã kiểm tra: 130 tướng, 112 trang bị, 88 ngọc, 9 phép bổ trợ, 31 phù hiệu; 873 ảnh tải được; 129 tên tướng trong database đều khớp. Lỗi dữ liệu liệt kê ở mục 3 của `GAME_DATA.md`.
+
+## 11/12/2026 · Claude (Opus 5.5) · Bảng phòng đang hoạt động ở dashboard
+
+- Backend: migration `20261211_13_room_discovery.sql` (đã apply lên Supabase) cho `discover_rooms_v2` trả thêm chủ phòng, số người, trạng thái, đã ở trong phòng hay chưa. Test `npm run test:room-discovery`.
+- Frontend: bảng hiện chủ phòng, thể thức, số người, trạng thái; nút "Vào phòng" nếu đã ở trong, "Tham gia" nếu chưa; bỏ mã UUID và hai nút chưa có chức năng (Xem tất cả, dấu ba chấm) ở mode Supabase. File: `RoomsTable.tsx`, `HomeUser.tsx`, `api/supabase/index.ts`, `configuration.ts`.
+- Kiểm tra: typecheck PASS; lint 0 lỗi, 2 warning cũ; test 376/376; `e2e-roles.mjs` 95 PASS; xem với Supabase thật bằng tài khoản mẫu, không tràn ngang ở 390/768/1280.
+
+## 11/12/2026 · Claude (Opus 5.5) · Sửa cột phòng ở dashboard
+
+- `MyRoomsCard.tsx` mới thay khối "Phòng bạn đang tham gia" (xem `BUGS.md`); sửa thanh thông báo trên cùng còn ghi Cộng đồng là demo (`App.tsx`).
+- Kiểm tra: typecheck PASS; lint 0 lỗi, 2 warning cũ; test 374/374; `e2e-roles.mjs` 95 PASS; xem với Supabase thật, không tràn ngang ở 390/768/1280.
+
+## 11/12/2026 · Claude (Opus 5.5) · Dữ liệu mẫu trên Supabase
+
+- Theo yêu cầu của Owner: cấp Admin cho tài khoản Owner, xóa 1 phòng cũ trống của tài khoản đó, thêm 20 tài khoản mẫu, 3 cộng đồng, 13 kèo, 17 phòng đủ trạng thái. Không đụng 30 phòng của người khác.
+- SQL, bản lưu phòng đã xóa và mật khẩu tài khoản mẫu ở `D:\CustomAOV\seed-2026-12-11\`, ngoài repo. Mọi dòng mẫu có id bắt đầu `5eed0000-`.
+- Kiểm tra: chạy thử trên Postgres local trước; đọc lại trên Supabase khớp; đăng nhập tài khoản mẫu ở máy với Supabase thật, xem được dashboard, Cộng đồng (4 tab) và phòng. Chưa thử thao tác ghi qua giao diện.
+- Ván đã xác nhận bị khóa xóa (`finalized_game_guard`), nên muốn dọn dữ liệu mẫu phải có script riêng.
+
+## 11/12/2026 · Claude (Opus 5.5) · RB3 Apply Supabase, bật Cộng đồng thật
+
+- Apply `_10`, `_11`, `_12` lên Supabase theo yêu cầu của Owner, chạy trong SQL Editor (Edge của Owner). Preflight READY 78/78, postflight DONE 104/104, dữ liệu cũ không đổi. Thêm script kiểm tra và `docs/RELEASE_10_12.md` trong `customAOV`.
+- Bỏ cờ `COMMUNITY_RPC_APPLIED` (`src/api/community.ts`, `src/pages/Communities.tsx`): mode Supabase dùng Cộng đồng thật.
+- Kiểm tra: typecheck PASS; lint 0 lỗi, 2 warning cũ; test 372/372; chạy ở máy với Supabase thật, vai khách, chỉ đọc: trang Cộng đồng tải đúng danh sách trống. Chưa thử tài khoản đăng nhập, chưa merge `main`.
+
+## 11/12/2026 · Claude (Opus 5.5) · V1 Bỏ chuyển quyền chủ
+
+- Gỡ chuyển quyền chủ khỏi giao diện, mock và SQL: hộp quản lý thành viên không còn nút này; hai câu gợi ý ở Thiết lập và trang tạo cộng đồng bỏ phần nhắc chuyển quyền. Chủ bấm rời nhận lỗi `owner_cannot_leave`.
+- Backend (`customAOV`, nhánh `feat/community-rpc`): sửa thẳng migration `_11` (chưa apply), cuối `community.postgres.mjs` viết lại bằng xóa cộng đồng, cập nhật `COMMUNITY_CONTRACT.md`.
+- File FE: `MembersTab.tsx`, `CommunityDetail.tsx`, `CommunityList.tsx`, `community.ts`, `communityTypes.ts`, `communityFlow.ts` và test, `scripts/e2e-community.mjs` (thêm đoạn mở hộp quản lý thành viên).
+- Kiểm tra: FE typecheck, build PASS; lint 0 lỗi, 2 warning cũ; test 372/372; `e2e-community.mjs` 82 PASS ở mode mock (390/768/1280/1440). BE `npm test` 35/35, `test:community` 139 PASS (trước là 143, bớt các kiểm tra của phần đã gỡ). Chưa chạy với Supabase.
+
+## 11/12/2026 · Claude (Opus 5.5) · V6 Thẻ trang chủ
+
+- Thẻ "Tạo phòng nhanh" đổi thành "Tham gia kèo", dẫn thẳng tới `/communities`; đổi bước 1 và hai câu mở đầu từ "Tạo phòng" sang "Vào phòng"; màn thiếu quyền có thêm nút "Về trang chủ". Mô tả thẻ chưa nhắc "đề xuất kèo" vì V3 chưa xong.
+- Sửa nốt chữ mời việc User không có quyền: ba bước, ô trống, khối cuối trang, chân trang; dashboard của User hiện "Giải đấu cộng đồng" thay cho "Tổ chức giải đấu".
+- Hết hai test chập chờn (`LoginModal.test.tsx`, `configuration.test.tsx`), chi tiết trong `BUGS.md`.
+- File: `HomeGuest.tsx`, `HomeUser.tsx`, `RequireRole.tsx`, `RoomsTable.tsx`, `Footer.tsx`, test liên quan, `scripts/e2e-roles.mjs` (thêm đoạn vai User mở hết thẻ và liên kết ở trang chủ).
+- Kiểm tra: typecheck, build, build mode mock PASS; lint 0 lỗi, 2 warning cũ; test 372/372 PASS (3 lần liền); `e2e-roles.mjs` 95 PASS ở mode mock; không lỗi console, không tràn ngang ở 390/768/1280/1440. Chưa chạy với Supabase.
+
+## 11/12/2026 · Claude (Opus 5.5) · Đặc tả đề xuất kèo, cấp quyền Admin
+
+- Chỉ viết tài liệu, không sửa code. Owner chốt: thành viên đề xuất kèo, người có quyền duyệt; bỏ chuyển quyền chủ; làm màn cấp quyền Admin; sửa thẻ "Tạo phòng nhanh".
+- Thêm `EVENT_PROPOSAL_FLOW.md`, `PLATFORM_ADMIN_FLOW.md` và Giai đoạn 3B (V1–V6) trong `TASKS.md`. Cập nhật `COMMUNITY_SCOPE.md`, `COPY-STANDARD.md` (dòng 23), `HANDOFF.md`.
+- Khảo sát thấy: thành viên rời cộng đồng vẫn là chủ phòng của kèo chưa mở (đưa vào V2, quy tắc P10).
+
+## 11/12/2026 · Claude (Opus 5.5) · Vai trò theo Huy Hoàng
+
+- Owner và Huy Hoàng chốt: Super Admin quản lý hệ thống; Admin do Super Admin cấp, được tạo phòng, cộng đồng, giải đấu; User chỉ đăng ký, đăng nhập và tham gia. Hoàn tác commit cho người chơi thường tạo phòng (`cb5f523`).
+- Tạo cộng đồng giờ chỉ dành cho Admin và Super Admin: route `/communities/new` qua `RequireRole`, ẩn nút với vai khác; SQL `create_community` (migration `_11`, chưa apply) trả `not_organizer`. Chân trang đổi "Tạo phòng custom" thành "Chia đội nhanh" với người không tạo được phòng.
+- Kiểm tra: FE typecheck, build PASS; lint 0 lỗi, 2 warning cũ; test 371/372, `LoginModal.test.tsx` trượt, chạy riêng qua; e2e Chia đội nhanh, Phòng, Cộng đồng, phân quyền PASS ở mode mock. BE `test:community` 143 PASS, `test:room-flow` 106 PASS.
+
+## 11/12/2026 · Claude (Opus 5.5) · Sửa layout và phòng mẫu
+
+- Đã làm: header không còn chồng chữ (`TopNav.tsx`); thông báo trên điện thoại chuyển lên đầu màn hình và chỉ hiện cái mới nhất (`AppContext.tsx`); bốn tab Cộng đồng vừa khổ 390px (`CommunityDetail.tsx`); phòng mẫu `AOV-1024`…`AOV-1028` mở bằng luồng Phòng mới (`mocks/roomModes.ts`, `api/roomModes.ts`). Test của giao diện phòng cũ giờ render thẳng `MockRoomDetail`.
+- Kiểm tra: typecheck, build PASS; lint 0 lỗi, 2 warning cũ; test 372/372 PASS; e2e Chia đội nhanh, Phòng, Cộng đồng, phân quyền PASS ở mode mock. Chưa chạy với Supabase.
+
+## 10/12/2026 · Claude (Opus 5.5) · C0, CB1–CB4, C1–C6 Cộng đồng theo mock
+
+- C0: `docs/project/COMMUNITY_SCOPE.md` ghi 16 quyết định tự chốt theo GAP (Owner cho tự làm). Đáng xem: mọi tài khoản được tạo cộng đồng, tối đa làm chủ 1; không có hẹn giờ mở phòng, người đầu tiên bấm Vào phòng từ 15 phút trước giờ hẹn sẽ mở; chủ phòng của kèo là thành viên thường vẫn điều hành được phòng đó.
+- Backend (`customAOV`, nhánh `feat/community-rpc`, commit local `6391d64`): migration `20261210_11_community_core.sql` (11 bảng, RLS, `list_communities`, `read_community`, `create_community`, `command_community`, `search_invitable_users`) và `20261210_12_community_event_rooms.sql` (`rooms.community_event_id`, `open_event_room`, định nghĩa lại `require_room_organizer` để chủ phòng của kèo vai `user` điều hành đúng phòng đó). Contract ở `docs/COMMUNITY_CONTRACT.md`.
+- Frontend (nhánh `feat/community-flow`): viết lại `/communities` theo `community.html`: Của tôi/Khám phá, lời mời, tạo cộng đồng (bỏ giới hạn chỉ admin), màn người ngoài và khách, 4 tab Lịch kèo/Xếp hạng/Thành viên/Bảng tin, hộp Cần xử lý, Thiết lập và xóa, gợi ý 3 việc đầu tiên. Mở phòng từ kèo tạo phòng riêng tư, người đăng ký vào hàng chờ theo thứ tự, phòng lấy sẵn thể thức của kèo. Ở mode mock có ô "Xem với tư cách" để duyệt mọi vai. Bỏ code Cộng đồng cũ (`mocks/communities.ts`, `CommunityAnnouncements`).
+- Kiểm tra: BE `test:community` 141 PASS; test, room-flow, room-modes, foundation, phase3, admin-correction, audit, concurrency đều PASS. FE typecheck PASS; lint 0 lỗi, 2 warning cũ; test 369/369 PASS; build PASS; `scripts/e2e-community.mjs` 74 PASS, `e2e-room-flow.mjs` 40 PASS, `e2e-roles.mjs` 84 PASS (đã sửa đoạn Cộng đồng cũ), không tràn ngang ở 390/768/1280/1440, không gọi Supabase.
+- Chưa làm: apply `_10`, `_11`, `_12` lên Supabase cần Owner duyệt (migration `_12` định nghĩa lại `require_room_organizer`, cần xem lại gate fingerprint khi apply). Chưa bàn với Huy Hoàng về nhánh `feat/community_mock_UI`. Chưa có màn sửa hồ sơ rank/đường trong cộng đồng. `LoginModal.test.tsx` một lần FAIL khi máy tải nặng, chạy lại PASS.
+
+## 10/12/2026 · Claude (Opus 5.5) · RB1–RB2, R1–R7 Phòng theo mock
+
+- Backend (`customAOV`, nhánh `feat/room-flow-rpc`, worktree `C:/Users/DELL/orca/workspaces/ProjectCustom/sql-test-env`, commit local `92db72b`): migration `20261210_10_room_flow_v2.sql` thêm đổi quyền riêng tư, đổi thể thức trong phòng, lên BO cao hơn, hủy ván, dừng loạt, chuẩn bị loạt mới, đưa người về hàng chờ, ID phòng trong game theo ván, màn xem trước link mời. Chủ phòng vào phòng ngay khi tạo; Match ID không bắt buộc; lịch sử ẩn ván bị hủy. Contract ở `docs/ROOM_FLOW_V2_CONTRACT.md`. Không sửa migration đã apply.
+- Frontend (nhánh `feat/room-flow`): viết lại console Phòng theo `room.html` (thanh bước, cấu hình, gom người, mâm/rank, bảng người chơi, chia đội, popup bắt đầu, đường/tướng, ID phòng trong game, kết quả, loạt BO, lịch sử, thông tin phòng, hàng chờ); tạo phòng còn một bước; trang mời có màn xem trước. Mock và adapter Supabase có đủ hành động mới.
+- Kiểm tra: BE `test:room-flow` 106 PASS, các bộ test, foundation, room-modes, admin-correction, audit, phase3, concurrency đều PASS. FE typecheck PASS; lint 0 lỗi, 2 warning cũ; test 370/370 PASS; build PASS; `scripts/e2e-room-flow.mjs` 40 PASS, không tràn ngang ở 390/768/1280/1440, không gọi Supabase.
+- Chưa làm: RB3 (apply Supabase) cần Owner duyệt riêng, nên R7 chưa chạy với Supabase thật. Mức chia đội và cấu hình đã xác nhận đang lưu ở trình duyệt (localStorage), chưa có cột backend. Tìm thành viên cộng đồng để thêm vào phòng chờ backend Cộng đồng. Script cũ `scripts/e2e-room-modes-v2.mjs` không còn chạy với giao diện mới; giữ lại làm bằng chứng lịch sử, có ghi chú đầu file.
+
+## 10/12/2026 · Claude (Opus 5.5) · Q1–Q3 Chia đội nhanh theo mock
+
+- Đã làm: viết lại `/quick-team` theo `quick.html`: 3 nút cách chia (mặc định Theo mâm), danh sách 10 hàng liền khối, dán danh sách (hộp thoại và dán thẳng vào ô), nút xóa tên, phím Enter/Backspace, chọn mâm 1–5 (bảng trượt đáy trên điện thoại), chọn rank 2 cấp, kiểm tra khi bấm Chia đội, thanh cân bằng, đổi chỗ có xem trước chênh lệch và hoàn tác 6 giây, kết quả cũ, xóa danh sách có xác nhận, hộp Chia sẻ đội hình (ID phòng trong game, xem trước, Sao chép, Web Share), chuyển danh sách ↔ kết quả và thanh dính đáy trên điện thoại. Thêm `splitOptimal5v5` vào `team-core` (chọn ngẫu nhiên trong các cách chia chênh ít nhất, tránh lặp Đội Xanh lần trước); luồng Phòng vẫn dùng `splitTeams5v5` như cũ. `Modal` có thêm kiểu `sheet`.
+- Nhánh `feat/quick-team-flow` (tách từ `chore/project-tracking`), worktree `C:/Users/DELL/orca/workspaces/base-workspace/quick-team-flow`.
+- Kiểm tra: typecheck PASS; lint 0 lỗi, 2 warning cũ; `npm test -- --run` 358/358 PASS; build PASS; `team-core` 18/18 PASS; `scripts/e2e-quick-team.mjs` PASS ở 390/768/1280/1440 (không lỗi console, không tràn ngang, không gọi Supabase).
+- Chưa làm: Owner chưa bấm thử. Toast chung của app nằm trên hộp thoại (z-index có sẵn), không sửa trong task này.
+
+## 10/12/2026 · Claude (Opus 5.5) · P0-3 Bảng đối chiếu GAP.md
+
+- Đã làm: đối chiếu từng màn và hành động trong `quick.html`, `room.html`, `community.html` với code FE và SQL `customAOV` (`sql-test-env`), viết `docs/project/GAP.md`. Có bảng cho ba luồng, danh sách RPC còn thiếu, 7 câu hỏi Chia đội nhanh (Q-1…Q-7), 13 chỗ Phòng khác backend (A–M), các điểm cho C0, và đề xuất sửa task giai đoạn 1–3 (chưa áp dụng vào `TASKS.md`).
+- Kiểm tra: đọc trực tiếp SQL cho các mục A, B, F, H (`create_room_v2` đòi vai tổ chức, cấu hình cố định lúc tạo, Match ID bắt buộc, `refresh` đưa người ra khỏi phòng). Chưa bấm thử mock hay app trên trình duyệt.
+- Phát hiện: nghi lỗi Rời/Vào lại phòng v2 (cần `invite_code` sau khi đã mất quyền đọc), chưa tái hiện. Backend Cộng đồng chưa có bảng hay RPC nào.
+
+## 10/12/2026 · Claude (Opus 5.5) · P0-2 Môi trường test SQL
+
+- Đã làm: clone mới `suThyyy/customAOV` vào `C:/Users/DELL/orca/workspaces/ProjectCustom/sql-test-env`, nhánh `chore/sql-test-env` từ `origin/dev` (`8ec2994`). Không dùng `D:\ProjectCustom`. Owner chọn chạy test Postgres bằng bản `embedded-postgres` mà `npm ci` cài vào `node_modules` (có sẵn `pgcrypto`), đặt `HUY31_PG_BIN` tạm trong lệnh, không đổi môi trường máy.
+- Kiểm tra: `npm ci` PASS; `npm test` PASS 35/35; `npm run test:room-modes` PASS 203 assertion; `npm run test:foundation` PASS 106 assertion. Postgres tạm tắt và thư mục tạm bị xóa sau test.
+- Giới hạn: test foundation ghi rõ chưa chạy được gate fingerprint Production của migration02 (dùng fixture thay thế). PostgreSQL 18 cài sẵn trên máy vẫn thiếu `pgcrypto`, không dùng.
+
+## 10/12/2026 · Claude (Opus 5.5) · P0-1 Khởi tạo theo dõi dự án
+
+- Đã làm: đối chiếu mock với code hiện có, blueprint Cộng đồng v0.2 và Room Modes v2; chốt với Owner bốn điểm (làm cả SQL/RPC, gộp mock với blueprint, file ở `docs/project/`, Match ID không bắt buộc). Tạo `TASKS.md`, `HANDOFF.md`, `WORKLOG.md`, `BUGS.md`; chép `docs/flow-mock/` từ nhánh `docs/flow-mock`; thêm phần quy trình vào `CLAUDE.md`.
+- File chính: `docs/project/*`, `docs/flow-mock/*`, `CLAUDE.md`.
+- Kiểm tra: `git diff --check` sạch. Chưa push, chờ Owner duyệt.
+
+## 07–09/12/2026 · Claude (Opus 5.5) + Neon (Antigravity) · Mock luồng
+
+- Dựng mock HTML tĩnh cho Chia đội nhanh, Phòng, Cộng đồng; Owner duyệt từng vòng (bản artifact 1–10).
+- Chuẩn hóa câu chữ (`COPY-STANDARD.md`), breadcrumb, popup xác nhận; thêm ID phòng trong game, nút Mở Liên Quân.
+- Kiểm tra: Playwright ở 390 và 1440 cho cả ba trang, không lỗi trang, không tràn ngang; luồng BO3 1–0 → 2–1 → lên BO5 giữ tỷ số.

@@ -6,6 +6,7 @@ import {
   DEFAULT_TIER_SCORES,
   TeamCoreError,
   splitBalanced,
+  splitOptimal5v5,
   splitRandom,
   splitTeams5v5,
 } from "../src/index.js";
@@ -326,4 +327,48 @@ test("5v5 API validates injected random sources", () => {
       }),
     );
   }
+});
+
+test("optimal split always reaches the smallest possible score difference", () => {
+  const players = makePlayers(10);
+  // One 45-point player and nine 1-point players: best is 45+4 vs 5, difference 44.
+  const lopsided = (player: Player) => (player.id === "p1" ? 45 : 1);
+  // Mirrored tier weights can always be split evenly (difference 0).
+  const mirrored = (player: Player) => [8, 4, 2, 1, 0.5][Number(player.id.slice(1)) % 5]!;
+  const total = (team: readonly Player[], score: (p: Player) => number) =>
+    team.reduce((sum, player) => sum + score(player), 0);
+
+  for (const value of [0, 0.37, 0.999]) {
+    const a = splitOptimal5v5(players, { mode: "tier", score: lopsided, random: () => value });
+    assert.equal(Math.abs(total(a.teamA, lopsided) - total(a.teamB, lopsided)), 44);
+    const b = splitOptimal5v5(players, { mode: "rank", score: mirrored, random: () => value });
+    assert.equal(total(b.teamA, mirrored), total(b.teamB, mirrored));
+    assert.equal(new Set([...ids(b.teamA), ...ids(b.teamB)]).size, 10);
+  }
+});
+
+test("optimal split avoids repeating the previous Team A when it can", () => {
+  const players = makePlayers(10);
+  const flat = () => 2;
+  const first = splitOptimal5v5(players, { mode: "tier", score: flat, random: () => 0 });
+  const again = splitOptimal5v5(players, { mode: "tier", score: flat, random: () => 0 });
+  assert.deepEqual(ids(again.teamA), ids(first.teamA), "same random source repeats without avoidTeamA");
+  const next = splitOptimal5v5(players, {
+    mode: "tier",
+    score: flat,
+    random: () => 0,
+    avoidTeamA: [...ids(first.teamA)].reverse(),
+  });
+  assert.notDeepEqual([...ids(next.teamA)].sort(), [...ids(first.teamA)].sort());
+});
+
+test("optimal split rejects missing or invalid scores", () => {
+  const players = makePlayers(10);
+  expectTeamCoreError("MISSING_SCORE", () => splitOptimal5v5(players, { mode: "tier" }));
+  expectTeamCoreError("INVALID_SCORE", () =>
+    splitOptimal5v5(players, { mode: "rank", score: () => Number.NaN }),
+  );
+  expectTeamCoreError("INVALID_PLAYER_COUNT", () =>
+    splitOptimal5v5(players.slice(1), { mode: "random" }),
+  );
 });
