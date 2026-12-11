@@ -2,6 +2,11 @@
 
 Mục mới thêm lên đầu.
 
+## 11/12/2026 · Claude (Opus 5.5) · Sửa cột phòng ở dashboard
+
+- `MyRoomsCard.tsx` mới thay khối "Phòng bạn đang tham gia" (xem `BUGS.md`); sửa thanh thông báo trên cùng còn ghi Cộng đồng là demo (`App.tsx`).
+- Kiểm tra: typecheck PASS; lint 0 lỗi, 2 warning cũ; test 374/374; `e2e-roles.mjs` 95 PASS; xem với Supabase thật, không tràn ngang ở 390/768/1280.
+
 ## 11/12/2026 · Claude (Opus 5.5) · Dữ liệu mẫu trên Supabase
 
 - Theo yêu cầu của Owner: cấp Admin cho tài khoản Owner, xóa 1 phòng cũ trống của tài khoản đó, thêm 20 tài khoản mẫu, 3 cộng đồng, 13 kèo, 17 phòng đủ trạng thái. Không đụng 30 phòng của người khác.

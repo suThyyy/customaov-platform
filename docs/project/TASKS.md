@@ -143,3 +143,4 @@ Làm theo thứ tự V6 → V1 → V2 → V3 → V4 → V5. Vì các nhánh trư
 - Thẻ "Tạo phòng nhanh" ở trang chủ: chuyển thành task V6.
 - [x] `LoginModal.test.tsx` và `configuration.test.tsx` chập chờn khi máy tải nặng (11/12/2026, xem `BUGS.md`).
 - [x] Sửa nốt chữ mời tạo phòng, tổ chức giải ở trang chủ khách, dashboard của User và chân trang (11/12/2026).
+- [ ] Bảng "Phòng custom đang hoạt động" ở dashboard (mode Supabase): cột Người chơi và Trạng thái chưa có dữ liệu, phòng mình đã ở vẫn hiện "Tham gia bằng lời mời". Cần thêm số người và trạng thái vào `discover_rooms_v2` (migration mới).

@@ -5,9 +5,6 @@ import {
   Box,
   ChevronRight,
   Clock3,
-  DoorOpen,
-  LogIn,
-  Plus,
   Trophy,
   UsersRound,
   Zap,
@@ -22,7 +19,6 @@ import {
   tournamentsAdapter,
   currentUser,
   joinRoom,
-  roomFullTitle,
   useActivities,
   useRooms,
   useTournaments,
@@ -31,7 +27,8 @@ import {
 import { ButtonLink } from '../components/ui/Button'
 import { Card, SectionTitle, SeeAllLink } from '../components/ui/primitives'
 import { PageHeader } from '../components/layout/PageHeader'
-import { ActiveRoomsCard, RemoteActiveRoomsCard, RoomStatusBadge } from '../components/domain/RoomsTable'
+import { MyRoomsCard } from '../components/domain/MyRoomsCard'
+import { ActiveRoomsCard, RemoteActiveRoomsCard } from '../components/domain/RoomsTable'
 import { TournamentPromoCard } from '../components/domain/TournamentPromoCard'
 import { ActivityList } from './Activities'
 import { SampleDataBadge } from '../components/ui/SampleDataBadge'
@@ -149,48 +146,7 @@ export default function HomeUser() {
           className="flex min-w-0 flex-col gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1"
           aria-label="Thông tin của bạn"
         >
-          <Card className="p-4">
-            <SectionTitle size="sm" icon={<DoorOpen size={20} />} title="Phòng bạn đang tham gia" />
-            <ListStatus status={roomLoad.status} onRetry={roomLoad.retry} label="phòng của bạn" className="mt-3" skeleton={<SkeletonRows count={1} />}>
-            {myRooms.length === 0 ? (
-              <div className="mt-3 flex flex-col items-start gap-3">
-                <p className="text-sm text-fg-muted">Bạn chưa ở trong phòng nào.</p>
-                {canOrganize && <ButtonLink to="/rooms/new" variant="outline" size="sm" leftIcon={<Plus size={16} aria-hidden />}>
-                  Tạo phòng
-                </ButtonLink>}
-              </div>
-            ) : (
-              <ul className="mt-3 flex flex-col gap-3">
-                {myRooms.map((r) => (
-                  <li key={r.id} className="rounded-btn border border-line bg-surface-2/60 p-3">
-                    <div className="flex items-start gap-3">
-                      {r.thumbnail && <img src={r.thumbnail} alt="" className="size-10 shrink-0 rounded-btn object-cover ring-1 ring-white/10" />}
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold">{roomFullTitle(r)}</p>
-                        <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-fg-muted">
-                          <span className="tabular">#{r.id}</span>
-                          {!r.metadataUnavailable && <span className="tabular">
-                            {r.playerCount}/{r.capacity} người
-                          </span>}
-                          <RoomStatusBadge status={r.status} />
-                        </p>
-                      </div>
-                    </div>
-                    <ButtonLink
-                      to={`/rooms/${r.id}`}
-                      variant="gold-outline"
-                      size="sm"
-                      className="mt-3 w-full"
-                      leftIcon={<LogIn size={16} aria-hidden />}
-                    >
-                      Vào phòng
-                    </ButtonLink>
-                  </li>
-                ))}
-              </ul>
-            )}
-            </ListStatus>
-          </Card>
+          <MyRoomsCard rooms={myRooms} userId={isApi ? user?.id : currentUser.id} status={roomLoad.status} onRetry={roomLoad.retry} canOrganize={canOrganize} />
 
           {tournamentLoad.status !== 'ready' ? (
             <Card className="p-4">

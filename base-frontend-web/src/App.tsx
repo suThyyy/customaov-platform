@@ -24,7 +24,7 @@ export default function App() {
   return (
     <AppProviders>
       {DATA_SOURCE === 'mock' && <div role="status" className="bg-surface-2 p-2 text-center text-sm">Chế độ demo · Dữ liệu mẫu, không lưu lên máy chủ</div>}
-      {DATA_SOURCE === 'supabase' && <div role="status" className="bg-surface-2 p-2 text-center text-sm">Auth, hồ sơ và phòng dùng Supabase. Cộng đồng, giải đấu, hoạt động, tìm kiếm và chat chỉ là demo.</div>}
+      {DATA_SOURCE === 'supabase' && <div role="status" className="bg-surface-2 p-2 text-center text-sm">Giải đấu, hoạt động, tìm kiếm và chat đang là dữ liệu mẫu.</div>}
       <BrowserRouter>
         <MockPersonaSelector />
         <Routes>
