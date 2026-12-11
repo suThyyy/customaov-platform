@@ -2,6 +2,13 @@
 
 Mục mới thêm lên đầu. Tìm ở đây trước khi sửa lỗi.
 
+## 11/12/2026 · Mô tả chiêu của Bright, Edras bị mất chữ
+
+- Triệu chứng: mô tả có chỗ trống, ví dụ "gây thêm X số lần thành sát thương chuẩn".
+- Nguyên nhân: Garena viết tên hiệu ứng trong dấu `<...>` (`<Thần lực ánh sáng>`) mà không mã hóa, công cụ cào tưởng là thẻ HTML nên bỏ đi.
+- Cách sửa: tải lại 130 trang tướng để tìm `<...>` không phải thẻ HTML, điền lại trong `game-data/overrides.json`.
+- Phòng tránh: lần cào sau, lấy chữ từ HTML gốc và báo khi gặp thẻ lạ.
+
 ## 11/12/2026 · "Phòng bạn đang tham gia" hiện hết phòng cũ và mã UUID
 
 - Triệu chứng: ở dashboard (mode Supabase), cột phải liệt kê cả phòng đã kết thúc, mỗi phòng một thẻ lớn kèm mã UUID.

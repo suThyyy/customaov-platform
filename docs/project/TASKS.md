@@ -30,7 +30,7 @@
 
 ## Giai đoạn 0 — Chuẩn bị
 
-- [~] **P0-1 — Đưa mock và file theo dõi vào `dev`**
+- [x] **P0-1 — Đưa mock và file theo dõi vào `dev`**
   - File: `docs/flow-mock/`, `docs/project/`, `CLAUDE.md`. Nhánh `chore/project-tracking`.
   - Xong khi: Owner duyệt file này, PR merge vào `dev`.
   - Kiểm tra: `git diff --check`; mở `docs/flow-mock/index.html` bấm được cả ba trang.
@@ -128,14 +128,14 @@ Làm theo thứ tự V6 → V1 → V2 → V3 → V4 → V5. Vì các nhánh trư
 
 ## Giai đoạn 3C — Dữ liệu game và Bách khoa
 
-Đặc tả: `GAME_DATA.md`. Owner yêu cầu 11/12/2026. **Chưa bắt đầu: chờ Owner trả lời D1–D4 ở mục 4.** Mỗi task một phiên, đường dẫn tính từ `base-frontend-web/`. Chỉ FE, trừ G7. Không sửa chung file với V2–V5, trừ `App.tsx` và `nav.ts`.
+Đặc tả: `GAME_DATA.md`. Owner yêu cầu 11/12/2026, đã chốt D1–D4: làm **G1 → G4 trước V2**. Mỗi task một phiên, đường dẫn tính từ `base-frontend-web/`. Chỉ FE, trừ G7. Không sửa chung file với V2–V5, trừ `App.tsx` và `nav.ts`.
 
-- [ ] **G1 — Làm sạch dữ liệu** (chờ D1)
-  - File: `game-data/raw/*.json` (chép từ `D:\CustomAOV\game-data-raw\`), `game-data/overrides.json`, `scripts/game-data/build.mjs`, `src/game-data/` và test; sửa `docs/product/PRD.md` theo D1.
+- [x] **G1 — Làm sạch dữ liệu** (11/12/2026)
+  - File: `game-data/` (`raw/*.json`, `overrides.json`, `hero-catalog.json`, `images.json`), `scripts/game-data/build.mjs`, `src/game-data/` và test; sửa `docs/product/PRD.md` theo D1.
   - Xong khi: đạt tiêu chí 1–3 của `GAME_DATA.md`; lỗi ở mục 3 đã sửa, hoặc để trống và ghi vào `Chờ Owner`.
   - Kiểm tra: kiểm tra FE; chạy script hai lần, `git diff` không đổi.
 - [ ] **G2 — Ảnh** (phụ thuộc G1, D2)
-  - File: `scripts/game-data/images.mjs`, `public/game-data/`.
+  - File: `scripts/game-data/images.mjs` (đọc `game-data/images.json`: đường dẫn ảnh → link gốc), `public/game-data/`.
   - Xong khi: đủ 878 ảnh gốc (ảnh dùng chung chỉ lưu một lần), WebP 128px, tổng dưới 6 MB; test báo lỗi khi dữ liệu trỏ tới ảnh không có.
   - Kiểm tra: kiểm tra FE; mở 10 ảnh bất kỳ.
 - [ ] **G3 — Chọn tướng trong phòng** (phụ thuộc G2)
@@ -166,12 +166,11 @@ Làm theo thứ tự V6 → V1 → V2 → V3 → V4 → V5. Vì các nhánh trư
 
 ## Chờ Owner
 
-- Duyệt file này và cho push nhánh `chore/project-tracking`, mở PR vào `dev`.
-- Trả lời D1–D4 trong `GAME_DATA.md` trước khi làm G1.
 - Thử `ngame1137://` trên Safari iPhone và nút Mở Liên Quân trên Android.
 
 ## Việc phát sinh
 
+- [ ] Thêm mục mới của bản 29/09/2026 mà trang học viện Garena chưa có: trang bị Vô ảnh tiễn, Khiên Thánh Quang (chưa rõ giá); phù hiệu Sân nhà, Cứu viện; phép Dịch chuyển. Chỉ số và ảnh ở [thông báo cập nhật](https://lienquan.garena.vn/chi-tiet-ban-cap-nhat-vet-nut-thoi-khong-29-09-2026/). Nên làm trước G6.
 - [x] Sửa header chồng chữ, thông báo che hộp thoại, tab Cộng đồng, phòng mẫu dùng giao diện cũ (11/12/2026).
 - [x] Vai trò theo Huy Hoàng: chỉ Admin tạo phòng, cộng đồng, giải đấu (11/12/2026).
 - Thẻ "Tạo phòng nhanh" ở trang chủ: chuyển thành task V6.
