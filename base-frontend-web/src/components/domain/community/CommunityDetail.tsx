@@ -151,7 +151,7 @@ function SettingsPanel({ snap, run, busy, onDeleted }: { snap: CommunitySnapshot
     </form>
     {snap.my_role === 'owner' && <section className={cn(panel, 'space-y-3 border-danger/50')}>
       <h2 className="text-lg font-semibold text-danger">Xóa cộng đồng</h2>
-      <p className="text-sm text-fg-muted">Lịch kèo, bảng tin và xếp hạng sẽ bị xóa cùng cộng đồng. Không hoàn tác được. Muốn rời mà vẫn giữ cộng đồng, hãy chuyển quyền chủ trong tab Thành viên.</p>
+      <p className="text-sm text-fg-muted">Lịch kèo, bảng tin và xếp hạng sẽ bị xóa cùng cộng đồng. Không hoàn tác được.</p>
       <label className="block space-y-2"><span className="text-sm">Gõ <strong>{snap.name}</strong> để xác nhận</span><input className={field} value={confirmName} onChange={e => setConfirmName(e.target.value)} /></label>
       <Button variant="outline" className="text-danger" disabled={busy || confirmName.trim() !== snap.name}
         onClick={async () => { if (await run({ type: 'delete_community', confirm_name: confirmName.trim() }, 'Đã xóa cộng đồng.')) onDeleted() }}>Xóa cộng đồng</Button>

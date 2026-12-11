@@ -106,7 +106,6 @@ export type CommunityAction =
   | { type: 'revoke_invite'; invite_id: string }
   | { type: 'respond_invite'; invite_id: string; accept: boolean }
   | { type: 'set_role'; user_id: string; role: 'admin' | 'member' }
-  | { type: 'transfer_owner'; user_id: string }
   | { type: 'set_tier'; user_id: string; tier: CommunityTier | null }
   | { type: 'kick'; user_id: string }
   | { type: 'create_post'; body: string; announcement: boolean }

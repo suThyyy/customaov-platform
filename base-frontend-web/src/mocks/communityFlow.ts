@@ -289,7 +289,7 @@ export function changeCommunityDemo(store: CommunityDemo, actor: CommunityActor 
       c.requests = c.requests.filter(r => r.user_id !== uid); c.requests.push({ id: nextId(s, 'rq'), user_id: uid, status: 'pending', created_at: stamp }); break
     }
     case 'cancel_request': if (!c.requests.some(r => r.user_id === uid && r.status === 'pending')) fail('not_found'); c.requests = c.requests.filter(r => r.user_id !== uid); break
-    case 'leave': member(); if (role === 'owner') fail('owner_must_transfer'); c.members = c.members.filter(m => m.user_id !== uid); dropRsvps(uid); break
+    case 'leave': member(); if (role === 'owner') fail('owner_cannot_leave'); c.members = c.members.filter(m => m.user_id !== uid); dropRsvps(uid); break
     case 'decide_request': {
       needManager(); const r = c.requests.find(x => x.id === action.request_id && x.status === 'pending') ?? fail('not_found')
       if (action.approve) addMember(r.user_id); else r.status = 'rejected'; break
@@ -305,10 +305,6 @@ export function changeCommunityDemo(store: CommunityDemo, actor: CommunityActor 
       if (action.accept) addMember(uid); else c.invites = c.invites.filter(i => i !== inv); break
     }
     case 'set_role': { needOwner(); const m = target(action.user_id); if (m.role === 'owner' || !['admin', 'member'].includes(action.role)) fail('invalid_input'); m.role = action.role; break }
-    case 'transfer_owner': {
-      needOwner(); const m = target(action.user_id); if (m.user_id === uid) fail('invalid_input'); if (ownsAny(s, m.user_id)) fail('already_owner')
-      m.role = 'owner'; target(uid).role = 'admin'; c.owner_id = m.user_id; break
-    }
     case 'set_tier': needManager(); if (action.tier !== null && ![1, 2, 3, 4, 5].includes(action.tier)) fail('invalid_input'); target(action.user_id).tier = action.tier; break
     case 'kick': {
       needManager(); const m = target(action.user_id)

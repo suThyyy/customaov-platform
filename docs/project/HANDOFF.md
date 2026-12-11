@@ -5,17 +5,17 @@ Cập nhật: 11/12/2026 · Claude (Opus 5.5)
 ## Đang ở đâu
 
 - **Làm tiếp ở worktree này:** `C:/Users/DELL/orca/workspaces/base-workspace/project-tracking`, nhánh `chore/project-tracking`, đã gộp đủ ba luồng và tài liệu (11/12). `feat/community-flow` (worktree `quick-team-flow`) dừng ở đây, không code tiếp.
-- Ba luồng Chia đội nhanh, Phòng, Cộng đồng đã ghép vào web ở mode `mock`, commit local, chưa push. Các nhánh cũ đã nằm trong nhánh này.
+- Ba luồng Chia đội nhanh, Phòng, Cộng đồng đã ghép vào web ở mode `mock`. Các nhánh cũ đã nằm trong nhánh này.
 - Backend `customAOV`: worktree `C:/Users/DELL/orca/workspaces/ProjectCustom/sql-test-env`, nhánh `feat/community-rpc` (migration `_10`, `_11`, `_12`). Chỉ chạy Postgres local.
-- 11/12: xong V6 (thẻ trang chủ), bộ test FE qua hết 372/372.
+- 11/12: xong V6 (thẻ trang chủ) và V1 (bỏ chuyển quyền chủ); test FE 372/372.
 - 11/12: sửa layout, phòng mẫu dùng giao diện mới, chỉ Admin tạo phòng và cộng đồng.
 
 ## Bước kế tiếp
 
-Làm **Giai đoạn 3B trong `TASKS.md`**, V6 đã xong, làm tiếp **V1** → V2 → V3 → V4 → V5. Mỗi lần một task. Đọc đặc tả trước khi code:
+Làm **Giai đoạn 3B trong `TASKS.md`**, V6 và V1 đã xong, làm tiếp **V2** → V3 → V4 → V5. Mỗi lần một task. Đọc đặc tả trước khi code:
 
-- `EVENT_PROPOSAL_FLOW.md`: đề xuất kèo, bỏ chuyển quyền chủ (V1–V3).
-- `PLATFORM_ADMIN_FLOW.md`: cấp quyền Admin, thẻ trang chủ (V4–V6).
+- `EVENT_PROPOSAL_FLOW.md`: đề xuất kèo (V2–V3).
+- `PLATFORM_ADMIN_FLOW.md`: cấp quyền Admin (V4–V5).
 
 Sau đó: xin phép push và mở PR, xin duyệt apply Supabase, rồi F1.
 

@@ -32,13 +32,13 @@ describe('community mock store', () => {
     expect(readCommunityDemo(next, who('a-chi'), 'arena', undefined, now).my_role).toBe('member')
   })
 
-  it('limits each account to one owned community, also on transfer', () => {
-    const s = seed()
-    expect(code(() => createCommunityDemo(s, who('a-linh'), 'c1', { name: 'Hội thứ hai', description: '', rules: '', join_mode: 'open', moderated: false }, now))).toBe('already_owner')
-    expect(code(() => act(s, 'a-linh', 'arena', { type: 'transfer_owner', user_id: 'a-vy' }))).toBe('already_owner')
-    const moved = act(s, 'a-linh', 'arena', { type: 'transfer_owner', user_id: 'a-ha' })
-    expect(readCommunityDemo(moved, who('a-linh'), 'arena', undefined, now).my_role).toBe('admin')
-    expect(code(() => act(s, 'a-linh', 'arena', { type: 'leave' }))).toBe('owner_must_transfer')
+  it('limits each account to one owned community, which the owner can only delete', () => {
+    const s = seed(), second = { name: 'Hội thứ hai', description: '', rules: '', join_mode: 'open' as const, moderated: false }
+    expect(code(() => createCommunityDemo(s, who('a-linh'), 'c1', second, now))).toBe('already_owner')
+    expect(code(() => act(s, 'a-linh', 'arena', { type: 'leave' }))).toBe('owner_cannot_leave')
+    expect(code(() => act(s, 'a-ha', 'arena', { type: 'delete_community', confirm_name: 'Arena After Hours' }))).toBe('not_owner')
+    const deleted = act(s, 'a-linh', 'arena', { type: 'delete_community', confirm_name: 'Arena After Hours' })
+    expect(code(() => createCommunityDemo(deleted, who('a-linh'), 'c1', second, now))).toBe('ok')
   })
 
   it('rejects stale versions and replays a command id without applying it twice', () => {

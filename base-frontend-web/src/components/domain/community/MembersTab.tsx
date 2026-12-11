@@ -70,7 +70,7 @@ function InvitePanel({ snap, actor, run, busy }: { snap: CommunitySnapshot; acto
 
 function ManageMember({ snap, member: m, self, run, busy, onClose }: { snap: CommunitySnapshot; member: CommunityMember; self: boolean; run: Run; busy: boolean; onClose: () => void }) {
   const owner = snap.my_role === 'owner'
-  const [confirm, setConfirm] = useState<'kick' | 'transfer' | null>(null)
+  const [confirmKick, setConfirmKick] = useState(false)
   const act = async (action: CommunityAction, ok: string) => { if (await run(action, ok)) onClose() }
   return <Modal open onClose={onClose} title={m.display_name} placement="sheet">
     <div className="space-y-4">
@@ -81,15 +81,12 @@ function ManageMember({ snap, member: m, self, run, busy, onClose }: { snap: Com
         <p className="mt-2 text-sm text-fg-muted">Mâm 1 mạnh nhất, Mâm 5 mới chơi. Dùng khi chia đội Theo mâm trong phòng kèo.</p></fieldset>
       {!self && <div className="space-y-2 border-t border-line pt-4">
         {owner && <Button variant="outline" className="w-full" disabled={busy} onClick={() => void act({ type: 'set_role', user_id: m.user_id, role: m.role === 'admin' ? 'member' : 'admin' }, m.role === 'admin' ? 'Đã gỡ quyền quản trị.' : 'Đã đặt làm quản trị viên.')}>{m.role === 'admin' ? 'Gỡ quyền quản trị' : 'Đặt làm quản trị viên'}</Button>}
-        {owner && <Button variant="outline" className="w-full" onClick={() => setConfirm('transfer')}>Chuyển quyền chủ</Button>}
-        {(owner || m.role === 'member') && <Button variant="outline" className="w-full text-danger" onClick={() => setConfirm('kick')}>Mời ra khỏi cộng đồng</Button>}
+        {(owner || m.role === 'member') && <Button variant="outline" className="w-full text-danger" onClick={() => setConfirmKick(true)}>Mời ra khỏi cộng đồng</Button>}
       </div>}
-      {confirm && <div role="alertdialog" aria-label="Xác nhận" className="space-y-3 rounded-btn border border-danger/50 p-3">
-        <p>{confirm === 'kick' ? `Mời ${m.display_name} ra khỏi cộng đồng? Đăng ký kèo của họ cũng bị hủy.` : `Chuyển quyền chủ cho ${m.display_name}? Bạn sẽ thành quản trị viên.`}</p>
-        <div className="flex justify-end gap-2"><Button size="sm" variant="ghost" onClick={() => setConfirm(null)}>Thôi</Button>
-          <Button size="sm" variant="outline" className="text-danger" disabled={busy} onClick={() => void (confirm === 'kick'
-            ? act({ type: 'kick', user_id: m.user_id }, `Đã mời ${m.display_name} ra khỏi cộng đồng.`)
-            : act({ type: 'transfer_owner', user_id: m.user_id }, `${m.display_name} giờ là chủ cộng đồng.`))}>{confirm === 'kick' ? 'Mời ra' : 'Chuyển quyền'}</Button></div>
+      {confirmKick && <div role="alertdialog" aria-label="Xác nhận" className="space-y-3 rounded-btn border border-danger/50 p-3">
+        <p>Mời {m.display_name} ra khỏi cộng đồng? Đăng ký kèo của họ cũng bị hủy.</p>
+        <div className="flex justify-end gap-2"><Button size="sm" variant="ghost" onClick={() => setConfirmKick(false)}>Thôi</Button>
+          <Button size="sm" variant="outline" className="text-danger" disabled={busy} onClick={() => void act({ type: 'kick', user_id: m.user_id }, `Đã mời ${m.display_name} ra khỏi cộng đồng.`)}>Mời ra</Button></div>
       </div>}
     </div>
   </Modal>

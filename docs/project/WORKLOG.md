@@ -2,6 +2,13 @@
 
 Mục mới thêm lên đầu.
 
+## 11/12/2026 · Claude (Opus 5.5) · V1 Bỏ chuyển quyền chủ
+
+- Gỡ chuyển quyền chủ khỏi giao diện, mock và SQL: hộp quản lý thành viên không còn nút này; hai câu gợi ý ở Thiết lập và trang tạo cộng đồng bỏ phần nhắc chuyển quyền. Chủ bấm rời nhận lỗi `owner_cannot_leave`.
+- Backend (`customAOV`, nhánh `feat/community-rpc`): sửa thẳng migration `_11` (chưa apply), cuối `community.postgres.mjs` viết lại bằng xóa cộng đồng, cập nhật `COMMUNITY_CONTRACT.md`.
+- File FE: `MembersTab.tsx`, `CommunityDetail.tsx`, `CommunityList.tsx`, `community.ts`, `communityTypes.ts`, `communityFlow.ts` và test, `scripts/e2e-community.mjs` (thêm đoạn mở hộp quản lý thành viên).
+- Kiểm tra: FE typecheck, build PASS; lint 0 lỗi, 2 warning cũ; test 372/372; `e2e-community.mjs` 82 PASS ở mode mock (390/768/1280/1440). BE `npm test` 35/35, `test:community` 139 PASS (trước là 143, bớt các kiểm tra của phần đã gỡ). Chưa chạy với Supabase.
+
 ## 11/12/2026 · Claude (Opus 5.5) · V6 Thẻ trang chủ
 
 - Thẻ "Tạo phòng nhanh" đổi thành "Tham gia kèo", dẫn thẳng tới `/communities`; đổi bước 1 và hai câu mở đầu từ "Tạo phòng" sang "Vào phòng"; màn thiếu quyền có thêm nút "Về trang chủ". Mô tả thẻ chưa nhắc "đề xuất kèo" vì V3 chưa xong.

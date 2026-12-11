@@ -104,7 +104,7 @@ Làm theo thứ tự V6 → V1 → V2 → V3 → V4 → V5. Vì các nhánh trư
   - File: `src/pages/HomeGuest.tsx`, `src/pages/HomeUser.tsx`, `src/components/layout/RequireRole.tsx`.
   - Xong khi: đúng mục 7 của `PLATFORM_ADMIN_FLOW.md`; User bấm hết thẻ trang chủ không gặp trang thiếu quyền.
   - Kiểm tra: kiểm tra FE; `node scripts/e2e-roles.mjs http://localhost:5174`.
-- [ ] **V1 — Bỏ chuyển quyền chủ** (FE, mock, SQL)
+- [x] **V1 — Bỏ chuyển quyền chủ** (11/12/2026, FE, mock, SQL)
   - File FE: `MembersTab.tsx`, `CommunityDetail.tsx`, `CommunityList.tsx`, `src/api/community.ts`, `src/api/communityTypes.ts`, `src/mocks/communityFlow.ts` và test.
   - File BE: `db/migrations/20261210_11_community_core.sql`, `tests/community.postgres.mjs`, `docs/COMMUNITY_CONTRACT.md`.
   - Xong khi: đúng mục 7 của `EVENT_PROPOSAL_FLOW.md`; tìm `transfer_owner` và `owner_must_transfer` trong code không còn kết quả.

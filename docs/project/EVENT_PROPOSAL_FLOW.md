@@ -1,6 +1,6 @@
 # Đề xuất kèo trong cộng đồng, và bỏ chuyển quyền chủ
 
-Cập nhật: 11/12/2026 · Đặc tả cho task V1, V2, V3 trong `TASKS.md`. Chưa có code.
+Cập nhật: 11/12/2026 · Đặc tả cho task V1, V2, V3 trong `TASKS.md`. V1 (mục 7) đã xong.
 
 **Tóm tắt:** Thành viên thường không tạo kèo trực tiếp mà gửi đề xuất. Chủ hoặc Quản trị cộng đồng duyệt, có thể sửa trước khi duyệt. Duyệt xong mới thành kèo trên Lịch kèo; chưa duyệt thì không ai khác thấy và không đăng ký được.
 

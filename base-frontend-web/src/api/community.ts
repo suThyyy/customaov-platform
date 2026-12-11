@@ -42,7 +42,7 @@ const ERRORS: Record<string, string> = {
   already_invited: 'Người này đã có lời mời đang chờ.',
   already_reported: 'Bạn đã báo cáo bài này.',
   join_mode: 'Cộng đồng không nhận tham gia theo cách này.',
-  owner_must_transfer: 'Chuyển quyền chủ cho người khác trước khi rời.',
+  owner_cannot_leave: 'Chủ cộng đồng không rời được. Muốn dừng thì xóa cộng đồng.',
   stale_version: 'Cộng đồng vừa thay đổi. Đã tải lại, hãy thử lại.',
   payload_mismatch: 'Mã thao tác đã được dùng cho dữ liệu khác.',
   too_early: 'Phòng mở từ 15 phút trước giờ hẹn.',

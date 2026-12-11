@@ -122,7 +122,7 @@ export function CreateCommunity({ actor }: { actor: CommunityActor | null }) {
     <p className="text-fg-muted">Đăng nhập để tạo cộng đồng, hẹn kèo và mời thành viên.</p><ButtonLink to={loginHref('login', '/communities/new')}>Đăng nhập để tiếp tục</ButtonLink></section></div>
   if (owned) return <div className="mx-auto max-w-2xl space-y-4">{crumbs}<section className={cn(panel, 'space-y-3')}><Badge tone="waiting">Đã đạt giới hạn chủ cộng đồng</Badge>
     <h1 className="text-2xl font-bold break-words">Bạn đang là chủ của {owned.name}</h1>
-    <p className="text-fg-muted">Mỗi tài khoản chỉ làm chủ một cộng đồng. Để tạo cộng đồng mới, bạn cần chuyển quyền chủ hoặc xóa cộng đồng hiện tại trong Thiết lập.</p>
+    <p className="text-fg-muted">Mỗi tài khoản chỉ làm chủ một cộng đồng. Để tạo cộng đồng mới, bạn cần xóa cộng đồng hiện tại trong Thiết lập.</p>
     <div className="flex flex-wrap gap-2"><ButtonLink to={`/communities/${owned.id}`}>Vào {owned.name}</ButtonLink><ButtonLink to="/communities" variant="outline">Về danh sách</ButtonLink></div></section></div>
   const submit = async () => {
     if (form.name.trim().length < 3) { setError('Tên cộng đồng cần từ 3 đến 80 ký tự.'); return }
