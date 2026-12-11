@@ -25,9 +25,10 @@ export const supabaseRoomsAdapter: RoomsAdapter = {
   initialRoom: () => undefined,
   async list(params) {
     if (params.mine) {
-      const result = await getSupabaseClient().from('rooms').select('*')
+      const result = await getSupabaseClient().from('rooms')
+        .select('id,room_name,host_user_id,play_style,visibility,current_round_state,best_of,room_mode').eq('status', 'open').order('created_at', { ascending: false })
       if (result.error) throw result.error
-      return (result.data ?? []).map((row) => ({ id: row.id, title: row.room_name ?? 'Open Room', thumbnail: '', host: { id: row.host_user_id, name: '', avatar: '' }, modeLabel: row.play_style === 'fun' ? 'Fun' : 'Tryhard', visibility: row.visibility, playerCount: 0, capacity: 50, status: row.status === 'closed' ? 'finished' : row.current_round_state === 'active' ? 'live' : 'waiting', teams: { blue: [], red: [] }, isMember: true, metadataUnavailable: true } as Room))
+      return (result.data ?? []).map((row) => ({ id: row.id, title: row.room_name ?? 'Phòng chưa đặt tên', formatLabel: row.best_of ? `BO${row.best_of}` : row.room_mode === 'NORMAL' ? 'Từng ván' : undefined, thumbnail: '', host: { id: row.host_user_id, name: '', avatar: '' }, modeLabel: row.play_style === 'fun' ? 'Fun' : 'Tryhard', visibility: row.visibility, playerCount: 0, capacity: 50, status: row.current_round_state === 'active' ? 'live' : 'waiting', teams: { blue: [], red: [] }, isMember: true, metadataUnavailable: true } as Room))
     }
     const rows = await discoverSeriesRooms()
     return rows.filter(row => !params.q || row.room_name.toLocaleLowerCase().includes(params.q.toLocaleLowerCase()))

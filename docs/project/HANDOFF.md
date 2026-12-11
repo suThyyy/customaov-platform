@@ -22,6 +22,7 @@ Trước V2: Owner thử Phòng và Cộng đồng trên Preview của `dev`, �
 ## Còn dở
 
 - Supabase đã apply `_10`–`_12`, web mode Supabase dùng Cộng đồng thật. R7, C6 chờ Owner bấm thử; chưa ai thử luồng đăng nhập trên Supabase thật.
+- Supabase có dữ liệu mẫu (id `5eed0000-`), chi tiết ở đầu `WORKLOG.md`.
 - Mức chia đội và trạng thái đã xác nhận cấu hình của Phòng đang lưu ở trình duyệt.
 - Chưa có màn sửa rank/đường trong cộng đồng; CRE-13 chưa làm.
 - Chưa bàn với Huy Hoàng về nhánh `feat/community_mock_UI`. Owner chưa thử `ngame1137://` trên điện thoại.

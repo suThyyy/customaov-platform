@@ -2,6 +2,13 @@
 
 Mục mới thêm lên đầu. Tìm ở đây trước khi sửa lỗi.
 
+## 11/12/2026 · "Phòng bạn đang tham gia" hiện hết phòng cũ và mã UUID
+
+- Triệu chứng: ở dashboard (mode Supabase), cột phải liệt kê cả phòng đã kết thúc, mỗi phòng một thẻ lớn kèm mã UUID.
+- Nguyên nhân: adapter lấy mọi phòng RLS cho xem, không lọc trạng thái; giao diện in thẳng `#id`, vốn làm cho mã ngắn của mock (`AOV-1024`).
+- Cách sửa: chỉ lấy phòng còn mở, mới nhất trước; tách `MyRoomsCard`, mỗi phòng một dòng, hiện 4 phòng đầu rồi "Xem thêm".
+- Phòng tránh: làm màn danh sách thì xem thử ở mode Supabase với nhiều dữ liệu, không chỉ mock.
+
 ## 11/12/2026 · Hai file test chập chờn khi chạy cả bộ
 
 - Triệu chứng: `LoginModal.test.tsx` báo vị trí là `/` thay vì `/dashboard`; `configuration.test.tsx` quá hạn 5 giây hoặc tìm thấy hai tiêu đề. Chạy riêng thì qua.
