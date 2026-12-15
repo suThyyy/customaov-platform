@@ -2,6 +2,13 @@
 
 Mục mới thêm lên đầu.
 
+## 15/12/2026 · Claude (Opus 5.5) + Codex + Antigravity · A1–A3 Trang giới thiệu và đại chiêu
+
+- Codex (A1): spec `docs/product/ULTIMATE_SPLIT_ANIMATION.md`, `src/components/domain/ultimate-split/` (Thần trận · Ilumia, Triệu hồi hắc ám · Evita; `splitOptimal5v5` seed cố định; Bỏ qua, autoplay, giảm chuyển động), khối CSS `ULTIMATE SPLIT (demo)` cuối `index.css`, `scripts/record-ultimate-gif.mjs`, 2 GIF 720px ~185KB.
+- Antigravity (A2): `scripts/screenshot-about.mjs`, 9 ảnh WebP trong `public/about/` (≤ 149KB), 0 lỗi console.
+- Claude (A3): `src/pages/About.tsx`, route `/gioi-thieu`, link chân trang "Câu chuyện CustomAOV". Nội dung đối chiếu source `dev`.
+- Owner bỏ review chéo và bộ test để làm nhanh. Kiểm tra: Codex chạy typecheck, lint 0 lỗi/2 warning cũ, 390 test, build mock PASS; Claude chạy `npm.cmd run build` PASS, `git diff --check` sạch. Chưa soát trang bằng Playwright ở 4 khổ.
+
 ## 11/12/2026 · Claude (Opus 5.5) · G1 Làm sạch dữ liệu game
 
 - Owner chốt D1–D4: dùng ảnh và nội dung game, ảnh để trong repo, tên `Bách khoa`, làm G1 → G4 trước V2. Sửa `PRD.md` theo D1.

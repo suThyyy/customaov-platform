@@ -1,17 +1,17 @@
 # HANDOFF
 
-Cập nhật: 11/12/2026 · Claude (Opus 5.5)
+Cập nhật: 15/12/2026 · Claude (Opus 5.5)
 
 ## Đang ở đâu
 
-- **Làm tiếp ở worktree này:** `C:/Users/DELL/orca/workspaces/base-workspace/project-tracking`, nhánh `chore/project-tracking`, đã gộp đủ ba luồng và tài liệu (11/12). `feat/community-flow` (worktree `quick-team-flow`) dừng ở đây, không code tiếp.
-- Ba luồng Chia đội nhanh, Phòng, Cộng đồng đã ghép vào web ở mode `mock`. Các nhánh cũ đã nằm trong nhánh này.
+- 15/12: trang `/gioi-thieu` và mock đại chiêu chia đội (A1–A3, Giai đoạn 3D) trên nhánh `feat/about-page`, worktree `C:/Users/DELL/orca/workspaces/base-workspace/about-page`. Chờ Owner cho push và mở PR. Xong PR thì xóa worktree này.
+- Ba luồng Chia đội nhanh, Phòng, Cộng đồng và G1 đã vào `dev` và `main` (PR #25, #26). Worktree `project-tracking` không cần nữa.
 - Backend `customAOV`: worktree `C:/Users/DELL/orca/workspaces/ProjectCustom/sql-test-env`, nhánh `feat/community-rpc` (đã vào `dev`). Tách nhánh mới từ `origin/dev`. Test chạy Postgres local.
 - 11/12: xong V6 (thẻ trang chủ), V1 (bỏ chuyển quyền chủ) và **G1 (làm sạch và chuẩn hóa dữ liệu game)**; test FE 384/384. Owner cho merge toàn bộ nhánh này vào `dev` rồi `main`.
 
 ## Bước kế tiếp
 
-Làm **G2 (ảnh)** → G3 → G4 trong Giai đoạn 3C của `TASKS.md`, rồi mới tới V2 → V3 → V4 → V5. Mỗi lần một task. Đọc đặc tả trước khi code:
+A3 còn soát Playwright 4 khổ. A4 (đưa đại chiêu vào app thật) chờ Owner duyệt spec `docs/product/ULTIMATE_SPLIT_ANIMATION.md`. Sau đó làm **G2 (ảnh)** → G3 → G4 trong Giai đoạn 3C của `TASKS.md`, rồi mới tới V2 → V3 → V4 → V5. Mỗi lần một task. Đọc đặc tả trước khi code:
 
 - `GAME_DATA.md`: dữ liệu game và Bách khoa (G1–G7). D1–D4 đã chốt. Cách dùng file JSON: `GAME_DATA_HDSD.md`.
 - `EVENT_PROPOSAL_FLOW.md`: đề xuất kèo (V2–V3).
