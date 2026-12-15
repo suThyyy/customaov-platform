@@ -52,12 +52,12 @@ const DISCIPLES = [
     wish: 'Nền tảng chuẩn hóa trình độ, chống smurf: lưu kết quả từng trận custom, thông số từng người (tỉ lệ thắng, hay đi đường nào, thuận tay con nào).',
   },
   {
-    name: 'Việt Hoàng 1',
+    name: 'Việt Hoàng',
     title: 'Minh chủ Võ Lâm Đại Hội',
     wish: 'Quản lý và tổ chức giải đấu, xây dựng cộng đồng, gom tán tu bốn phương về một mối.',
   },
   {
-    name: 'Hòa Bình',
+    name: 'Hòa Bỉnh',
     title: 'Đệ tử chân truyền phái Data Engineering',
     wish: 'Thiên Cơ Thuật: từ dữ liệu trận đấu mà phân tích, dự đoán lối chơi và cách chơi của từng người.',
   },
@@ -238,7 +238,7 @@ export default function About() {
           title="Võ Lâm Đại Hội (giải đấu) và phân cấp tông môn"
           shots={<Shot src="tournaments.webp" alt="Danh sách giải đấu cộng đồng" caption="Danh sách giải đấu, hiện còn là dữ liệu mẫu." width={2560} height={1364} span />}
         >
-          <p>Tạo giải, đăng ký đội (5 chính, tối đa 2 dự bị), bốc thăm nhánh loại trực tiếp, nhập tỉ số. Đất của Việt Hoàng 1, đang xây tiếp.</p>
+          <p>Tạo giải, đăng ký đội (5 chính, tối đa 2 dự bị), bốc thăm nhánh loại trực tiếp, nhập tỉ số. Đất của Việt Hoàng, đang xây tiếp.</p>
           <p>
             Phân cấp: <strong>Khách</strong> vãng lai dùng Chia đội nhanh; <strong>Đệ tử</strong> đăng nhập để vào phòng,
             tham gia kèo; <strong>Trưởng lão</strong> (Admin) mới được mở phòng, lập cộng đồng và giải; trên cùng là{' '}
