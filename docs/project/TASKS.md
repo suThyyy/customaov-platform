@@ -159,6 +159,23 @@ Làm theo thứ tự V6 → V1 → V2 → V3 → V4 → V5. Vì các nhánh trư
   - Xong khi: Evita chọn được trong phòng; G1 báo khớp 130 tướng.
   - Kiểm tra: `npm test`, `npm run test:room-flow`.
 
+## Giai đoạn 3D — Trang giới thiệu và đại chiêu chia đội
+
+Owner yêu cầu 15/12/2026: trang kể chuyện dự án cho người ngoài, gửi link đọc được. Nhánh `feat/about-page` (worktree `about-page`, tách từ `origin/dev`). Chia việc: Codex khảo sát và dựng animation, Antigravity chụp ảnh và review chéo, Claude viết trang và nghiệm thu.
+
+- [x] **A1 — Spec và mock đại chiêu** (Codex, 15/12/2026; Owner bỏ review chéo)
+  - File: `docs/product/ULTIMATE_SPLIT_ANIMATION.md`, `src/components/domain/ultimate-split/`, khối `ULTIMATE SPLIT (demo)` cuối `index.css`, `scripts/record-ultimate-gif.mjs`, `public/about/ultimate-*.gif`.
+  - Xong khi: hai kiểu Thần trận (Ilumia) và Triệu hồi hắc ám (Evita) chạy trên `/gioi-thieu`, chia đội bằng `splitOptimal5v5`, có Bỏ qua và giảm chuyển động, hiệu ứng tự vẽ; có GIF ≤ 3MB.
+  - Kiểm tra: kiểm tra FE; unit test của `ultimatePlan`; review chéo của Antigravity.
+- [x] **A2 — Ảnh minh họa** (Antigravity, 15/12/2026)
+  - File: `scripts/screenshot-about.mjs`, `public/about/*.webp`.
+  - Xong khi: đủ ảnh Chia đội nhanh, Phòng (chia đội, đang đấu, kết quả), Cộng đồng (bảng tin, lịch kèo), Giải đấu, hai ảnh điện thoại; mỗi ảnh ≤ 400KB.
+- [~] **A3 — Trang `/gioi-thieu`** (Claude; build PASS, chưa soát Playwright 4 khổ vì Owner muốn làm nhanh)
+  - File: `src/pages/About.tsx`, `src/App.tsx`, `src/components/layout/Footer.tsx`.
+  - Xong khi: route công khai, một h1, không tràn ngang ở 390/768/1280/1440, không lỗi console, nội dung khớp source `dev`.
+  - Kiểm tra: kiểm tra FE; Playwright 4 khổ ở mode mock.
+- [ ] **A4 — Đưa đại chiêu vào app thật** (sau A1, chờ Owner duyệt spec): Chia đội nhanh, Phòng (`TeamReveal`), Chế độ trình chiếu.
+
 ## Giai đoạn 4 — Hoàn thiện
 
 - [ ] **F1 — Rà toàn app:** chữ theo `COPY-STANDARD.md`, responsive 390/768/1280/1440, bàn phím, focus, contrast.
