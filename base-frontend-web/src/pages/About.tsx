@@ -11,14 +11,14 @@ function Chapter({ id, no, title, children }: { id: string; no: string; title: s
     <section id={id} aria-labelledby={`${id}-title`} className="mt-16 scroll-mt-24">
       <p className="text-sm font-semibold text-gold">{no}</p>
       <h2 id={`${id}-title`} className="mt-2 font-display text-2xl font-bold">{title}</h2>
-      <div className="mt-4 flex max-w-[72ch] flex-col gap-4 text-base leading-relaxed text-fg/90">{children}</div>
+      <div className="mt-4 flex flex-col gap-4 text-base leading-relaxed text-fg/90">{children}</div>
     </section>
   )
 }
 
-function Shot({ src, alt, caption, width, height, narrow }: { src: string; alt: string; caption: string; width: number; height: number; narrow?: boolean }) {
+function Shot({ src, alt, caption, width, height, narrow, span }: { src: string; alt: string; caption: string; width: number; height: number; narrow?: boolean; span?: boolean }) {
   return (
-    <figure className={narrow ? 'mx-auto w-full max-w-xs min-w-0' : 'min-w-0'}>
+    <figure className={narrow ? 'min-w-0' : span ? 'min-w-0 sm:col-span-3' : 'min-w-0 sm:col-span-2'}>
       <img
         src={shot(src)}
         alt={alt}
@@ -35,12 +35,12 @@ function Shot({ src, alt, caption, width, height, narrow }: { src: string; alt: 
 
 function Feature({ title, children, shots }: { title: string; children: ReactNode; shots: ReactNode }) {
   return (
-    <Card className="grid min-w-0 gap-6 p-4 md:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+    <Card className="grid min-w-0 gap-6 p-4 md:p-6">
       <div className="min-w-0">
         <h3 className="text-lg font-semibold">{title}</h3>
         <div className="mt-3 flex flex-col gap-3 text-base leading-relaxed text-fg/90">{children}</div>
       </div>
-      <div className="grid min-w-0 gap-4">{shots}</div>
+      <div className="grid min-w-0 items-start gap-4 sm:grid-cols-3">{shots}</div>
     </Card>
   )
 }
@@ -72,15 +72,25 @@ const UNFINISHED = [
   ['Võ Lâm Đại Hội bản đầy đủ', 'Giải đấu hiện còn chạy dữ liệu mẫu.'],
 ]
 
+const TOC = [
+  ['khoi-nguyen', '1. Xếp Mâm Đại Pháp'],
+  ['huy-hoang', '2. Bài toán mới'],
+  ['phi-thang', '3. Phi thăng'],
+  ['dai-chieu', '4. Đại chiêu chia đội'],
+  ['chua-khai-quang', '5. Chưa khai quang'],
+  ['tom-lai', 'Tóm lại'],
+]
+
 export default function About() {
   return (
     <article className="pb-16">
-      <header className="pt-8 md:pt-12">
+      <header className="grid items-center gap-8 pt-8 md:pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12">
+        <div className="min-w-0">
         <Eyebrow className="text-sm">Câu chuyện CustomAOV</Eyebrow>
-        <h1 className="mt-2 font-display text-4xl leading-tight font-bold">
+        <h1 className="mt-2 font-display text-4xl leading-tight font-bold text-balance">
           CustomAOV Ký: từ cái bàn chia đội <span className="text-gold-gradient">đến tông môn Liên Quân</span>
         </h1>
-        <p className="mt-4 max-w-[60ch] text-lg text-fg/90">
+        <p className="mt-4 text-lg text-fg/90">
           Web này giúp anh em chơi Liên Quân tổ chức kèo custom cho đỡ cãi nhau: chia đội công bằng theo trình thật, mở
           phòng đánh nhiều ván, lập cộng đồng, rồi tiến tới lưu thông số để chống smurf. Muốn biết vì sao nó ra đời thì
           đọc tiếp, chuyện hơi dài và hơi bẩn.
@@ -93,7 +103,21 @@ export default function About() {
             Xem đại chiêu
           </ButtonLink>
         </div>
+        </div>
+        <figure className="min-w-0">
+          <img
+            src={shot('ultimate-ilumia.gif')}
+            alt="Hiệu ứng Thần trận: pháp trận giáng xuống từng vị trí rồi hiện hai đội Xanh và Đỏ"
+            width={720}
+            height={555}
+            className="h-auto w-full rounded-card border border-line bg-surface-2 shadow-[var(--shadow-card)]"
+          />
+          <figcaption className="mt-2 text-sm text-fg-muted">Đại chiêu Thần trận chia 10 người thành hai đội cân điểm.</figcaption>
+        </figure>
       </header>
+
+      <div className="mt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_224px] lg:gap-12">
+      <div className="min-w-0">
 
       <Chapter id="khoi-nguyen" no="Chương 1" title="Xếp Mâm Đại Pháp">
         <p>
@@ -179,10 +203,9 @@ export default function About() {
           title="Phòng: đánh nhiều ván không phải gom lại từ đầu"
           shots={
             <>
-              <Shot src="room-split.webp" alt="Phòng ở bước chia đội, có hàng chờ" caption="Gom người, hàng chờ, chia đội rồi bấm Bắt đầu trận để khóa đội hình." width={2560} height={1472} />
-              <Shot src="room-ingame.webp" alt="Phòng đang đấu, đã xếp đường và tướng" caption="Đang đấu: xếp đường và tướng, gửi ID phòng trong game." width={1744} height={934} />
-              <Shot src="room-ingame-mobile.webp" alt="Phòng đang đấu trên điện thoại" caption="Trên điện thoại có thêm nút Mở Liên Quân." width={764} height={1576} narrow />
-              <Shot src="room-result.webp" alt="Nhập kết quả và tỷ số loạt BO" caption="Nhập kết quả, theo dõi tỷ số loạt và lịch sử từng ván." width={2560} height={1472} />
+              <Shot src="room-split.webp" alt="Phòng ở bước chia đội, có hàng chờ" caption="Gom người, hàng chờ, chia đội rồi bấm Bắt đầu trận để khóa đội hình." width={2560} height={1472} span />
+              <Shot src="room-ingame.webp" alt="Phòng đang đấu, đã xếp đường và tướng" caption="Đang đấu: xếp đường và tướng, gửi ID phòng trong game." width={1744} height={934} span />
+              <Shot src="room-result.webp" alt="Nhập kết quả và tỷ số loạt BO" caption="Nhập kết quả, theo dõi tỷ số loạt và lịch sử từng ván." width={2560} height={1472} span />
             </>
           }
         >
@@ -199,8 +222,8 @@ export default function About() {
           title="Cộng đồng: bang hội, bảng tin và lịch kèo"
           shots={
             <>
-              <Shot src="community-feed.webp" alt="Bảng tin của một cộng đồng" caption="Bảng tin: đăng bài, ghim, thích, bình luận." width={2560} height={1472} />
-              <Shot src="community-schedule.webp" alt="Lịch kèo của một cộng đồng" caption="Lịch kèo: đăng ký, dự bị, phòng tự mở trước giờ hẹn." width={1648} height={1364} />
+              <Shot src="community-feed.webp" alt="Bảng tin của một cộng đồng" caption="Bảng tin: đăng bài, ghim, thích, bình luận." width={2560} height={1472} span />
+              <Shot src="community-schedule.webp" alt="Lịch kèo của một cộng đồng" caption="Lịch kèo: đăng ký, dự bị, phòng tự mở trước giờ hẹn." width={1648} height={1364} span />
             </>
           }
         >
@@ -213,7 +236,7 @@ export default function About() {
 
         <Feature
           title="Võ Lâm Đại Hội (giải đấu) và phân cấp tông môn"
-          shots={<Shot src="tournaments.webp" alt="Danh sách giải đấu cộng đồng" caption="Danh sách giải đấu, hiện còn là dữ liệu mẫu." width={2560} height={1364} />}
+          shots={<Shot src="tournaments.webp" alt="Danh sách giải đấu cộng đồng" caption="Danh sách giải đấu, hiện còn là dữ liệu mẫu." width={2560} height={1364} span />}
         >
           <p>Tạo giải, đăng ký đội (5 chính, tối đa 2 dự bị), bốc thăm nhánh loại trực tiếp, nhập tỉ số. Đất của Việt Hoàng 1, đang xây tiếp.</p>
           <p>
@@ -269,7 +292,7 @@ export default function About() {
         ))}
       </ul>
 
-      <Card className="mt-16 p-6 md:p-8">
+      <Card id="tom-lai" className="mt-16 scroll-mt-24 p-6 md:p-8">
         <h2 className="font-display text-2xl font-bold">Tóm lại cho người không biết gì</h2>
         <ul className="mt-4 flex list-disc flex-col gap-2 pl-6 text-base text-fg/90">
           <li>Chia đội công bằng theo trình thật (theo mâm), không chỉ theo rank. Chia nhanh thì không cần đăng nhập.</li>
@@ -286,6 +309,23 @@ export default function About() {
           </ButtonLink>
         </div>
       </Card>
+      </div>
+
+      <nav aria-label="Mục lục" className="hidden lg:block">
+        <div className="sticky top-24 mt-16 rounded-card border border-line bg-surface p-4">
+          <p className="text-sm font-semibold text-fg">Mục lục</p>
+          <ol className="mt-3 flex flex-col gap-1">
+            {TOC.map(([id, label]) => (
+              <li key={id}>
+                <a href={`#${id}`} className="block rounded-btn px-2 py-1 text-sm text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg">
+                  {label}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </nav>
+      </div>
     </article>
   )
 }
