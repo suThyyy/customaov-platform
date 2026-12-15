@@ -17,6 +17,7 @@ export function Footer() {
       links: [
         canOrganize ? { label: 'Tạo phòng custom', to: '/rooms/new' } : { label: 'Chia đội nhanh', to: '/quick-team' },
         { label: 'Giải đấu cộng đồng', to: '/tournaments' },
+        { label: 'Câu chuyện CustomAOV', to: '/gioi-thieu' },
         { label: 'Hồ sơ người chơi', to: loggedIn ? '/profile' : loginHref('login', '/profile') },
       ],
     },

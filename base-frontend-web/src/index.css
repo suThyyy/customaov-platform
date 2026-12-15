@@ -330,3 +330,177 @@
   from { opacity: 0; transform: translateY(6px) scale(0.98); }
   to { opacity: 1; transform: none; }
 }
+
+/*
+ * ULTIMATE SPLIT (demo)
+ * Lớp trình diễn thuần cho kết quả team-core đã chốt. Chỉ animate transform/opacity.
+ */
+.ult-demo {
+  --ult-void: #9b6ee8;
+  --ult-void-deep: #291b45;
+}
+.ult-preset {
+  transition: transform 150ms var(--ease-out-soft);
+}
+.ult-preset:has(input:focus-visible) {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+.ult-preset:active { transform: translateY(1px) scale(0.985); }
+.ult-team-blue { --ult-team: var(--color-team-blue); --ult-team-fg: var(--color-team-blue-fg); }
+.ult-team-red { --ult-team: var(--color-team-red); --ult-team-fg: var(--color-team-red-fg); }
+.ult-team h3 { color: var(--ult-team-fg); }
+.ult-slot-number {
+  color: var(--ult-team-fg);
+  border-color: var(--ult-team);
+  background: color-mix(in srgb, var(--ult-team) 14%, transparent);
+}
+.ult-stage[data-state='idle'] .ult-slot { opacity: 0.58; }
+.ult-stage[data-state='idle'] .ult-slot-content { opacity: 0.72; }
+.ult-rune,
+.ult-projectile {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+}
+.ult-rune {
+  inset: 8%;
+  border: 1px solid var(--color-gold);
+  border-radius: 999px;
+  box-shadow: inset 0 0 18px rgb(242 180 99 / 0.36), 0 0 18px rgb(242 180 99 / 0.26);
+}
+.ult-rune::before,
+.ult-rune::after {
+  content: '';
+  position: absolute;
+  inset: 22%;
+  border: 1px solid var(--color-gold-300);
+  transform: rotate(45deg);
+}
+.ult-rune::after { transform: rotate(90deg); }
+.ult-projectile {
+  top: 50%;
+  left: 50%;
+  width: 24px;
+  height: 24px;
+  margin: -12px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 35%, var(--color-fg), var(--ult-void) 28%, var(--ult-void-deep) 72%);
+  box-shadow: 0 0 22px rgb(155 110 232 / 0.65);
+}
+.ult-cast-core {
+  z-index: 2;
+  display: grid;
+  width: 64px;
+  height: 64px;
+  margin: -32px;
+  place-items: center;
+  border-radius: 999px;
+  opacity: 0;
+  transform: scale(0.2);
+}
+.ult-core-ring {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--color-gold);
+  border-radius: 999px;
+  box-shadow: inset 0 0 24px rgb(242 180 99 / 0.3), 0 0 30px rgb(242 180 99 / 0.35);
+}
+.ult-core-mark {
+  font-size: 1.5rem;
+  color: var(--color-gold-200);
+}
+.ult-stage[data-preset='evita'] .ult-core-ring {
+  border-color: var(--ult-void);
+  background: radial-gradient(circle, var(--ult-void-deep), transparent 68%);
+  box-shadow: inset 0 0 24px rgb(155 110 232 / 0.44), 0 0 30px rgb(155 110 232 / 0.48);
+}
+.ult-stage[data-preset='evita'] .ult-core-mark { color: #d8c5fb; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ult-stage[data-state='playing'] .ult-cast-core {
+    animation: ult-core-charge var(--ult-cast) var(--ease-out-soft) both,
+      ult-core-dismiss var(--ult-travel) var(--ease-out-soft) var(--ult-cast) forwards;
+  }
+  .ult-stage[data-state='playing'][data-preset='ilumia'] .ult-core-ring {
+    animation: ult-ring-turn 900ms linear infinite;
+  }
+  .ult-stage[data-state='playing'][data-preset='evita'] .ult-core-ring {
+    animation: ult-void-turn 700ms var(--ease-out-soft) infinite alternate;
+  }
+  .ult-stage[data-state='playing'] .ult-slot-content {
+    opacity: 0;
+    animation: ult-slot-reveal var(--ult-reveal) var(--ease-out-soft)
+      calc(var(--ult-cast) + var(--ult-travel) + var(--ult-i) * var(--ult-stagger)) forwards;
+  }
+  .ult-stage[data-state='playing'] .ult-slot {
+    animation: ult-slot-impact var(--ult-reveal) var(--ease-out-soft)
+      calc(var(--ult-cast) + var(--ult-travel) + var(--ult-i) * var(--ult-stagger)) both;
+  }
+  .ult-stage[data-state='playing'][data-preset='ilumia'] .ult-rune {
+    animation: ult-rune-strike var(--ult-reveal) var(--ease-out-soft)
+      calc(var(--ult-cast) + var(--ult-travel) + var(--ult-i) * var(--ult-stagger)) both;
+  }
+  .ult-stage[data-state='playing'][data-preset='evita'] .ult-projectile {
+    animation: ult-projectile-hit calc(var(--ult-travel) + var(--ult-reveal)) var(--ease-out-soft)
+      calc(var(--ult-cast) + var(--ult-i) * var(--ult-stagger)) both;
+  }
+  .ult-stage[data-state='playing'] .ult-vs {
+    opacity: 0;
+    animation: ult-vs-lock var(--ult-settle) var(--ease-out-soft)
+      calc(var(--ult-total) - var(--ult-settle)) forwards;
+  }
+}
+
+@keyframes ult-core-charge {
+  0% { opacity: 0; transform: scale(0.2) rotate(-30deg); }
+  70% { opacity: 1; transform: scale(1.08) rotate(0); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes ult-core-dismiss {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.8); }
+}
+@keyframes ult-ring-turn {
+  from { transform: rotate(0); }
+  to { transform: rotate(360deg); }
+}
+@keyframes ult-void-turn {
+  from { transform: rotate(-12deg) scale(0.92); }
+  to { transform: rotate(12deg) scale(1.08); }
+}
+@keyframes ult-rune-strike {
+  0% { opacity: 0; transform: translateY(-24px) scale(1.5) rotate(-18deg); }
+  45% { opacity: 1; transform: translateY(0) scale(0.82) rotate(0); }
+  100% { opacity: 0; transform: scale(1.18) rotate(16deg); }
+}
+@keyframes ult-projectile-hit {
+  0% { opacity: 0; transform: translateX(180%) scale(0.4); }
+  30% { opacity: 1; }
+  72% { opacity: 1; transform: translateX(0) scale(1); }
+  100% { opacity: 0; transform: scale(2.2); }
+}
+.ult-team-red .ult-projectile { transform-origin: right center; }
+@keyframes ult-slot-reveal {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ult-slot-impact {
+  0% { opacity: 0.54; transform: scale(0.98); }
+  58% { opacity: 1; transform: scale(1.025); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes ult-vs-lock {
+  0% { opacity: 0; transform: scale(0.55) rotate(-12deg); }
+  68% { opacity: 1; transform: scale(1.16) rotate(2deg); }
+  100% { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ult-cast-core,
+  .ult-rune,
+  .ult-projectile { display: none; }
+  .ult-stage .ult-slot,
+  .ult-stage .ult-slot-content,
+  .ult-stage .ult-vs { opacity: 1; transform: none; }
+}

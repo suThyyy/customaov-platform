@@ -17,6 +17,7 @@ import { RequireRole } from './components/layout/RequireRole'
 import { MockPersonaSelector } from './components/layout/MockPersonaSelector'
 import NotFound from './pages/NotFound'
 import QuickTeam from './pages/QuickTeam'
+import About from './pages/About'
 import { DATA_SOURCE } from './api'
 
 export default function App() {
@@ -31,6 +32,7 @@ export default function App() {
           <Route path="/" element={<HomeGuest />} />
           <Route element={<AppShell />}>
             <Route path="/quick-team" element={<QuickTeam />} />
+            <Route path="/gioi-thieu" element={<About />} />
             <Route element={<RequireRole superAdmin />}>
               <Route path="/platform-admin" element={<section className="py-6"><h1 className="text-2xl">Quản trị nền tảng</h1><p>Quản lý quyền đang được phát triển. Chưa có thao tác quản trị tại đây.</p></section>} />
             </Route>
