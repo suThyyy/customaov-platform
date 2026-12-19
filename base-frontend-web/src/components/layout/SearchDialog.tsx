@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useId, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Gamepad2, Search, Trophy, UserRound } from 'lucide-react'
-import { SEARCH_MIN_LENGTH, roomFullTitle, searchAdapter, useSearch } from '../../api'
+import { mockPublicEvents } from '../../competition/mock'
+import { normalizeVi } from '../../lib/text'
+import { DATA_SOURCE, SEARCH_MIN_LENGTH, roomFullTitle, searchAdapter, useSearch } from '../../api'
 import { cn } from '../../lib/cn'
 import { Modal } from '../ui/Modal'
 import { ListStatus, SkeletonRows } from '../ui/ListStatus'
@@ -37,8 +39,9 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
   const groups = useMemo<HitGroup[]>(() => {
     const roomHits: Hit[] = search.data.rooms
       .map((r) => ({ key: r.id, to: `/rooms/${r.id}`, label: roomFullTitle(r), sub: `#${r.id} · ${r.modeLabel}` }))
-    const tourHits: Hit[] = search.data.tournaments
-      .map((t) => ({ key: t.slug, to: `/tournaments/${t.slug}`, label: t.name, sub: t.timeLabel }))
+    const tourHits: Hit[] = open && DATA_SOURCE === 'mock' ? mockPublicEvents()
+      .filter(t => normalizeVi(t.name).includes(normalizeVi(query))).slice(0, query ? 5 : 3)
+      .map(t => ({ key: t.id, to: '/tournaments/' + t.id, label: t.name, sub: 'Giải đấu' })) : []
     const playerHits: Hit[] = search.data.players
       .map((p) => ({ key: p.id, to: `/profile/${p.id}`, label: p.name, sub: 'Người chơi' }))
     return [
@@ -46,7 +49,7 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
       { title: 'Giải đấu', icon: <Trophy size={16} />, hits: tourHits },
       { title: 'Người chơi', icon: <UserRound size={16} />, hits: playerHits },
     ].filter((g) => g.hits.length > 0)
-  }, [search.data])
+  }, [search.data, open, query])
 
   const hits = useMemo(() => groups.flatMap((g) => g.hits), [groups])
   const status = search.pending ? 'loading' : search.status
