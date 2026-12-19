@@ -19,6 +19,7 @@ export const communityIsDemo = source !== 'supabase'
 export const communityCanWrite = DATA_SOURCE === 'mock' || source === 'supabase'
 
 const ERRORS: Record<string, string> = {
+  CAPTAIN_HANDOVER_REQUIRED: 'Hãy bàn giao đội trưởng hoặc giải thể đội trước khi rời cộng đồng.',
   not_signed_in: 'Đăng nhập để tiếp tục.',
   not_authenticated: 'Đăng nhập để tiếp tục.',
   command_mismatch: 'Mã thao tác đã được dùng cho dữ liệu khác.',
@@ -106,7 +107,15 @@ export async function createCommunity(actor: CommunityActor | null, settings: Co
 export async function commandCommunity(actor: CommunityActor | null, id: string, version: number, action: CommunityAction): Promise<void> {
   const commandId = crypto.randomUUID()
   if (!communityCanWrite) throw new CommunityError('not_allowed')
-  if (demo()) { save(changeCommunityDemo(load(), actor, id, version, commandId, action)); return }
+  if (demo()) {
+    const next = changeCommunityDemo(load(), actor, id, version, commandId, action)
+    if (action.type === 'leave' || action.type === 'kick' || action.type === 'delete_community') {
+      const { removeCommunityMembership } = await import('../competition/mock')
+      removeCommunityMembership(id, action.type === 'kick' ? action.user_id : actor?.id, action.type === 'delete_community')
+    }
+    save(next)
+    return
+  }
   await rpc('command_community', { p_community_id: id, p_expected_version: version, p_command_id: commandId, p_action: action })
 }
 export async function searchInvitable(actor: CommunityActor | null, id: string, query: string): Promise<CommunityPerson[]> {

@@ -36,6 +36,8 @@ import { Avatar, Badge, Card, SectionTitle, SeeAllLink } from '../components/ui/
 import { Tabs } from '../components/ui/Tabs'
 import { EmptyState } from '../components/domain/EmptyState'
 import { EditProfileDialog } from '../components/domain/EditProfileDialog'
+import {Awards} from '../competition/Shared'
+import {useCommunityActor} from '../components/domain/community/useCommunity'
 
 type ProfileTab = 'overview' | 'history' | 'champions' | 'achievements'
 
@@ -186,6 +188,7 @@ function OtherProfile({ userId, profile }: { userId: string; profile: UserProfil
           </p>
         }
       />
+      <Awards account={userId}/>
       <EmptyState
         className="mt-6 min-h-60"
         icon={<BarChart3 size={28} />}
@@ -197,6 +200,8 @@ function OtherProfile({ userId, profile }: { userId: string; profile: UserProfil
 }
 
 function MyProfile({ profile: p, load, isOwn }: { profile: UserProfile; load: HookResult<UserProfile | undefined>; isOwn: boolean }) {
+  const actor=useCommunityActor()
+  const {userId}=useParams()
   const { comingSoon, notify } = useToast()
   const [editing, setEditing] = useState(false)
   const closeEditor = useCallback(() => setEditing(false), [])
@@ -330,7 +335,7 @@ function MyProfile({ profile: p, load, isOwn }: { profile: UserProfile; load: Ho
             </Card>
           )}
           {tab === 'champions' && <ChampionsTab profile={p} />}
-          {tab === 'achievements' && <AchievementsTab profile={p} />}
+          {tab === 'achievements' && <>{actor&&<Awards account={isOwn?actor.id:userId}/>}<AchievementsTab profile={p} /></>}
         </ListStatus>
       </div>
       {isOwn && <EditProfileDialog open={editing} onClose={closeEditor} profile={p} onSaved={load.retry} />}
