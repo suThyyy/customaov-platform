@@ -92,7 +92,8 @@ export function seedCommunityDemo(now = new Date()): CommunityDemo {
       members: [M('a-vy', 'owner', 3), M('a-duc', 'member', 3), M('a-tine', 'member', 5)] }),
     C({ id: 'night', name: 'Night Owls Club', description: 'Hội kín luyện đội hình và đánh kèo BO3 sau 23 giờ. Tập trung phối hợp và rút kinh nghiệm.',
       rules: '1. Giữ kín bài đánh và đội hình tập trong hội.\n2. Báo trước 30 phút nếu không vào kèo được.', owner_id: 'a-minh2', join_mode: 'invite', moderated: true,
-      members: [M('a-minh2', 'owner', 4), M('a-linh', 'member', 2), M('a-minz', 'member', 1), M('a-rika', 'member', 1)] }),
+      members: [M('a-minh2', 'owner', 4), M('a-linh', 'member', 2), M('a-minz', 'member', 1), M('a-rika', 'member', 1),
+        ...['a-duc','a-tram','a-bo','a-long','a-tine','a-vy','a-khoa'].map(id => M(id,'member',3))] }),
   ]
   const E = (id: string, community_id: string, name: string, starts_at: string, format: CommunityEvent['format'], host_id: string, note: string, recurring: boolean, going: string[], reserve: string[]): EventRow =>
     ({ id, community_id, name, starts_at, format, host_id, note, recurring, status: 'scheduled', room_id: null, going, reserve })
@@ -401,6 +402,9 @@ export const COMMUNITY_PERSONAS: { id: string; label: string }[] = [
   { id: MOCK_SELF, label: 'suthy · thành viên Arena' },
   { id: 'a-linh', label: 'Linh · chủ Arena' },
   { id: 'a-ha', label: 'Hà · quản trị Arena' },
+  { id: 'a-minh2', label: 'Minh Anh · chủ Night Owls' },
+  { id: 'a-minz', label: 'Minz · thành viên Arena' },
+  { id: 'a-huy', label: 'Huy · thành viên Arena' },
   { id: 'a-nam', label: 'Nam · chủ Chill & Climb, chờ duyệt Arena' },
   { id: 'a-chi', label: 'Chi · người mới, có 1 lời mời' },
 ]

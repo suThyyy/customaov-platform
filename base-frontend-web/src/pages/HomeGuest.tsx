@@ -15,7 +15,7 @@ import {
 import { asset } from '../lib/asset'
 import { cn } from '../lib/cn'
 import { useAuth } from '../context/AppContext'
-import { communityStats, roomsAdapter, tournamentsAdapter, useRooms, useTournaments, type RoomMember } from '../api'
+import { communityStats, roomsAdapter, tournamentsAdapter, useRooms, type RoomMember } from '../api'
 import { SkipLink } from '../components/layout/AppShell'
 import { BottomNav } from '../components/layout/BottomNav'
 import { Container } from '../components/layout/Container'
@@ -29,7 +29,7 @@ import { FeatureCard } from '../components/domain/FeatureCard'
 import { RoomCard } from '../components/domain/RoomsTable'
 import { EmptyState } from '../components/domain/EmptyState'
 import { ListStatus, SkeletonRows } from '../components/ui/ListStatus'
-import { TournamentPromoCard } from '../components/domain/TournamentPromoCard'
+import { Tournaments } from '../competition/Events'
 import { LoginModal, type LoginIntent } from '../components/LoginModal'
 import { SampleDataBadge } from '../components/ui/SampleDataBadge'
 
@@ -93,9 +93,7 @@ export default function HomeGuest() {
   const { loggedIn } = useAuth()
   const navigate = useNavigate()
   const roomLoad = useRooms()
-  const tournamentLoad = useTournaments()
   const rooms = roomLoad.data
-  const featuredTournament = tournamentLoad.data[0]
   const mainRef = useRef<HTMLElement>(null)
   useRouteScroll(mainRef)
 
@@ -105,7 +103,9 @@ export default function HomeGuest() {
   // `?login=1` là dạng rút gọn của `?login=login`
   const intent: LoginIntent | null =
     rawIntent === '1' ? 'login' : INTENTS.includes(rawIntent as LoginIntent) ? (rawIntent as LoginIntent) : null
-  const next = params.get('next') ?? '/dashboard'
+  const destination = params.get('next') ?? '/dashboard'
+  const next = destination.startsWith('/tournaments/') && location.hash.startsWith('#invite=')
+    ? destination + location.hash : destination
   const closeModal = useCallback(() => setParams({}, { replace: true }), [setParams])
 
   // Đã đăng nhập (kể cả ngay sau khi bấm "Vào bằng tài khoản mẫu") → về trang `next`
@@ -294,15 +294,7 @@ export default function HomeGuest() {
                 </Card>
               </div>
               {/* Nút "Đăng ký ngay" dùng viền vàng: nút vàng đặc của trang là "Bắt đầu ngay" ở hero */}
-              {featuredTournament && (
-                <TournamentPromoCard
-                  size="lg"
-                  ctaVariant="gold-outline"
-                  tournament={featuredTournament}
-                  onOpen={() => navigate(`/tournaments/${featuredTournament.slug}`)}
-                  onRegister={() => navigate(loginHref('register', `/tournaments/${featuredTournament.slug}`))}
-                />
-              )}
+              <Tournaments featured />
             </div>
           </Section>
 

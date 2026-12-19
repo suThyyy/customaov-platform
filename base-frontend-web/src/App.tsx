@@ -7,9 +7,8 @@ import HomeUser from './pages/HomeUser'
 import RoomDetail from './pages/RoomDetail'
 import CreateRoom from './pages/CreateRoom'
 import JoinRoom from './pages/JoinRoom'
-import Tournaments from './pages/Tournaments'
-import TournamentDetail from './pages/TournamentDetail'
-import CreateTournament from './pages/CreateTournament'
+import {Tournaments,TournamentDetail,CreateTournament} from './competition/Events'
+import {TournamentRoom} from './competition/Room'
 import Profile from './pages/Profile'
 import Activities from './pages/Activities'
 import Communities from './pages/Communities'
@@ -41,13 +40,14 @@ export default function App() {
             {/* Công khai: khách xem được */}
             <Route path="/tournaments" element={<Tournaments />} />
             <Route element={<RequireRole />}>
-              <Route path="/tournaments/new" element={<CreateTournament />} />
               <Route path="/rooms/new" element={<CreateRoom />} />
               <Route path="/communities/new" element={<Communities create />} />
             </Route>
             <Route path="/tournaments/:slug" element={<TournamentDetail />} />
             {/* Nội bộ: cần session (mock) — khách bị chuyển tới /?login=login&next=<route> */}
             <Route element={<RequireAuth />}>
+              <Route path="/tournaments/new" element={<CreateTournament />} />
+              <Route path="/tournaments/:slug/rooms/:roomId" element={<TournamentRoom />} />
               <Route path="/dashboard" element={<HomeUser />} />
               <Route path="/activities" element={<Activities />} />
               <Route path="/rooms/:roomId" element={<RoomDetail />} />

@@ -1,0 +1,97 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Trophy } from 'lucide-react'
+import { communityIsDemo, setCommunityPersona } from '../api/community'
+import { COMMUNITY_PERSONAS } from '../mocks/communityFlow'
+import { laneName, rankName } from '../components/domain/community/communityUi'
+import { useCommunityActor } from '../components/domain/community/useCommunity'
+import { useData } from './useData'
+import type { Person } from './types'
+import { when } from './types'
+import './competition.css'
+export function Loading({ error, reload }: { error?: string; reload: () => void }) {
+  return error ? (
+    <div className="cup block" role="alert">
+      {error} <button onClick={reload}>Thử lại</button>
+    </div>
+  ) : (
+    <div role="status" className="mt-4 rounded-card bg-surface-2 p-6 motion-safe:animate-pulse">
+      Đang tải…
+    </div>
+  )
+}
+export function Persona() {
+  const actor = useCommunityActor()
+  return communityIsDemo && actor ? (
+    <label className="line">
+      Dữ liệu mẫu
+      <select aria-label="Xem với tư cách" value={actor.id} onChange={(e) => setCommunityPersona(e.target.value)}>
+        {COMMUNITY_PERSONAS.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  ) : null
+}
+export function Crest({ name, url }: { name: string; url?: string }) {
+  const [failed, set] = useState('')
+  return url && url !== failed && /^https?:\/\//i.test(url) ? (
+    <img className="crest" alt="" referrerPolicy="no-referrer" src={url} onError={() => set(url)} />
+  ) : (
+    <span aria-hidden className="crest">
+      {name
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((s) => s[0])
+        .join('')
+        .toUpperCase()}
+    </span>
+  )
+}
+export function Member({ p }: { p: Person }) {
+  return (
+    <div className="line">
+      {p.mock_avatar ? <img className="crest" alt="" src={p.mock_avatar} /> : <Crest name={p.display_name} />}
+      <div>
+        <strong>
+          {p.display_name} {p.captain && '· Đội trưởng'}
+        </strong>
+        <small>
+          {[p.handle && '@' + p.handle, rankName(p.rank), laneName(p.lane),
+            p.mock_reserve === undefined ? '' : p.mock_reserve ? 'Dự bị mặc định' : 'Đội hình chính mặc định',
+          ].filter(Boolean).join(' · ')}
+        </small>
+      </div>
+    </div>
+  )
+}
+export function Awards({ account }: { account?: string }) {
+  const q = useData('awards:' + account, (api) => api.awards(account!), 15000)
+  return (
+    <section className="cup stack">
+      <h2>Danh hiệu giải đấu</h2>
+      {communityIsDemo && (
+        <small>
+          Hồ sơ giải đấu mẫu · {COMMUNITY_PERSONAS.find((p) => p.id === account)?.label ?? 'Thành viên'}
+        </small>
+      )}
+      {!q.data ? (
+        <Loading {...q} />
+      ) : q.data.length ? (
+        q.data.map((a) => (
+          <Link className="plate line" key={a.tournament_id} to={'/tournaments/' + a.tournament_id}>
+            <Trophy className="text-gold" />
+            <div>
+              Vô địch giải <b>{a.tournament_name}</b> cùng {a.team_name}
+              <small>{when(a.earned_at)}</small>
+            </div>
+          </Link>
+        ))
+      ) : (
+        <p>Chưa có danh hiệu vô địch.</p>
+      )}
+    </section>
+  )
+}

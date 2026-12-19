@@ -16,12 +16,10 @@ import { useAuth, useToast } from '../context/AppContext'
 import {
   activitiesAdapter,
   roomsAdapter,
-  tournamentsAdapter,
   currentUser,
   joinRoom,
   useActivities,
   useRooms,
-  useTournaments,
   type Room,
 } from '../api'
 import { ButtonLink } from '../components/ui/Button'
@@ -29,7 +27,7 @@ import { Card, SectionTitle, SeeAllLink } from '../components/ui/primitives'
 import { PageHeader } from '../components/layout/PageHeader'
 import { MyRoomsCard } from '../components/domain/MyRoomsCard'
 import { ActiveRoomsCard, RemoteActiveRoomsCard } from '../components/domain/RoomsTable'
-import { TournamentPromoCard } from '../components/domain/TournamentPromoCard'
+import { Tournaments } from '../competition/Events'
 import { ActivityList } from './Activities'
 import { SampleDataBadge } from '../components/ui/SampleDataBadge'
 
@@ -69,10 +67,8 @@ export default function HomeUser() {
   // Với adapter lưu dữ liệu thật, chỉ lấy phòng của người dùng cho phần tổng quan.
   const roomLoad = useRooms(isApi ? { mine: true } : {})
   const activityLoad = useActivities(RECENT_ACTIVITIES)
-  const tournamentLoad = useTournaments(isApi ? { status: 'open', sort: 'deadline', pageSize: 1 } : {})
   const rooms = roomLoad.data
   const activities = activityLoad.data.items
-  const featuredTournament = tournamentLoad.data[0]
   const myRooms = isApi ? rooms : rooms.filter((r) => isRoomMember(r, currentUser.id))
   /** Mã phòng đang gửi `POST /join` */
   const [joiningId, setJoiningId] = useState<string>()
@@ -148,33 +144,7 @@ export default function HomeUser() {
         >
           <MyRoomsCard rooms={myRooms} userId={isApi ? user?.id : currentUser.id} status={roomLoad.status} onRetry={roomLoad.retry} canOrganize={canOrganize} />
 
-          {tournamentLoad.status !== 'ready' ? (
-            <Card className="p-4">
-              <SectionTitle className="px-1" size="md" icon={<Trophy size={22} />} title="Giải đấu cộng đồng nổi bật" />
-              <ListStatus
-                status={tournamentLoad.status}
-                onRetry={tournamentLoad.retry}
-                label="giải đấu nổi bật"
-                className="mt-3"
-                skeleton={<SkeletonRows count={2} />}
-              >
-                {null}
-              </ListStatus>
-            </Card>
-          ) : (
-            featuredTournament && (
-              <div className="flex flex-col gap-2">
-                <SampleDataBadge show={tournamentsAdapter.showsSampleBadge} className="self-start" />
-                <TournamentPromoCard
-                  tournament={featuredTournament}
-                  onOpen={() => navigate(`/tournaments/${featuredTournament.slug}`)}
-                  onRegister={() =>
-                    isApi ? navigate(`/tournaments/${featuredTournament.slug}`) : comingSoon(`Đăng ký giải ${featuredTournament.name}`)
-                  }
-                />
-              </div>
-            )
-          )}
+          <Tournaments featured />
 
           <Card className="p-4">
             <SectionTitle size="sm" icon={<Zap size={20} />} title="Công cụ nhanh" />

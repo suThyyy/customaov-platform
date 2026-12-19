@@ -1,0 +1,259 @@
+import { useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import type { CommunitySnapshot } from '../api/communityTypes'
+import { useData } from './useData'
+import { Crest, Member, Loading } from './Shared'
+import { statusText, type Team, type Action } from './types'
+
+export function Teams({ snap }: { snap: CommunitySnapshot }) {
+  const [params, set] = useSearchParams(),
+    [filter, search] = useState(''),
+    [mine, onlyMine] = useState(false)
+  const q = useData('teams:' + snap.id, (api) => api.directory(snap.id))
+  if (!q.data) return <Loading {...q} />
+  const { teams, requests } = q.data,
+    me = q.actor?.id
+  const own = teams.find((x) => x.members.some((p) => p.account_id === me))
+  const team = teams.find((x) => x.id === params.get('team'))
+  const list = teams.filter((x) => (!mine || x === own) && x.name.toLowerCase().includes(filter.toLowerCase()))
+  const back = () => set({ tab: 'teams' })
+  return (
+    <fieldset disabled={q.busy} className="cup stack">
+      <div className="line">
+        <Link to={'/tournaments?community=' + snap.id}>Giải của cộng đồng ↗</Link>
+        {team && <button onClick={back}>← Danh sách đội</button>}
+      </div>
+      {team ? (
+        <Manage key={team.id + me} x={team} back={back} community={snap.name} command={q.command} />
+      ) : (
+        <>
+          <div className="line">
+            <input
+              type="search"
+              aria-label="Tìm đội"
+              placeholder="Tìm đội theo tên"
+              value={filter}
+              onChange={(e) => search(e.target.value)}
+            />
+            {own && (
+              <button aria-pressed={mine} onClick={() => onlyMine(!mine)}>
+                Đội của tôi
+              </button>
+            )}
+          </div>
+          {!own && !requests.some((r) => r.requester_id === me && r.status === 'pending') && (
+            <details className="plate">
+              <summary>+ Đề nghị thành lập đội</summary>
+              <Identity
+                submit="Gửi yêu cầu"
+                send={(name, logo) => q.command({ type: 'request_team', community_id: snap.id, name, logo })}
+              />
+            </details>
+          )}
+          {requests
+            .filter((r) => r.requester_id === me || r.status === 'pending')
+            .map((r) => (
+              <article className="plate stack" key={r.id}>
+                <div className="line">
+                  <Crest name={r.name} url={r.logo} />
+                  <b>{r.name}</b>
+                  {statusText[r.status]} ·{' '}
+                  {snap.members.find((p) => p.user_id === r.requester_id)?.display_name || 'Cựu thành viên'}{' '}
+                  {r.reason}
+                </div>
+                {snap.my_role !== 'member' && r.status === 'pending' && (
+                  <div className="line">
+                    <button
+                      onClick={() => q.command({ type: 'review_team', request_id: r.id, decision: 'approve' })}
+                    >
+                      Duyệt đội
+                    </button>
+                    <button
+                      onClick={() => {
+                        const reason = prompt('Lý do từ chối (nếu có)')
+                        if (reason !== null)
+                          void q.command({ type: 'review_team', request_id: r.id, decision: 'reject', reason })
+                      }}
+                    >
+                      Từ chối
+                    </button>
+                  </div>
+                )}
+              </article>
+            ))}
+          {!list.length && <p>Không có đội phù hợp.</p>}
+          {list.map((x) => (
+            <button key={x.id} className="line plate" onClick={() => set({ tab: 'teams', team: x.id })}>
+              <Crest name={x.name} url={x.logo} />
+              <span>
+                <b>
+                  {x.name} {x === own && '· Đội của tôi'}
+                </b>
+                <small>Đội trưởng · {x.members.find((p) => p.captain)?.display_name}</small>
+              </span>
+              <strong className="ml-auto">{x.members.length}/10 ›</strong>
+            </button>
+          ))}
+        </>
+      )}
+    </fieldset>
+  )
+}
+function Identity({
+  x,
+  submit,
+  send,
+}: {
+  x?: Team
+  submit: string
+  send: (name: string, logo: string) => Promise<unknown>
+}) {
+  return (
+    <form
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault()
+        const f = new FormData(e.currentTarget)
+        void send(String(f.get('name')).trim(), String(f.get('logo')).trim())
+      }}
+    >
+      <label>
+        Tên đội
+        <input name="name" required pattern=".*\S.*" maxLength={80} defaultValue={x?.name} />
+      </label>
+      <label>
+        Liên kết biểu trưng
+        <input type="url" pattern="https://.+" name="logo" defaultValue={x?.logo} placeholder="https://…" />
+      </label>
+      <button className="gold">{submit}</button>
+    </form>
+  )
+}
+type Command = ReturnType<typeof useData>['command']
+function Manage({
+  x,
+  back,
+  command,
+  community,
+}: {
+  x: Team
+  back: () => void
+  command: Command
+  community: string
+}) {
+  const base = { team_id: x.id, version: x.version }
+  const [confirm, set] = useState('')
+  const action = (type: 'kick_member' | 'appoint_captain', account_id: string, name: string) => {
+    if (
+      window.confirm(
+        type === 'kick_member'
+          ? 'Loại ' + name + ' khỏi đội và danh sách dự giải hiện tại?'
+          : 'Trao quyền đội trưởng cho ' + name + '? Bạn sẽ trở thành thành viên.',
+      )
+    )
+      void command({ ...base, type, account_id })
+  }
+  return (
+    <>
+      <header className="hero line">
+        <Crest name={x.name} url={x.logo} />
+        <div>
+          <small>{community}</small>
+          <h2>{x.name}</h2>
+          {x.members.length}/10 thành viên
+        </div>
+      </header>
+      {x.can_manage && (
+        <>
+          <details className="plate">
+            <summary>Chỉnh sửa đội</summary>
+            <Identity
+              x={x}
+              submit="Lưu thay đổi"
+              send={(name, logo) => command({ ...base, type: 'edit_team', name, logo })}
+            />
+          </details>
+          {x.members.length < 10 ? (
+            <details className="plate">
+              <summary>Thêm thành viên</summary>
+              <Search x={x} command={command} />
+            </details>
+          ) : (
+            <p>Đội đã đủ 10 thành viên.</p>
+          )}
+        </>
+      )}
+      {x.members.map((p) => (
+        <div key={p.account_id} className="line spread">
+          <Member p={p} />
+          {x.can_manage && !p.captain && (
+            <div className="line">
+              <button onClick={() => action('appoint_captain', p.account_id, p.display_name)}>Trao quyền</button>
+              <button onClick={() => action('kick_member', p.account_id, p.display_name)}>Loại</button>
+            </div>
+          )}
+        </div>
+      ))}
+      <Link to={'/tournaments?team=' + x.id}>Xem các giải đã xếp đội ↗</Link>
+      {x.can_manage && (
+        <details className="plate">
+          <summary className="text-danger">Giải thể đội</summary>
+          <label>
+            Nhập chính xác tên đội để giải thể. Thành tích cũ vẫn được giữ.
+            <input value={confirm} onChange={(e) => set(e.target.value)} />
+          </label>
+          <button
+            disabled={confirm !== x.name}
+            onClick={async () => {
+              if (await command({ ...base, type: 'dissolve_team', confirm_name: confirm })) back()
+            }}
+          >
+            Xác nhận giải thể
+          </button>
+        </details>
+      )}
+    </>
+  )
+}
+function Search({ x, command }: { x: Team; command: Command }) {
+  const [term, set] = useState('')
+  const q = useData('search:' + x.id + ':' + term, (api) => api.search(x.id, term), 6000)
+  return (
+    <div className="stack">
+      <input
+        aria-label="Tìm thành viên"
+        placeholder="Tên hoặc tài khoản"
+        value={term}
+        onChange={(e) => set(e.target.value)}
+      />
+      <p>Thêm trực tiếp vào đội và mọi giải đang tham gia.</p>
+      {!q.data ? (
+        <Loading {...q} />
+      ) : q.data.length ? (
+        q.data.map((p) => (
+          <div key={p.account_id} className="line spread">
+            <Member p={p} />
+            {p.current_team_id ? (
+              'Đã có đội'
+            ) : (
+              <button
+                onClick={() =>
+                  command({
+                    type: 'add_member',
+                    account_id: p.account_id,
+                    team_id: x.id,
+                    version: x.version,
+                  } satisfies Action)
+                }
+              >
+                Thêm
+              </button>
+            )}
+          </div>
+        ))
+      ) : (
+        'Không tìm thấy thành viên.'
+      )}
+    </div>
+  )
+}

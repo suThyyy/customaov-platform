@@ -15,8 +15,10 @@ import { ScheduleTab } from './ScheduleTab'
 import { FORMAT_LABEL, formatWhen, isManagerRole, JOIN_MODE_LABEL, nameOf, pendingTasks, ROLE_LABEL } from './communityUi'
 import { useCommunitySnapshot } from './useCommunity'
 
-type Tab = 'schedule' | 'ranking' | 'members' | 'feed'
+import {Teams} from '../../../competition/Teams'
+type Tab = 'schedule' | 'ranking' | 'members' | 'feed' | 'teams'
 const TABS: { id: Tab; label: string }[] = [{ id: 'schedule', label: 'Lịch kèo' }, { id: 'ranking', label: 'Xếp hạng' }, { id: 'members', label: 'Thành viên' }, { id: 'feed', label: 'Bảng tin' }]
+TABS.push({id:'teams',label:'Đội tuyển'})
 type Run = (action: CommunityAction, ok?: string) => Promise<boolean>
 
 function Crumbs({ name, sub }: { name: string; sub?: string }) {
@@ -55,6 +57,7 @@ export function CommunityDetail({ actor, id }: { actor: CommunityActor | null; i
       <div id="community-panel" role="tabpanel" aria-labelledby={`community-tab-${tab}`} className="min-w-0">
         {tab === 'schedule' && <ScheduleTab snap={snap} actor={actor} run={run} busy={busy} focusEvent={params.get('event')} />}
         {tab === 'ranking' && <RankingTab snap={snap} uid={actor?.id} />}
+        {tab === 'teams' && <Teams snap={snap} key={actor?.id}/>}
         {tab === 'members' && <MembersTab snap={snap} actor={actor} run={run} busy={busy} onLeave={() => setLeaving(true)} />}
         {tab === 'feed' && <FeedTab snap={snap} actor={actor} run={run} busy={busy} />}
       </div>
