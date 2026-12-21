@@ -6,8 +6,7 @@ import { COMMUNITY_PERSONAS } from '../mocks/communityFlow'
 import { laneName, rankName } from '../components/domain/community/communityUi'
 import { useCommunityActor } from '../components/domain/community/useCommunity'
 import { useData } from './useData'
-import type { Person } from './types'
-import { when } from './types'
+import { rosterName, when, type RosterMember } from './types'
 import './competition.css'
 export function Loading({ error, reload }: { error?: string; reload: () => void }) {
   return error ? (
@@ -38,7 +37,7 @@ export function Persona() {
 export function Crest({ name, url }: { name: string; url?: string }) {
   const [failed, set] = useState('')
   return url && url !== failed && /^https?:\/\//i.test(url) ? (
-    <img className="crest" alt="" referrerPolicy="no-referrer" src={url} onError={() => set(url)} />
+    <img className="crest" alt="" draggable={false} referrerPolicy="no-referrer" src={url} onError={() => set(url)} />
   ) : (
     <span aria-hidden className="crest">
       {name
@@ -50,16 +49,17 @@ export function Crest({ name, url }: { name: string; url?: string }) {
     </span>
   )
 }
-export function Member({ p }: { p: Person }) {
+export function Member({ p }: { p: RosterMember }) {
+  const name = rosterName(p)
   return (
     <div className="line">
-      {p.mock_avatar ? <img className="crest" alt="" src={p.mock_avatar} /> : <Crest name={p.display_name} />}
+      {p.mock_avatar ? <img className="crest" alt="" src={p.mock_avatar} /> : <Crest name={name} />}
       <div>
         <strong>
-          {p.display_name} {p.captain && '· Đội trưởng'}
+          {name} {p.captain && '· Đội trưởng'}
         </strong>
         <small>
-          {[p.handle && '@' + p.handle, rankName(p.rank), laneName(p.lane),
+          {[p.display_name && p.handle && '@' + p.handle, rankName(p.rank ?? null), laneName(p.lane ?? null),
             p.mock_reserve === undefined ? '' : p.mock_reserve ? 'Dự bị mặc định' : 'Đội hình chính mặc định',
           ].filter(Boolean).join(' · ')}
         </small>

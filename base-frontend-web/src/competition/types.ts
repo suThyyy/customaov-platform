@@ -30,14 +30,18 @@ export type Directory = {
     status: Status
   }[]
 }
+// Completed rosters may contain only the immutable account and captain flag.
+export type HistoricalMember = Pick<Person, 'account_id'> & { captain: boolean } &
+  Partial<Omit<Person, 'account_id' | 'captain'>>
+export type RosterMember = Person | HistoricalMember
 export type Registration = {
   id: string
   team_id: string
   team_name: string
   team_logo: string
   status: Status
-  roster: Person[]
-  captain_id: string
+  roster: RosterMember[]
+  captain_id: string | null
 }
 export type Source =
   | { kind: 'INITIAL'; slot: number; group?: number }
@@ -67,7 +71,7 @@ export type Match = {
   reason?: string
   finalized_at?: string
   series_id?: string
-  mock_room_phase?: string
+  room_phase?: string | null
 }
 export type Row = {
   team_id: string
@@ -84,6 +88,9 @@ export const formats = {
   SE: 'Loại trực tiếp',
   DE: 'Nhánh thắng & nhánh thua',
   GROUP_KNOCKOUT: 'Vòng bảng & loại trực tiếp',
+}
+export function rosterName(member: RosterMember) {
+  return member.display_name?.trim() || (member.handle?.trim() ? '@' + member.handle : 'Tuyển thủ · ' + member.account_id.slice(0, 8))
 }
 export const scopes = { PUBLIC: 'Liên cộng đồng', INTERNAL: 'Nội bộ', INVITATION: 'Chỉ qua lời mời' }
 export const states = {

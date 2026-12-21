@@ -165,14 +165,14 @@ function Snapshot({ g, send }: { g: Game; send?: Send }) {
           onClick={() =>
             send({
               type: 'assign',
-              players: g.roster.players.map(
+              players: draft.some((p) => p.hero || p.lane) ? g.roster.players.map(
                 (p) =>
                   draft.find((d) => d.member_id === p.member_id) ?? {
                     member_id: p.member_id,
                     hero: null,
                     lane: null,
                   },
-              ),
+              ) : [],
             })
           }
         >

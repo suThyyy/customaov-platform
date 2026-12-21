@@ -6,6 +6,7 @@ import type {
   Award,
   Directory,
   EventData,
+  Game,
   Person,
   Play,
   Receipt,
@@ -17,6 +18,8 @@ import type {
 import { formats, threshold } from './types'
 import { generate, graphSize, resolve, tied } from './mockGraph'
 import type { GameAssignment, Side } from '../api/supabase/series'
+import { ROOM_DEMO_HEROES } from '../mocks/roomModes'
+import { LANES } from '../components/domain/room-modes/roomFlow'
 const key = 'customaov.competition.v1'
 const change = 'customaov:competition-change'
 const uuid = () => crypto.randomUUID()
@@ -135,15 +138,16 @@ function seed(): Store {
       logo: '',
     },
   )
-  for (const [i, name] of [
-    'Arena • Cúp mùa đông',
-    'Đại chiến hai miền',
-    'Đường tới vinh quang',
-    'Đêm chung kết',
-    'Cúp mở rộng',
-    'Ngũ Kiệt Cup – Mùa 1',
-  ].entries()) {
-    const format = (['SE', 'DE', 'GROUP_KNOCKOUT', 'SE', 'SE'] as const)[i]
+  const cups = [
+    { name: 'Arena • Cúp mùa đông', format: 'SE', bo: 3, teams: 4, forfeit: 1 },
+    { name: 'Đại chiến hai miền', format: 'DE', bo: 5, teams: 4 },
+    { name: 'Đường tới vinh quang', format: 'GROUP_KNOCKOUT', bo: 7, teams: 4 },
+    { name: 'Đêm chung kết', format: 'SE', bo: 1, teams: 2, forfeit: 0 },
+    { name: 'Cúp mở rộng', format: 'SE' },
+    { name: 'Ngũ Kiệt Cup – Mùa 1', format: 'SE' },
+  ] as const
+  for (const cup of cups) {
+    const { name, format } = cup
     const t = event(
       {
         name,
@@ -155,7 +159,7 @@ function seed(): Store {
         starts_at: now(),
         registration_ends_at: null,
         ends_at: null,
-        points_per_win: i === 2 ? 3 : null,
+        points_per_win: format === 'GROUP_KNOCKOUT' ? 3 : null,
       },
       'arena',
       'a-linh',
@@ -163,14 +167,14 @@ function seed(): Store {
     )
     d.events.push(t)
     t.state = 'REGISTRATION_OPEN'
-    if (i >= 4) continue
-    d.teams.slice(0, i === 3 ? 2 : 4).forEach((x) => register(t, x, true))
+    if (!('teams' in cup)) continue
+    d.teams.slice(0, cup.teams).forEach((x) => register(t, x, true))
     generate(t)
     t.registrations.forEach((r, j) => (t.placements[j + 1] = r.team_id))
     resolve(t)
-    t.matches[0].best_of = [3, 5, 7, 1][i]
-    if (i === 3 || i === 0) {
-      const m = t.matches[i === 0 ? 1 : 0]
+    t.matches[0].best_of = cup.bo
+    if ('forfeit' in cup) {
+      const m = t.matches[cup.forfeit]
       Object.assign(m, {
         result_type: 'FORFEIT',
         score_a: 1,
@@ -192,6 +196,13 @@ function finish(d: Store, t: EventData) {
   if (!winner) return
   t.champion_team_id = winner
   t.state = 'COMPLETED'
+  // Match the sealed roster returned by read_competition after completion.
+  for (const registration of t.registrations) {
+    registration.roster = registration.roster.map(({ account_id }) => ({
+      account_id,
+      captain: account_id === registration.captain_id,
+    }))
+  }
   for (const p of t.registrations.find((r) => r.team_id === winner)!.roster)
     d.awards.push({
       tournament_id: t.id,
@@ -219,6 +230,9 @@ export function subscribeMockCompetition(refresh: () => void) {
 function store() {
   const json = localStorage.getItem(key)
   const d: Store = json ? JSON.parse(json) : seed()
+  // v1 omitted format for the sixth seed. Preserve existing edits and results.
+  for (const t of d.events)
+    if (!t.format && t.name === 'Ngũ Kiệt Cup – Mùa 1' && t.community_id === 'arena') t.format = 'SE'
   if (!json) save(d)
   for (const x of d.teams) for (const m of x.members) m.captain = m.account_id === x.captain_id
   for (const t of d.events)
@@ -368,6 +382,28 @@ export function mockPublicEvents() {
     .events.filter((t) => t.state !== 'DRAFT')
     .map(({ name, id }) => ({ name, id }))
 }
+function validateAssignments(game: Game, rows: GameAssignment[], confirming = false) {
+  const seen = new Set<string>()
+  const invalid = 'Invalid or duplicate assignment'
+  for (const row of rows) {
+    const player = game.roster.players.find((p) => p.member_id === row.member_id)
+    check(player && !seen.has(row.member_id), invalid)
+    seen.add(row.member_id)
+    if (row.hero != null) {
+      const key = player.team + ':hero:' + row.hero
+      check(ROOM_DEMO_HEROES.includes(row.hero) && !seen.has(key), invalid)
+      seen.add(key)
+    }
+    if (row.lane != null) {
+      const key = player.team + ':lane:' + row.lane
+      check(LANES.some(([lane]) => lane === row.lane) && !seen.has(key), invalid)
+      seen.add(key)
+    }
+  }
+  if (confirming && rows.length)
+    check(rows.length === 10 && rows.every((row) => row.hero && row.lane), 'Complete assignments first')
+}
+
 export function mock(actor: CommunityActor | null) {
   const me = actor?.id ?? ''
   const community = async (id: string) => {
@@ -422,7 +458,7 @@ export function mock(actor: CommunityActor | null) {
             r.roster = []
         }
       }
-      for (const m of t.matches) if (m.room_id) m.mock_room_phase = d.rooms[m.room_id]?.phase
+      for (const m of t.matches) if (m.room_id) m.room_phase = d.rooms[m.room_id]?.phase
       return t
     },
     async awards(id: string) {
@@ -717,8 +753,10 @@ export function mock(actor: CommunityActor | null) {
         r.phase = 'PREPARING'
       } else if (a.type === 'assign' || a.type === 'lobby') {
         check(r.active_game)
-        if (a.type === 'assign') r.active_game.game.assignments = a.players
-        else d.codes[r.active_game.game.id] = a.code
+        if (a.type === 'assign') {
+          validateAssignments(r.active_game, a.players)
+          r.active_game.game.assignments = a.players
+        } else d.codes[r.active_game.game.id] = a.code
       } else {
         check(t.graph?.count === Object.keys(t.placements).length, 'PLACEMENTS_INCOMPLETE')
         if (a.type === 'start') {
@@ -744,6 +782,7 @@ export function mock(actor: CommunityActor | null) {
           const target = threshold(m.best_of)
           if (a.type === 'result') {
             check(a.confirm && r.active_game?.game.id === a.game_id && r.active_game, 'INVALID_GAME_STATE')
+            validateAssignments(r.active_game, r.active_game.game.assignments, true)
             r.active_game.game.winner = a.winner
             r.active_game.game.match_id = a.match_id
             r.completed_games.push(r.active_game)
