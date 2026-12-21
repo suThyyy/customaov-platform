@@ -8,6 +8,8 @@ export const SUPABASE_FEATURE_SOURCES: Record<Feature, Source> = {
   profile: 'supabase',
   rooms: 'supabase',
   chat: 'mock',
+  // Legacy DataAdapter pages only. Team & Tournament v1.1 routes use
+  // competition/api.ts directly; supabaseAdapter has no legacy DTO methods.
   tournaments: 'mock',
   registrations: 'mock',
   activities: 'mock',

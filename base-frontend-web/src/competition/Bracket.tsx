@@ -4,6 +4,8 @@ import { Modal } from '../components/ui/Modal'
 import { Crest } from './Shared'
 import { layout, sourceLabel } from './layout'
 import {
+  matchLabel as label,
+  rosterName,
   teamName,
   when,
   localDate,
@@ -17,21 +19,23 @@ import {
 import type { useData } from './useData'
 import { tied } from './mockGraph'
 type Query = ReturnType<typeof useData<EventData>>
-function label(m: Match) {
-  if (m.result_type === 'BYE') return 'Miễn đấu'
-  if (m.result_type === 'FORFEIT') return 'Xử thua'
-  if (m.finalized_at) return 'Đã kết thúc'
-  if (m.mock_room_phase === 'IN_GAME') return 'Đang thi đấu'
-  if (m.mock_room_phase === 'BETWEEN_GAMES') return 'Giữa hai ván'
-  if (!m.team_a || !m.team_b) return 'Chờ đội'
-  return m.room_id ? 'Đã mở phòng' : 'Sẵn sàng'
+
+function MatchSummary({ match }: { match: Match }) {
+  return (
+    <p>
+      {label(match)} · BO{match.best_of} · {when(match.scheduled_at)}
+      {match.result_type !== 'BYE' && <strong> · Tỉ số {match.score_a} – {match.score_b}</strong>}
+    </p>
+  )
 }
+
+
 function Ranking({ t, s, q, manage }: { t: EventData; s: Standing; q: Query; manage: boolean }) {
   const { rows, complete, unresolved } = s.standing
   const [ids, set] = useState(rows.map((r) => r.team_id))
   const ordered = ids.map((id) => rows.find((r) => r.team_id === id)!)
   const manual = complete && unresolved && manage
-  const showResults = t.mock_fixture
+  const showResults = rows.length > 0 && rows.every((row) => row.wins != null && row.losses != null)
   return (
     <section className="plate stack">
       <h3>
@@ -54,7 +58,7 @@ function Ranking({ t, s, q, manage }: { t: EventData; s: Standing; q: Query; man
                   <td>{i + 1}</td>
                   <td>
                     {teamName(t, r.team_id)}
-                    {showResults && complete && !unresolved && (i < 2 ? ' · Đi tiếp' : ' · Bị loại')}
+                    {complete && !unresolved && (i < 2 ? ' · Đi tiếp' : ' · Bị loại')}
                     {manual && i > 0 && tied(ordered[i - 1], r) && (
                       <button
                         aria-label={'Đưa lên ' + teamName(t, r.team_id)}
@@ -123,10 +127,10 @@ export function Bracket({
   const place = async (slot: number, team_id: string | null) => {
     if (editable && (await send({ type: 'place', slot: String(slot), team_id }))) select('')
   }
-  function side(s: Source, team: string | null | undefined, score: number, winner: boolean, eliminated: boolean) {
+  function side(s: Source, team: string | null | undefined, score: number, winner: boolean, eliminated: boolean, isBye: boolean) {
     const r = approved.find((r) => r.team_id === team)
     const champion = team && team === t.champion_team_id
-    const bye = s.kind === 'BYE' || (t.mock_fixture && team === null)
+    const bye = s.kind === 'BYE' || (isBye && !team)
     const name = bye ? 'Miễn đấu (BYE)' : r?.team_name || sourceLabel(s)
     const state = champion
       ? 'champ'
@@ -173,7 +177,9 @@ export function Bracket({
     return (
       <button
         key={n.id}
-        data-live={!!match.room_id && !match.finalized_at}
+        data-live={match.room_phase === 'IN_GAME' && !match.finalized_at && !match.result_type}
+        data-open={!!match.room_id && !match.finalized_at && !match.result_type && match.room_phase !== null &&
+          (!match.room_phase || ['OPEN', 'PREPARING', 'BETWEEN_GAMES', 'IN_GAME'].includes(match.room_phase))}
         className="bout"
         onClick={() => !show && focus(n.id)}
       >
@@ -186,6 +192,7 @@ export function Bracket({
           match.score_a,
           !!match.winner_id && match.winner_id === match.team_a,
           !!match.loser_id && out && match.loser_id === match.team_a,
+          match.result_type === 'BYE',
         )}
         {side(
           n.sources[1],
@@ -193,6 +200,7 @@ export function Bracket({
           match.score_b,
           !!match.winner_id && match.winner_id === match.team_b,
           !!match.loser_id && out && match.loser_id === match.team_b,
+          match.result_type === 'BYE',
         )}
         <small>
           {label(match)} {match.scheduled_at && ' · ' + when(match.scheduled_at)}
@@ -253,18 +261,30 @@ export function Bracket({
           </h3>
           <p>Kéo đội vào vị trí hoặc chọn đội rồi chọn ô. Chọn ô đã có đội để đổi chỗ.</p>
           <div className="line">
-            {approved.map((r) => (
-              <button
-                draggable
-                key={r.id}
-                aria-pressed={pick === r.team_id}
-                onClick={() => select(pick === r.team_id ? '' : r.team_id)}
-                onDragStart={(e) => e.dataTransfer.setData('text/plain', r.team_id)}
-              >
-                {Object.values(t.placements).includes(r.team_id) && '✓ '}
-                {r.team_name}
-              </button>
-            ))}
+            {approved.map((r) => {
+              const captain = r.roster.find((p) => p.account_id === r.captain_id || p.captain)
+              const slot = Object.keys(t.placements).find((key) => t.placements[key] === r.team_id)
+              return (
+                <button
+                  draggable
+                  className="line"
+                  key={r.id}
+                  aria-pressed={pick === r.team_id}
+                  onClick={() => select(pick === r.team_id ? '' : r.team_id)}
+                  onDragStart={(e) => e.dataTransfer.setData('text/plain', r.team_id)}
+                >
+                  <Crest name={r.team_name} url={r.team_logo} />
+                  <span>
+                    <strong>{r.team_name}</strong>
+                    <small>Đội trưởng · {captain ? rosterName(captain) : 'Chưa có thông tin'}</small>
+                    <small>
+                      {r.roster.length ? r.roster.length + ' thành viên' : 'Chưa có thông tin đội hình'}
+                      {' · '}{slot ? '✓ Vị trí ' + slot : 'Chưa xếp'}
+                    </small>
+                  </span>
+                </button>
+              )
+            })}
           </div>
           <div className="tiles">{graph.initial.map(control)}</div>
         </section>
@@ -295,7 +315,7 @@ export function Bracket({
             <button
               onClick={() =>
                 ref.current
-                  ?.querySelector('[data-live=true]')
+                  ?.querySelector('[data-open=true]')
                   ?.scrollIntoView({ block: 'center', inline: 'center' })
               }
             >
@@ -348,9 +368,7 @@ export function Bracket({
       {m && !show && (
         <Modal open onClose={close} title={teamName(t, m.team_a) + ' – ' + teamName(t, m.team_b)}>
           <div className="cup stack">
-            <p>
-              {label(m)} · BO{m.best_of} · {when(m.scheduled_at)}
-            </p>
+            <MatchSummary match={m} />
             {graph.nodes.find((n) => n.id === id)?.sources.map((s, i) => <small key={i}>{sourceLabel(s)}</small>)}
             {m.reason && <p>{m.reason}</p>}
             {t.can_manage && !m.finalized_at && (
