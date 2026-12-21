@@ -210,3 +210,60 @@ Mục này **ghi đè** các mục trên nếu mâu thuẫn. Contracts cập nh�
 - `formatTeamsText`: lane `null` → in "Chưa chọn".
 - `CreateMessageBody.text`: `.trim()` rồi `min(1)`.
 - `UpdateTournamentBody`: kiểm ngày đầy đủ ở server (mục 9.4).
+
+## 10. Lịch sử trận & thống kê người chơi v1.0 (HUY-64 → HUY-68/69/70/71)
+
+> Thiết kế dữ liệu, luồng đồng bộ và lý do nằm ở `docs/product/MATCH_HISTORY_DESIGN.md`. Nguồn yêu cầu: `tmp_docs_match_history/README-2.md`.
+> Mục này bổ sung, **không ghi đè** các mục trên. Mọi request dưới đây là JSON UTF-8; thời gian là ISO 8601 có múi giờ; lỗi dùng `ErrorBodySchema` mục 1. Ghi đúng CSRF mục 9.5 cho POST/DELETE.
+
+### 10.1. Liên kết UID
+
+| Method | Path | Ai | Body / trả về |
+|---|---|---|---|
+| GET | `/api/me/game-link` | đăng nhập | `GameLink = {uid: string\|null, worldId: number\|null, ingameName: string\|null, linkedAt: ISO\|null, changeAvailableAt: ISO\|null, verified: boolean}`. V1 `verified` luôn `false` (tự khai báo chưa chứng minh quyền sở hữu) |
+| POST | `/api/me/game-link` | đăng nhập | `{worldId: int > 0, uid: /^[0-9]+$/ (giữ nguyên chữ số), ingameName?: string 1..40}` → 200 `GameLink`. Liên kết đầu tiên có hiệu lực ngay; đổi lần sau phải `now() >= changeAvailableAt`. Gỡ rồi liên kết lại **vẫn** chờ. Thao tác lỗi không đặt lại mốc. UID đã thuộc tài khoản khác → 409 `CONFLICT`, sai định dạng → 400 `VALIDATION` |
+| DELETE | `/api/me/game-link` | đăng nhập | 204. Xoá `uid/worldId`, **giữ** `changeAvailableAt` |
+
+- Dữ liệu cũ (Owner chốt 21/12): migration HUY-65 backfill `worldId = 1011` cho mọi profile đã có `uid` nhưng thiếu `worldId` (2 row hiện hữu). Sau backfill các UID này đủ điều kiện đối chiếu; `verified` vẫn `false`, mốc đổi UID 15 ngày giữ nguyên.
+
+### 10.2. Đồng bộ ván
+
+| Method | Path | Ai | Ghi chú |
+|---|---|---|---|
+| POST | `/api/games/:gameId/sync` | host của phòng chứa ván, hoặc service | Optional body `{matchId: string, blueTeam: 'a'\|'b'}` (phải đi cùng nhau) để đối soát tay. Trả `{status: SyncStatus, uidHits: number\|null, resultConflict: boolean, attempts: number}` |
+
+- `SyncStatus = 'pending'\|'matched'\|'not_found'\|'needs_review'\|'error'`.
+- Host xác nhận Thắng/Thua xong thì sync chạy nền; **không chặn** Host vào ván kế. API lỗi → `status='error'`, lưu `last_error`, cho retry; không trả 500 cho Host.
+- Gọi lại khi đã `matched` → trả `matched`, không cộng lại stats (idempotent). Một ván ↔ một trận provider; nhiều UID cùng trả một trận chỉ ghi nhận 1 lần.
+- Tự ghép (Owner chốt 21/12): chỉ lấy `game_type=6` (Đấu Tùy Chọn 5v5), `player_count=10`, không bot/AI/warm battle; khung giờ **±30 phút** quanh lúc bắt đầu/xác nhận; ứng viên hợp lệ khi `hits >= 3` **và** `hits > wrong` (`hits` = UID+world khớp đúng đội sau đối chiếu xanh/đỏ, `wrong` = UID khớp nhưng sai đội). Nhiều ứng viên → `needs_review`.
+- Không có UID/không tìm thấy trong 10 trận gần nhất → `not_found`, giữ kết quả Host, không sinh KDA/MVP giả. Nhiều ứng viên → `needs_review`, chờ đối soát.
+- Ván huỷ/BYE/xử thua → `pending` không chuyển, không sinh stats.
+
+### 10.3. Lịch sử & chi tiết
+
+| Method | Path | Ai | Ghi chú |
+|---|---|---|---|
+| GET | `/api/me/matches` | đăng nhập | Query: `mode?` (lặp được: `fun\|tryhard\|tournament`), `from?`, `to?`, `last?`, `page/pageSize`. Trả `paginatedSchema(MatchHistoryItem)`, sắp theo `startedAt DESC, gameNo DESC` |
+| GET | `/api/rooms/:code/matches` | thành viên phòng | Cùng `MatchHistoryItem`; phòng `private` người ngoài → 403 `FORBIDDEN` |
+| GET | `/api/games/:gameId/match-detail` | người có quyền xem Room/Community/giải/Profile | `MatchDetail`; thiếu quyền → 403, không trả UID/lịch sử riêng |
+
+`MatchHistoryItem = {gameId, seriesId, gameNo, bestOf, mode, startedAt, confirmedAt\|null, hostWinner:'a'\|'b'\|null, syncStatus, uidHits:number\|null, resultConflict:boolean, roomId, roomName\|null, communityId\|null, tournamentId\|null, teamId\|null, canViewDetail:boolean}`. FE nhóm theo `seriesId` để hiển thị BO.
+
+`MatchDetail = {gameId, context: {roomId, seriesId, gameNo, bestOf, mode, communityId\|null, tournamentId\|null, nodeId\|null, teamAId\|null, teamBId\|null, startedAt, confirmedAt\|null, hostWinner}, provider: {matchId, worldId, deskId, deskSeq, gameType, gameTypeName, mapId, mapType, startTime, durationSec, winCamp, playerCount, isBotMatch, isAiMode, isWarmBattle}\|null, resultConflict:boolean, players: PlayerDetail[]}`.
+
+`PlayerDetail = {uid: string\|null, worldId: number\|null, displayName, side:'a'\|'b', color:'blue'\|'red'\|null, linkedUserId: uuid\|null, heroId:number\|null, heroName:string\|null, skinId\|null, heroLevel\|null, playerLevel\|null, lane: 1\|2\|3\|4\|5\|null, laneName\|null, assignedLane\|null, mainRole\|null, kill\|null, death\|null, assist\|null, gold\|null, damageToHero\|null, damageTakenFromHero\|null, damageToTurret\|null, mvp:string\|null, isMvp:boolean\|null, mvpScore\|null, mvpScoreRaw\|null, badges:string[], equips: {itemId:number, count:number, name:string\|null}[], rongyuFlag\|null, matched:boolean}`. Dù `players` có thể trùng thông tin ở `teamBlue/teamRed`, mỗi người **chỉ xuất hiện 1 lần**.
+
+### 10.4. Profile Statistics
+
+`GET /api/me/stats` — query `modes` (lặp được), `from?`, `to?`, `last?` (`5\|10\|20\|50\|100`), `communityId?`, `teamId?`, `tournamentId?`, `heroId?`, `lane?` (`1..5`), `bestOf?` (`1\|3\|5\|7`), `color?` (`blue\|red`), `won?`, `mvp?`.
+
+- Áp **toàn bộ điều kiện trước**, rồi mới lấy N ván gần nhất theo thời gian chơi. Mỗi kết quả có `gameCount`.
+- Response: `{gameCount, gamesWithStats, recordRate, winRate, resultCount, overview, byMode[], byHero[], byLane[], byTournament[], form, teammates[], opponents[], records}`. Mọi slice có `gameCount` riêng.
+- `form = {previous: Slice, recent: Slice, currentStreak: number, longestStreak: number, trend: {gameNo, winRate, kda, score, gpm, dpm}[]}`; hai nhóm N **không chồng lặp**.
+- `overview` gồm: `kills/deaths/assists/deathlessGames/kda/combatJoin/killShare/deathShare/gpm/dpm/takenPm/turretPm/goldEfficiency/goldShare/damageShare/takenShare/turretShare/avgScore/maxScore/minScore/winMvp/loseMvp/avgDurationSec/heroes/topLane`.
+- Công thức theo `docs/product/MATCH_HISTORY_DESIGN.md` §5.2. Thiếu dữ liệu/mẫu số 0 → `null`, FE hiện `—`. `resultConflict` → tạm giữ stats ván đó, không tự sửa kết quả giải.
+- Room giải luôn tính vào mode `tournament`. `unspecified` chỉ nằm trong nhóm "Tất cả".
+
+### 10.5. Contract zod
+
+Không định nghĩa lại type ở route/service: dùng `packages/contracts/src/matchHistory.ts` (HUY-67/68) gồm `SyncStatusSchema`, `GameModeSchema`, `LaneSchema`, `SideSchema`, `ColorSchema`, `LinkGameUidBodySchema`, `SyncGameParamsSchema`, `GameLinkSchema`, `MatchHistoryItemSchema`, `MatchDetailSchema`, `PlayerDetailSchema`, `ProfileStatsQuerySchema`, `ProfileStatsResponseSchema`; export qua `packages/contracts/src/index.ts`. FE dùng `?mock=` để chạy adapter mock từ `lienquan (2).txt` khi chưa có provider thật.
