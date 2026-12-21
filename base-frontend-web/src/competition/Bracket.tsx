@@ -4,6 +4,7 @@ import { Modal } from '../components/ui/Modal'
 import { Crest } from './Shared'
 import { layout, sourceLabel } from './layout'
 import {
+  matchLabel as label,
   rosterName,
   teamName,
   when,
@@ -15,19 +16,10 @@ import {
   type Graph,
   type Source,
 } from './types'
-import { useData } from './useData'
+import type { useData } from './useData'
 import { tied } from './mockGraph'
 type Query = ReturnType<typeof useData<EventData>>
-function label(m: Match) {
-  if (m.result_type === 'BYE') return 'Miễn đấu'
-  if (m.result_type === 'FORFEIT') return 'Xử thua'
-  if (m.finalized_at) return 'Đã kết thúc'
-  if (m.room_phase === 'IN_GAME') return 'Đang thi đấu'
-  if (m.room_phase === 'BETWEEN_GAMES') return 'Giữa hai ván'
-  if (m.series_id) return 'Loạt trận đang diễn ra'
-  if (!m.team_a || !m.team_b) return 'Chờ đội'
-  return m.room_id ? 'Đã mở phòng' : 'Sẵn sàng'
-}
+
 function MatchSummary({ match }: { match: Match }) {
   return (
     <p>
@@ -37,15 +29,6 @@ function MatchSummary({ match }: { match: Match }) {
   )
 }
 
-// Only fetch a selected organizer Room when the graph lacks an authoritative phase.
-function RoomSummary({ match, roomId }: { match: Match; roomId: string }) {
-  const { data } = useData('room:' + roomId, (api) => api.readRoom(roomId))
-  const current = data && data.match.node_id === match.node_id &&
-    data.match.tournament_id === match.tournament_id &&
-    data.match.team_a === match.team_a && data.match.team_b === match.team_b &&
-    data.match.score_a >= match.score_a && data.match.score_b >= match.score_b
-  return <MatchSummary match={current ? { ...data.match, room_phase: data.phase } : match} />
-}
 
 function Ranking({ t, s, q, manage }: { t: EventData; s: Standing; q: Query; manage: boolean }) {
   const { rows, complete, unresolved } = s.standing
@@ -194,7 +177,9 @@ export function Bracket({
     return (
       <button
         key={n.id}
-        data-live={!!match.room_id && !match.finalized_at}
+        data-live={match.room_phase === 'IN_GAME' && !match.finalized_at && !match.result_type}
+        data-open={!!match.room_id && !match.finalized_at && !match.result_type && match.room_phase !== null &&
+          (!match.room_phase || ['OPEN', 'PREPARING', 'BETWEEN_GAMES', 'IN_GAME'].includes(match.room_phase))}
         className="bout"
         onClick={() => !show && focus(n.id)}
       >
@@ -330,7 +315,7 @@ export function Bracket({
             <button
               onClick={() =>
                 ref.current
-                  ?.querySelector('[data-live=true]')
+                  ?.querySelector('[data-open=true]')
                   ?.scrollIntoView({ block: 'center', inline: 'center' })
               }
             >
@@ -383,9 +368,7 @@ export function Bracket({
       {m && !show && (
         <Modal open onClose={close} title={teamName(t, m.team_a) + ' – ' + teamName(t, m.team_b)}>
           <div className="cup stack">
-            {t.can_manage && m.room_id && !m.finalized_at && !m.room_phase ? (
-              <RoomSummary match={m} roomId={m.room_id} />
-            ) : <MatchSummary match={m} />}
+            <MatchSummary match={m} />
             {graph.nodes.find((n) => n.id === id)?.sources.map((s, i) => <small key={i}>{sourceLabel(s)}</small>)}
             {m.reason && <p>{m.reason}</p>}
             {t.can_manage && !m.finalized_at && (

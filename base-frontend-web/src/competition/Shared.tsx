@@ -49,17 +49,18 @@ export function Crest({ name, url }: { name: string; url?: string }) {
     </span>
   )
 }
-export function Member({ p }: { p: RosterMember }) {
+export function Member({ p, game = false }: { p: RosterMember; game?: boolean }) {
   const name = rosterName(p)
   return (
     <div className="line">
-      {p.mock_avatar ? <img className="crest" alt="" src={p.mock_avatar} /> : <Crest name={name} />}
+      {p.mock_avatar ? <img className="crest" alt="" src={p.mock_avatar} /> : <Crest name={name} url={p.avatar_url ?? undefined} />}
       <div>
         <strong>
           {name} {p.captain && '· Đội trưởng'}
         </strong>
         <small>
-          {[p.display_name && p.handle && '@' + p.handle, rankName(p.rank ?? null), laneName(p.lane ?? null),
+          {[p.display_name && p.handle && '@' + p.handle, rankName(p.rank ?? null) || p.rank || 'Hạng: Chưa có dữ liệu',
+            game ? '' : laneName(p.lane ?? null) || p.lane || 'Đường: Chưa có dữ liệu',
             p.mock_reserve === undefined ? '' : p.mock_reserve ? 'Dự bị mặc định' : 'Đội hình chính mặc định',
           ].filter(Boolean).join(' · ')}
         </small>

@@ -196,11 +196,13 @@ function finish(d: Store, t: EventData) {
   if (!winner) return
   t.champion_team_id = winner
   t.state = 'COMPLETED'
-  // Match the sealed roster returned by read_competition after completion.
+  const snapshot_at = now()
   for (const registration of t.registrations) {
-    registration.roster = registration.roster.map(({ account_id }) => ({
+    registration.roster = registration.roster.map(({ account_id, display_name, rank, lane, avatar_url, mock_avatar }) => ({
       account_id,
       captain: account_id === registration.captain_id,
+      snapshot_at, display_name, rank: rank ?? null, lane: lane ?? null,
+      avatar_url: avatar_url ?? null, mock_avatar,
     }))
   }
   for (const p of t.registrations.find((r) => r.team_id === winner)!.roster)
@@ -338,6 +340,11 @@ function live(d: Store, m: Match) {
       [],
   )
 }
+function played(r: Room, me: string) {
+  return [...r.completed_games, r.active_game, ...r.cancelled_games].some((g) =>
+    g?.roster.players.some((p) => (p.account_id ?? p.member_id) === me),
+  )
+}
 function room(d: Store, id: string, me: string) {
   const r = d.rooms[id]
   check(r, 'NOT_FOUND')
@@ -347,11 +354,7 @@ function room(d: Store, id: string, me: string) {
   r.match = m
   r.can_manage = t.btc_id === me
   r.live_roster = live(d, m)
-  r.can_read_games =
-    r.can_manage ||
-    [...r.completed_games, r.active_game, ...r.cancelled_games].some((g) =>
-      g?.roster.players.some((p) => p.member_id === me),
-    )
+  r.can_read_games = r.can_manage || played(r, me)
   check(r.can_read_games || r.live_roster.some((p) => p.account_id === me))
   r.preparation.players = r.preparation.players.filter((p) =>
     r.live_roster.some((x) => x.account_id === p.account_id && p.side === x.side),
@@ -458,7 +461,12 @@ export function mock(actor: CommunityActor | null) {
             r.roster = []
         }
       }
-      for (const m of t.matches) if (m.room_id) m.room_phase = d.rooms[m.room_id]?.phase
+      for (const m of t.matches) {
+        const r = m.room_id && d.rooms[m.room_id]
+        m.room_phase = r && me && m.team_a && m.team_b && r.match.tournament_id === t.id &&
+          r.match.node_id === m.node_id && r.match.team_a === m.team_a && r.match.team_b === m.team_b &&
+          (t.can_manage || played(r, me) || live(d, m).some((p) => p.account_id === me)) ? r.phase : null
+      }
       return t
     },
     async awards(id: string) {
@@ -641,6 +649,7 @@ export function mock(actor: CommunityActor | null) {
             if (m.team_a === previous.team_a && m.team_b === previous.team_b) continue
             const r = d.rooms[previous.room_id!]
             r.preparation.players = []
+            r.match = m
             r.phase = 'OPEN'
             r.version++
           }
@@ -750,7 +759,7 @@ export function mock(actor: CommunityActor | null) {
           'INVALID_LINEUP',
         )
         r.preparation.players = a.players
-        r.phase = 'PREPARING'
+        // Migration 18 saves lineup and version only. PREPARING is transient inside START.
       } else if (a.type === 'assign' || a.type === 'lobby') {
         check(r.active_game)
         if (a.type === 'assign') {
@@ -767,15 +776,19 @@ export function mock(actor: CommunityActor | null) {
           t.state = 'IN_PROGRESS'
           t.locked_at ??= now()
           t.version++
+          const snapshot_at = now()
           r.active_game = {
             game: { id: uuid(), game_no: r.completed_games.length + 1, assignments: [] },
             roster: {
-              players: players.map((p) => ({
-                member_id: p.account_id,
-                team: p.side,
-                slot: p.slot,
-                display_name: r.live_roster.find((x) => x.account_id === p.account_id)!.display_name,
-              })),
+              players: players.map(({ account_id, side, slot }) => {
+                const member = r.live_roster.find((x) => x.account_id === account_id)!
+                return {
+                  account_id, member_id: account_id, team: side, slot, snapshot_at,
+                  display_name: member.display_name, captain: !!member.captain,
+                  rank: member.rank, preferred_lane: member.lane, avatar_url: member.avatar_url ?? null,
+                  mock_avatar: member.mock_avatar,
+                }
+              }),
             },
           }
         } else {

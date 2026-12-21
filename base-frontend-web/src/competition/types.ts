@@ -4,6 +4,7 @@ export type Person = CommunityPerson & {
   account_id: string
   captain?: boolean
   current_team_id?: string
+  avatar_url?: string | null
   mock_avatar?: string
   mock_reserve?: boolean
 }
@@ -32,7 +33,10 @@ export type Directory = {
 }
 // Completed rosters may contain only the immutable account and captain flag.
 export type HistoricalMember = Pick<Person, 'account_id'> & { captain: boolean } &
-  Partial<Omit<Person, 'account_id' | 'captain'>>
+  Partial<Omit<Person, 'account_id' | 'captain' | 'display_name'>> & {
+    display_name?: string | null
+    snapshot_at?: string
+  }
 export type RosterMember = Person | HistoricalMember
 export type Registration = {
   id: string
@@ -72,6 +76,21 @@ export type Match = {
   finalized_at?: string
   series_id?: string
   room_phase?: string | null
+}
+export function matchLabel(m: Match) {
+  if (m.result_type === 'BYE') return 'Miễn đấu'
+  if (m.result_type === 'FORFEIT') return 'Xử thua'
+  if (m.finalized_at || m.result_type === 'PLAYED') return 'Đã kết thúc'
+  if (m.room_phase === 'CLOSED') return 'Đã đóng phòng'
+  if (m.room_phase === 'MATCH_COMPLETE' || m.room_phase === 'SERIES_COMPLETE') return 'Đã kết thúc'
+  if (m.room_phase === 'OPEN') return 'Đã mở phòng'
+  if (m.room_phase === 'PREPARING') return 'Đang chuẩn bị'
+  if (m.room_phase === 'IN_GAME') return 'Đang thi đấu'
+  if (m.room_phase === 'BETWEEN_GAMES') return 'Giữa hai ván'
+  if (m.room_phase === null) return !m.team_a || !m.team_b ? 'Chờ đội' : m.room_id ? 'Chưa có trạng thái phòng' : 'Sẵn sàng'
+  if (m.series_id) return 'Loạt trận đang diễn ra'
+  if (!m.team_a || !m.team_b) return 'Chờ đội'
+  return m.room_id ? 'Đã mở phòng' : 'Sẵn sàng'
 }
 export type Row = {
   team_id: string
@@ -140,7 +159,18 @@ export type Award = {
 export type Starter = { side: Side; slot: number; account_id: string }
 export type Game = {
   game: { id: string; game_no: number; winner?: Side; match_id?: string | null; assignments: GameAssignment[] }
-  roster: { players: { member_id: string; display_name: string; team: Side; slot: number }[] }
+  roster: { players: {
+    member_id: string
+    display_name: string
+    team: Side
+    slot: number
+    account_id?: string
+    captain?: boolean
+    avatar_url?: string | null
+    rank?: string | null
+    preferred_lane?: string | null
+    snapshot_at?: string
+  }[] }
 }
 export type Room = {
   room_id: string
