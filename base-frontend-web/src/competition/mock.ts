@@ -6,6 +6,7 @@ import type {
   Award,
   Directory,
   EventData,
+  Game,
   Person,
   Play,
   Receipt,
@@ -17,6 +18,8 @@ import type {
 import { formats, threshold } from './types'
 import { generate, graphSize, resolve, tied } from './mockGraph'
 import type { GameAssignment, Side } from '../api/supabase/series'
+import { ROOM_DEMO_HEROES } from '../mocks/roomModes'
+import { LANES } from '../components/domain/room-modes/roomFlow'
 const key = 'customaov.competition.v1'
 const change = 'customaov:competition-change'
 const uuid = () => crypto.randomUUID()
@@ -135,15 +138,16 @@ function seed(): Store {
       logo: '',
     },
   )
-  for (const [i, name] of [
-    'Arena • Cúp mùa đông',
-    'Đại chiến hai miền',
-    'Đường tới vinh quang',
-    'Đêm chung kết',
-    'Cúp mở rộng',
-    'Ngũ Kiệt Cup – Mùa 1',
-  ].entries()) {
-    const format = (['SE', 'DE', 'GROUP_KNOCKOUT', 'SE', 'SE'] as const)[i]
+  const cups = [
+    { name: 'Arena • Cúp mùa đông', format: 'SE', bo: 3, teams: 4, forfeit: 1 },
+    { name: 'Đại chiến hai miền', format: 'DE', bo: 5, teams: 4 },
+    { name: 'Đường tới vinh quang', format: 'GROUP_KNOCKOUT', bo: 7, teams: 4 },
+    { name: 'Đêm chung kết', format: 'SE', bo: 1, teams: 2, forfeit: 0 },
+    { name: 'Cúp mở rộng', format: 'SE' },
+    { name: 'Ngũ Kiệt Cup – Mùa 1', format: 'SE' },
+  ] as const
+  for (const cup of cups) {
+    const { name, format } = cup
     const t = event(
       {
         name,
@@ -155,7 +159,7 @@ function seed(): Store {
         starts_at: now(),
         registration_ends_at: null,
         ends_at: null,
-        points_per_win: i === 2 ? 3 : null,
+        points_per_win: format === 'GROUP_KNOCKOUT' ? 3 : null,
       },
       'arena',
       'a-linh',
@@ -163,14 +167,14 @@ function seed(): Store {
     )
     d.events.push(t)
     t.state = 'REGISTRATION_OPEN'
-    if (i >= 4) continue
-    d.teams.slice(0, i === 3 ? 2 : 4).forEach((x) => register(t, x, true))
+    if (!('teams' in cup)) continue
+    d.teams.slice(0, cup.teams).forEach((x) => register(t, x, true))
     generate(t)
     t.registrations.forEach((r, j) => (t.placements[j + 1] = r.team_id))
     resolve(t)
-    t.matches[0].best_of = [3, 5, 7, 1][i]
-    if (i === 3 || i === 0) {
-      const m = t.matches[i === 0 ? 1 : 0]
+    t.matches[0].best_of = cup.bo
+    if ('forfeit' in cup) {
+      const m = t.matches[cup.forfeit]
       Object.assign(m, {
         result_type: 'FORFEIT',
         score_a: 1,
@@ -192,6 +196,15 @@ function finish(d: Store, t: EventData) {
   if (!winner) return
   t.champion_team_id = winner
   t.state = 'COMPLETED'
+  const snapshot_at = now()
+  for (const registration of t.registrations) {
+    registration.roster = registration.roster.map(({ account_id, display_name, rank, lane, avatar_url, mock_avatar }) => ({
+      account_id,
+      captain: account_id === registration.captain_id,
+      snapshot_at, display_name, rank: rank ?? null, lane: lane ?? null,
+      avatar_url: avatar_url ?? null, mock_avatar,
+    }))
+  }
   for (const p of t.registrations.find((r) => r.team_id === winner)!.roster)
     d.awards.push({
       tournament_id: t.id,
@@ -219,6 +232,9 @@ export function subscribeMockCompetition(refresh: () => void) {
 function store() {
   const json = localStorage.getItem(key)
   const d: Store = json ? JSON.parse(json) : seed()
+  // v1 omitted format for the sixth seed. Preserve existing edits and results.
+  for (const t of d.events)
+    if (!t.format && t.name === 'Ngũ Kiệt Cup – Mùa 1' && t.community_id === 'arena') t.format = 'SE'
   if (!json) save(d)
   for (const x of d.teams) for (const m of x.members) m.captain = m.account_id === x.captain_id
   for (const t of d.events)
@@ -324,6 +340,11 @@ function live(d: Store, m: Match) {
       [],
   )
 }
+function played(r: Room, me: string) {
+  return [...r.completed_games, r.active_game, ...r.cancelled_games].some((g) =>
+    g?.roster.players.some((p) => (p.account_id ?? p.member_id) === me),
+  )
+}
 function room(d: Store, id: string, me: string) {
   const r = d.rooms[id]
   check(r, 'NOT_FOUND')
@@ -333,11 +354,7 @@ function room(d: Store, id: string, me: string) {
   r.match = m
   r.can_manage = t.btc_id === me
   r.live_roster = live(d, m)
-  r.can_read_games =
-    r.can_manage ||
-    [...r.completed_games, r.active_game, ...r.cancelled_games].some((g) =>
-      g?.roster.players.some((p) => p.member_id === me),
-    )
+  r.can_read_games = r.can_manage || played(r, me)
   check(r.can_read_games || r.live_roster.some((p) => p.account_id === me))
   r.preparation.players = r.preparation.players.filter((p) =>
     r.live_roster.some((x) => x.account_id === p.account_id && p.side === x.side),
@@ -368,6 +385,28 @@ export function mockPublicEvents() {
     .events.filter((t) => t.state !== 'DRAFT')
     .map(({ name, id }) => ({ name, id }))
 }
+function validateAssignments(game: Game, rows: GameAssignment[], confirming = false) {
+  const seen = new Set<string>()
+  const invalid = 'Invalid or duplicate assignment'
+  for (const row of rows) {
+    const player = game.roster.players.find((p) => p.member_id === row.member_id)
+    check(player && !seen.has(row.member_id), invalid)
+    seen.add(row.member_id)
+    if (row.hero != null) {
+      const key = player.team + ':hero:' + row.hero
+      check(ROOM_DEMO_HEROES.includes(row.hero) && !seen.has(key), invalid)
+      seen.add(key)
+    }
+    if (row.lane != null) {
+      const key = player.team + ':lane:' + row.lane
+      check(LANES.some(([lane]) => lane === row.lane) && !seen.has(key), invalid)
+      seen.add(key)
+    }
+  }
+  if (confirming && rows.length)
+    check(rows.length === 10 && rows.every((row) => row.hero && row.lane), 'Complete assignments first')
+}
+
 export function mock(actor: CommunityActor | null) {
   const me = actor?.id ?? ''
   const community = async (id: string) => {
@@ -422,7 +461,12 @@ export function mock(actor: CommunityActor | null) {
             r.roster = []
         }
       }
-      for (const m of t.matches) if (m.room_id) m.mock_room_phase = d.rooms[m.room_id]?.phase
+      for (const m of t.matches) {
+        const r = m.room_id && d.rooms[m.room_id]
+        m.room_phase = r && me && m.team_a && m.team_b && r.match.tournament_id === t.id &&
+          r.match.node_id === m.node_id && r.match.team_a === m.team_a && r.match.team_b === m.team_b &&
+          (t.can_manage || played(r, me) || live(d, m).some((p) => p.account_id === me)) ? r.phase : null
+      }
       return t
     },
     async awards(id: string) {
@@ -605,6 +649,7 @@ export function mock(actor: CommunityActor | null) {
             if (m.team_a === previous.team_a && m.team_b === previous.team_b) continue
             const r = d.rooms[previous.room_id!]
             r.preparation.players = []
+            r.match = m
             r.phase = 'OPEN'
             r.version++
           }
@@ -714,11 +759,13 @@ export function mock(actor: CommunityActor | null) {
           'INVALID_LINEUP',
         )
         r.preparation.players = a.players
-        r.phase = 'PREPARING'
+        // Migration 18 saves lineup and version only. PREPARING is transient inside START.
       } else if (a.type === 'assign' || a.type === 'lobby') {
         check(r.active_game)
-        if (a.type === 'assign') r.active_game.game.assignments = a.players
-        else d.codes[r.active_game.game.id] = a.code
+        if (a.type === 'assign') {
+          validateAssignments(r.active_game, a.players)
+          r.active_game.game.assignments = a.players
+        } else d.codes[r.active_game.game.id] = a.code
       } else {
         check(t.graph?.count === Object.keys(t.placements).length, 'PLACEMENTS_INCOMPLETE')
         if (a.type === 'start') {
@@ -729,21 +776,26 @@ export function mock(actor: CommunityActor | null) {
           t.state = 'IN_PROGRESS'
           t.locked_at ??= now()
           t.version++
+          const snapshot_at = now()
           r.active_game = {
             game: { id: uuid(), game_no: r.completed_games.length + 1, assignments: [] },
             roster: {
-              players: players.map((p) => ({
-                member_id: p.account_id,
-                team: p.side,
-                slot: p.slot,
-                display_name: r.live_roster.find((x) => x.account_id === p.account_id)!.display_name,
-              })),
+              players: players.map(({ account_id, side, slot }) => {
+                const member = r.live_roster.find((x) => x.account_id === account_id)!
+                return {
+                  account_id, member_id: account_id, team: side, slot, snapshot_at,
+                  display_name: member.display_name, captain: !!member.captain,
+                  rank: member.rank, preferred_lane: member.lane, avatar_url: member.avatar_url ?? null,
+                  mock_avatar: member.mock_avatar,
+                }
+              }),
             },
           }
         } else {
           const target = threshold(m.best_of)
           if (a.type === 'result') {
             check(a.confirm && r.active_game?.game.id === a.game_id && r.active_game, 'INVALID_GAME_STATE')
+            validateAssignments(r.active_game, r.active_game.game.assignments, true)
             r.active_game.game.winner = a.winner
             r.active_game.game.match_id = a.match_id
             r.completed_games.push(r.active_game)

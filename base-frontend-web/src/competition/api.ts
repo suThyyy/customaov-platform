@@ -48,6 +48,7 @@ export function competition(actor: CommunityActor | null): ReturnType<typeof moc
   }
 }
 const errors: Record<string, string> = {
+  'Complete assignments first': 'Hãy chọn đủ tướng và đường cho cả 10 người hoặc xóa toàn bộ phân công rồi lưu trước khi xác nhận.',
   'Invalid or duplicate assignment': 'Tướng hoặc đường không hợp lệ hoặc trùng trong đội.',
   'Lobby code access denied': 'Chỉ người được cấp quyền trong ván mới xem được mã phòng.',
   'Invalid lobby code': 'Mã phòng chỉ gồm chữ và số, tối đa 20 ký tự.',

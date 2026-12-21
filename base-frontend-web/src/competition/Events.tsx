@@ -529,7 +529,7 @@ export function TournamentDetail() {
                 <details>
                   <summary>{r.roster.length} thành viên</summary>
                   {r.roster.map((p) => (
-                    <Member key={p.account_id} p={p} />
+                    <Member key={p.account_id} p={{ ...p, captain: p.captain ?? p.account_id === r.captain_id }} />
                   ))}
                 </details>
               )}

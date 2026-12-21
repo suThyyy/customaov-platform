@@ -4,7 +4,7 @@ import { heroesRoomV2 } from '../api/roomModes'
 import type { GameAssignment, GameLane, Side } from '../api/supabase/series'
 import { LANES } from '../components/domain/room-modes/roomFlow'
 import { Modal } from '../components/ui/Modal'
-import { Crest, Loading, Persona } from './Shared'
+import { Crest, Loading, Member, Persona } from './Shared'
 import { useData, type Api } from './useData'
 import { teamName, threshold, when, type Room, type Game, type Starter, type EventData } from './types'
 type Op = Parameters<Api['play']>[1]
@@ -123,7 +123,7 @@ function Snapshot({ g, send }: { g: Game; send?: Send }) {
                 const a = (send ? draft : g.game.assignments || []).find((x) => x.member_id === p.member_id)
                 return (
                   <div key={p.member_id} className="line">
-                    <b>{p.display_name}</b>
+                    <Member game p={{ ...p, account_id: p.account_id ?? p.member_id, captain: !!p.captain }} />
                     {send ? (
                       <>
                         <select
@@ -151,7 +151,7 @@ function Snapshot({ g, send }: { g: Game; send?: Send }) {
                       </>
                     ) : (
                       <small>
-                        {a?.hero} {LANES.find(([k]) => k === a?.lane)?.[1]}
+                        {a?.hero || 'Tướng: Chưa có dữ liệu'} · {LANES.find(([k]) => k === a?.lane)?.[1] || 'Đường: Chưa có dữ liệu'}
                       </small>
                     )}
                   </div>
@@ -165,14 +165,14 @@ function Snapshot({ g, send }: { g: Game; send?: Send }) {
           onClick={() =>
             send({
               type: 'assign',
-              players: g.roster.players.map(
+              players: draft.some((p) => p.hero || p.lane) ? g.roster.players.map(
                 (p) =>
                   draft.find((d) => d.member_id === p.member_id) ?? {
                     member_id: p.member_id,
                     hero: null,
                     lane: null,
                   },
-              ),
+              ) : [],
             })
           }
         >

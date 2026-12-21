@@ -110,6 +110,12 @@ it('maps generate to command_competition with the supplied receipt', async () =>
   const action = { type: 'generate' as const, tournament_id: 'test', version: 1 }
   await competition(null).command(action, 'receipt')
   expect(rpc).toHaveBeenCalledWith('command_competition', { p_command_id: 'receipt', p_action: action })
+  const data = { matches: [{ room_phase: 'IN_GAME' }], registrations: [{ roster: [{ display_name: 'Frozen' }] }] }
+  rpc.mockResolvedValueOnce({ data })
+  expect(await competition(null).detail('remote')).toEqual(data)
+  expect(rpc).toHaveBeenLastCalledWith('read_competition', { p_tournament_id: 'remote' })
+  expect(rpc).toHaveBeenCalledTimes(2)
+  expect(localStorage.getItem('customaov.competition.v1')).toBeNull()
 })
 it('rejects an eleventh member', async () => {
   const captain = actor('a-minh2')
