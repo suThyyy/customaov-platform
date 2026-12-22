@@ -2,7 +2,7 @@
 
 Tài liệu này mô tả schema database **thực tế** đang chạy trên Supabase project của customAOV (snapshot từ MCP Supabase, 21/12/2026). Số `rows` ghi tại thời điểm chụp, có thể thay đổi theo dữ liệu mới; cấu trúc cột/ràng buộc là phần cần dùng làm nguồn sự thật.
 
-> **HUY-65 (chưa apply lên remote):** custom migration `database/migrations/0003_game-match-history-v1.sql` đã được sinh và chạy xanh trên PGlite nhưng **chưa** chạy trên `mbgiwrocfacxianindfp`. Các bảng/hàm ở mục "Match history v1.0 (HUY-65)" bên dưới là schema **dự kiến sau migration**; phần còn lại của file là snapshot hiện tại. Migration có guard `to_regclass` nên không làm mất dữ liệu và không DROP bảng legacy.
+> **HUY-65 (đã apply prod 2026-12-22):** migration database/migrations/0003_game-match-history-v1.sql đã chạy xanh trên PGlite và đã được apply lên Supabase production mbgiwrocfacxianindfp qua Supabase MCP pply_migration (name: game_match_history_v1). **Prod chưa có lịch sử Drizzle/Supabase migration** (list_migrations rỗng; không có bảng lịch sử app migration trong public), nên lần apply này được ghi nhận thủ công tại đây (không chạy db:migrate). Trước khi apply đã có backup đầy đủ ngoài repo: D:\DH\LIQI\New folder\customaov-backups\prod-mbgiwrocfacxianindfp-2026-12-22-pre0003 (schema + data 45/45 bảng, row counts khớp; game_players=560, series_games=56, game_profiles=47, rooms=60, room_members=543). Rollback-test (1 transaction, lock_timeout 5s, tạo ván + thêm người chơi để kiểm tra 2 trigger, ROLLBACK) đã PASS trước khi apply. Sau apply: row counts không đổi, backfill game_profiles.world_id=1011 áp dụng cho 2 UID thiếu world, anon/authenticated không đọc được game_matches (chỉ service_role), dim_lanes đọc công khai. Migration có guard 	o_regclass/to_regprocedure, không DROP bảng legacy.
 
 ## Project
 
@@ -16,9 +16,9 @@ Tài liệu này mô tả schema database **thực tế** đang chạy trên Sup
 | Postgres | 17 (`17.11.0.003`, engine 17, GA) |
 | Schema chính | `public` |
 | RLS | Bật trên **tất cả** bảng `public` (45/45) |
-| Migrations (`supabase_migrations`) | Không có bản ghi |
+| Migrations (`supabase_migrations`) | Không có bản ghi (rỗng). `0003_game-match-history-v1` đã apply thủ công qua Supabase MCP ngày 2026-12-22; prod chưa có lịch sử Drizzle. |
 
-> Ghi chú: `list_migrations` trả về rỗng, nhưng schema đang tồn tại trên remote. Khi thay đổi schema, ưu tiên quy trình migration của repo (`database/migrations/` + `drizzle-kit generate`, không sửa tay migration đã merge) và ghi quyết định vào `docs/orchestration/DECISIONS.md` (theo `AGENTS.md`).
+> Ghi chú: `list_migrations` trả về rỗng và prod không có bảng lịch sử migration app/drizzle trong `public` (chỉ có `auth.schema_migrations`, `realtime.schema_migrations`, `storage.migrations`). Schema prod tồn tại nhưng lịch sử migration 0000–0002 không khớp repo. Migration 0003 được apply thủ công qua Supabase MCP (không chạy `db:migrate`). Khi thay đổi schema tiếp theo, ưu tiên quy trình migration của repo (`database/migrations/` + `drizzle-kit generate`, không sửa tay migration đã merge) và ghi quyết định vào `docs/orchestration/DECISIONS.md` (theo `AGENTS.md`).
 
 ## Extensions đang cài (installed)
 
@@ -183,9 +183,9 @@ Ký hiệu cột: `PK` = primary key, `UQ` = unique, `NN` = not null, `FK ->` = 
   - `combat_join_pct` numeric NULL
   - `items_build` jsonb NULL, DEF `'[]'::jsonb`
 
-### 2b) Match history v1.0 (HUY-65 – schema sau migration, chưa apply remote)
+### 2b) Match history v1.0 (HUY-65 - đã apply prod 2026-12-22)
 
-Migration: `database/migrations/0003_game-match-history-v1.sql`. Các block phụ thuộc bảng Supabase được bọc `to_regclass` nên chạy được cả trên PGlite. Mọi bảng mới đều `ENABLE ROW LEVEL SECURITY`; `anon`/`authenticated` bị `REVOKE ALL`, chỉ `service_role` có quyền (ngoại lệ `dim_lanes` cho đọc công khai).
+Migration: `database/migrations/0003_game-match-history-v1.sql` (đã apply prod `mbgiwrocfacxianindfp` qua Supabase MCP `apply_migration`, 2026-12-22). Các block phụ thuộc bảng Supabase được bọc `to_regclass/to_regprocedure` nên an toàn với dữ liệu hiện có. Mọi bảng mới đều `ENABLE ROW LEVEL SECURITY`; `anon`/`authenticated` bị `REVOKE ALL`, chỉ `service_role` có quyền (ngoại lệ `dim_lanes` cho đọc công khai).
 
 #### `public.dim_lanes`
 - PK: `id` smallint; `name` text NN. Seed: 1 Caesar, 2 AD, 3 Giữa, 4 Trợ thủ, 5 Rừng.
@@ -399,9 +399,9 @@ Migration: `database/migrations/0003_game-match-history-v1.sql`. Các block ph�
 
 ## Ghi chú vận hành
 
-- **Nguồn sự thật schema:** hiện đang tồn tại trên Supabase remote; repo `database/migrations/` là nơi quản lý migration của dự án. Cần đồng bộ quy trình migration để tránh lệch.
+- **Nguồn sự thật schema:** schema đang tồn tại trên Supabase remote; repo `database/migrations/` là nơi quản lý migration của dự án. Prod hiện **chưa có lịch sử Drizzle** (`list_migrations` rỗng), nên khi apply thủ công phải ghi nhận rõ trong doc này và giữ backup ngoài repo trước khi chạy.
 - **RLS:** mọi bảng public đều bật RLS; khi thêm bảng/cột/policy mới phải kiểm tra policy và quyền truy cập.
 - **Tên miền dữ liệu:** `matches/match_details` (match history/AOV) tách khỏi `series_games/game_*` (room/series runtime). Hai nhóm cùng nói về "trận" nhưng phục vụ mục đích khác.
 - **Room lifecycle:** có cả trường v1 (`status/current_round_state`) và v2 (`lifecycle_contract_version/phase_v2`) — cần giữ tương thích khi refactor.
 - **Idempotency/audit:** có các bảng receipt (`room_command_receipts`, `community_command_receipts`, `competition_receipts`) và audit/correction (`platform_role_audit`, `admin_game_corrections`, `game_result_revisions`).
-- **Match History v1.0:** thiết kế đã chốt tại `docs/product/MATCH_HISTORY_DESIGN.md` (HUY-64), contract API tại `docs/product/API.md` mục 10. Tài liệu này vẫn mô tả schema **hiện tại**; các bảng `game_*`, cột `world_id`/snapshot UID chưa được apply. HUY-65 sẽ cập nhật doc này sau migration.
+- **Match History v1.0 (HUY-65):** đã apply migration `0003_game-match-history-v1.sql` lên prod `mbgiwrocfacxianindfp` ngày 2026-12-22 qua Supabase MCP `apply_migration` (name `game_match_history_v1`). Rollback-test đã PASS trước apply (1 transaction + `lock_timeout 5s` + tạo ván/thêm người chơi kiểm tra 2 trigger + ROLLBACK). Sau apply: `game_players=560`, `series_games=56`, `game_profiles=47` (không đổi), 2 UID thiếu world được backfill `world_id=1011`, anon/authenticated bị chặn đọc `game_matches` (service_role được). Prod chưa có lịch sử Drizzle.

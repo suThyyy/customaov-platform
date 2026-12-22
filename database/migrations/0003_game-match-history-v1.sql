@@ -31,7 +31,7 @@ BEGIN
     ALTER TABLE public.dim_heroes ADD COLUMN IF NOT EXISTS roles text[] NOT NULL DEFAULT '{}';
     ALTER TABLE public.dim_heroes ADD COLUMN IF NOT EXISTS skins_count int;
     CREATE UNIQUE INDEX IF NOT EXISTS dim_heroes_game_hero_id_key
-      ON public.dim_heroes (game_hero_id) WHERE game_hero_id IS NOT NULL;
+      ON public.dim_heroes (game_hero_id);
   END IF;
 
   IF to_regclass('public.dim_items') IS NOT NULL THEN
@@ -41,7 +41,7 @@ BEGIN
     ALTER TABLE public.dim_items ADD COLUMN IF NOT EXISTS category text;
     ALTER TABLE public.dim_items ADD COLUMN IF NOT EXISTS price_gold int;
     CREATE UNIQUE INDEX IF NOT EXISTS dim_items_game_item_id_key
-      ON public.dim_items (game_item_id) WHERE game_item_id IS NOT NULL;
+      ON public.dim_items (game_item_id);
   END IF;
 END $$;--> statement-breakpoint
 
