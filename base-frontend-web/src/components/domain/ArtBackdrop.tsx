@@ -1,6 +1,9 @@
 import { useState, type CSSProperties } from 'react'
 import art from '../../lib/thienQuangArt.json'
-import { localArtReview } from '../../lib/localArtReview'
+
+const skins = import.meta.glob<string>('../../../asset/skins/**/*.{jpg,jpeg,png,webp,avif}', {
+  eager: true, query: '?url', import: 'default',
+})
 
 export type ArtPlacement = keyof typeof art
 
@@ -10,8 +13,8 @@ export function ArtBackdrop({ placement, priority = false, sizes = '100vw' }: {
   sizes?: string
 }) {
   const [failed, setFailed] = useState<ArtPlacement>()
-  const positions = localArtReview ? art[placement] : undefined
-  const native = positions && failed !== placement ? `/asset/skins/${positions[0]}` : undefined
+  const positions = art[placement]
+  const native = positions && failed !== placement ? skins[`../../../asset/skins/${positions[0]}`] : undefined
   return (
     <div className="tq-art" data-art={placement} aria-hidden="true"
       style={priority && native ? { '--banner-art': `url("${native}")` } as CSSProperties : undefined}>
