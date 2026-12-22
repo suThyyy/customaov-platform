@@ -2,6 +2,8 @@
 
 Tài liệu này mô tả schema database **thực tế** đang chạy trên Supabase project của customAOV (snapshot từ MCP Supabase, 21/12/2026). Số `rows` ghi tại thời điểm chụp, có thể thay đổi theo dữ liệu mới; cấu trúc cột/ràng buộc là phần cần dùng làm nguồn sự thật.
 
+> **HUY-65 (chưa apply lên remote):** custom migration `database/migrations/0003_game-match-history-v1.sql` đã được sinh và chạy xanh trên PGlite nhưng **chưa** chạy trên `mbgiwrocfacxianindfp`. Các bảng/hàm ở mục "Match history v1.0 (HUY-65)" bên dưới là schema **dự kiến sau migration**; phần còn lại của file là snapshot hiện tại. Migration có guard `to_regclass` nên không làm mất dữ liệu và không DROP bảng legacy.
+
 ## Project
 
 | Thuộc tính | Giá trị |
@@ -35,7 +37,8 @@ Các extension khác có sẵn nhưng chưa cài (available) không liệt kê �
 | Domain | Bảng | Ghi chú |
 |---|---|---|
 | Auth/Profile | `profiles`, `game_profiles`, `platform_role_audit` | `profiles` nối `auth.users`; `game_profiles` là hồ sơ in-game |
-| Match history (AOV) | `dim_heroes`, `dim_items`, `matches`, `match_details` | Dữ liệu trận/chi tiết trận (hiện chưa có rows match) |
+| Match history (AOV) – legacy | `dim_heroes`, `dim_items`, `matches`, `match_details` | Dữ liệu trận/chi tiết trận cũ (hiện chưa có rows match); giữ nguyên |
+| Match history v1.0 (HUY-65) | `dim_lanes`, `game_matches`, `game_match_players`, `game_match_equips`, `game_context`, `game_match_links` + view `v_player_games` | Bảng trận provider, bối cảnh ván, liên kết 1 ván ↔ 1 trận (chưa apply remote) |
 | Room / Custom game | `rooms`, `room_members`, `room_queue_entries`, `room_current_players`, `room_series`, `series_players`, `series_games`, `game_result_revisions`, `game_roster_snapshots`, `game_players`, `room_game_preparations`, `room_command_receipts`, `room_modes_release`, `admin_game_corrections`, `game_lobby_codes`, `series_hero_catalog` | Luồng phòng, queue, series/game, roster snapshot, kết quả, lobby code |
 | Community | `communities`, `community_members`, `community_requests`, `community_invites`, `community_posts`, `community_post_likes`, `community_comments`, `community_post_reports`, `community_events`, `community_rsvps`, `community_command_receipts` | Cộng đồng, bài viết, event, RSVP |
 | Competition / Tournament | `competition_teams`, `competition_team_members`, `competition_team_requests`, `competition_tournaments`, `competition_registrations`, `competition_matches`, `competition_achievements`, `competition_receipts`, `competition_lineups`, `competition_tie_orders`, `competition_game_snapshots` | Đội, giải đấu, đăng ký, bracket/match, lineup |
@@ -117,6 +120,7 @@ Ký hiệu cột: `PK` = primary key, `UQ` = unique, `NN` = not null, `FK ->` = 
   - `created_at` timestamptz NULL, DEF `now()`
   - `uid_changed_at` timestamptz NULL
   - `uid_change_available_at` timestamptz NULL
+  - **HUY-65**: `world_id` int4 NULL; unique index `(coalesce(world_id, 0), game_uid)` WHERE `game_uid IS NOT NULL`; backfill `world_id = 1011` cho row có UID mà thiếu world.
 - Được tham chiếu bởi: `match_details.game_profile_id`.
 
 #### `public.platform_role_audit` (rows: 2)
@@ -138,11 +142,13 @@ Ký hiệu cột: `PK` = primary key, `UQ` = unique, `NN` = not null, `FK ->` = 
 #### `public.dim_heroes` (rows: 0)
 - PK: `hero_id` (int4, seq `dim_heroes_hero_id_seq`)
 - Cột: `hero_id`, `hero_name` text NN UQ, `primary_role` text NN.
-- Được tham chiếu bởi: `match_details.hero_id`.
+- **HUY-65** (thêm cột, không xoá cột cũ): `game_hero_id` int4 NULL + unique partial index, `slug` text NULL, `avatar_url` text NULL, `roles` text[] NN DEF `'{}'`, `skins_count` int4 NULL.
+- Được tham chiếu bởi: `match_details.hero_id`, `game_match_players.hero_id` (sau HUY-65).
 
 #### `public.dim_items` (rows: 0)
 - PK: `item_id` (int4, seq `dim_items_item_id_seq`)
 - Cột: `item_id`, `item_name` text NN UQ, `tier` int4 NULL DEF `3`.
+- **HUY-65** (thêm cột, không xoá cột cũ): `game_item_id` int4 NULL + unique partial index, `slug` text NULL, `icon_url` text NULL, `category` text NULL, `price_gold` int4 NULL.
 
 #### `public.matches` (rows: 0)
 - PK: `match_id` (uuid, DEF `gen_random_uuid()`)
@@ -176,6 +182,40 @@ Ký hiệu cột: `PK` = primary key, `UQ` = unique, `NN` = not null, `FK ->` = 
   - `dmg_taken_pct` numeric NULL
   - `combat_join_pct` numeric NULL
   - `items_build` jsonb NULL, DEF `'[]'::jsonb`
+
+### 2b) Match history v1.0 (HUY-65 – schema sau migration, chưa apply remote)
+
+Migration: `database/migrations/0003_game-match-history-v1.sql`. Các block phụ thuộc bảng Supabase được bọc `to_regclass` nên chạy được cả trên PGlite. Mọi bảng mới đều `ENABLE ROW LEVEL SECURITY`; `anon`/`authenticated` bị `REVOKE ALL`, chỉ `service_role` có quyền (ngoại lệ `dim_lanes` cho đọc công khai).
+
+#### `public.dim_lanes`
+- PK: `id` smallint; `name` text NN. Seed: 1 Caesar, 2 AD, 3 Giữa, 4 Trợ thủ, 5 Rừng.
+
+#### `public.game_matches`
+- PK: `match_id` text. `provider` text NN DEF `'aov'`, `world_id` int4, `desk_id`/`desk_seq` int8, `game_type` int4, `game_type_name` text, `map_id`/`map_type` int4, `start_time` timestamptz NN, `duration_sec` int4 NN, `win_camp` smallint NN CHK `1|2`, `is_bot_match`/`is_ai_mode`/`is_warm_battle` bool NN DEF false, `player_count` smallint, `imported_at` timestamptz NN DEF `now()`.
+- Chỉ import trận `game_type = 6` (Đấu Tùy Chọn 5v5).
+
+#### `public.game_match_players`
+- PK: `(match_id, uid)`; FK `match_id -> game_matches(match_id)` ON DELETE CASCADE; `uid` text NN, `world_id` int4 NN, `name` text NN, `camp` smallint CHK `1|2`, `win` bool NN, `result` generated (`WIN`/`LOSS`).
+- Thông số: `hero_id` (FK `dim_heroes.game_hero_id`, deferrable), `hero_name`, `skin_id`, `hero_level`, `player_level`, `lane` (FK `dim_lanes.id`), `kill/death/assist/gold`, `damage_to_hero/damage_taken_from_hero/damage_to_turret`, `mvp`, `is_mvp`, `mvp_score`, `mvp_score_raw`, `badges` text[], `rongyu_flag`.
+- Index: `(uid, world_id)`, `(match_id, camp)`.
+
+#### `public.game_match_equips`
+- PK: `(match_id, uid, slot)`; FK composite -> `game_match_players`; `item_id` FK `dim_items.game_item_id` (deferrable), `count` smallint NN > 0.
+
+#### `public.game_context`
+- PK: `game_id` uuid (FK `series_games.id` ON DELETE CASCADE). `room_id`, `series_id` uuid NN; `best_of` int4; `mode` text NN CHK `fun|tryhard|tournament|unspecified`; `community_id`, `tournament_id`, `node_id`, `team_a_id`, `team_b_id`; `sync_status` text NN DEF `pending` CHK `pending|matched|not_found|needs_review|error`; `uid_hits` smallint; `attempts` int4 NN DEF 0; `checked_at`, `last_error`.
+- Trigger `series_games_context`: chụp bối cảnh lúc INSERT `series_games` (ưu tiên `mode='tournament'` nếu room có `competition_tournament_id`, else `coalesce(play_style,'unspecified')`).
+
+#### `public.game_match_links`
+- PK: `game_id` uuid (FK `series_games.id`); `match_id` text NN UQ FK `game_matches`; `blue_team` text NN CHK `a|b`; `manual` bool NN DEF false; `linked_at` timestamptz NN DEF `now()`. Quan hệ 1 ván ↔ 1 trận.
+
+#### View / hàm / trigger
+- `v_player_games`: gộp `game_players` + `series_games` + `game_context` + link + chi tiết provider, có `won`, `result_conflict`, `color` và số liệu đồng đội (chỉ khi đủ 5 người).
+- `profile_stats(p_user, p_modes, p_from, p_to, p_hero, p_lane, p_last, p_community, p_team, p_tournament, p_bo, p_color, p_won, p_mvp) -> jsonb`: `games`, `games_with_stats`, `record_rate`, `win_rate`, `results`, `overview` (KDA, share, per-minute, MVP,…). Bỏ qua trận `result_conflict`.
+- `import_matches(jsonb) -> int`: lưu trận type 6 + 10 player + equips; idempotent theo `match_id`.
+- `sync_game(p_game, p_payload, p_match_id, p_blue_team) -> text`: đối chiếu UID/world, cửa sổ **±30 phút**, `game_type=6`, `player_count=10`, không bot/AI/warm; `hits >= 3 && hits > wrong`; trả `matched|not_found|needs_review|skipped`.
+- `link_game_uid(p_user, p_world, p_uid, p_name)`, `unlink_game_uid(p_user)`: đổi UID, giữ mốc chờ 15 ngày khi gỡ; `map_equip(p_game_id, p_slug)`.
+- Trigger `game_players_uid`: snapshot `game_uid/world_id` từ `game_profiles` khi INSERT `game_players`.
 
 ### 3) Room / Custom game
 
@@ -244,6 +284,7 @@ Ký hiệu cột: `PK` = primary key, `UQ` = unique, `NN` = not null, `FK ->` = 
 #### `public.game_players` (rows: 510)
 - PK: `(game_id, member_id)`.
 - Cột: `game_id` FK -> `game_roster_snapshots.game_id`, `member_id`, `display_name`, `slot` 1..10, `team` `a|b`, `skill_mode/value/score` snapshot.
+- **HUY-65** (thêm cột): `game_uid` text NULL, `world_id` int4 NULL; index `(game_uid, world_id)` WHERE `game_uid IS NOT NULL`; trigger `game_players_uid` điền từ `game_profiles` lúc INSERT.
 
 #### `public.room_game_preparations` (rows: 22)
 - PK: `id`.

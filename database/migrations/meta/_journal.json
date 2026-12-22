@@ -22,6 +22,13 @@
       "when": 1794707537523,
       "tag": "0002_conscious_machine_man",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797852786927,
+      "tag": "0003_game-match-history-v1",
+      "breakpoints": true
     }
   ]
 }
