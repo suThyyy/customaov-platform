@@ -3,7 +3,6 @@ import { control, readSignal, scenes, type Op, type Scene, type Frame, type Sign
 import { Button } from '../components/ui/Button'
 import { Insignia } from '../components/domain/RoomStage'
 import { ArtBackdrop, type ArtPlacement } from '../components/domain/ArtBackdrop'
-import { localArtReview } from '../lib/localArtReview'
 
 const sceneArt: Partial<Record<Scene, ArtPlacement>> = {
   wait: 'obs-wait',
@@ -23,12 +22,18 @@ const portraits: Record<string, string> = {
   violet: 'violet.jpg', yena: 'yena.jpg', zata: 'zata.jpg', zip: 'zip.jpg',
 }
 
+const portraitUrls = import.meta.glob<string>([
+  '../../asset/reference/*.{jpg,png}',
+  '!../../asset/reference/*-splash.*',
+  '!../../asset/reference/gear*.png',
+], { eager: true, query: '?url', import: 'default' })
+
 function HeroPortrait({ hero }: { hero?: string }) {
   const [failed, setFailed] = useState('')
   const key = hero?.normalize('NFD').toLowerCase().replace(/đ/g, 'd').replace(/[^a-z0-9]/g, '')
-  const file = localArtReview && key ? portraits[key] : undefined
-  return file && file !== failed
-    ? <img className="obs-portrait" alt="" src={`/asset/reference/${file}`} onError={() => setFailed(file)} />
+  const src = key ? portraitUrls[`../../asset/reference/${portraits[key]}`] : undefined
+  return src && src !== failed
+    ? <img className="obs-portrait" alt="" src={src} onError={() => setFailed(src)} />
     : null
 }
 
