@@ -1,4 +1,4 @@
-import { RANK_CATALOG } from '../../../features/quick-team/model'
+import { rankDisplayLabel } from '../../../features/quick-team/model'
 import { LANES } from '../room-modes/roomFlow'
 import { EVENT_ROOM_OPEN_MINUTES, type CommunityEvent, type CommunityEventFormat, type CommunityJoinMode, type CommunityRole, type CommunitySession, type CommunitySnapshot } from '../../../api/communityTypes'
 
@@ -19,7 +19,7 @@ export const DEFAULT_RULES = [
   '3. Không đăng nội dung quảng cáo hoặc đường dẫn không liên quan.',
 ].join('\n')
 
-export const rankName = (id: string | null) => (id ? RANK_CATALOG.find(r => r[0] === id)?.[1] ?? '' : '')
+export const rankName = rankDisplayLabel
 export const laneName = (id: string | null) => (id ? LANES.find(([k]) => k === id)?.[1] ?? '' : '')
 export const nameOf = (snap: CommunitySnapshot, id: string) => snap.people.find(p => p.user_id === id)?.display_name ?? 'Thành viên'
 
@@ -64,8 +64,9 @@ export function rsvpOf(ev: CommunityEvent, uid: string | undefined): { kind: 'go
 /** Mirrors open_event_room: host and Owner/Admin any time; RSVP'd members from 15 minutes before. */
 export function canOpenRoom(snap: CommunitySnapshot, ev: CommunityEvent, uid: string | undefined, now = new Date()): 'yes' | 'later' | 'no' {
   if (!uid || !snap.my_role || ev.status !== 'scheduled') return 'no'
-  if (isManagerRole(snap.my_role) || ev.host_id === uid) return 'yes'
-  if (rsvpOf(ev, uid).kind === 'none') return 'no'
+  if (isManagerRole(snap.my_role)) return 'yes'
+  if (ev.host_id !== uid && rsvpOf(ev, uid).kind === 'none') return 'no'
+  if (ev.room_id) return 'yes'
   return Date.parse(ev.starts_at) - now.getTime() <= EVENT_ROOM_OPEN_MINUTES * 60_000 ? 'yes' : 'later'
 }
 export const upcomingEvents = (snap: CommunitySnapshot) => snap.events.filter(e => e.status === 'scheduled')

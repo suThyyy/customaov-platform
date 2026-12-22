@@ -18,6 +18,8 @@ it('does not silently create a legacy or Mock room on missing v2 capabilities',a
 })
 it.each([
  [{kind:'prepare'},'prepare_game_v2',{}],
+ [{kind:'fifo'},'rotate_series_fifo_v2',{}],
+ [{kind:'batch',people:[{name:'B'}]},'add_room_batch_v2',{p_people:[{name:'B'}]}],
  [{kind:'add',name:'A'},'add_room_player_v2',{p_display_name:'A'}],
  [{kind:'close'},'close_room_v2',{}],
  [{kind:'configure',playStyle:'fun',splitTool:'tier'},'configure_room_v2',{p_style:'fun',p_mode:'tier'}],
@@ -46,6 +48,10 @@ it('surfaces conflicts in Vietnamese, never retries a changed request',async()=>
   mocks.rpc.mockResolvedValue({data:null,error:{code:'40001',message:'stale'}})
   await expect(commandRoomV2(actor,'room',7,'cmd',{kind:'prepare'})).rejects.toThrow('vừa thay đổi')
   expect(mocks.rpc).toHaveBeenCalledTimes(1)
+})
+it('uses the receipt version after multiple queue triggers',async()=>{
+  mocks.rpc.mockResolvedValue({data:{version:18},error:null})
+  expect(await commandRoomV2(actor,'room',7,'cmd',{kind:'fifo'})).toBe(18)
 })
 it('keeps a paused v2 room on the v2 read contract instead of legacy UI',async()=>{
   mocks.rpc.mockResolvedValue({data:{...caps,v2_mutations_enabled:false,normal_enabled:false,between_game_preparation:false,hero_lane_integration_ready:false,create_best_of:[3,5,7]},error:null})

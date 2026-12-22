@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom'
-import { asset } from '../../lib/asset'
+import logo from '../../brand/customaov.svg'
 
 /**
- * Logo + tên "Đấu Trường Lập Đội" (logo là ảnh cắt từ mock — placeholder).
+ * Logo và tên nền tảng.
  * - compact: dùng trong TopNav (logo 40px; tên 1 dòng, ẩn dưới 1024px)
  */
 export function Brand({ to }: { to: string; variant?: 'compact' }) {
@@ -13,7 +13,7 @@ export function Brand({ to }: { to: string; variant?: 'compact' }) {
       aria-label="Đấu Trường Lập Đội - về trang chủ"
     >
       <img
-        src={asset('logo.png')}
+        src={logo}
         alt=""
         aria-hidden
         className="size-10 shrink-0 object-contain mix-blend-lighten transition-transform duration-200 group-hover:scale-[1.04]"

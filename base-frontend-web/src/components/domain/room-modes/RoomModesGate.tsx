@@ -7,5 +7,5 @@ export function RoomModesGate({roomId,children}:{roomId:string;children:ReactNod
   useEffect(()=>{let active=true;roomModesEnabled(roomId).then(v=>{if(active)setEnabled(v)},e=>{if(active)setError(e instanceof Error?e.message:'Không tải được hợp đồng phòng.')});return()=>{active=false}},[roomId])
   if(error)return <p role="alert">{error}</p>
   if(enabled===null)return <p role="status">Đang tải phòng…</p>
-  return enabled?<RoomModesConsole roomId={roomId}/>:children
+  return enabled?<RoomModesConsole key={roomId} roomId={roomId}/>:children
 }

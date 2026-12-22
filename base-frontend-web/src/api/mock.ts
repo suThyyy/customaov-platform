@@ -26,6 +26,7 @@ import type {
 } from './adapter'
 import { ROOM_MODE_SHORT_LABEL, roomFullTitle } from './types'
 import { demoRoomSummaries } from './roomModes'
+import { communityPersona } from './community'
 import { SAMPLE_ROOM_IDS } from '../mocks/rooms'
 
 const resolved = <T>(value: T, signal?: AbortSignal): Promise<T> =>
@@ -37,7 +38,7 @@ export const mockPlayers = players
 
 export const readMockRooms = (params: RoomsParams = {}) => {
   const q = normalizeVi(params.q?.trim() ?? '')
-  const demo=demoRoomSummaries(currentUser.id), v2=demo.filter(r=>!SAMPLE_ROOM_IDS.has(r.id))
+  const demo=demoRoomSummaries(communityPersona()), v2=demo.filter(r=>!SAMPLE_ROOM_IDS.has(r.id))
   // Phòng mẫu đã mở giữ nguyên dòng cũ, chỉ lấy trạng thái mới.
   const samples=rooms.map(r=>({...r,status:demo.find(d=>d.id===r.id)?.status??r.status}))
   return [...v2,...samples].filter((room) => {

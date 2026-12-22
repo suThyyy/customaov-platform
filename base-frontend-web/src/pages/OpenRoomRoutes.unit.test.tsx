@@ -176,7 +176,7 @@ describe('Open Room routes (unit)', () => {
     render(<MemoryRouter initialEntries={['/join/discovery']}><Routes><Route path="/join/:inviteCode" element={<JoinRoom />} /></Routes></MemoryRouter>)
     expect(screen.getByRole('alert').textContent).toContain('Không tìm thấy lời mời')
     expect(screen.queryByRole('button', { name: 'Vào phòng' })).toBeNull()
-    expect(screen.getByRole('link', { name: 'Chọn phòng' }).getAttribute('href')).toBe('/dashboard#rooms')
+    expect(screen.getByRole('link', { name: 'Chọn phòng' }).getAttribute('href')).toBe('/rooms')
     expect(joinOpenRoomMock).not.toHaveBeenCalled()
   })
 

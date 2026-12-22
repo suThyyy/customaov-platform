@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1920" height="1080" viewBox="0 0 1920 1080">
+<polygon points="118.00,844.00 974.00,844.00 974.00,993.00 952.00,1015.00 96.00,1015.00 96.00,866.00" fill="#325273" opacity="0.97"/>
+<polygon points="119.00,845.00 973.00,845.00 973.00,992.00 951.00,1014.00 97.00,1014.00 97.00,867.00" fill="#071324" opacity="0.97"/>
+<rect x="96" y="869" width="6" height="120" rx="0" fill="#57C9FF" fill-opacity="1"/>
+<rect x="117" y="1012" width="837" height="3" rx="0" fill="#F7C974" fill-opacity="1"/>
+<polygon points="137.89,870.01 187.93,889.47 214.34,882.52 240.75,907.54 271.33,917.27 250.48,945.07 224.07,943.68 243.53,958.97 208.78,950.63 186.54,988.16 189.32,950.63 153.18,967.31 171.25,933.95 137.89,940.90 161.52,910.32" fill="#57C9FF" opacity="1"/>
+<polygon points="165.69,892.25 194.88,904.76 211.56,897.81 256.04,924.22 244.92,932.56 218.51,929.78 201.83,945.07 204.61,928.39 179.59,942.29 190.71,920.05 167.08,922.83 179.59,911.71" fill="#071324" opacity="1"/>
+<polygon points="196.27,908.93 224.07,915.88 212.95,921.44" fill="#F4FAFF" opacity="1"/>
+<text xml:space="preserve" x="317.00" y="930" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="62" letter-spacing="0" fill="#F4FAFF">HUY HOÀNG</text>
+<text xml:space="preserve" x="318.00" y="979" font-family="Inter" font-weight="700" font-style="normal" font-size="25" letter-spacing="0" fill="#FFE9B7">Thiên Long    /    Đường Rồng</text>
+<path transform="translate(862.5 892.5) scale(2.9583333333333335)" d="M21 6V19L19 21H6L9 18H18V9ZM16 14L13 17 7 11 11 7 17 13ZM5 16L3 18V3H18L16 5H5Z" fill="#F7C974"/></svg>

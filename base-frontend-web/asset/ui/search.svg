@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="375" height="46" viewBox="0 0 375 46">
+<polygon points="8.00,0.00 375.00,0.00 375.00,38.00 367.00,46.00 0.00,46.00 0.00,8.00" fill="#325273" opacity="1"/>
+<polygon points="9.00,1.00 374.00,1.00 374.00,37.00 366.00,45.00 1.00,45.00 1.00,9.00" fill="#193657" opacity="1"/>
+<path transform="translate(11.0 12.0) scale(0.9166666666666666)" d="M16 16L22 22M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10" fill="none" stroke="#AFC8E1" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>
+<text xml:space="preserve" x="48.00" y="30" font-family="Inter" font-weight="400" font-style="normal" font-size="18" letter-spacing="0" fill="#AFC8E1">Tìm kiếm...</text></svg>

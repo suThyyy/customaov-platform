@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1920" height="1080" viewBox="0 0 1920 1080">
+<g aria-label="D09 • Chuyển động">
+<rect x="0" y="0" width="1920" height="1080" rx="0" fill="#071324" fill-opacity="1"/>
+<polygon points="95.00,102.75 95.00,85.50 82.35,64.80 59.35,54.45 78.90,76.30 73.15,76.30" fill="#F7C974" opacity="1"/>
+<polygon points="95.00,102.75 95.00,85.50 107.65,64.80 130.65,54.45 111.10,76.30 116.85,76.30" fill="#F7C974" opacity="1"/>
+<polygon points="95.00,44.10 103.05,62.50 95.00,77.45 86.95,62.50" fill="#F7C974" opacity="1"/>
+<text xml:space="preserve" x="141.00" y="87" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="35" letter-spacing="0" fill="#F4FAFF">CUSTOMAOV</text>
+<text xml:space="preserve" x="374.00" y="83" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="3" fill="#F7C974">THIÊN QUANG    /    DESIGN SYSTEM</text>
+<text xml:space="preserve" x="1644.55" y="82" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="2" fill="#AFC8E1">V2.1     /     DS  09</text>
+<polyline points="71.00,129.00 1848.00,129.00" fill="none" stroke="#325273" stroke-width="1" stroke-opacity="1"/>
+<text xml:space="preserve" x="68.00" y="235" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="71" letter-spacing="0" fill="#F4FAFF">CHUYỂN ĐỘNG</text>
+<text xml:space="preserve" x="73.00" y="333" font-family="Inter" font-weight="700" font-style="normal" font-size="24" letter-spacing="0" fill="#F4FAFF">Phản hồi nút</text>
+<text xml:space="preserve" x="439.00" y="333" font-family="Inter" font-weight="400" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">Đổi viền, không di chuyển chữ</text>
+<rect x="945" y="317" width="735" height="17" rx="0" fill="#193657" fill-opacity="1"/>
+<rect x="945.0" y="317" width="73.5" height="17" rx="0" fill="#F7C974" fill-opacity="1"/>
+<text xml:space="preserve" x="1775.10" y="333" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#F4FAFF">120 ms</text>
+<text xml:space="preserve" x="73.00" y="433" font-family="Inter" font-weight="700" font-style="normal" font-size="24" letter-spacing="0" fill="#F4FAFF">Mở hộp thoại</text>
+<text xml:space="preserve" x="439.00" y="433" font-family="Inter" font-weight="400" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">Mờ dần và dịch lên 8 px</text>
+<rect x="945" y="417" width="735" height="17" rx="0" fill="#193657" fill-opacity="1"/>
+<rect x="945.0" y="417" width="110.25000000000001" height="17" rx="0" fill="#F7C974" fill-opacity="1"/>
+<text xml:space="preserve" x="1774.68" y="433" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#F4FAFF">180 ms</text>
+<text xml:space="preserve" x="73.00" y="533" font-family="Inter" font-weight="700" font-style="normal" font-size="24" letter-spacing="0" fill="#F4FAFF">Đổi đội hình</text>
+<text xml:space="preserve" x="439.00" y="533" font-family="Inter" font-weight="400" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">Di chuyển một hàng giữa hai đội</text>
+<rect x="945" y="517" width="735" height="17" rx="0" fill="#193657" fill-opacity="1"/>
+<rect x="945.0" y="517" width="134.75" height="17" rx="0" fill="#F7C974" fill-opacity="1"/>
+<text xml:space="preserve" x="1771.13" y="533" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#F4FAFF">220 ms</text>
+<text xml:space="preserve" x="73.00" y="633" font-family="Inter" font-weight="700" font-style="normal" font-size="24" letter-spacing="0" fill="#F4FAFF">Tỷ số trên sóng</text>
+<text xml:space="preserve" x="439.00" y="633" font-family="Inter" font-weight="400" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">Sau khi ghi nhận thành công</text>
+<rect x="945" y="617" width="735" height="17" rx="0" fill="#193657" fill-opacity="1"/>
+<rect x="945.0" y="617" width="214.37500000000003" height="17" rx="0" fill="#F7C974" fill-opacity="1"/>
+<text xml:space="preserve" x="1770.97" y="633" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#F4FAFF">350 ms</text>
+<text xml:space="preserve" x="73.00" y="733" font-family="Inter" font-weight="700" font-style="normal" font-size="24" letter-spacing="0" fill="#F4FAFF">Chuyển cảnh</text>
+<text xml:space="preserve" x="439.00" y="733" font-family="Inter" font-weight="400" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">WebM alpha   /   30 fps</text>
+<rect x="945" y="717" width="735" height="17" rx="0" fill="#193657" fill-opacity="1"/>
+<rect x="945.0" y="717" width="735.0" height="17" rx="0" fill="#F7C974" fill-opacity="1"/>
+<text xml:space="preserve" x="1761.62" y="733" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#F4FAFF">1200 ms</text>
+<text xml:space="preserve" x="73.00" y="833" font-family="Inter" font-weight="700" font-style="normal" font-size="24" letter-spacing="0" fill="#F4FAFF">Điểm cắt</text>
+<text xml:space="preserve" x="439.00" y="833" font-family="Inter" font-weight="400" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">Khung hình 18   /   600 ms</text>
+<rect x="945" y="817" width="735" height="17" rx="0" fill="#193657" fill-opacity="1"/>
+<rect x="1312.5" y="817" width="4" height="17" rx="0" fill="#57C9FF" fill-opacity="1"/>
+<text xml:space="preserve" x="1769.85" y="833" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#F4FAFF">600 ms</text>
+<polyline points="70.00,909.00 1848.00,909.00" fill="none" stroke="#325273" stroke-width="1" stroke-opacity="1"/>
+<text xml:space="preserve" x="74.00" y="983" font-family="Inter" font-weight="700" font-style="normal" font-size="23" letter-spacing="0" fill="#AFC8E1">Giảm chuyển động  /  Thay hiệu ứng dịch và phóng to bằng đổi trạng thái trực tiếp. BTC có thể cắt thẳng.</text>
+</g></svg>

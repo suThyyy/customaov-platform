@@ -1,5 +1,9 @@
 import { useCallback, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { openingEnabled, pendingContract } from './eligibility'
+import { Studio } from '../broadcast/Broadcast'
+import { RoomStage } from '../components/domain/RoomStage'
+import { matchLabel } from './types'
 import { heroesRoomV2 } from '../api/roomModes'
 import type { GameAssignment, GameLane, Side } from '../api/supabase/series'
 import { LANES } from '../components/domain/room-modes/roomFlow'
@@ -19,7 +23,7 @@ function Preparation({ r, t, send }: { r: Room; t: EventData; send: Send }) {
   }
   return (
     <>
-      <div className="duel">
+      <div className="duel selection-board">
         {sides.map((side) => {
           const members = r.live_roster.filter((p) => p.side === side),
             starters = line.filter((p) => p.side === side)
@@ -47,7 +51,7 @@ function Preparation({ r, t, send }: { r: Room; t: EventData; send: Send }) {
                   </select>
                 </label>
               ))}
-              <small>Dự bị · {members.length - starters.length}</small>
+              <small>{starters.length === 5 ? 'Dự bị' : 'Chưa xếp'} · {members.length - starters.length}</small>
               <div className="line">
                 {members
                   .filter((p) => !line.some((x) => x.account_id === p.account_id))
@@ -113,7 +117,7 @@ function Snapshot({ g, send }: { g: Game; send?: Send }) {
   }
   return (
     <>
-      <div className="duel">
+      <div className="duel snapshot-board">
         {sides.map((side) => (
           <div className="plate stack" key={side}>
             <h3>{side === 'a' ? 'Bên xanh' : 'Bên đỏ'}</h3>
@@ -249,18 +253,32 @@ export function TournamentRoom() {
     g = r.active_game
   const send: Send = (a) => q.run([roomId, r.version, a], (api, id) => api.play(r, a, id))
   const name = (s: Side) => teamName(t, s === 'a' ? m.team_a : m.team_b)
+  const forfeit = r.can_manage && !m.finalized_at && m.team_a && m.team_b && <Forfeit r={r} t={t} send={send} />
+  const stageTeam = (side: Side) => ({
+    name: name(side),
+    logo: t.registrations.find(x => x.team_id === (side === 'a' ? m.team_a : m.team_b))?.team_logo || undefined,
+    players: g ? g.roster.players.filter(p => p.team === side).map(p => {
+      const pick = g.game.assignments?.find(a => a.member_id === p.member_id)
+      return { name: p.display_name, captain: p.captain, avatar: p.avatar_url ?? undefined, hero: pick?.hero, lane: pick?.lane,
+        detail: [LANES.find(([key]) => key === pick?.lane)?.[1], pick?.hero].filter(Boolean).join(' · ') }
+    }) : r.phase === 'IN_GAME' ? [] : r.preparation.players.filter(p => p.side === side).map(p => ({
+      name: r.live_roster.find(x => x.account_id === p.account_id)?.display_name ?? 'Tuyển thủ',
+    })),
+  })
   return (
-    <fieldset disabled={q.busy} className="cup stack">
+    <>
+    <fieldset disabled={q.busy||!openingEnabled} className="cup stack tournament-desk">
+      {!openingEnabled&&r.can_manage&&<p role="status">{pendingContract}</p>}
       <div className="line spread">
         {back}
         <Persona />
       </div>
       <header className="hero stack">
-        <h1>{t.name}</h1>
-        <small>
-          Trận {m.node_id.split(':').pop()} · BO{m.best_of} · {when(m.scheduled_at)}
-        </small>
-        <h2 className="line">
+        <div>
+          <h1>{t.name}</h1>
+          <small>Trận {m.node_id.split(':').pop()} · BO{m.best_of} · {when(m.scheduled_at)}</small>
+        </div>
+        <h2 className="line sr-only">
           {sides.map((s) => (
             <span className="line" key={s}>
               <Crest
@@ -280,7 +298,7 @@ export function TournamentRoom() {
               : 'Chuẩn bị đội hình'}
         {m.result_type === 'FORFEIT' && (
           <p>
-            Xử thua · {m.reason} · Tỉ số thực tế {r.actual_score.a} – {r.actual_score.b}
+            Xử thua {r.can_manage&&m.reason} · Tỉ số thực tế {r.actual_score.a} – {r.actual_score.b}
           </p>
         )}
         {m.winner_id &&
@@ -293,6 +311,13 @@ export function TournamentRoom() {
             ))}
         {t.champion_team_id && <b>🏆 Vô địch · {teamName(t, t.champion_team_id)}</b>}
       </header>
+      {r.can_manage&&<Studio key={r.room_id} input={{room:r.room_id,title:t.name+' · '+m.node_id,bo:m.best_of,
+        game:g?.game.game_no??r.completed_games.length,blue:r.official_score.a,red:r.official_score.b,playing:!!g,
+        winner:g?null:r.completed_games.at(-1)?.game.winner,a:stageTeam('a'),b:stageTeam('b'),cup:t}}/>}
+      <RoomStage title={t.name + ' · BO' + m.best_of}
+        phase={matchLabel({ ...m, room_phase: r.phase })} live={r.phase === 'IN_GAME' && !m.finalized_at}
+        seriesLabel={`BO${m.best_of}` + (g ? ' · Ván ' + g.game.game_no : '')}
+        score={r.official_score.a + ' – ' + r.official_score.b} blue={stageTeam('a')} red={stageTeam('b')} />
       {!m.finalized_at && r.phase !== 'IN_GAME' && (
         <Preparation
           key={JSON.stringify([r.room_id, r.version, r.preparation, r.live_roster.map((p) => p.account_id)])}
@@ -302,8 +327,8 @@ export function TournamentRoom() {
         />
       )}
       {g && (
-        <details className="plate">
-          <summary>Danh sách thành viên hiện tại · {r.live_roster.length} người</summary>
+        <details className="match-roster">
+          <summary>Danh sách thi đấu của hai đội · {r.live_roster.length} người</summary>
           <div className="duel">
             {sides.map((side) => (
               <div key={side}>
@@ -319,7 +344,8 @@ export function TournamentRoom() {
         </details>
       )}
       {g && r.can_read_games && (
-        <div key={g.game.id} className="stack">
+        <div key={g.game.id} className="stack match-live">
+          <div className="line lobby-tools">
           <h2>Ván {g.game.game_no}</h2>
           <Lobby game={g.game.id} />
           {r.can_manage && (
@@ -344,8 +370,11 @@ export function TournamentRoom() {
               <button>Lưu mã phòng</button>
             </form>
           )}
+          </div>
           <Snapshot g={g} send={r.can_manage ? send : undefined} />
           {r.can_manage && (
+            <div className="line match-outcome">
+            {forfeit}
             <form
               className="line"
               onSubmit={(e) => {
@@ -373,11 +402,12 @@ export function TournamentRoom() {
               </select>
               <button className="gold">Xác nhận kết quả</button>
             </form>
+            </div>
           )}
         </div>
       )}
       {!r.can_read_games && <p>Bạn chưa có quyền xem chi tiết các ván đấu.</p>}
-      {r.can_manage && !m.finalized_at && m.team_a && m.team_b && <Forfeit r={r} t={t} send={send} />}
+      {(!g || !r.can_read_games) && forfeit}
       {[...r.completed_games, ...r.cancelled_games].map((game) => (
         <details className="plate" key={game.game.id}>
           <summary>
@@ -387,5 +417,6 @@ export function TournamentRoom() {
         </details>
       ))}
     </fieldset>
+    </>
   )
 }

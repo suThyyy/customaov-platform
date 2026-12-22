@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1920" height="1080" viewBox="0 0 1920 1080">
+<g aria-label="O08 • Vô địch">
+<rect x="0" y="0" width="1920" height="1080" rx="0" fill="#071324" fill-opacity="1"/>
+<defs><clipPath id="cp2"><rect x="0" y="0" width="1920" height="1080" rx="0"/></clipPath></defs><image clip-path="url(#cp2)" x="0.00" y="-50.13" width="1920.00" height="1180.26" xlink:href="../skins/04-Dau-truong/29-Florentino-Quan-Quan.jpg" preserveAspectRatio="none"/>
+<rect x="0" y="0" width="1920" height="1080" rx="0" fill="#071324" fill-opacity="0.05"/>
+<defs><linearGradient id="g4" x2="0" y2="1"><stop stop-color="#071324" stop-opacity="0.84"/><stop offset="1" stop-color="#071324" stop-opacity="0"/></linearGradient></defs>
+<rect x="0" y="0" width="1920" height="260" rx="0" fill="url(#g4)" fill-opacity="1"/>
+<defs><linearGradient id="g6" x2="0" y2="1"><stop stop-color="#071324" stop-opacity="0"/><stop offset="1" stop-color="#071324" stop-opacity="0.98"/></linearGradient></defs>
+<rect x="0" y="668" width="1920" height="412" rx="0" fill="url(#g6)" fill-opacity="1"/>
+<polygon points="126.00,110.75 126.00,97.10 115.99,80.72 97.79,72.53 113.26,89.82 108.71,89.82" fill="#F7C974" opacity="1"/>
+<polygon points="126.00,110.75 126.00,97.10 136.01,80.72 154.21,72.53 138.74,89.82 143.29,89.82" fill="#F7C974" opacity="1"/>
+<polygon points="126.00,64.34 132.37,78.90 126.00,90.73 119.63,78.90" fill="#F7C974" opacity="1"/>
+<text xml:space="preserve" x="164.00" y="99" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="34" letter-spacing="0" fill="#F4FAFF">CUSTOMAOV</text>
+<text xml:space="preserve" x="1397.32" y="98" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="3" fill="#FFE9B7">ARENA HÀ NỘI     /     MÙA ĐÔNG</text>
+<defs><linearGradient id="g13" x2="1" y2="0"><stop stop-color="#071324" stop-opacity="0.94"/><stop offset="1" stop-color="#071324" stop-opacity="0"/></linearGradient></defs>
+<rect x="0" y="0" width="1000" height="1080" rx="0" fill="url(#g13)" fill-opacity="1"/>
+<polygon points="126.00,110.75 126.00,97.10 115.99,80.72 97.79,72.53 113.26,89.82 108.71,89.82" fill="#F7C974" opacity="1"/>
+<polygon points="126.00,110.75 126.00,97.10 136.01,80.72 154.21,72.53 138.74,89.82 143.29,89.82" fill="#F7C974" opacity="1"/>
+<polygon points="126.00,64.34 132.37,78.90 126.00,90.73 119.63,78.90" fill="#F7C974" opacity="1"/>
+<text x="164" y="99" fill="#ffffff" font-family="Barlow Condensed" font-style="italic" font-weight="700" font-size="34">CUSTOMAOV</text>
+<defs><linearGradient id="g19" x2="0" y2="1"><stop stop-color="#071324" stop-opacity="0"/><stop offset="1" stop-color="#071324" stop-opacity="0.97"/></linearGradient></defs>
+<rect x="0" y="694" width="1920" height="386" rx="0" fill="url(#g19)" fill-opacity="1"/>
+<text xml:space="preserve" x="108.00" y="242" font-family="Inter" font-weight="700" font-style="normal" font-size="23" letter-spacing="3" fill="#FFE9B7">CÚP THIÊN QUANG    /    CHUNG KẾT TỔNG</text>
+<text xml:space="preserve" x="101.00" y="457" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="190" letter-spacing="0" fill="#F7C974">VÔ ĐỊCH</text>
+<text xml:space="preserve" x="104.00" y="596" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="114" letter-spacing="0" fill="#F4FAFF">THIÊN LONG</text>
+<polyline points="111.00,663.00 803.00,663.00" fill="none" stroke="#F7C974" stroke-width="2" stroke-opacity="1"/>
+<defs><clipPath id="cut25"><rect x="116.31" y="716.31" width="107.38000000000001" height="107.38000000000001" rx="53.690000000000005"/></clipPath></defs><image clip-path="url(#cut25)" x="97.2" y="692.65" width="1085.63" height="488.67" xlink:href="../badges/bg0.jpg"/>
+<text xml:space="preserve" x="265.00" y="793" font-family="Barlow Condensed" font-weight="700" font-style="normal" font-size="80" letter-spacing="0" fill="#F4FAFF">3   –   2</text>
+<defs><clipPath id="cut27"><rect x="523.13" y="718.13" width="103.74000000000001" height="103.74000000000001" rx="51.870000000000005"/></clipPath></defs><image clip-path="url(#cut27)" x="504.6677966101695" y="695.272033898305" width="1048.8289830508475" height="472.1049152542373" xlink:href="../badges/bg2.jpg"/>
+<text xml:space="preserve" x="651.00" y="781" font-family="Inter" font-weight="700" font-style="normal" font-size="28" letter-spacing="0" fill="#AFC8E1">Hỏa Phượng</text>
+<circle cx="156.0" cy="945.0" r="39.0" fill="#AFC8E1"/>
+<defs><clipPath id="cp30"><rect x="118" y="907" width="76" height="76" rx="38.0"/></clipPath></defs><image clip-path="url(#cp30)" x="118.00" y="907.00" width="76.00" height="76.00" xlink:href="../avatar/chi-02.jpg" preserveAspectRatio="none"/>
+<text xml:space="preserve" x="212.00" y="954" font-family="Inter" font-weight="700" font-style="normal" font-size="28" letter-spacing="0" fill="#F4FAFF">Kaito</text>
+<circle cx="501.0" cy="945.0" r="39.0" fill="#AFC8E1"/>
+<defs><clipPath id="cp33"><rect x="463" y="907" width="76" height="76" rx="38.0"/></clipPath></defs><image clip-path="url(#cp33)" x="463.00" y="907.00" width="76.00" height="76.00" xlink:href="../avatar/chi-22.jpg" preserveAspectRatio="none"/>
+<text xml:space="preserve" x="557.00" y="954" font-family="Inter" font-weight="700" font-style="normal" font-size="28" letter-spacing="0" fill="#F4FAFF">Sói</text>
+<circle cx="846.0" cy="945.0" r="39.0" fill="#AFC8E1"/>
+<defs><clipPath id="cp36"><rect x="808" y="907" width="76" height="76" rx="38.0"/></clipPath></defs><image clip-path="url(#cp36)" x="808.00" y="907.00" width="76.00" height="76.00" xlink:href="../avatar/chi-11.jpg" preserveAspectRatio="none"/>
+<text xml:space="preserve" x="902.00" y="954" font-family="Inter" font-weight="700" font-style="normal" font-size="28" letter-spacing="0" fill="#F4FAFF">Mây</text>
+<circle cx="1191.0" cy="945.0" r="39.0" fill="#AFC8E1"/>
+<defs><clipPath id="cp39"><rect x="1153" y="907" width="76" height="76" rx="38.0"/></clipPath></defs><image clip-path="url(#cp39)" x="1153.00" y="907.00" width="76.00" height="76.00" xlink:href="../avatar/chi-33.jpg" preserveAspectRatio="none"/>
+<text xml:space="preserve" x="1247.00" y="954" font-family="Inter" font-weight="700" font-style="normal" font-size="28" letter-spacing="0" fill="#F4FAFF">Huy Hoàng</text>
+<circle cx="1536.0" cy="945.0" r="39.0" fill="#AFC8E1"/>
+<defs><clipPath id="cp42"><rect x="1498" y="907" width="76" height="76" rx="38.0"/></clipPath></defs><image clip-path="url(#cp42)" x="1498.00" y="907.00" width="76.00" height="76.00" xlink:href="../avatar/chi-41.jpg" preserveAspectRatio="none"/>
+<text xml:space="preserve" x="1592.00" y="954" font-family="Inter" font-weight="700" font-style="normal" font-size="28" letter-spacing="0" fill="#F4FAFF">Khiên</text>
+</g></svg>

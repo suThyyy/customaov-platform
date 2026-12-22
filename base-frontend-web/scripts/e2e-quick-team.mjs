@@ -25,12 +25,12 @@ try {
     await page.getByRole('button', { name: 'Điền vào danh sách' }).click()
     assert.equal(await page.getByLabel('Tên người chơi 10', { exact: true }).inputValue(), 'Người 10')
     await page.getByRole('button', { name: 'Chia đội', exact: true }).click()
-    await page.getByText('Còn 10 người chưa chọn mâm.').first().waitFor()
+    await page.getByText('Còn 10 người chưa chọn Tier.').first().waitFor()
     if (phone) {
       // Validation opens the tier sheet; it advances to the next player after each pick.
       for (let i = 0; i < 10; i++) await page.getByRole('dialog').getByRole('radio').nth(i % 5).click()
     } else {
-      for (let i = 0; i < 10; i++) await page.getByRole('radiogroup', { name: `Mâm cho người chơi ${i + 1}`, exact: true }).getByRole('radio', { name: `Mâm ${(i % 5) + 1}` }).click()
+      for (let i = 0; i < 10; i++) await page.getByRole('radiogroup', { name: `Tier cho người chơi ${i + 1}`, exact: true }).getByRole('radio', { name: `Tier ${(i % 5) + 1}` }).click()
     }
     await shot('list')
     await page.getByRole('button', { name: 'Chia đội', exact: true }).click()
@@ -48,7 +48,7 @@ try {
     // Share dialog.
     await region.getByRole('button', { name: 'Chia sẻ đội hình' }).click()
     await page.getByLabel(/ID phòng trong game/).fill('482913')
-    assert.match(await page.getByRole('dialog').locator('textarea').inputValue(), /^Chia đội nhanh · Theo mâm\nID phòng trong game:482913\n\nĐội Xanh:/)
+    assert.match(await page.getByRole('dialog').locator('textarea').inputValue(), /^Chia đội nhanh · Theo Tier\nID phòng trong game:482913\n\nĐội Xanh:/)
     await shot('share')
     await page.keyboard.press('Escape')
 

@@ -1,0 +1,433 @@
+{
+  "rank": [
+    {
+      "label_v2": "Đồng",
+      "source": "identity/it13.jpg",
+      "xyxy": [
+        211,
+        181,
+        282,
+        268
+      ],
+      "svg": "rank/dong.svg",
+      "confirmed_vn_current_season": false
+    },
+    {
+      "label_v2": "Bạc",
+      "source": "identity/it13.jpg",
+      "xyxy": [
+        301,
+        180,
+        383,
+        269
+      ],
+      "svg": "rank/bac.svg",
+      "confirmed_vn_current_season": false
+    },
+    {
+      "label_v2": "Vàng",
+      "source": "identity/it13.jpg",
+      "xyxy": [
+        386,
+        181,
+        477,
+        267
+      ],
+      "svg": "rank/vang.svg",
+      "confirmed_vn_current_season": false
+    },
+    {
+      "label_v2": "Bạch Kim",
+      "source": "identity/it13.jpg",
+      "xyxy": [
+        481,
+        181,
+        579,
+        269
+      ],
+      "svg": "rank/bach-kim.svg",
+      "confirmed_vn_current_season": false
+    },
+    {
+      "label_v2": "Kim Cương",
+      "source": "identity/it13.jpg",
+      "xyxy": [
+        582,
+        169,
+        687,
+        271
+      ],
+      "svg": "rank/kim-cuong.svg",
+      "confirmed_vn_current_season": false
+    },
+    {
+      "label_v2": "Tinh Anh",
+      "source": "identity/it13.jpg",
+      "xyxy": [
+        694,
+        174,
+        809,
+        269
+      ],
+      "svg": "rank/tinh-anh.svg",
+      "confirmed_vn_current_season": false
+    },
+    {
+      "label_v2": "Cao Thủ",
+      "source": "identity/it13.jpg",
+      "xyxy": [
+        814,
+        145,
+        943,
+        282
+      ],
+      "svg": "rank/cao-thu.svg",
+      "confirmed_vn_current_season": false
+    },
+    {
+      "label_v2": "Chiến Tướng",
+      "source": "identity/it13.jpg",
+      "xyxy": [
+        970,
+        145,
+        1097,
+        282
+      ],
+      "svg": "rank/chien-tuong.svg",
+      "confirmed_vn_current_season": false
+    },
+    {
+      "label_v2": "Thách Đấu",
+      "source": "identity/it13.jpg",
+      "xyxy": [
+        1125,
+        145,
+        1249,
+        282
+      ],
+      "svg": "rank/thach-dau.svg",
+      "confirmed_vn_current_season": false
+    }
+  ],
+  "chess": [
+    {
+      "label": "Bán Thần",
+      "svg": "crests/co-01.svg",
+      "center": [
+        68.5,
+        128
+      ],
+      "diameter": 36
+    },
+    {
+      "label": "Hắc Ám",
+      "svg": "crests/co-02.svg",
+      "center": [
+        74.5,
+        135.5
+      ],
+      "diameter": 36
+    },
+    {
+      "label": "Ma Tộc",
+      "svg": "crests/co-03.svg",
+      "center": [
+        86.5,
+        149.5
+      ],
+      "diameter": 36
+    },
+    {
+      "label": "Thợ Săn Quỷ",
+      "svg": "crests/co-04.svg",
+      "center": [
+        102.5,
+        129.5
+      ],
+      "diameter": 36
+    },
+    {
+      "label": "Hội Ám Hoàng",
+      "svg": "crests/co-05.svg",
+      "center": [
+        97.5,
+        126.5
+      ],
+      "diameter": 36
+    },
+    {
+      "label": "Tinh Linh",
+      "svg": "crests/co-06.svg",
+      "center": [
+        100.5,
+        130.5
+      ],
+      "diameter": 36
+    },
+    {
+      "label": "Nguyên Tố",
+      "svg": "crests/co-07.svg",
+      "center": [
+        100.5,
+        141.5
+      ],
+      "diameter": 36
+    },
+    {
+      "label": "Tân Liên Hiệp",
+      "svg": "crests/co-08.svg",
+      "center": [
+        98.5,
+        118.5
+      ],
+      "diameter": 36
+    },
+    {
+      "label": "Khoa Học",
+      "svg": "crests/co-09.svg",
+      "center": [
+        96.5,
+        117.5
+      ],
+      "diameter": 36
+    },
+    {
+      "label": "Người Norman",
+      "svg": "crests/co-10.svg",
+      "center": [
+        69.5,
+        156.5
+      ],
+      "diameter": 36
+    },
+    {
+      "label": "Thú Nhân",
+      "svg": "crests/co-11.svg",
+      "center": [
+        74.5,
+        157.5
+      ],
+      "diameter": 36
+    },
+    {
+      "label": "Thánh Đồ",
+      "svg": "crests/co-12.svg",
+      "center": [
+        80.5,
+        157.5
+      ],
+      "diameter": 36
+    },
+    {
+      "label": "Ninja",
+      "svg": "crests/co-13.svg",
+      "center": [
+        97.5,
+        131.5
+      ],
+      "diameter": 36
+    },
+    {
+      "label": "Hồ Ly",
+      "svg": "crests/co-14.svg",
+      "center": [
+        134.5,
+        125.5
+      ],
+      "diameter": 36
+    }
+  ],
+  "branches": [
+    {
+      "label": "Thành Khởi Nguyên",
+      "svg": "crests/nhanh-01.svg"
+    },
+    {
+      "label": "Tháp Quang Minh",
+      "svg": "crests/nhanh-02.svg"
+    },
+    {
+      "label": "Vực Hỗn Mang",
+      "svg": "crests/nhanh-03.svg"
+    },
+    {
+      "label": "Rừng Nguyên Sinh",
+      "svg": "crests/nhanh-04.svg"
+    }
+  ],
+  "featured_badges": [
+    "badges/05.png",
+    "badges/06.png",
+    "badges/12.png",
+    "badges/13.png",
+    "badges/14.png",
+    "badges/20.png",
+    "badges/21.png",
+    "badges/22.png",
+    "badges/28.png",
+    "badges/29.png",
+    "badges/30.png"
+  ],
+  "chibi": [
+    {
+      "label": "Airi",
+      "src": "avatar/chi-02.jpg"
+    },
+    {
+      "label": "Aleister",
+      "src": "avatar/chi-03.jpg"
+    },
+    {
+      "label": "Alice",
+      "src": "avatar/chi-04.jpg"
+    },
+    {
+      "label": "Arthur",
+      "src": "avatar/chi-05.jpg"
+    },
+    {
+      "label": "Astrid",
+      "src": "avatar/chi-06.jpg"
+    },
+    {
+      "label": "Batman",
+      "src": "avatar/chi-07.jpg"
+    },
+    {
+      "label": "Butterfly",
+      "src": "avatar/chi-08.jpg"
+    },
+    {
+      "label": "Fennik",
+      "src": "avatar/chi-09.jpg"
+    },
+    {
+      "label": "Kil’Groth",
+      "src": "avatar/chi-10.jpg"
+    },
+    {
+      "label": "Krixi",
+      "src": "avatar/chi-11.jpg"
+    },
+    {
+      "label": "Lauriel",
+      "src": "avatar/chi-12.jpg"
+    },
+    {
+      "label": "Liliana",
+      "src": "avatar/chi-13.jpg"
+    },
+    {
+      "label": "Lindis",
+      "src": "avatar/chi-14.jpg"
+    },
+    {
+      "label": "Lữ Bố",
+      "src": "avatar/chi-15.jpg"
+    },
+    {
+      "label": "Lumburr",
+      "src": "avatar/chi-16.jpg"
+    },
+    {
+      "label": "Maloch",
+      "src": "avatar/chi-17.jpg"
+    },
+    {
+      "label": "Max",
+      "src": "avatar/chi-18.jpg"
+    },
+    {
+      "label": "Mina",
+      "src": "avatar/chi-19.jpg"
+    },
+    {
+      "label": "Murad",
+      "src": "avatar/chi-20.jpg"
+    },
+    {
+      "label": "Murad (2)",
+      "src": "avatar/chi-21.jpg"
+    },
+    {
+      "label": "Nakroth",
+      "src": "avatar/chi-22.jpg"
+    },
+    {
+      "label": "Ormarr",
+      "src": "avatar/chi-23.jpg"
+    },
+    {
+      "label": "Omen",
+      "src": "avatar/chi-24.jpg"
+    },
+    {
+      "label": "Raz",
+      "src": "avatar/chi-25.jpg"
+    },
+    {
+      "label": "Ryoma",
+      "src": "avatar/chi-26.jpg"
+    },
+    {
+      "label": "Superman",
+      "src": "avatar/chi-27.jpg"
+    },
+    {
+      "label": "Taara",
+      "src": "avatar/chi-28.jpg"
+    },
+    {
+      "label": "TeeMee",
+      "src": "avatar/chi-29.jpg"
+    },
+    {
+      "label": "Tel’Annas",
+      "src": "avatar/chi-30.jpg"
+    },
+    {
+      "label": "The Flash",
+      "src": "avatar/chi-31.jpg"
+    },
+    {
+      "label": "Joker",
+      "src": "avatar/chi-32.jpg"
+    },
+    {
+      "label": "Tulen",
+      "src": "avatar/chi-33.jpg"
+    },
+    {
+      "label": "Violet",
+      "src": "avatar/chi-34.jpg"
+    },
+    {
+      "label": "Wisp",
+      "src": "avatar/chi-35.jpg"
+    },
+    {
+      "label": "Wonder Woman",
+      "src": "avatar/chi-36.jpg"
+    },
+    {
+      "label": "Ngộ Không",
+      "src": "avatar/chi-37.jpg"
+    },
+    {
+      "label": "Xeniel",
+      "src": "avatar/chi-38.jpg"
+    },
+    {
+      "label": "Yorn",
+      "src": "avatar/chi-39.jpg"
+    },
+    {
+      "label": "Zill",
+      "src": "avatar/chi-40.jpg"
+    },
+    {
+      "label": "Zuka",
+      "src": "avatar/chi-41.jpg"
+    }
+  ]
+}

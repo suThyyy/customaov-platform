@@ -96,6 +96,25 @@ describe('community mock store', () => {
     expect(openEventRoomDemo(s, who('a-ha'), 'ev-sunday', 'r3', early).roomId).toBe('r3')
   })
 
+  it('checks ordinary hosts at the 15-minute boundary and rechecks access on reuse', () => {
+    const s = seed(), event = s.events.find(e => e.id === 'ev-tonight')!
+    event.host_id = 'a-kiet'
+    const boundary = Date.parse(event.starts_at) - 15 * 60_000
+    const open = (id: string, time = boundary, store = s) =>
+      openEventRoomDemo(store, who(id), event.id, 'another', new Date(time))
+    expect(code(() => open('a-kiet', boundary - 1))).toBe('too_early')
+    expect(open('a-linh', boundary - 1).roomId).toBe('another')
+    event.reserve.push(...event.going, ...Array.from({length: 60}, (_, i) => 'extra-' + i))
+    const opened = openEventRoomDemo(s, who('a-kiet'), event.id, 'original', new Date(boundary))
+    const ids = opened.plan!.players.map(p => p.user_id)
+    expect(ids).toHaveLength(49)
+    expect(new Set(ids).size).toBe(49)
+    expect(ids).not.toContain('a-kiet')
+    expect(open('a-kiet', boundary, opened.store)).toMatchObject({roomId:'original', plan:null})
+    expect(code(() => open(MOCK_SELF, boundary, opened.store))).toBe('not_allowed')
+    expect(code(() => open('outsider', boundary, opened.store))).toBe('not_member')
+  })
+
   it('marks an event finished once its room closes and counts its confirmed games', () => {
     const s = openEventRoomDemo(seed(), who('a-linh'), 'ev-friday', 'room-x', now).store
     const outcome = () => ({ closed: true, games: [{ game_no: 1, winner: 'red' as const, blue: ['a-linh', 'guest-1'], red: [MOCK_SELF] }] })

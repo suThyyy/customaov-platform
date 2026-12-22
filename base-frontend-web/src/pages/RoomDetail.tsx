@@ -77,6 +77,7 @@ import { EmptyState } from '../components/domain/EmptyState'
 import { RoomConfigPanel } from '../components/domain/RoomConfigPanel'
 import { SupabaseRoomView } from '../components/domain/SupabaseRoomView'
 import { RoomModesGate } from '../components/domain/room-modes/RoomModesGate'
+import { RoomStage } from '../components/domain/RoomStage'
 import { MODE_LABEL, splitRoomMembers, type TeamSplitRequest } from '../features/team-split/teamSplit'
 
 const LANE_ICON: Record<Lane, LucideIcon> = {
@@ -373,6 +374,10 @@ function RoomView({
   const outsider = false
   // Mock: khán giả + phòng còn chỗ → "Tham gia phòng" (chưa có chức năng).
   const canJoinMock = role === 'spectator' && roomAction(room, currentUser.id) === 'join'
+  const squad = (side: Side) => ({
+    name: TEAM_NAME[side],
+    players: teams[side].map(m => ({ name: m.player.name, avatar: m.player.avatar, detail: m.lane, captain: m.captain })),
+  })
 
   const copyCode = async () => {
     const ok = await copyText(`#${room.id}`)
@@ -381,9 +386,9 @@ function RoomView({
 
   return (
     <div className="flex flex-col">
-      <PageHeader
-        title={<RoomTitle room={room} />}
-        meta={
+      <PageHeader art="room" title={<RoomTitle room={room} />}
+        description="Xem đội hình, thông tin phòng và kết quả chia đội." />
+      <div className="my-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-col gap-3">
             <RoomInfoList room={room} playerCount={playerCount} config={config} />
             <div className="flex flex-wrap items-center gap-3">
@@ -402,9 +407,7 @@ function RoomView({
               )}
             </div>
           </div>
-        }
-        actions={
-          <>
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" leftIcon={<Share2 size={18} aria-hidden />} onClick={actions.share}>
               Chia sẻ
             </Button>
@@ -429,10 +432,12 @@ function RoomView({
                 Tham gia phòng
               </Button>
             )}
-          </>
-        }
-      />
+          </div>
+      </div>
 
+      <RoomStage title={[room.title, room.highlight].filter(Boolean).join(' · ')}
+        phase={room.status === 'live' ? 'Đang đấu' : room.status === 'finished' ? 'Kết thúc' : 'Chờ đấu'}
+        live={room.status === 'live'} blue={squad('blue')} red={squad('red')} />
       {/*
         < 768: đội xanh → đội đỏ → công cụ → chat.
         768–1279: 2 đội cạnh nhau, công cụ và chat toàn chiều rộng.

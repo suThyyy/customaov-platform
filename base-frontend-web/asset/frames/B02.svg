@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1920" height="1080" viewBox="0 0 1920 1080">
+<g aria-label="B02 • Phòng đấu">
+<rect x="0" y="0" width="1920" height="1080" rx="0" fill="#071324" fill-opacity="1"/>
+<defs><clipPath id="cp2"><rect x="445" y="0" width="1475" height="1080" rx="0"/></clipPath></defs><image clip-path="url(#cp2)" x="444.60" y="0.00" width="1756.90" height="1080.00" xlink:href="../skins/01-Dau-an-Viet/04-Veres-Men-Lam-Hon-Gom.jpg" preserveAspectRatio="none"/>
+<defs><linearGradient id="g3" x2="1" y2="0"><stop stop-color="#071324" stop-opacity="1"/><stop offset="1" stop-color="#071324" stop-opacity="0"/></linearGradient></defs>
+<rect x="445" y="0" width="664" height="1080" rx="0" fill="url(#g3)" fill-opacity="1"/>
+<defs><linearGradient id="g5" x2="0" y2="1"><stop stop-color="#071324" stop-opacity="0"/><stop offset="1" stop-color="#071324" stop-opacity="0.95"/></linearGradient></defs>
+<rect x="0" y="773" width="1920" height="307" rx="0" fill="url(#g5)" fill-opacity="1"/>
+<defs><linearGradient id="g7" x2="0" y2="1"><stop stop-color="#071324" stop-opacity="0.62"/><stop offset="1" stop-color="#071324" stop-opacity="0"/></linearGradient></defs>
+<rect x="0" y="0" width="1920" height="211" rx="0" fill="url(#g7)" fill-opacity="1"/>
+<g opacity="0.085" fill="none" stroke="#F7C974" stroke-width="1.5">
+<circle cx="219" cy="498" r="181.60000000000002"/>
+<circle cx="219" cy="498" r="217.92"/>
+<circle cx="219" cy="498" r="281.48"/>
+<circle cx="219" cy="498" r="299.64"/>
+<circle cx="219" cy="498" r="345.04"/>
+<circle cx="219" cy="498" r="358.66"/>
+<circle cx="219" cy="498" r="440.38"/>
+<circle cx="219" cy="498" r="454"/>
+<polyline points="287.10,498.00 427.03,545.48 280.36,527.55 385.83,631.04 261.46,551.24 311.58,690.25 234.15,564.39 219.00,711.38 203.85,564.39 126.42,690.25 176.54,551.24 52.17,631.04 157.64,527.55 10.97,545.48 150.90,498.00 10.97,450.52 157.64,468.45 52.17,364.96 176.54,444.76 126.42,305.75 203.85,431.61 219.00,284.62 234.15,431.61 311.58,305.75 261.46,444.76 385.83,364.96 280.36,468.45 427.03,450.52 287.10,498.00" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="527.72,498.00 559.14,513.66 526.44,526.05" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="609.44,498.00 641.53,520.42 611.07,520.37 605.40,554.03" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="526.03,530.27 555.64,549.13 521.83,558.04" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="520.97,562.19 548.45,584.03 513.89,589.36" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="512.61,593.40 537.65,618.00 502.73,619.69" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="590.33,618.65 613.93,649.89 584.97,640.43 569.17,670.69" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="501.03,623.57 523.36,650.65 488.45,648.68" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="486.36,652.36 505.74,681.63 471.23,676.02" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="468.76,679.46 484.98,710.60 451.24,701.41" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="534.87,727.49 547.66,764.49 523.04,746.55 498.67,770.45" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="448.42,704.57 461.30,737.23 428.70,724.57" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="425.57,727.42 434.96,761.25 403.87,745.25" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="400.46,747.76 406.26,782.38 377.01,763.22" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="448.49,813.87 449.22,853.01 431.35,828.34 400.79,843.54" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="373.36,765.36 375.51,800.40 348.43,778.28" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="344.57,780.03 343.04,815.10 318.42,790.27" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="314.40,791.61 309.22,826.33 287.32,799.06" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="339.65,869.33 328.25,906.78 318.88,877.80 285.12,882.80" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="283.19,799.97 274.40,833.96 255.48,804.56" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="251.27,805.03 238.98,837.91 223.24,806.69" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="219.00,806.72 203.34,838.14 190.95,805.44" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="219.00,888.44 196.58,920.53 196.63,890.07 162.97,884.40" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="186.73,805.03 167.87,834.64 158.96,800.83" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="154.81,799.97 132.97,827.45 127.64,792.89" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="123.60,791.61 99.00,816.65 97.31,781.73" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="98.35,869.33 67.11,892.93 76.57,863.97 46.31,848.17" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="93.43,780.03 66.35,802.36 68.32,767.45" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="64.64,765.36 35.37,784.74 40.98,750.23" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="37.54,747.76 6.40,763.98 15.59,730.24" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="-10.49,813.87 -47.49,826.66 -29.55,802.04 -53.45,777.67" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="12.43,727.42 -20.23,740.30 -7.57,707.70" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="-10.42,704.57 -44.25,713.96 -28.25,682.87" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="-30.76,679.46 -65.38,685.26 -46.22,656.01" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="-96.87,727.49 -136.01,728.22 -111.34,710.35 -126.54,679.79" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="-48.36,652.36 -83.40,654.51 -61.28,627.43" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="-63.03,623.57 -98.10,622.04 -73.27,597.42" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="-74.61,593.40 -109.33,588.22 -82.06,566.32" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="-152.33,618.65 -189.78,607.25 -160.80,597.88 -165.80,564.12" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="-82.97,562.19 -116.96,553.40 -87.56,534.48" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="-88.03,530.27 -120.91,517.98 -89.69,502.24" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="-89.72,498.00 -121.14,482.34 -88.44,469.95" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="-171.44,498.00 -203.53,475.58 -173.07,475.63 -167.40,441.97" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="-88.03,465.73 -117.64,446.87 -83.83,437.96" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="-82.97,433.81 -110.45,411.97 -75.89,406.64" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="-74.61,402.60 -99.65,378.00 -64.73,376.31" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="-152.33,377.35 -175.93,346.11 -146.97,355.57 -131.17,325.31" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="-63.03,372.43 -85.36,345.35 -50.45,347.32" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="-48.36,343.64 -67.74,314.37 -33.23,319.98" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="-30.76,316.54 -46.98,285.40 -13.24,294.59" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="-96.87,268.51 -109.66,231.51 -85.04,249.45 -60.67,225.55" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="-10.42,291.43 -23.30,258.77 9.30,271.43" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="12.43,268.58 3.04,234.75 34.13,250.75" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="37.54,248.24 31.74,213.62 60.99,232.78" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="-10.49,182.13 -11.22,142.99 6.65,167.66 37.21,152.46" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="64.64,230.64 62.49,195.60 89.57,217.72" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="93.43,215.97 94.96,180.90 119.58,205.73" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="123.60,204.39 128.78,169.67 150.68,196.94" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="98.35,126.67 109.75,89.22 119.12,118.20 152.88,113.20" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="154.81,196.03 163.60,162.04 182.52,191.44" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="186.73,190.97 199.02,158.09 214.76,189.31" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="219.00,189.28 234.66,157.86 247.05,190.56" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="219.00,107.56 241.42,75.47 241.37,105.93 275.03,111.60" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="251.27,190.97 270.13,161.36 279.04,195.17" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="283.19,196.03 305.03,168.55 310.36,203.11" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="314.40,204.39 339.00,179.35 340.69,214.27" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="339.65,126.67 370.89,103.07 361.43,132.03 391.69,147.83" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="344.57,215.97 371.65,193.64 369.68,228.55" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="373.36,230.64 402.63,211.26 397.02,245.77" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="400.46,248.24 431.60,232.02 422.41,265.76" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="448.49,182.13 485.49,169.34 467.55,193.96 491.45,218.33" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="425.57,268.58 458.23,255.70 445.57,288.30" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="448.42,291.43 482.25,282.04 466.25,313.13" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="468.76,316.54 503.38,310.74 484.22,339.99" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="534.87,268.51 574.01,267.78 549.34,285.65 564.54,316.21" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="486.36,343.64 521.40,341.49 499.28,368.57" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="501.03,372.43 536.10,373.96 511.27,398.58" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="512.61,402.60 547.33,407.78 520.06,429.68" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="590.33,377.35 627.78,388.75 598.80,398.12 603.80,431.88" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="520.97,433.81 554.96,442.60 525.56,461.52" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="526.03,465.73 558.91,478.02 527.69,493.76" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+</g>
+<polygon points="102.00,109.00 102.00,93.40 90.56,74.68 69.76,65.32 87.44,85.08 82.24,85.08" fill="#F7C974" opacity="1"/>
+<polygon points="102.00,109.00 102.00,93.40 113.44,74.68 134.24,65.32 116.56,85.08 121.76,85.08" fill="#F7C974" opacity="1"/>
+<polygon points="102.00,55.96 109.28,72.60 102.00,86.12 94.72,72.60" fill="#F7C974" opacity="1"/>
+<text xml:space="preserve" x="145.00" y="96" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="38" letter-spacing="0" fill="#F4FAFF">CUSTOMAOV</text>
+<text xml:space="preserve" x="1496.88" y="91" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="3" fill="#FFE9B7">MỤC LỤC   /   THIÊN QUANG</text>
+<text xml:space="preserve" x="91.00" y="367" font-family="Inter" font-weight="700" font-style="normal" font-size="27" letter-spacing="6" fill="#F7C974">TQ    /    01</text>
+<text xml:space="preserve" x="91.00" y="538" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="128" letter-spacing="0" fill="#F4FAFF">PHÒNG ĐẤU</text>
+<text xml:space="preserve" x="91.00" y="623" font-family="Inter" font-weight="400" font-style="normal" font-size="31" letter-spacing="0" fill="#FFE9B7">Sảnh, chia đội và chơi tiếp</text>
+<polyline points="89.00,904.00 1833.00,904.00" fill="none" stroke="#F7C974" stroke-width="1" stroke-opacity="0.76"/>
+<text xml:space="preserve" x="91.00" y="976" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="3" fill="#F4FAFF">VERES    /    MEN LAM HỒN GỐM</text>
+<text xml:space="preserve" x="1640.01" y="980" font-family="Barlow Condensed" font-weight="700" font-style="normal" font-size="34" letter-spacing="2" fill="#FFE9B7">005    —    020</text>
+</g></svg>

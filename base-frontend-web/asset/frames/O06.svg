@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1920" height="1080" viewBox="0 0 1920 1080">
+<g aria-label="O06 • Hai nhánh cuối">
+<rect x="0" y="0" width="1920" height="1080" rx="0" fill="#071324" fill-opacity="1"/>
+<defs><clipPath id="cp2"><rect x="0" y="0" width="1920" height="1080" rx="0"/></clipPath></defs><image clip-path="url(#cp2)" x="0.00" y="-50.13" width="1920.00" height="1180.26" xlink:href="../skins/01-Dau-an-Viet/02-Volkath-Xung-Thien-Than-Tuong.jpg" preserveAspectRatio="none"/>
+<rect x="0" y="0" width="1920" height="1080" rx="0" fill="#071324" fill-opacity="0.77"/>
+<defs><linearGradient id="g4" x2="0" y2="1"><stop stop-color="#071324" stop-opacity="0.84"/><stop offset="1" stop-color="#071324" stop-opacity="0"/></linearGradient></defs>
+<rect x="0" y="0" width="1920" height="260" rx="0" fill="url(#g4)" fill-opacity="1"/>
+<defs><linearGradient id="g6" x2="0" y2="1"><stop stop-color="#071324" stop-opacity="0"/><stop offset="1" stop-color="#071324" stop-opacity="0.98"/></linearGradient></defs>
+<rect x="0" y="668" width="1920" height="412" rx="0" fill="url(#g6)" fill-opacity="1"/>
+<polygon points="126.00,110.75 126.00,97.10 115.99,80.72 97.79,72.53 113.26,89.82 108.71,89.82" fill="#F7C974" opacity="1"/>
+<polygon points="126.00,110.75 126.00,97.10 136.01,80.72 154.21,72.53 138.74,89.82 143.29,89.82" fill="#F7C974" opacity="1"/>
+<polygon points="126.00,64.34 132.37,78.90 126.00,90.73 119.63,78.90" fill="#F7C974" opacity="1"/>
+<text xml:space="preserve" x="164.00" y="99" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="34" letter-spacing="0" fill="#F4FAFF">CUSTOMAOV</text>
+<text xml:space="preserve" x="1397.32" y="98" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="3" fill="#FFE9B7">ARENA HÀ NỘI     /     MÙA ĐÔNG</text>
+<text xml:space="preserve" x="818.88" y="106" font-family="Inter" font-weight="700" font-style="normal" font-size="24" letter-spacing="4" fill="#FFE9B7">CÚP THIÊN QUANG</text>
+<polyline points="778.88,97.00 639.88,97.00" fill="none" stroke="#F7C974" stroke-width="2" stroke-opacity="1"/>
+<polygon points="771.88,97.00 778.88,89.00 785.88,97.00 778.88,105.00" fill="#F7C974" opacity="1"/>
+<polyline points="1141.12,97.00 1280.12,97.00" fill="none" stroke="#F7C974" stroke-width="2" stroke-opacity="1"/>
+<polygon points="1134.12,97.00 1141.12,89.00 1148.12,97.00 1141.12,105.00" fill="#F7C974" opacity="1"/>
+<text xml:space="preserve" x="581.60" y="241" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="94" letter-spacing="0" fill="#F4FAFF">ĐƯỜNG ĐẾN CHUNG KẾT</text>
+<polygon points="136.00,366.00 650.00,366.00 650.00,811.00 630.00,831.00 116.00,831.00 116.00,386.00" fill="#325273" opacity="0.95"/>
+<polygon points="137.00,367.00 649.00,367.00 649.00,810.00 629.00,830.00 117.00,830.00 117.00,387.00" fill="#102540" opacity="0.95"/>
+<text xml:space="preserve" x="155.00" y="435" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="2" fill="#F7C974">W7</text>
+<text xml:space="preserve" x="153.00" y="517" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="52" letter-spacing="0" fill="#F4FAFF">NHÁNH THẮNG</text>
+<defs><clipPath id="cut23"><rect x="158.78" y="574.78" width="76.44" height="76.44" rx="38.22"/></clipPath></defs><image clip-path="url(#cut23)" x="145.1762711864407" y="557.9372881355932" width="772.8213559322033" height="347.86677966101695" xlink:href="../badges/bg0.jpg"/>
+<text xml:space="preserve" x="256.00" y="624.2" font-family="Inter" font-weight="700" font-style="normal" font-size="32" letter-spacing="0" fill="#F4FAFF">Thiên Long</text>
+<text xml:space="preserve" x="563.30" y="632" font-family="Barlow Condensed" font-weight="700" font-style="normal" font-size="58" letter-spacing="0" fill="#F7C974">2</text>
+<defs><clipPath id="cut26"><rect x="158.78" y="697.78" width="76.44" height="76.44" rx="38.22"/></clipPath></defs><image clip-path="url(#cut26)" x="145.1762711864407" y="680.9372881355932" width="772.8213559322033" height="347.86677966101695" xlink:href="../badges/bg2.jpg"/>
+<text xml:space="preserve" x="256.00" y="747.2" font-family="Inter" font-weight="700" font-style="normal" font-size="32" letter-spacing="0" fill="#F4FAFF">Hỏa Phượng</text>
+<text xml:space="preserve" x="567.76" y="755" font-family="Barlow Condensed" font-weight="700" font-style="normal" font-size="58" letter-spacing="0" fill="#F4FAFF">1</text>
+<path transform="translate(656.0 606.0) scale(1.25)" d="M3 12H21L14 5M21 12L14 19" fill="none" stroke="#F7C974" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="715.00,366.00 1229.00,366.00 1229.00,811.00 1209.00,831.00 695.00,831.00 695.00,386.00" fill="#325273" opacity="0.95"/>
+<polygon points="716.00,367.00 1228.00,367.00 1228.00,810.00 1208.00,830.00 696.00,830.00 696.00,387.00" fill="#102540" opacity="0.95"/>
+<text xml:space="preserve" x="734.00" y="435" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="2" fill="#F7C974">L6</text>
+<text xml:space="preserve" x="732.00" y="517" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="52" letter-spacing="0" fill="#F4FAFF">NHÁNH THUA</text>
+<defs><clipPath id="cut34"><rect x="737.78" y="574.78" width="76.44" height="76.44" rx="38.22"/></clipPath></defs><image clip-path="url(#cut34)" x="724.1762711864407" y="557.9372881355932" width="772.8213559322033" height="347.86677966101695" xlink:href="../badges/bg2.jpg"/>
+<text xml:space="preserve" x="835.00" y="624.2" font-family="Inter" font-weight="700" font-style="normal" font-size="32" letter-spacing="0" fill="#F4FAFF">Hỏa Phượng</text>
+<text xml:space="preserve" x="1142.30" y="632" font-family="Barlow Condensed" font-weight="700" font-style="normal" font-size="58" letter-spacing="0" fill="#F7C974">2</text>
+<defs><clipPath id="cp37"><rect x="734.0" y="694.0" width="84" height="84" rx="0"/></clipPath></defs><image clip-path="url(#cp37)" x="734.00" y="694.00" width="84.00" height="84.00" xlink:href="../badges/14.png" preserveAspectRatio="none"/>
+<text xml:space="preserve" x="835.00" y="747.2" font-family="Inter" font-weight="700" font-style="normal" font-size="32" letter-spacing="0" fill="#F4FAFF">Sao Bắc</text>
+<text xml:space="preserve" x="1146.76" y="755" font-family="Barlow Condensed" font-weight="700" font-style="normal" font-size="58" letter-spacing="0" fill="#F4FAFF">1</text>
+<path transform="translate(1235.0 606.0) scale(1.25)" d="M3 12H21L14 5M21 12L14 19" fill="none" stroke="#F7C974" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="1294.00,366.00 1808.00,366.00 1808.00,811.00 1788.00,831.00 1274.00,831.00 1274.00,386.00" fill="#F7C974" opacity="0.95"/>
+<polygon points="1295.00,367.00 1807.00,367.00 1807.00,810.00 1787.00,830.00 1275.00,830.00 1275.00,387.00" fill="#102540" opacity="0.95"/>
+<text xml:space="preserve" x="1313.00" y="435" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="2" fill="#F7C974">BO5</text>
+<text xml:space="preserve" x="1311.00" y="517" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="52" letter-spacing="0" fill="#F4FAFF">CHUNG KẾT TỔNG</text>
+<defs><clipPath id="cut45"><rect x="1316.78" y="574.78" width="76.44" height="76.44" rx="38.22"/></clipPath></defs><image clip-path="url(#cut45)" x="1303.1762711864408" y="557.9372881355932" width="772.8213559322033" height="347.86677966101695" xlink:href="../badges/bg0.jpg"/>
+<text xml:space="preserve" x="1414.00" y="624.2" font-family="Inter" font-weight="700" font-style="normal" font-size="32" letter-spacing="0" fill="#F4FAFF">Thiên Long</text>
+<text xml:space="preserve" x="1725.76" y="632" font-family="Barlow Condensed" font-weight="700" font-style="normal" font-size="58" letter-spacing="0" fill="#F4FAFF">1</text>
+<defs><clipPath id="cut48"><rect x="1316.78" y="697.78" width="76.44" height="76.44" rx="38.22"/></clipPath></defs><image clip-path="url(#cut48)" x="1303.1762711864408" y="680.9372881355932" width="772.8213559322033" height="347.86677966101695" xlink:href="../badges/bg2.jpg"/>
+<text xml:space="preserve" x="1414.00" y="747.2" font-family="Inter" font-weight="700" font-style="normal" font-size="32" letter-spacing="0" fill="#F4FAFF">Hỏa Phượng</text>
+<text xml:space="preserve" x="1725.76" y="755" font-family="Barlow Condensed" font-weight="700" font-style="normal" font-size="58" letter-spacing="0" fill="#F4FAFF">1</text>
+<polygon points="914.00,891.00 1009.00,891.00 1009.00,918.00 1002.00,925.00 907.00,925.00 907.00,898.00" fill="#DD3049" opacity="1"/>
+<circle cx="927" cy="908" r="5" fill="#F4FAFF"/>
+<text xml:space="preserve" x="942.00" y="915" font-family="Inter" font-weight="700" font-style="normal" font-size="19" letter-spacing="2" fill="#F4FAFF">LIVE</text>
+<text xml:space="preserve" x="596.62" y="988" font-family="Inter" font-weight="700" font-style="normal" font-size="27" letter-spacing="3" fill="#FFE9B7">THIÊN LONG    /    HỎA PHƯỢNG      •      VÁN 3</text>
+</g></svg>

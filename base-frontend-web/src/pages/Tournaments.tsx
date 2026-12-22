@@ -107,6 +107,7 @@ export default function Tournaments() {
   return (
     <div className="flex flex-col">
       <PageHeader
+        art="tournaments"
         title="Giải đấu cộng đồng"
         description="Tham gia các giải đấu custom do cộng đồng tổ chức, tranh tài cùng những đội tuyển trên khắp Liên Quân."
         actions={

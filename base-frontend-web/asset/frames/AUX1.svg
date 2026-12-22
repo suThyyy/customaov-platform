@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1920" height="1080" viewBox="0 0 1920 1080">
+<g aria-label="AUX1 • Dấu ấn Việt">
+<rect x="0" y="0" width="1920" height="1080" rx="0" fill="#071324" fill-opacity="1"/>
+<text xml:space="preserve" x="65.00" y="107" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="68" letter-spacing="0" fill="#F4FAFF">DẤU ẤN VIỆT</text>
+<text xml:space="preserve" x="1428.21" y="96" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="3" fill="#FFE9B7">THƯ VIỆN SKIN     /     01    —    04</text>
+<defs><clipPath id="cp4"><rect x="68" y="156" width="575" height="269" rx="0"/></clipPath></defs><image clip-path="url(#cp4)" x="68.00" y="156.00" width="575.00" height="353.09" xlink:href="../skins/01-Dau-an-Viet/01-Lauriel-Lac-Than.jpg" preserveAspectRatio="none"/>
+<defs><linearGradient id="g5" x2="0" y2="1"><stop stop-color="#071324" stop-opacity="0"/><stop offset="1" stop-color="#071324" stop-opacity="0.95"/></linearGradient></defs>
+<rect x="68" y="301" width="575" height="124" rx="0" fill="url(#g5)" fill-opacity="1"/>
+<text xml:space="preserve" x="86.00" y="398" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="30" letter-spacing="0" fill="#FFE9B7">LAURIEL</text>
+<text xml:space="preserve" x="528.25" y="396" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="0" fill="#F4FAFF">Lạc Thần</text>
+<defs><clipPath id="cp9"><rect x="673" y="156" width="575" height="269" rx="0"/></clipPath></defs><image clip-path="url(#cp9)" x="673.00" y="156.00" width="575.00" height="353.46" xlink:href="../skins/01-Dau-an-Viet/02-Volkath-Xung-Thien-Than-Tuong.jpg" preserveAspectRatio="none"/>
+<defs><linearGradient id="g10" x2="0" y2="1"><stop stop-color="#071324" stop-opacity="0"/><stop offset="1" stop-color="#071324" stop-opacity="0.95"/></linearGradient></defs>
+<rect x="673" y="301" width="575" height="124" rx="0" fill="url(#g10)" fill-opacity="1"/>
+<text xml:space="preserve" x="691.00" y="398" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="30" letter-spacing="0" fill="#FFE9B7">VOLKATH</text>
+<text xml:space="preserve" x="979.38" y="396" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="0" fill="#F4FAFF">Xung Thiên Thần Tướng</text>
+<defs><clipPath id="cp14"><rect x="1278" y="156" width="575" height="269" rx="0"/></clipPath></defs><image clip-path="url(#cp14)" x="1278.00" y="156.00" width="575.00" height="353.09" xlink:href="../skins/01-Dau-an-Viet/03-Ilumia-Thien-Nu-Ao-Dai.jpg" preserveAspectRatio="none"/>
+<defs><linearGradient id="g15" x2="0" y2="1"><stop stop-color="#071324" stop-opacity="0"/><stop offset="1" stop-color="#071324" stop-opacity="0.95"/></linearGradient></defs>
+<rect x="1278" y="301" width="575" height="124" rx="0" fill="url(#g15)" fill-opacity="1"/>
+<text xml:space="preserve" x="1296.00" y="398" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="30" letter-spacing="0" fill="#FFE9B7">ILUMIA</text>
+<text xml:space="preserve" x="1667.25" y="396" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="0" fill="#F4FAFF">Thiên Nữ Áo Dài</text>
+<defs><clipPath id="cp19"><rect x="68" y="452" width="575" height="269" rx="0"/></clipPath></defs><image clip-path="url(#cp19)" x="68.00" y="452.00" width="575.00" height="353.46" xlink:href="../skins/01-Dau-an-Viet/04-Veres-Men-Lam-Hon-Gom.jpg" preserveAspectRatio="none"/>
+<defs><linearGradient id="g20" x2="0" y2="1"><stop stop-color="#071324" stop-opacity="0"/><stop offset="1" stop-color="#071324" stop-opacity="0.95"/></linearGradient></defs>
+<rect x="68" y="597" width="575" height="124" rx="0" fill="url(#g20)" fill-opacity="1"/>
+<text xml:space="preserve" x="86.00" y="694" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="30" letter-spacing="0" fill="#FFE9B7">VERES</text>
+<text xml:space="preserve" x="429.26" y="692" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="0" fill="#F4FAFF">Men Lam Hồn Gốm</text>
+<defs><clipPath id="cp24"><rect x="673" y="452" width="575" height="269" rx="0"/></clipPath></defs><image clip-path="url(#cp24)" x="673.00" y="452.00" width="575.00" height="353.46" xlink:href="../skins/01-Dau-an-Viet/05-Bright-Ky-Lan-Soai.jpg" preserveAspectRatio="none"/>
+<defs><linearGradient id="g25" x2="0" y2="1"><stop stop-color="#071324" stop-opacity="0"/><stop offset="1" stop-color="#071324" stop-opacity="0.95"/></linearGradient></defs>
+<rect x="673" y="597" width="575" height="124" rx="0" fill="url(#g25)" fill-opacity="1"/>
+<text xml:space="preserve" x="691.00" y="694" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="30" letter-spacing="0" fill="#FFE9B7">BRIGHT</text>
+<text xml:space="preserve" x="1107.65" y="692" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="0" fill="#F4FAFF">Kỳ Lân Soái</text>
+<defs><clipPath id="cp29"><rect x="1278" y="452" width="575" height="269" rx="0"/></clipPath></defs><image clip-path="url(#cp29)" x="1278.00" y="452.00" width="575.00" height="353.46" xlink:href="../skins/01-Dau-an-Viet/06-Laville-Kim-Quy-Than-Vuong.jpg" preserveAspectRatio="none"/>
+<defs><linearGradient id="g30" x2="0" y2="1"><stop stop-color="#071324" stop-opacity="0"/><stop offset="1" stop-color="#071324" stop-opacity="0.95"/></linearGradient></defs>
+<rect x="1278" y="597" width="575" height="124" rx="0" fill="url(#g30)" fill-opacity="1"/>
+<text xml:space="preserve" x="1296.00" y="694" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="30" letter-spacing="0" fill="#FFE9B7">LAVILLE</text>
+<text xml:space="preserve" x="1614.01" y="692" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="0" fill="#F4FAFF">Kim Quy Thần Vương</text>
+<defs><clipPath id="cp34"><rect x="68" y="748" width="575" height="269" rx="0"/></clipPath></defs><image clip-path="url(#cp34)" x="68.00" y="748.00" width="575.00" height="353.46" xlink:href="../skins/01-Dau-an-Viet/07-Natalya-Mi-Muon-Di-Choi.jpg" preserveAspectRatio="none"/>
+<defs><linearGradient id="g35" x2="0" y2="1"><stop stop-color="#071324" stop-opacity="0"/><stop offset="1" stop-color="#071324" stop-opacity="0.95"/></linearGradient></defs>
+<rect x="68" y="893" width="575" height="124" rx="0" fill="url(#g35)" fill-opacity="1"/>
+<text xml:space="preserve" x="86.00" y="990" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="30" letter-spacing="0" fill="#FFE9B7">NATALYA</text>
+<text xml:space="preserve" x="454.44" y="988" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="0" fill="#F4FAFF">Mị Muốn Đi Chơi</text>
+<defs><clipPath id="cp39"><rect x="673" y="748" width="575" height="269" rx="0"/></clipPath></defs><image clip-path="url(#cp39)" x="673.00" y="748.00" width="575.00" height="353.46" xlink:href="../skins/01-Dau-an-Viet/08-Grakk-Mau-Co-Sac-Ao.jpg" preserveAspectRatio="none"/>
+<defs><linearGradient id="g40" x2="0" y2="1"><stop stop-color="#071324" stop-opacity="0"/><stop offset="1" stop-color="#071324" stop-opacity="0.95"/></linearGradient></defs>
+<rect x="673" y="893" width="575" height="124" rx="0" fill="url(#g40)" fill-opacity="1"/>
+<text xml:space="preserve" x="691.00" y="990" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="30" letter-spacing="0" fill="#FFE9B7">GRAKK</text>
+<text xml:space="preserve" x="1072.01" y="988" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="0" fill="#F4FAFF">Màu Cờ Sắc Áo</text>
+<defs><clipPath id="cp44"><rect x="1278" y="748" width="575" height="269" rx="0"/></clipPath></defs><image clip-path="url(#cp44)" x="1278.00" y="748.00" width="575.00" height="339.31" xlink:href="../skins/01-Dau-an-Viet/09-Natalya-Nghe-Nhan-Lan.jpg" preserveAspectRatio="none"/>
+<defs><linearGradient id="g45" x2="0" y2="1"><stop stop-color="#071324" stop-opacity="0"/><stop offset="1" stop-color="#071324" stop-opacity="0.95"/></linearGradient></defs>
+<rect x="1278" y="893" width="575" height="124" rx="0" fill="url(#g45)" fill-opacity="1"/>
+<text xml:space="preserve" x="1296.00" y="990" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="30" letter-spacing="0" fill="#FFE9B7">NATALYA</text>
+<text xml:space="preserve" x="1675.71" y="988" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="0" fill="#F4FAFF">Nghệ Nhân Lân</text>
+<text xml:space="preserve" x="69.00" y="1050" font-family="Inter" font-weight="400" font-style="normal" font-size="18" letter-spacing="0" fill="#AFC8E1">Chọn ảnh để xem trang tướng trên Học viện Liên Quân.</text>
+<text xml:space="preserve" x="1742.81" y="1050" font-family="Inter" font-weight="700" font-style="normal" font-size="18" letter-spacing="3" fill="#F7C974">MỤC LỤC</text>
+</g></svg>

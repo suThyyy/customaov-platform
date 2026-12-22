@@ -8,7 +8,7 @@ import { Button, ButtonLink } from '../../ui/Button'
 import { Modal } from '../../ui/Modal'
 import { Badge } from '../../ui/primitives'
 import { Tabs } from '../../ui/Tabs'
-import { field, JoinModeField, Monogram, panel } from './CommunityList'
+import { CommunityNotice, field, JoinModeField, Monogram, panel } from './CommunityList'
 import { FeedTab } from './FeedTab'
 import { MembersTab, RankingTab } from './MembersTab'
 import { ScheduleTab } from './ScheduleTab'
@@ -16,6 +16,7 @@ import { FORMAT_LABEL, formatWhen, isManagerRole, JOIN_MODE_LABEL, nameOf, pendi
 import { useCommunitySnapshot } from './useCommunity'
 
 import {Teams} from '../../../competition/Teams'
+import { PageHeader } from '../../layout/PageHeader'
 type Tab = 'schedule' | 'ranking' | 'members' | 'feed' | 'teams'
 const TABS: { id: Tab; label: string }[] = [{ id: 'schedule', label: 'Lịch kèo' }, { id: 'ranking', label: 'Xếp hạng' }, { id: 'members', label: 'Thành viên' }, { id: 'feed', label: 'Bảng tin' }]
 TABS.push({id:'teams',label:'Đội tuyển'})
@@ -36,19 +37,24 @@ export function CommunityDetail({ actor, id }: { actor: CommunityActor | null; i
   if (!snap.my_role) return <Visitor snap={snap} actor={actor} run={run} busy={busy} />
   const manager = isManagerRole(snap.my_role), tasks = manager ? pendingTasks(snap) : 0
   const tabParam = params.get('tab')
-  if (tabParam === 'settings' && manager) return <SettingsPanel snap={snap} run={run} busy={busy} onDeleted={() => navigate('/communities')} />
+  if (tabParam === 'settings' && manager) return <>
+    <PageHeader variant="desk" art="community" title="Thiết lập cộng đồng" description="Cập nhật giới thiệu, nội quy và quyền tham gia." />
+    <CommunityNotice actor={actor} />
+    <SettingsPanel snap={snap} run={run} busy={busy} onDeleted={() => navigate('/communities')} />
+  </>
   const tab: Tab = TABS.some(t => t.id === tabParam) ? tabParam as Tab : 'schedule'
   const setTab = (t: Tab) => setParams(t === 'schedule' ? {} : { tab: t }, { replace: true })
   return <div className="min-w-0 space-y-6">
+    <PageHeader variant={tabParam ? 'desk' : 'cover'} art="community" title={snap.name} leading={<Monogram name={snap.name} large />}
+      description={<>{snap.member_count} thành viên{snap.events_this_month > 0 && ` · ${snap.events_this_month} kèo tháng này`}</>}
+      actions={<>
+        {snap.my_role !== 'member' && <Badge tone={snap.my_role === 'owner' ? 'gold-outline' : 'success'}>{ROLE_LABEL[snap.my_role]}</Badge>}
+        {tasks > 0 && <Button size="sm" variant="gold-outline" onClick={() => setInbox(true)}>Cần xử lý ({tasks})</Button>}
+        {manager && <ButtonLink size="sm" variant="outline" to="?tab=settings" leftIcon={<Settings size={16} aria-hidden />}>Thiết lập</ButtonLink>}
+      </>}
+    />
+    <CommunityNotice actor={actor} />
     <Crumbs name={snap.name} />
-    <header className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-      <div className="flex min-w-0 items-center gap-4"><Monogram name={snap.name} large />
-        <div className="min-w-0"><h1 className="font-display text-2xl font-bold break-words sm:text-4xl">{snap.name}</h1>
-          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-fg-muted"><span>{snap.member_count} thành viên</span>{snap.events_this_month > 0 && <span>· {snap.events_this_month} kèo tháng này</span>}
-            {snap.my_role !== 'member' && <Badge tone={snap.my_role === 'owner' ? 'gold-outline' : 'success'}>{ROLE_LABEL[snap.my_role]}</Badge>}</p></div></div>
-      {manager && <div className="flex flex-wrap gap-2">{tasks > 0 && <Button size="sm" variant="gold-outline" onClick={() => setInbox(true)}>Cần xử lý ({tasks})</Button>}
-        <ButtonLink size="sm" variant="outline" to="?tab=settings" leftIcon={<Settings size={16} aria-hidden />}>Thiết lập</ButtonLink></div>}
-    </header>
     {snap.open_room_id && tab !== 'schedule' && <Link to={`/rooms/${snap.open_room_id}`} className="flex items-center justify-between gap-2 rounded-card border border-success/40 bg-success-bg p-4 text-success">
       <span className="flex items-center gap-2"><span aria-hidden className="size-2 rounded-full bg-success" />Phòng kèo đang mở</span><span className="flex items-center gap-1 font-semibold">Vào phòng<ArrowRight size={16} aria-hidden /></span></Link>}
     {params.get('welcome') && snap.my_role === 'owner' && <Welcome onTab={setTab} onDismiss={() => setParams({}, { replace: true })} />}
@@ -99,11 +105,13 @@ function Visitor({ snap, actor, run, busy }: { snap: CommunitySnapshot; actor: C
     : snap.join_mode === 'approval' ? <><Button disabled={busy} onClick={() => void run({ type: 'request' }, 'Đã gửi yêu cầu tham gia.')}>Gửi yêu cầu</Button>{snap.my_request === 'rejected' && <span className="text-sm text-fg-muted">Yêu cầu trước đây chưa được duyệt. Bạn có thể gửi lại.</span>}</>
     : <><Button variant="secondary" disabled>Cần lời mời</Button><span className="text-sm text-fg-muted">Cộng đồng này chỉ tham gia qua lời mời.</span></>
   return <div className="min-w-0 space-y-4">
+    <PageHeader art="community" title={snap.name} leading={<Monogram name={snap.name} large />}
+      description={`Chủ cộng đồng: ${snap.owner_name} · ${snap.member_count} thành viên`}
+      meta={<div><Badge>{JOIN_MODE_LABEL[snap.join_mode]}</Badge></div>} />
+    <CommunityNotice actor={actor} />
     <Crumbs name={snap.name} />
     <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
       <section className={cn(panel, 'space-y-4')}>
-        <div className="flex min-w-0 items-center gap-4"><Monogram name={snap.name} large /><div className="min-w-0"><h1 className="font-display text-2xl font-bold break-words sm:text-4xl">{snap.name}</h1>
-          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-fg-muted">Chủ cộng đồng: {snap.owner_name} · {snap.member_count} thành viên<Badge>{JOIN_MODE_LABEL[snap.join_mode]}</Badge></p></div></div>
         <div className="grid gap-3 md:grid-cols-2">
           <div className="rounded-btn bg-surface-2 p-3"><p className="text-sm text-fg-muted">Hoạt động</p><p className="font-semibold">{snap.events_this_month ? `${snap.events_this_month} kèo tháng này` : 'Mới thành lập'}</p></div>
           <div className="rounded-btn bg-surface-2 p-3"><p className="text-sm text-fg-muted">Kèo gần nhất</p><p className="font-semibold break-words">{next ? `${formatWhen(next.starts_at)} · ${FORMAT_LABEL[next.format]} · Chủ phòng: ${nameOf(snap, next.host_id)}` : 'Chưa có lịch hẹn mới'}</p></div>
@@ -142,7 +150,6 @@ function SettingsPanel({ snap, run, busy, onDeleted }: { snap: CommunitySnapshot
   }
   return <div className="mx-auto min-w-0 max-w-2xl space-y-4">
     <Crumbs name={snap.name} sub="Thiết lập" />
-    <h1 className="text-2xl font-bold sm:text-4xl">Thiết lập cộng đồng</h1>
     <form className={cn(panel, 'space-y-4')} noValidate onSubmit={e => { e.preventDefault(); void save() }}>
       {error && <p role="alert" className="rounded-btn bg-danger-bg p-3 text-sm text-danger">{error}</p>}
       <label className="block space-y-2"><span className="font-semibold">Tên cộng đồng</span><input className={field} maxLength={COMMUNITY_LIMITS.name} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></label>

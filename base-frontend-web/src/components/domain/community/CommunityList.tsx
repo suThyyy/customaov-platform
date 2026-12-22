@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, Plus, Search } from 'lucide-react'
-import { commandCommunity, communityErrorText, createCommunity, readCommunity } from '../../../api/community'
+import { commandCommunity, communityErrorText, communityIsDemo, createCommunity, readCommunity, setCommunityPersona } from '../../../api/community'
+import { COMMUNITY_PERSONAS } from '../../../mocks/communityFlow'
 import { COMMUNITY_LIMITS, type CommunityActor, type CommunityJoinMode, type CommunitySummary } from '../../../api/communityTypes'
 import { useAuth, useToast } from '../../../context/AppContext'
 import { normalizeVi } from '../../../lib/text'
@@ -12,6 +13,9 @@ import { Button, ButtonLink } from '../../ui/Button'
 import { Badge } from '../../ui/primitives'
 import { DEFAULT_RULES, JOIN_MODE_DESC, JOIN_MODE_LABEL } from './communityUi'
 import { useCommunityList } from './useCommunity'
+import { ArtBackdrop, type ArtPlacement } from '../ArtBackdrop'
+
+const communityCovers: ArtPlacement[] = ['community-card-forest', 'community-card-festival', 'community-card-celestial', 'community-card-tide']
 
 export const field = 'w-full min-w-0 rounded-btn border border-line-strong bg-surface-2 p-3 text-base text-fg focus-visible:outline-gold'
 export const panel = 'min-w-0 rounded-card border border-line bg-surface p-4 md:p-6'
@@ -30,10 +34,21 @@ function roleBadge(c: CommunitySummary) {
   return null
 }
 
+export function CommunityNotice({ actor }: { actor: CommunityActor | null }) {
+  if (!communityIsDemo) return null
+  return <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-gold/30 bg-gold-tint p-4 text-sm">
+    <p>Dữ liệu cộng đồng mẫu · Lưu trên trình duyệt này, chưa kết nối máy chủ.</p>
+    {actor && <label className="flex min-w-0 items-center gap-2">Xem với tư cách
+      <select className={cn(field, 'h-10 w-auto py-0 text-sm')} value={actor.id} onChange={e => setCommunityPersona(e.target.value)}>
+        {COMMUNITY_PERSONAS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}</select></label>}
+  </div>
+}
+
 export function CommunityList({ actor }: { actor: CommunityActor | null }) {
   const { list, error, reload } = useCommunityList(actor)
   const { notify } = useToast(), navigate = useNavigate(), { canOrganize } = useAuth()
   const mine = useMemo(() => (list ?? []).filter(c => c.my_role), [list])
+  const covers = useMemo(() => new Map((list ?? []).map(c => [c.id, communityCovers[Array.from(c.id).reduce((n,ch)=>n+ch.charCodeAt(0),0) % communityCovers.length]])), [list])
   const [tab, setTab] = useState<'mine' | 'discover' | null>(null)
   const [query, setQuery] = useState('')
   const active = tab ?? (actor && mine.length ? 'mine' : 'discover')
@@ -54,8 +69,9 @@ export function CommunityList({ actor }: { actor: CommunityActor | null }) {
   }
 
   return <div className="min-w-0 space-y-6">
-    <PageHeader title="Cộng đồng" description="Hẹn kèo 5v5 định kỳ, chia đội nhanh và theo dõi xếp hạng cùng cộng đồng."
+    <PageHeader art="communities" title="Cộng đồng" description="Tìm đồng đội, hẹn kèo 5v5 và theo dõi bảng xếp hạng."
       actions={canOrganize && !owned && <ButtonLink to="/communities/new" variant={mine.length ? 'outline' : 'primary'} leftIcon={<Plus size={16} aria-hidden />}>Tạo cộng đồng</ButtonLink>} />
+    <CommunityNotice actor={actor} />
 
     {invites.length > 0 && <section aria-label="Lời mời tham gia cộng đồng" className={cn(panel, 'space-y-3 border-gold/40')}>
       <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-semibold">Lời mời đang chờ ({invites.length})</h2><Badge tone="gold-outline">Dành cho bạn</Badge></div>
@@ -80,12 +96,15 @@ export function CommunityList({ actor }: { actor: CommunityActor | null }) {
     {error ? <div role="alert" className={cn(panel, 'space-y-3')}><p>{error}</p><Button variant="outline" onClick={() => void reload()}>Thử lại</Button></div>
       : !list ? <p role="status" className="text-fg-muted">Đang tải cộng đồng…</p>
       : !items.length ? <Empty kind={q ? 'search' : active === 'mine' ? (actor ? 'mine' : 'guest') : 'none'} query={query.trim()} onClear={() => setQuery('')} onDiscover={() => setTab('discover')} />
-      : <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-3">{items.map(c => <article key={c.id} className={cn(panel, 'flex flex-col gap-3 p-4 md:p-4')}>
-          <div className="flex min-w-0 items-start gap-3"><Monogram name={c.name} />
+      : <div className="community-results grid min-w-0 gap-4 md:grid-cols-2">{items.map(c => <article key={c.id} className={cn(panel, 'flex flex-col gap-3 overflow-hidden p-4 md:p-4')}>
+          <div className="tq-card-cover tq-community-card-cover tq-art-panel flex min-w-0 items-end gap-3">
+            <ArtBackdrop placement={covers.get(c.id) ?? communityCovers[0]} sizes="(max-width: 768px) 100vw, 50vw" />
+            <Monogram name={c.name} />
             <div className="min-w-0 space-y-1"><Link to={`/communities/${c.id}`} className="block font-semibold break-words hover:text-gold">{c.name}</Link>{roleBadge(c)}</div></div>
-          <p className="line-clamp-2 text-sm text-fg-muted" title={c.description}>{c.description}</p>
+          {c.description && <p className="line-clamp-2 text-sm text-fg-muted" title={c.description}>{c.description}</p>}
+          <Link className="community-open" to={`/communities/${c.id}`}>{c.my_role ? 'Mở cộng đồng' : 'Xem cộng đồng'} <ArrowRight size={16}/></Link>
           <div className="mt-auto flex flex-wrap items-center justify-between gap-2 text-sm text-fg-muted">
-            <span>{c.member_count} thành viên · {c.events_this_month ? `${c.events_this_month} kèo tháng này` : 'Mới thành lập'}</span><span>{JOIN_MODE_LABEL[c.join_mode]}</span></div>
+            <span>{c.member_count} thành viên · {c.events_this_month ? `${c.events_this_month} kèo tháng này` : 'Chưa có kèo tháng này'}</span><span>{c.join_mode==='open' && c.my_role ? 'Gia nhập tự do' : JOIN_MODE_LABEL[c.join_mode]}</span></div>
           {c.my_role && c.open_room_id && <Link to={`/rooms/${c.open_room_id}`} className="flex items-center justify-between gap-2 rounded-btn border border-success/40 bg-success-bg px-3 py-2 text-sm text-success">
             <span className="flex items-center gap-2"><span aria-hidden className="size-2 rounded-full bg-success" />Phòng kèo đang mở</span><span className="flex items-center gap-1 font-semibold">Vào phòng<ArrowRight size={16} aria-hidden /></span></Link>}
         </article>)}</div>}
@@ -118,10 +137,10 @@ export function CreateCommunity({ actor }: { actor: CommunityActor | null }) {
   const [error, setError] = useState(''), [busy, setBusy] = useState(false)
   const owned = actor ? list?.find(c => c.owner_id === actor.id) : undefined
   const crumbs = <nav aria-label="Đường dẫn" className="pt-6 text-sm text-fg-muted"><Link to="/communities" className="hover:text-fg">Cộng đồng</Link> / <span className="text-fg">Tạo cộng đồng</span></nav>
-  if (!actor) return <div className="mx-auto max-w-2xl space-y-4">{crumbs}<section className={cn(panel, 'space-y-3')}><h1 className="text-2xl font-bold">Tạo cộng đồng mới</h1>
+  if (!actor) return <div className="mx-auto max-w-2xl space-y-4">{crumbs}<section className={cn(panel, 'space-y-3')}>
     <p className="text-fg-muted">Đăng nhập để tạo cộng đồng, hẹn kèo và mời thành viên.</p><ButtonLink to={loginHref('login', '/communities/new')}>Đăng nhập để tiếp tục</ButtonLink></section></div>
   if (owned) return <div className="mx-auto max-w-2xl space-y-4">{crumbs}<section className={cn(panel, 'space-y-3')}><Badge tone="waiting">Đã đạt giới hạn chủ cộng đồng</Badge>
-    <h1 className="text-2xl font-bold break-words">Bạn đang là chủ của {owned.name}</h1>
+    <h2 className="text-2xl font-bold break-words">Bạn đang là chủ của {owned.name}</h2>
     <p className="text-fg-muted">Mỗi tài khoản chỉ làm chủ một cộng đồng. Để tạo cộng đồng mới, bạn cần xóa cộng đồng hiện tại trong Thiết lập.</p>
     <div className="flex flex-wrap gap-2"><ButtonLink to={`/communities/${owned.id}`}>Vào {owned.name}</ButtonLink><ButtonLink to="/communities" variant="outline">Về danh sách</ButtonLink></div></section></div>
   const submit = async () => {
@@ -130,8 +149,14 @@ export function CreateCommunity({ actor }: { actor: CommunityActor | null }) {
     try { const id = await createCommunity(actor, form); notify('Đã tạo cộng đồng.'); navigate(`/communities/${id}?welcome=1`) }
     catch (e) { setError(communityErrorText(e)) } finally { setBusy(false) }
   }
-  return <div className="mx-auto max-w-2xl space-y-4">{crumbs}
-    <div><h1 className="text-2xl font-bold sm:text-4xl">Tạo cộng đồng mới</h1><p className="mt-2 text-fg-muted">Mỗi tài khoản làm chủ tối đa một cộng đồng. Tạo xong bạn có thể mời đồng đội và hẹn kèo đầu tiên ngay.</p></div>
+  return <div className="creation-fields space-y-4">
+    <div className="creation-preview tq-art-panel">
+      <ArtBackdrop placement="community-create"/>
+      <Monogram name={form.name.trim() || 'Cộng đồng'} large/>
+      <strong>{form.name.trim() || 'Tên cộng đồng'}</strong>
+      <span>{JOIN_MODE_LABEL[form.join_mode]}</span>
+    </div>
+    <p className="text-fg-muted">Mỗi tài khoản làm chủ tối đa một cộng đồng.</p>
     <form className={cn(panel, 'space-y-4')} noValidate onSubmit={e => { e.preventDefault(); void submit() }}>
       {error && <p role="alert" className="rounded-btn bg-danger-bg p-3 text-sm text-danger">{error}</p>}
       <label className="block space-y-2"><span className="font-semibold">Tên cộng đồng</span><input className={field} required maxLength={COMMUNITY_LIMITS.name} placeholder="Ví dụ: Hội Custom Tối Thứ Sáu" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></label>

@@ -218,8 +218,10 @@ export function LegacyCreateRoom() {
   }
 
   return (
-    <div className="flex min-w-0 flex-col">
+    <div className="creation-scene">
       <PageHeader
+        art="room-create"
+        description="Đặt tên phòng, chọn luật chơi và mời đồng đội."
         title="Tạo phòng Custom"
         actions={<Badge tone="neutral">Đề xuất</Badge>}
       />

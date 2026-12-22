@@ -1,5 +1,6 @@
 import { useState, type DragEvent, type ReactNode } from 'react'
 import { MoreVertical } from 'lucide-react'
+import { RankName } from '../RankName'
 import { Avatar, Badge } from '../../ui/primitives'
 import { Button } from '../../ui/Button'
 import { cn } from '../../../lib/cn'
@@ -62,19 +63,19 @@ export function PlayerRow({ row, slot, draggable, onDragStart, onDragOver, onDro
   </li>
 }
 
-export function RosterBoard({ rows, capacity = 10 }: { rows: Row[]; capacity?: number }) {
+export function RosterBoard({ rows, capacity = 10, onAdd }: { rows: Row[]; capacity?: number; onAdd?: () => void }) {
   const remaining = Math.max(0, capacity - rows.length)
   return <div className="overflow-hidden rounded-card border border-line-strong bg-surface">
     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-2 px-4 py-3">
       <div><h2 className="text-base font-semibold">Danh sách ván này ({rows.length}/{capacity})</h2><p className="text-xs text-fg-muted">Đội hình trung lập · chưa gán đội</p></div>
-      <Badge tone={remaining === 0 ? 'success' : 'gold-outline'}>{rows.length}/{capacity} người</Badge>
     </div>
     {rows.length === 0
       ? <div className="grid min-h-32 place-items-center p-6 text-center"><div><span aria-hidden className="mx-auto mb-2 grid size-9 place-items-center rounded-full bg-surface-3 text-fg-muted">＋</span><p className="text-sm font-semibold">Chưa có người chơi</p><p className="text-xs text-fg-muted">Mời người chơi hoặc thêm tên từ khu vực Hàng chờ.</p></div></div>
       : <ol aria-label="Danh sách người chơi trung lập" className="grid sm:grid-cols-2">{rows.map((row, i) => <PlayerRow key={row.id} slot={i + 1} row={row} />)}</ol>}
-    {remaining > 0 && rows.length > 0 && <div className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-3" aria-label={`${remaining} vị trí còn trống`}>
-      <span className="text-xs font-semibold text-fg-muted">Còn thiếu</span>
-      {Array.from({ length: remaining }, (_, i) => <span key={i} className="grid size-7 place-items-center rounded-btn border border-dashed border-line-strong text-xs text-fg-subtle tabular-nums">{(rows.length + i + 1).toString().padStart(2, '0')}</span>)}
+    {remaining > 0 && <div className="empty-seats" aria-label={`${remaining} vị trí còn trống`}>
+      {Array.from({ length: remaining }, (_, i) => onAdd ?
+        <button type="button" key={i} className="min-w-11 rounded-btn border border-dashed border-line-strong text-team-blue-fg" aria-label={'Thêm người · suất ' + (rows.length+i+1)} onClick={onAdd}>{String(rows.length+i+1).padStart(2,'0')} · + Thêm người</button>
+        : <span key={i}>{rows.length+i+1}</span>)}
     </div>}
   </div>
 }
@@ -113,11 +114,11 @@ export function TeamColumn({ side, rows, note, onDragStart, onDragOver, onDrop, 
 
 export function BalanceStrip({ blue, red, mode }: { blue: number; red: number; mode: Extract<SplitTool, 'tier' | 'rank'> }) {
   const gap = Math.round(Math.abs(blue - red) * 10) / 10
-  return <div aria-label={`Điểm quy đổi theo ${mode === 'tier' ? 'mâm' : 'rank'}`} className="grid gap-3 rounded-card border border-line-strong bg-surface-2 p-4 sm:grid-cols-[1fr_auto_1fr] sm:items-center">
+  return <div aria-label={`Điểm quy đổi theo ${mode === 'tier' ? 'Tier' : 'rank'}`} className="grid gap-3 rounded-card border border-line-strong bg-surface-2 p-4 sm:grid-cols-[1fr_auto_1fr] sm:items-center">
     <div className="flex items-center justify-between gap-3 rounded-btn border border-team-blue/30 bg-team-blue-bg px-3 py-2 sm:justify-start"><span className="text-xs font-semibold text-team-blue-fg">XANH</span><strong className="font-display text-lg tabular-nums text-team-blue-fg">{blue}<span className="ml-1 text-xs font-medium">điểm</span></strong></div>
     <div className="flex items-center justify-center gap-2 sm:flex-col sm:gap-1"><span className="text-xs font-semibold uppercase tracking-wider text-fg-muted">Chênh lệch</span><Badge tone={gap === 0 ? 'success' : 'neutral'}>{gap} điểm</Badge></div>
     <div className="flex items-center justify-between gap-3 rounded-btn border border-team-red/30 bg-team-red-bg px-3 py-2 sm:justify-end"><strong className="font-display text-lg tabular-nums text-team-red-fg">{red}<span className="ml-1 text-xs font-medium">điểm</span></strong><span className="text-xs font-semibold text-team-red-fg">ĐỎ</span></div>
-    <p className="text-xs text-fg-muted sm:col-span-3">Điểm quy đổi theo {mode === 'tier' ? 'mâm' : 'rank'} đã chọn · dùng để so sánh cách chia, không phải MMR trong game.</p>
+    <p className="text-xs text-fg-muted sm:col-span-3">Điểm quy đổi theo {mode === 'tier' ? 'Tier' : 'rank'} đã chọn · dùng để so sánh cách chia, không phải MMR trong game.</p>
   </div>
 }
 
@@ -133,13 +134,13 @@ export function MatchupDivider({ method }: { method: string }) {
 /** Tier pills on wide screens, a chip that opens the sheet on phones; rank always uses the chip. */
 export function LevelControl({ mode, name, value, onPick, onOpen }: { mode: SplitTool; name: string; value: string | undefined; onPick: (v: string) => void; onOpen: () => void }) {
   const missing = levelScore(mode, value) === null
-  const chip = <button type="button" aria-label={`Chọn ${mode === 'tier' ? 'mâm' : 'rank'} cho ${name}`} onClick={onOpen}
+  const chip = <button type="button" aria-label={`Chọn ${mode === 'tier' ? 'Tier' : 'rank'} cho ${name}`} onClick={onOpen}
     className={cn('inline-flex min-h-8 max-w-32 shrink-0 items-center justify-center truncate rounded-btn border px-3 text-xs font-semibold whitespace-nowrap', mode === 'tier' && 'md:hidden',
-      missing ? 'border-warning bg-warning-bg text-warning' : 'border-gold/40 bg-gold-tint text-gold')}>{missing ? (mode === 'tier' ? 'Chọn mâm' : 'Chọn rank') : levelText(mode, value)}</button>
+      missing ? 'border-warning bg-warning-bg text-warning' : 'border-gold/40 bg-gold-tint text-gold')}>{missing ? (mode === 'tier' ? 'Chọn Tier' : 'Chọn rank') : levelText(mode, value)}</button>
   if (mode !== 'tier') return chip
   return <>
-    <div role="radiogroup" aria-label={`Mâm cho ${name}`} className={cn('flex shrink-0 overflow-hidden rounded-btn border bg-surface-2 max-md:hidden', missing ? 'border-warning' : 'border-line-strong')}>
-      {['1', '2', '3', '4', '5'].map(t => <button key={t} type="button" role="radio" aria-checked={value === t} aria-label={`Mâm ${t}`} onClick={() => onPick(t)}
+    <div role="radiogroup" aria-label={`Tier cho ${name}`} className={cn('flex shrink-0 overflow-hidden rounded-btn border bg-surface-2 max-md:hidden', missing ? 'border-warning' : 'border-line-strong')}>
+      {['1', '2', '3', '4', '5'].map(t => <button key={t} type="button" role="radio" aria-checked={value === t} aria-label={`Tier ${t}`} onClick={() => onPick(t)}
         className={cn('size-8 border-r border-line text-xs font-semibold tabular-nums last:border-r-0', value === t ? 'bg-gold-tint font-bold text-gold' : 'text-fg-muted hover:bg-surface-3 hover:text-fg')}>{t}</button>)}
     </div>
     {chip}
@@ -148,7 +149,7 @@ export function LevelControl({ mode, name, value, onPick, onOpen }: { mode: Spli
 
 export function LevelSheet({ mode, value, onPick }: { mode: SplitTool; value: string | undefined; onPick: (v: string) => void }) {
   const [group, setGroup] = useState(rankGroupOf(value ?? ''))
-  if (mode === 'tier') return <div role="radiogroup" aria-label="Chọn mâm" className="grid gap-2">
+  if (mode === 'tier') return <div role="radiogroup" aria-label="Chọn Tier" className="grid gap-2">
     {TIER_META.map(t => <button key={t.key} type="button" role="radio" aria-checked={value === t.key} onClick={() => onPick(t.key)}
       className={cn('flex min-h-12 items-center justify-between gap-3 rounded-btn border px-4 py-2 text-left', value === t.key ? 'border-gold bg-gold-tint' : 'border-line-strong bg-surface-2 hover:bg-surface-3')}>
       <span className={cn('text-base font-bold', value === t.key ? 'text-gold' : 'text-fg')}>{t.label}</span><span className="text-xs text-fg-muted">{t.desc}</span>
@@ -160,7 +161,7 @@ export function LevelSheet({ mode, value, onPick }: { mode: SplitTool; value: st
       {RANK_GROUPS.map(g => { const on = g.single ? value === g.single : group === g.key
         return <button key={g.key} type="button" aria-pressed={on} onClick={() => (g.single ? onPick(g.single) : setGroup(g.key))}
           className={cn('flex min-h-11 items-center justify-between gap-2 rounded-btn border px-3 py-2 text-left text-sm font-semibold', on ? 'border-gold bg-gold-tint text-gold' : 'border-line-strong bg-surface-2 hover:bg-surface-3')}>
-          <span>{g.label}</span><span className="text-xs font-normal text-fg-muted">{g.single ? 'Chọn' : `${g.items.length} bậc`}</span></button> })}
+          <RankName id={g.key} label={g.label}/><span className="text-xs font-normal text-fg-muted">{g.single ? 'Chọn' : `${g.items.length} bậc`}</span></button> })}
     </div>
     {active && !active.single && <div role="radiogroup" aria-label={`Phân hạng ${active.label}`} className="grid grid-cols-[repeat(auto-fit,minmax(48px,1fr))] gap-2 rounded-btn border border-gold/35 bg-surface-2 p-3">
       {active.items.map(([id, roman]) => <button key={id} type="button" role="radio" aria-checked={value === id} aria-label={rankLabel(id)} onClick={() => onPick(id)}
@@ -174,13 +175,18 @@ export function AssignSheet({ lane, hero, heroes, takenLanes, takenHeroes, onCha
   lane: GameLane | null; hero: string | null; heroes: string[]; takenLanes: GameLane[]; takenHeroes: string[]
   onChange: (patch: { lane?: GameLane | null; hero?: string | null }) => void; onDone: () => void
 }) {
+  const [query,search]=useState('')
+  const normalize=(s:string)=>s.normalize('NFD').replace(/\p{Mark}/gu,'').toLowerCase().replace(/đ/g,'d')
+  const visible=heroes.filter(h=>normalize(h).includes(normalize(query.trim())))
   return <div className="flex flex-col gap-4">
     <div role="radiogroup" aria-label="Đường" className="grid grid-cols-5 gap-2">
-      {LANES.map(([id, label]) => <button key={id} type="button" role="radio" aria-checked={lane === id} disabled={lane !== id && takenLanes.includes(id)} onClick={() => onChange({ lane: lane === id ? null : id })}
+      {LANES.map(([id, label]) => <button key={id} data-lane={id} type="button" role="radio" aria-checked={lane === id} disabled={lane !== id && takenLanes.includes(id)} onClick={() => onChange({ lane: lane === id ? null : id })}
         className={cn('min-h-11 rounded-btn border text-sm font-semibold disabled:opacity-40', lane === id ? 'border-gold bg-gold-tint text-gold' : 'border-line-strong bg-surface-2 hover:bg-surface-3')}>{label}</button>)}
     </div>
+    <input aria-label="Tìm tướng" className="rounded-btn bg-surface-2 p-3" value={query} placeholder="Tìm tên tướng" onChange={e=>search(e.target.value)}/>
+    {!visible.length&&<p role="status">Không tìm thấy tướng.</p>}
     <div role="radiogroup" aria-label="Tướng" className="grid max-h-64 grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-4">
-      {heroes.map(h => <button key={h} type="button" role="radio" aria-checked={hero === h} disabled={hero !== h && takenHeroes.includes(h)} onClick={() => onChange({ hero: hero === h ? null : h })}
+      {visible.map(h => <button key={h} type="button" role="radio" aria-checked={hero === h} disabled={hero !== h && takenHeroes.includes(h)} onClick={() => onChange({ hero: hero === h ? null : h })}
         className={cn('min-h-10 truncate rounded-btn border px-2 text-sm disabled:opacity-40', hero === h ? 'border-gold bg-gold-tint font-semibold text-gold' : 'border-line-strong bg-surface-2 hover:bg-surface-3')}>{h}</button>)}
     </div>
     <p className="text-xs text-fg-muted">{[laneLabel(lane), hero].filter(Boolean).join(' · ') || 'Chưa xếp đường và tướng.'}</p>

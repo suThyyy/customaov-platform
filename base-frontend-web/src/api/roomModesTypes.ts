@@ -50,6 +50,8 @@ export interface RoomV2Detail {
   revisions: { id: number; match_id: string | null; winner: Side; reported_at: string; provenance: string; verification: string }[]
 }
 export type RoomV2Action =
+  | { kind: 'fifo' }
+  | { kind: 'batch'; people: ({name:string} | {userId:string;communityId:string;name:string})[] }
   | { kind: 'prepare' }
   | { kind: 'add'; name: string }
   | { kind: 'close' }

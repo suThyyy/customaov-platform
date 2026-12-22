@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { X } from 'lucide-react'
+import { X, Shuffle, Layers, Trophy } from 'lucide-react'
 import type { TeamSplitMode } from '@customaov/team-core'
-import { PageHeader } from '../components/layout/PageHeader'
-import { Avatar, Badge, Card } from '../components/ui/primitives'
+import { Badge } from '../components/ui/primitives'
+import { Portrait, RankIcon } from '../features/quick-team/Portrait'
+import { useReveal } from '../features/quick-team/arena'
+import '../features/quick-team/arena.css'
 import { Button } from '../components/ui/Button'
 import { Modal } from '../components/ui/Modal'
 import { useToast } from '../context/AppContext'
@@ -16,10 +18,9 @@ const MODES: TeamSplitMode[] = ['random', 'tier', 'rank']
 const TIERS = ['1', '2', '3', '4', '5']
 const isPhone = () => window.matchMedia?.('(max-width: 767px)')?.matches ?? false
 const focusById = (id: string) => window.setTimeout(() => document.getElementById(id)?.focus(), 0)
-const levelWord = (mode: TeamSplitMode) => (mode === 'tier' ? 'mâm' : 'rank')
-const levelOf = (p: QuickPlayer, mode: TeamSplitMode) => (mode === 'tier' ? `Mâm ${p.tier}` : mode === 'rank' ? rankLabel(p.rank) : '')
+const levelWord = (mode: TeamSplitMode) => (mode === 'tier' ? 'Tier' : 'rank')
+const levelOf = (p: QuickPlayer, mode: TeamSplitMode) => (mode === 'tier' ? `Tier ${p.tier}` : mode === 'rank' ? rankLabel(p.rank) : '')
 const field = 'w-full min-w-0 rounded-btn border border-line-strong bg-surface-2 p-3 text-base text-fg placeholder:text-fg-subtle focus:border-gold/60 focus:outline-none'
-const stickyBar = 'max-md:sticky max-md:bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom)+8px)] max-md:z-10 max-md:border-line-strong max-md:bg-surface-2 max-md:p-3 max-md:shadow-[0_-8px_24px_rgb(0_0_0/0.45)]'
 
 function PasteDialog({ onApply, onCancel }: { onApply: (names: string[]) => void; onCancel: () => void }) {
   const [text, setText] = useState('')
@@ -107,7 +108,16 @@ export default function QuickTeam() {
   const [undo, setUndo] = useState<{ result: QuickResult; manual: boolean; message: string } | null>(null)
   const undoTimer = useRef<number | undefined>(undefined)
   const info = analyze(players, mode)
+  const reveal = useReveal()
   const showResult = view === 'result' && result !== null
+  const [full,setFull] = useState(false)
+  useEffect(()=>{
+    const exit = (e: globalThis.KeyboardEvent) => { if(e.key==='Escape') setFull(false) }
+    const sync = ()=>setFull(Boolean(document.fullscreenElement))
+    document.addEventListener('keydown',exit)
+    document.addEventListener('fullscreenchange',sync)
+    return ()=>{document.removeEventListener('keydown',exit);document.removeEventListener('fullscreenchange',sync)}
+  },[])
 
   const clearUndo = useCallback(() => { window.clearTimeout(undoTimer.current); setUndo(null) }, [])
   useEffect(() => () => window.clearTimeout(undoTimer.current), [])
@@ -172,7 +182,7 @@ export default function QuickTeam() {
     setManual(false)
     setStale(false)
     setView('result')
-    notify('Đã chia đội.')
+    reveal.start()
   }
 
   const doSwap = (targetId: string) => {
@@ -212,7 +222,8 @@ export default function QuickTeam() {
     focusById(`qk-tier-${idx}-${next}`)
   }
 
-  const statusParts = [`${info.filled}/10 người`]
+  const ready = info.names.filter((name,i)=>name && !info.duplicate[i] && !info.missingLevel[i]).length
+  const statusParts: string[] = []
   if (info.duplicates > 0) statusParts.push('Có tên trùng nhau')
   else if (mode !== 'random' && (info.filled === 10 ? info.missingLevelAll : info.missingLevelNamed) > 0)
     statusParts.push(`Còn ${info.filled === 10 ? info.missingLevelAll : info.missingLevelNamed} người chưa chọn ${levelWord(mode)}`)
@@ -228,43 +239,39 @@ export default function QuickTeam() {
   const remaining = (field: 'tier' | 'rank') => players.filter(p => p.name.trim() && !(field === 'tier' ? TIERS.includes(p.tier) : rankLabel(p.rank))).length
 
   return <>
-    <PageHeader className={cn(showResult && 'max-md:hidden')} title="Chia đội nhanh" description="Nhập đủ 10 người rồi chia 5v5 ngay. Không cần đăng nhập hay tạo phòng." />
-
-    <div className={cn('mt-6 flex flex-wrap items-center justify-between gap-3', showResult && 'max-md:hidden')}>
-      <div role="radiogroup" aria-label="Cách chia đội" className="inline-flex gap-1 rounded-btn border border-line-strong bg-surface p-1 max-md:grid max-md:w-full max-md:grid-cols-3">
+    <div className={cn('arena',showResult && 'duel',reveal.running && 'casting',full && 'cinema')} ref={reveal.root}>
+    {reveal.art}
+    {!full && !reveal.running && reveal.settings}
+    {(!showResult || reveal.running) && <div className="assembly" inert={reveal.running}>
+      <h1>Chia đội nhanh</h1>
+      <p>Tập hợp chiến hữu. Phân chia đội hình. Sẵn sàng giao chiến.</p>
+      <div role="radiogroup" aria-label="Cách chia đội" className="split-options">
         {MODES.map(m => (
           <button key={m} type="button" role="radio" aria-checked={mode === m}
             className={cn('min-h-9 rounded-btn px-4 text-sm font-semibold whitespace-nowrap transition-colors max-md:px-2', mode === m ? 'bg-gold-tint text-gold ring-1 ring-gold/40' : 'text-fg-muted hover:text-fg')}
-            onClick={() => { if (mode !== m) { setMode(m); markEdited() } }}>{MODE_LABEL[m]}</button>
+            aria-label={MODE_LABEL[m]}
+            onClick={() => { if (mode !== m) { setMode(m); markEdited() } }}>
+              {m==='random'?<Shuffle/>:m==='tier'?<Layers/>:<Trophy/>}
+              {m==='rank'?'Theo Rank':MODE_LABEL[m]}
+          </button>
         ))}
       </div>
-      <div className="flex gap-2 max-md:w-full max-md:[&>*]:flex-1">
-        <Button variant="outline" size="lg" onClick={() => setPasteOpen(true)}>Dán danh sách</Button>
-        <Button variant="ghost" size="lg" onClick={() => (players.some(p => p.name || p.tier || p.rank) || result ? setClearOpen(true) : clearAll())}>Xóa danh sách</Button>
-      </div>
-    </div>
-
-    <div className="mt-6 grid min-w-0 items-start gap-6 max-md:mt-4 max-md:gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-      <div className={cn('grid min-w-0 gap-4', showResult && 'max-md:hidden')}>
-        <Card className="min-w-0 overflow-hidden">
-          <div className="flex items-center justify-between gap-2 border-b border-line bg-surface-2 px-4 py-3">
-            <h2 className="text-base font-semibold">Danh sách người chơi</h2>
-            <span className="text-xs text-fg-muted max-md:hidden">{mode === 'tier' ? 'Mâm 1 mạnh nhất · Mâm 5 mới chơi' : mode === 'rank' ? 'Chọn bậc rank cho từng người' : 'Chia ngẫu nhiên 5v5'}</span>
-          </div>
           <ol aria-label="Danh sách 10 người chơi">
             {players.map((p, i) => {
-              const dup = info.duplicate[i], missName = showValidation && !info.names[i], missLevel = showValidation && info.missingLevel[i]
+              const dup = info.duplicate[i], missName = showValidation && !info.names[i], missLevel = info.missingLevel[i]
               return (
-                <li key={p.id} className={cn('flex min-h-12 items-center gap-2 border-b border-line py-1 pr-3 pl-4 transition-colors last:border-b-0 focus-within:bg-surface-2 max-md:min-h-11 max-md:pr-2 max-md:pl-3',
-                  dup ? 'bg-danger-bg/30 shadow-[inset_3px_0_0_var(--color-danger)]' : (missName || missLevel) ? 'bg-warning-bg/30 shadow-[inset_3px_0_0_var(--color-warning)]' : 'focus-within:shadow-[inset_3px_0_0_var(--color-gold)]')}>
-                  <span aria-hidden className="w-5 shrink-0 text-right text-xs font-semibold text-fg-subtle tabular-nums">{i + 1}</span>
-                  <div className="flex min-w-0 flex-1 items-center gap-1">
+                <li key={p.id} data-source={p.id} className={cn(p.name.trim() && 'occupied',dup && 'invalid')}
+                  onClick={e=>{if(!(e.target as HTMLElement).closest('button,input')) focusById('qk-name-'+i)}}>
+                  <b> {String(i+1).padStart(2,'0')}</b>
+                  {p.name.trim()?<Portrait player={p}/>:<strong>＋</strong>}
+                  <div className="entry">
                     <input id={`qk-name-${i}`} aria-label={`Tên người chơi ${i + 1}`} maxLength={60} autoComplete="off" value={p.name}
-                      placeholder={!p.name && i === info.firstEmpty ? 'Nhập tên' : ''} aria-invalid={dup || missName}
+                      placeholder="Nhập tên" aria-invalid={dup || missName}
                       className="h-9 w-full min-w-0 rounded-btn border border-transparent bg-transparent px-2 text-sm font-medium text-fg placeholder:font-normal placeholder:text-fg-subtle focus:border-gold/60 focus:bg-surface-3 focus:outline-none max-md:h-10 max-md:text-base"
                       onChange={e => update(i, { name: e.target.value })}
                       onKeyDown={e => {
-                        if (e.key === 'Enter') { e.preventDefault(); focusById(i < 9 ? `qk-name-${i + 1}` : 'qk-split') }
+                        if(e.nativeEvent.isComposing || e.keyCode===229) return
+                        if (e.key === 'Enter') { e.preventDefault(); focusById(i < 9 ? 'qk-name-'+(i+1) : 'qk-split') }
                         else if (e.key === 'Backspace' && p.name === '' && i > 0) { e.preventDefault(); focusById(`qk-name-${i - 1}`) }
                       }}
                       onPaste={e => {
@@ -276,66 +283,62 @@ export default function QuickTeam() {
                       onClick={() => { update(i, { name: '' }); focusById(`qk-name-${i}`) }}><X size={16} aria-hidden /></button>}
                   </div>
                   {mode === 'tier' && <>
-                    <div role="radiogroup" aria-label={`Mâm cho người chơi ${i + 1}`} className={cn('flex shrink-0 overflow-hidden rounded-btn border bg-surface-2 max-md:hidden', missLevel ? 'border-warning' : 'border-line-strong')}>
+                    <div role="radiogroup" aria-label={`Tier cho người chơi ${i + 1}`} className={cn('flex shrink-0 overflow-hidden rounded-btn border bg-surface-2 max-md:hidden', missLevel ? 'border-warning' : 'border-line-strong')}>
                       {TIERS.map(t => (
-                        <button key={t} id={`qk-tier-${i}-${t}`} type="button" role="radio" aria-checked={p.tier === t} aria-label={`Mâm ${t}`}
+                        <button key={t} id={`qk-tier-${i}-${t}`} type="button" role="radio" aria-checked={p.tier === t} aria-label={`Tier ${t}`}
                           tabIndex={(p.tier ? p.tier === t : t === '1') ? 0 : -1}
                           className={cn('size-8 border-r border-line text-xs font-semibold tabular-nums transition-colors last:border-r-0', p.tier === t ? 'bg-gold-tint font-bold text-gold' : 'text-fg-muted hover:bg-surface-3 hover:text-fg')}
                           onClick={() => update(i, { tier: t })} onKeyDown={e => tierKey(e, i, Number(t))}>{t}</button>
                       ))}
                     </div>
-                    <LevelChip className="md:hidden" set={Boolean(p.tier)} missing={missLevel} label={`Chọn mâm cho người chơi ${i + 1}`} onClick={() => setTierIdx(i)}>{p.tier ? `Mâm ${p.tier}` : 'Chọn mâm'}</LevelChip>
+                    <LevelChip className="md:hidden" set={Boolean(p.tier)} missing={missLevel} label={`Chọn Tier cho người chơi ${i + 1}`} onClick={() => setTierIdx(i)}>{p.tier ? `Tier ${p.tier}` : 'Chọn Tier'}</LevelChip>
                   </>}
-                  {mode === 'rank' && <LevelChip set={Boolean(rankLabel(p.rank))} missing={missLevel} label={`Chọn rank cho người chơi ${i + 1}`} onClick={() => openRank(i)}>{rankLabel(p.rank) || 'Chọn rank'}</LevelChip>}
+                  {mode==='rank' && <button className="rank-choice" aria-label={'Chọn rank cho người chơi '+(i+1)} onClick={()=>openRank(i)}><RankIcon id={p.rank}/>{rankLabel(p.rank)||'Chọn rank'}</button>}
                 </li>
               )
             })}
           </ol>
-        </Card>
 
         {pasteNotice && <div role="status" className="flex items-center justify-between gap-3 rounded-btn border border-warning/40 bg-warning-bg px-4 py-3 text-sm text-warning">
           <span className="min-w-0">{pasteNotice}</span>
           <Button variant="ghost" size="sm" onClick={() => setPasteNotice('')}>Đóng</Button>
         </div>}
 
-        <div className={cn('flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface p-4 max-md:flex-col max-md:items-stretch max-md:gap-2', stickyBar)}>
-          <p role="status" className={cn('min-w-0 text-sm', statusTone)}><strong className="font-semibold">{statusParts[0]}</strong>{statusParts.slice(1).map(s => ` · ${s}`)}</p>
-          <div className={cn('grid gap-2 md:flex', result && 'max-md:grid-cols-[auto_minmax(0,1fr)]')}>
-            {result && <Button variant="outline" size="lg" className="md:hidden" onClick={() => setView('result')}>Xem kết quả</Button>}
-            <Button id="qk-split" size="lg" variant={result ? 'outline' : 'primary'} onClick={runSplit}>{result ? 'Chia lại' : 'Chia đội'}</Button>
-          </div>
+      <div className="commands">
+        <Button variant="outline" onClick={()=>setPasteOpen(true)}>Dán danh sách</Button>
+        <div role="status" className={statusTone}>
+          <b>{String(ready).padStart(2,'0')}/10</b>
+          {players.map((p,i)=><i key={p.id} className={i<ready?'charged':''}/>)}
+          <small>{statusParts[0] || 'Nhập đủ 10 người'}</small>
         </div>
+        <Button variant="ghost" onClick={()=>setClearOpen(true)}>Xóa danh sách</Button>
       </div>
-
-      <div className={cn('min-w-0', !showResult && 'max-md:hidden')}>
-        {!result ? (
-          <section aria-label="Kết quả chia đội" className="grid justify-items-center gap-3 rounded-card border border-dashed border-line-strong bg-surface px-6 py-8 text-center">
-            <h2 className="text-lg font-semibold">Kết quả chia đội</h2>
-            <p className="max-w-80 text-sm text-fg-muted">Nhập đủ 10 người rồi bấm Chia đội. Sau đó có thể đổi chỗ và chia sẻ đội hình.</p>
-          </section>
-        ) : (
-          <section aria-label="Kết quả chia đội" className="grid gap-4 rounded-card border border-line bg-surface/90 p-4 shadow-[var(--shadow-card)] lg:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Button variant="ghost" size="sm" className="md:hidden" onClick={() => setView('list')}>← Sửa danh sách</Button>
-                <h2 className="text-lg font-semibold">Kết quả</h2>
-              </div>
-              <div className="flex gap-2"><Badge>{MODE_LABEL[result.mode]}</Badge>{manual && <Badge tone="gold-outline">Chỉnh tay</Badge>}</div>
-            </div>
-            {stale && <p role="status" className="rounded-btn border border-warning/40 bg-warning-bg px-4 py-3 text-sm text-warning">Danh sách đã thay đổi. Bấm Chia lại để cập nhật đội hình.</p>}
-            {result.mode !== 'random' && <BalanceStrip result={result} />}
-            <div className="grid gap-3 md:grid-cols-2">
-              {(['teamA', 'teamB'] as const).map(key => (
-                <TeamColumn key={key} blue={key === 'teamA'} team={result[key]} mode={result.mode} disabled={stale} onSwap={setSwapFor} />
-              ))}
-            </div>
-            <div className={cn('grid grid-cols-[auto_minmax(0,1fr)] gap-2 md:flex md:justify-between md:pt-2', stickyBar, 'max-md:rounded-card max-md:border')}>
-              <Button size="lg" variant={stale ? 'primary' : 'outline'} onClick={runSplit}>Chia lại</Button>
-              <Button size="lg" variant={stale ? 'outline' : 'primary'} disabled={stale} onClick={() => setShareOpen(true)}>Chia sẻ đội hình</Button>
-            </div>
-          </section>
-        )}
+      {stale && <p>Danh sách đã thay đổi. Bấm Chia lại để cập nhật đội hình.</p>}
+      <Button id="qk-split" disabled={!info.valid} onClick={runSplit}><Shuffle/>{result?'Chia lại':'Chia đội'}</Button>
+    </div>}
+    {showResult && <section aria-label="Kết quả chia đội" inert={reveal.running} className="lineup">
+      <h1>Đội hình sẵn sàng</h1>
+      <div className="versus">
+        <TeamColumn blue team={result.teamA} mode={result.mode} disabled={full} onSwap={setSwapFor}/>
+        <div className="emblem"><b>VS</b></div>
+        <TeamColumn blue={false} team={result.teamB} mode={result.mode} disabled={full} onSwap={setSwapFor}/>
       </div>
+      {!full && result.mode!=='random' && <BalanceStrip result={result}/>}
+      <div className="commands">
+        {manual && <Badge>Chỉnh tay</Badge>}
+        {!full && <>
+          <Button variant="ghost" onClick={()=>{clearUndo();setView('list')}}>Chỉnh danh sách</Button>
+          <Button variant="outline" onClick={()=>{clearUndo();reveal.start()}}>Phát lại</Button>
+          <Button onClick={runSplit}>Chia lại</Button>
+          <Button variant="outline" onClick={()=>setShareOpen(true)}>Chia sẻ đội hình</Button>
+        </>}
+        <Button variant="ghost" onClick={()=>{
+          if(full){setFull(false);if(document.fullscreenElement) void document.exitFullscreen()}
+          else {setFull(true);void reveal.root.current?.requestFullscreen?.().catch(()=>undefined)}
+        }}>{full?'Thoát':'Toàn màn hình'}</Button>
+      </div>
+    </section>}
+    {reveal.overlay}
     </div>
 
     {undo && <div role="status" className="fixed top-[calc(var(--header-h)+8px)] left-1/2 z-[80] flex w-max max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-3 rounded-btn border border-gold bg-surface-4 py-2 pr-3 pl-4 text-sm shadow-[0_12px_32px_rgb(0_0_0/0.6)]">
@@ -349,8 +352,8 @@ export default function QuickTeam() {
 
     <Modal open={tierPlayer !== undefined} onClose={closeTier} title={tierPlayer ? sheetName(tierPlayer, tierIdx!) : ''} placement="sheet">
       {tierPlayer && <div className="flex flex-col gap-3">
-        <p className="text-xs text-fg-muted">Người {tierIdx! + 1}/10 · {remaining('tier') > 0 ? `Còn ${remaining('tier')} người chưa chọn mâm` : 'Đã đủ mâm'}</p>
-        <div role="radiogroup" aria-label={`Chọn mâm cho ${sheetName(tierPlayer, tierIdx!)}`} className="grid gap-2">
+        <p className="text-xs text-fg-muted">Người {tierIdx! + 1}/10 · {remaining('tier') > 0 ? `Còn ${remaining('tier')} người chưa chọn Tier` : 'Đã đủ Tier'}</p>
+        <div role="radiogroup" aria-label={`Chọn Tier cho ${sheetName(tierPlayer, tierIdx!)}`} className="grid gap-2">
           {TIER_META.map(t => (
             <button key={t.key} type="button" role="radio" aria-checked={tierPlayer.tier === t.key}
               className={cn('flex min-h-12 items-center justify-between gap-3 rounded-btn border px-4 py-2 text-left', tierPlayer.tier === t.key ? 'border-gold bg-gold-tint' : 'border-line-strong bg-surface-2 hover:bg-surface-3')}
@@ -373,7 +376,7 @@ export default function QuickTeam() {
               <button key={g.key} type="button" aria-pressed={selected}
                 className={cn('flex min-h-11 items-center justify-between gap-2 rounded-btn border px-3 py-2 text-left text-sm font-semibold', selected ? 'border-gold bg-gold-tint text-gold' : 'border-line-strong bg-surface-2 hover:bg-surface-3')}
                 onClick={() => (g.single ? pickRank(rankSheet.idx, g.single) : setRankSheet({ ...rankSheet, group: g.key }))}>
-                <span>{g.label}</span><span className="text-xs font-normal text-fg-muted">{g.single ? 'Chọn' : `${g.items.length} bậc`}</span>
+                <RankIcon id={g.key}/>{g.label}<span className="text-xs font-normal text-fg-muted">{g.single ? 'Chọn' : `${g.items.length} bậc`}</span>
               </button>
             )
           })}
@@ -400,7 +403,7 @@ export default function QuickTeam() {
             const gap = result.mode === 'random' ? null : scoreGap(swap(result, swapPlayer.id, op.id))
             return (
               <button key={op.id} type="button" className="flex min-h-11 w-full items-center justify-between gap-3 rounded-btn border border-line bg-surface-2 px-3 py-2 text-left hover:border-line-strong hover:bg-surface-3" onClick={() => doSwap(op.id)}>
-                <span className="flex min-w-0 flex-1 items-center gap-2"><Avatar alt="" name={op.name} size={24} /><span className="text-sm font-semibold break-words">{op.name}</span></span>
+                <span className="flex min-w-0 flex-1 items-center gap-2"><Portrait player={op}/><span className="text-sm font-semibold break-words">{op.name}</span></span>
                 <span className={cn('shrink-0 text-xs whitespace-nowrap', gap === 0 ? 'text-success' : 'text-fg-muted')}>{gap === null ? 'Đổi chỗ' : gap === 0 ? 'Cân bằng' : `Chênh ${fmtNum(gap)}đ`}</span>
               </button>
             )
@@ -415,7 +418,7 @@ export default function QuickTeam() {
 
     <Modal open={clearOpen} onClose={closeClear} title="Xóa toàn bộ danh sách?">
       <div className="flex flex-col gap-4">
-        <p className="text-sm text-fg-muted">Toàn bộ tên, mâm/rank và kết quả chia đội sẽ bị xóa.</p>
+        <p className="text-sm text-fg-muted">Toàn bộ tên, Tier/rank và kết quả chia đội sẽ bị xóa.</p>
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="ghost" onClick={closeClear}>Hủy</Button>
           <Button variant="outline" className="border-danger/50 text-danger hover:bg-danger-bg" onClick={clearAll}>Xóa danh sách</Button>
@@ -450,23 +453,15 @@ function BalanceStrip({ result }: { result: QuickResult }) {
 
 function TeamColumn({ blue, team, mode, disabled, onSwap }: { blue: boolean; team: QuickResult['teamA']; mode: TeamSplitMode; disabled: boolean; onSwap: (id: string) => void }) {
   const title = blue ? 'Đội Xanh' : 'Đội Đỏ'
-  return (
-    <div className={cn('min-w-0 overflow-hidden rounded-card border', blue ? 'border-team-blue/30 bg-team-blue-body' : 'border-team-red/30 bg-team-red-body')}>
-      <div className={cn('flex items-center justify-between gap-2 border-b border-line px-3 py-2', blue ? 'bg-team-blue-bg' : 'bg-team-red-bg')}>
-        <h3 className={cn('font-display text-base font-bold', blue ? 'text-team-blue-fg' : 'text-team-red-fg')}>{title}</h3>
-        <span className="text-xs text-fg-muted">{mode !== 'random' ? `${fmtNum(teamScore(team, mode))}đ · ` : ''}{team.length}/5</span>
-      </div>
-      <ul aria-label={title}>
-        {team.map(p => (
-          <li key={p.id} className="flex h-11 min-w-0 items-center gap-2 border-b border-line pr-2 pl-3 last:border-b-0">
-            <Avatar alt="" name={p.name} size={24} />
-            <span className="min-w-0 flex-1 truncate text-sm font-semibold" title={p.name}>{p.name}</span>
-            {mode !== 'random' && <span className="shrink-0 text-xs whitespace-nowrap text-fg-muted">{levelOf(p, mode)}</span>}
-            <button type="button" disabled={disabled} aria-label={`Đổi chỗ ${p.name}`} onClick={() => onSwap(p.id)}
-              className="min-h-7 shrink-0 rounded-btn border border-line-strong bg-surface-3 px-2 text-xs font-semibold whitespace-nowrap text-fg transition-colors hover:border-gold hover:text-gold disabled:cursor-not-allowed disabled:opacity-45 max-md:min-h-8 max-md:px-3">Đổi chỗ</button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
+  return <div className={blue?'azure':'ruby'}>
+    <h3>{title}</h3>
+    <ul aria-label={title}>{team.map(p=><li key={p.id} data-target={p.id}>
+      <button disabled={disabled} aria-label={'Đổi chỗ '+p.name} onClick={()=>onSwap(p.id)}>
+        <Portrait player={p}/>
+        <strong title={p.name}>{p.name}</strong>
+        {mode!=='random' && <small>{mode==='rank' && <RankIcon id={p.rank}/>}{levelOf(p,mode)}</small>}
+        {!disabled && <span>⇄ Đổi vị trí</span>}
+      </button>
+    </li>)}</ul>
+  </div>
 }

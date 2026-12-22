@@ -19,6 +19,7 @@ import { formats, threshold } from './types'
 import { generate, graphSize, resolve, tied } from './mockGraph'
 import type { GameAssignment, Side } from '../api/supabase/series'
 import { ROOM_DEMO_HEROES } from '../mocks/roomModes'
+import { rosterErrors } from './eligibility'
 import { LANES } from '../components/domain/room-modes/roomFlow'
 const key = 'customaov.competition.v1'
 const change = 'customaov:competition-change'
@@ -33,6 +34,7 @@ function check(value: unknown, code = 'NOT_ALLOWED'): asserts value {
 }
 const person = (m: CommunitySnapshot['members'][number]): Person => ({ ...m, account_id: m.user_id })
 type Store = Directory & {
+  frozen?: Record<string, Record<string,Person[]>>
   events: EventData[]
   rooms: Record<string, Room>
   awards: Award[]
@@ -117,6 +119,13 @@ function seed(): Store {
   team('Sóng Ngầm', ['a-ha', 'a-vanhh', 'a-vy', 'a-bo', 'a-long', 'a-phuc'])
   team('Bão Đêm', ['a-baok', 'a-meo'])
   team('Thiên Hà', ['a-tram'])
+  // The two additional approved squads must also qualify at first open.
+  for(const x of d.teams.slice(2)){
+    while(x.members.length<6){
+      const id=x.captain_id+'-reserve-'+x.members.length
+      x.members.push({account_id:id,user_id:id,display_name:x.name+' '+(x.members.length+1),handle:id,rank:null,lane:null})
+    }
+  }
   team('Chill Club', ['a-nam', 'suthy'], 'chill')
   team(
     'Cú Đêm',
@@ -209,7 +218,7 @@ function finish(d: Store, t: EventData) {
     d.awards.push({
       tournament_id: t.id,
       tournament_name: t.name,
-      team_name: d.teams.find((x) => x.id === winner)!.name,
+      team_name: t.registrations.find(x=>x.team_id===winner)!.team_name,
       account_id: p.account_id,
       earned_at: now(),
     })
@@ -238,7 +247,7 @@ function store() {
   if (!json) save(d)
   for (const x of d.teams) for (const m of x.members) m.captain = m.account_id === x.captain_id
   for (const t of d.events)
-    if (t.state !== 'COMPLETED') {
+    if (t.state !== 'COMPLETED' && !d.frozen?.[t.id]) {
       const used = new Set<string>()
       for (const r of t.registrations) {
         const x = d.teams.find((a) => a.id === r.team_id)
@@ -334,10 +343,13 @@ export function deleteMockTournament(actor: CommunityActor | null, id: string) {
   save(d)
 }
 function live(d: Store, m: Match) {
+  const frozen=d.frozen?.[m.tournament_id]
   return (['a', 'b'] as const).flatMap(
-    (side) =>
-      d.teams.find((x) => x.id === m[side === 'a' ? 'team_a' : 'team_b'])?.members.map((p) => ({ ...p, side })) ??
-      [],
+    (side) => {
+      const id=m[side==='a'?'team_a':'team_b']
+      const members=frozen ? frozen[id??''] : d.teams.find(x=>x.id===id)?.members
+      return (members??[]).map(p=>({...p,side}))
+    },
   )
 }
 function played(r: Room, me: string) {
@@ -577,7 +589,7 @@ export function mock(actor: CommunityActor | null) {
           check(x.members.length < 10, 'TEAM_FULL')
           for (const t of d.events)
             if (
-              t.state !== 'COMPLETED' &&
+              t.state !== 'COMPLETED' && !d.frozen?.[t.id] &&
               t.registrations.some((r) => r.team_id === x.id && r.status === 'approved')
             )
               overlap(t, p.user_id)
@@ -695,6 +707,18 @@ export function mock(actor: CommunityActor | null) {
       const m = t.matches.find((x) => x.node_id === node)
       check(m?.team_a && m.team_b && !m.finalized_at, 'MATCH_NOT_READY')
       if (m.room_id) return m.room_id
+      if(!t.locked_at && !t.matches.some(x=>x.room_id)){
+        const approved=t.registrations.filter(x=>x.status==='approved')
+        check(t.state==='READY' && t.graph && approved.length===t.graph.count &&
+          new Set(Object.values(t.placements)).size===approved.length &&
+          approved.every(x=>Object.values(t.placements).includes(x.team_id)), 'PLACEMENTS_INCOMPLETE')
+        check(!rosterErrors(t).length,'INVALID_TOURNAMENT_ROSTER')
+        d.frozen??={}
+        d.frozen[t.id]=Object.fromEntries(approved.map(x=>[x.team_id,structuredClone(d.teams.find(team=>team.id===x.team_id)!.members)]))
+        t.locked_at=now()
+        t.state='IN_PROGRESS'
+        t.version++
+      }
       const rid = (m.room_id = uuid())
       d.rooms[rid] = {
         room_id: rid,

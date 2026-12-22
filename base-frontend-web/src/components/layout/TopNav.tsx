@@ -127,7 +127,7 @@ export function TopNav() {
 }
 
 const linkCls =
-  'relative flex h-full items-center gap-1 px-2 text-sm whitespace-nowrap transition-colors xl:gap-2 xl:px-3 xl:text-base'
+  'relative flex h-full items-center gap-1 px-1 text-sm whitespace-nowrap transition-colors lg:px-2 xl:gap-2 xl:px-3 xl:text-base'
 
 function TopNavLink({ item, active }: { item: NavItem; active: boolean }) {
   return (

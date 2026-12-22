@@ -1,8 +1,9 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Modal } from '../components/ui/Modal'
 import { Crest } from './Shared'
-import { layout, sourceLabel } from './layout'
+import { openingEnabled, pendingContract, rosterErrors } from './eligibility'
+import { cardHeight, cardWidth, layout, sourceLabel } from './layout'
 import {
   matchLabel as label,
   rosterName,
@@ -105,7 +106,8 @@ export function Bracket({
   send: (a: Admin) => Promise<unknown>
   schedule: boolean
 }) {
-  const [zoom, scale] = useState(1),
+  const [manualZoom, scale] = useState<number | 'fit'>(),
+    [fit, setFit] = useState(1),
     [show, present] = useState(false),
     [pick, select] = useState(''),
     [id, focus] = useState('')
@@ -115,6 +117,28 @@ export function Bracket({
   const graph = t.graph!,
     { cards, edges, width, height, top } = layout(graph)
   const approved = t.registrations.filter((r) => r.status === 'approved')
+  useEffect(() => {
+    const canvas = ref.current
+    if (!canvas || typeof ResizeObserver === 'undefined') return
+    function measure() {
+      if (!canvas?.clientWidth) return
+      const offset = canvas.getBoundingClientRect().top + (show ? 0 : window.scrollY)
+      const available = Math.max(innerHeight * .44, innerHeight - offset - 16)
+      canvas.style.setProperty('--canvas-height', available + 'px')
+      setFit(Math.min((canvas.clientWidth - 2) / width, available / height))
+    }
+    const observer = new ResizeObserver(measure)
+    observer.observe(canvas)
+    if (canvas.parentElement) observer.observe(canvas.parentElement)
+    window.addEventListener('resize',measure)
+    return () => { observer.disconnect(); window.removeEventListener('resize',measure) }
+  }, [width, height, show, schedule])
+  const zoom = manualZoom === 'fit' ? Math.min(2, fit) : manualZoom ?? Math.max(.8, Math.min(1.65, fit))
+  const [follow,track]=useState('')
+  const [round,chooseRound]=useState('')
+  const groupOf=(id:string)=>id.split(':').at(-1)!.split('-')[0]
+  const stages=[...new Set(cards.map(c=>groupOf(c.n.id)))]
+  const involves=(m?:Match)=>!!follow && (m?.team_a===follow||m?.team_b===follow)
   const matches = new Map(t.matches.map((m) => [m.node_id, m]))
   const nodes = new Map(graph.nodes.map((node) => [node.id, node]))
   const rounds = new Map<string, number>()
@@ -122,7 +146,12 @@ export function Bracket({
     const round = node.id.split('-')[0]
     rounds.set(round, (rounds.get(round) ?? 0) + 1)
   }
-  const editable = t.can_manage && !t.locked_at && !show && !schedule
+  const opened=t.matches.some(x=>x.room_id)
+  const issues=t.can_manage&&!opened?rosterErrors(t):[]
+  if (t.can_manage && !opened && graph.initial.some(s => !t.placements[s.slot])) {
+    issues.unshift('Xếp đủ đội vào tất cả vị trí ban đầu trước khi mở phòng đầu tiên.')
+  }
+  const editable = t.can_manage && !opened && !t.locked_at && !show && !schedule
   const m = matches.get(id)
   const place = async (slot: number, team_id: string | null) => {
     if (editable && (await send({ type: 'place', slot: String(slot), team_id }))) select('')
@@ -177,6 +206,8 @@ export function Bracket({
     return (
       <button
         key={n.id}
+        data-final={n.id === graph.final}
+        data-follow={involves(match)}
         data-live={match.room_phase === 'IN_GAME' && !match.finalized_at && !match.result_type}
         data-open={!!match.room_id && !match.finalized_at && !match.result_type && match.room_phase !== null &&
           (!match.room_phase || ['OPEN', 'PREPARING', 'BETWEEN_GAMES', 'IN_GAME'].includes(match.room_phase))}
@@ -255,13 +286,13 @@ export function Bracket({
         </h2>
       )}
       {editable && (
-        <section className="plate stack">
-          <h3>
+        <details className="plate" open={Object.keys(t.placements).length<approved.length}>
+          <summary>
             Xếp đội · {Object.keys(t.placements).length}/{approved.length}
-          </h3>
+          </summary>
           <p>Kéo đội vào vị trí hoặc chọn đội rồi chọn ô. Chọn ô đã có đội để đổi chỗ.</p>
           <div className="line">
-            {approved.map((r) => {
+            {approved.filter(r=>!Object.values(t.placements).includes(r.team_id)).map((r) => {
               const captain = r.roster.find((p) => p.account_id === r.captain_id || p.captain)
               const slot = Object.keys(t.placements).find((key) => t.placements[key] === r.team_id)
               return (
@@ -287,29 +318,25 @@ export function Bracket({
             })}
           </div>
           <div className="tiles">{graph.initial.map(control)}</div>
-        </section>
+        </details>
       )}
-      {t.locked_at && !show && <small>Đã khóa xếp đội từ khi giải bắt đầu.</small>}
+      {t.locked_at && !show && <small>Đã khóa xếp đội. BTC vẫn có thể điều hành từng trận.</small>}
+      {!t.locked_at && opened && !show && <small role="status">Giải đã có phòng nhưng máy chủ chưa xác nhận khóa. Tạm ngừng xếp đội.</small>}
       {schedule ? (
         <div className="tiles">
           {[...t.matches].sort((a, b) => (a.scheduled_at || 'z').localeCompare(b.scheduled_at || 'z')).map(card)}
         </div>
       ) : (
         <>
-          <div className="line">
+          <div className="line bracket-tools">
+            <select aria-label="Theo dõi đội" value={follow} onChange={e=>track(e.target.value)}>
+              <option value="">Đường đi của đội</option>
+              {approved.map(r=><option key={r.id} value={r.team_id}>{r.team_name}</option>)}
+            </select>
             <button onClick={() => scale(Math.max(0.25, zoom - 0.15))}>−</button>
             <button onClick={() => scale(1)}>{Math.round(zoom * 100)}%</button>
             <button onClick={() => scale(Math.min(2, zoom + 0.15))}>+</button>
-            <button
-              onClick={() =>
-                scale(
-                  Math.max(
-                    0.1,
-                    Math.min(2, (ref.current?.clientWidth || 800) / width, (innerHeight * 0.72) / height),
-                  ),
-                )
-              }
-            >
+            <button onClick={() => scale('fit')}>
               Vừa khung
             </button>
             <button
@@ -331,7 +358,21 @@ export function Bracket({
               </div>
             </div>
           ))}
-          <div className="canvas" ref={ref} tabIndex={0}>
+          <div className="round-view">
+            <select aria-label="Chọn vòng" value={round||stages[0]} onChange={e=>chooseRound(e.target.value)}>
+              {stages.map(s=><option key={s} value={s}>{s==='GF'?'Chung kết':s.startsWith('L')?'Nhánh thua':t.format==='DE'?'Nhánh thắng':'Vòng đấu'} · {s}</option>)}
+            </select>
+            {cards.filter(c=>groupOf(c.n.id)===(round||stages[0])).map(c=>card(matches.get(c.n.id)!))}
+          </div>
+          <div className="canvas" ref={ref} tabIndex={0} aria-label="Sơ đồ thi đấu"
+            onPointerDown={e=>{
+              if(e.pointerType!=='mouse'||e.button!==0||(e.target as Element).closest('button'))return
+              e.currentTarget.setPointerCapture(e.pointerId)
+            }}
+            onPointerMove={e=>{
+              if(e.pointerType==='mouse' && e.currentTarget.hasPointerCapture(e.pointerId))
+                e.currentTarget.scrollBy(-e.movementX,-e.movementY)
+            }}>
             <div style={{ width: width * zoom, height: height * zoom, overflow: 'hidden', marginInline: 'auto' }}>
               <div
                 style={{
@@ -348,15 +389,15 @@ export function Bracket({
                       key={i}
                       d={edge.path}
                       fill="none"
-                      stroke={edge.loss ? '#e39770' : '#8298b1'}
-                      strokeWidth={2}
+                      stroke={involves(matches.get(edge.from))&&involves(matches.get(edge.to))?'#f7c974':edge.loss ? '#e39770' : '#8298b1'}
+                      strokeWidth={involves(matches.get(edge.from))&&involves(matches.get(edge.to))?4:2}
                       strokeDasharray={edge.loss ? '5 4' : undefined}
                     />
                   ))}
                 </svg>
                 {t.format === 'DE' && <b style={{ position: 'absolute', top, left: 8 }}>Nhánh thua · đường đứt</b>}
                 {cards.map(({ n, x, y }) => (
-                  <div style={{ position: 'absolute', left: x, top: y, width: 264 }} key={n.id}>
+                  <div style={{ position: 'absolute', left: x, top: y, width: cardWidth, height: cardHeight }} key={n.id}>
                     {card(matches.get(n.id)!)}
                   </div>
                 ))}
@@ -370,7 +411,7 @@ export function Bracket({
           <div className="cup stack">
             <MatchSummary match={m} />
             {graph.nodes.find((n) => n.id === id)?.sources.map((s, i) => <small key={i}>{sourceLabel(s)}</small>)}
-            {m.reason && <p>{m.reason}</p>}
+            {t.can_manage&&m.reason && <p>{m.reason}</p>}
             {t.can_manage && !m.finalized_at && (
               <form
                 key={JSON.stringify([id, m.best_of, m.scheduled_at])}
@@ -407,13 +448,19 @@ export function Bracket({
                 <button disabled={q.busy}>Lưu lịch và thể thức</button>
               </form>
             )}
+            {t.can_manage&&!m.room_id&&!m.finalized_at&&<>
+              {!openingEnabled&&<p role="alert">{pendingContract}</p>}
+              {!opened&&<p>Mở phòng đầu tiên sẽ chốt danh sách và nhánh của toàn giải, kể cả các đội chưa đấu.</p>}
+              {issues.map((issue,i)=><p role="alert" key={i}>{issue}</p>)}
+            </>}
             {m.team_a && m.team_b && (m.room_id || (t.can_manage && !m.finalized_at)) && q.actor && (
               <button
                 className="gold"
-                disabled={q.busy}
+                disabled={q.busy||(!m.room_id&&(!openingEnabled||!!issues.length))}
                 onClick={async () => {
+                  if(!opened&&!confirm('Chốt danh sách tất cả đội và khóa sơ đồ toàn giải khi mở phòng thành công?'))return
                   const rid =
-                    t.can_manage && !m.finalized_at
+                    t.can_manage && !m.finalized_at && !m.room_id
                       ? (await q.run(id, (api) => api.open(t.id, id)))?.result
                       : m.room_id
                   if (rid) nav('/tournaments/' + t.id + '/rooms/' + rid)

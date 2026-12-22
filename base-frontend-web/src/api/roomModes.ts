@@ -35,6 +35,8 @@ async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
     if(error.code==='40001')throw new Error('Phòng vừa thay đổi. Hãy tải lại trạng thái rồi thao tác lại.')
     if(error.code==='42501')throw new Error('Bạn không còn quyền truy cập hoặc điều hành phòng này.')
     const raw=error.message??''
+    if(raw.startsWith('Dòng ')) throw new Error(raw)
+    if(error.code==='PGRST202') throw new Error('Máy chủ chưa hỗ trợ thao tác này.')
     if(/FINALIZED/.test(raw))throw new Error('Kết quả đã xác nhận; không thể thay đổi trận này.')
     if(/INVALID_PREPARATION|INVALID_PHASE/.test(raw))throw new Error('Đợt chuẩn bị hoặc trạng thái phòng đã thay đổi. Hãy tải lại.')
     if(/INVALID_GAME_STATE/.test(raw))throw new Error('Ván này không còn đang diễn ra. Hãy tải lại.')
@@ -117,16 +119,33 @@ export async function readRoomV2(roomId: string): Promise<RoomV2State> {
   }
   return rpc('read_room_state_v2',{p_room_id:roomId})
 }
-export async function commandRoomV2(actor: RoomV2Actor, roomId: string, version: number, commandId: string, action: RoomV2Action): Promise<void> {
+export async function commandRoomV2(actor: RoomV2Actor, roomId: string, version: number, commandId: string, action: RoomV2Action): Promise<number> {
   if (DATA_SOURCE === 'mock') {
     // Serialize cross-tab read/modify/write when the browser provides Web Locks.
-    const apply=()=>save(changeRoomModesDemo(load(),actor,roomId,version,commandId,action))
-    if (navigator.locks) await navigator.locks.request(KEY,apply); else apply()
-    return
+    const apply=async()=>{
+      const store=load()
+      if(action.kind==='batch' && !store.receipts[roomId+':'+commandId]){
+        const { readCommunity }=await import('./community')
+        const event=store.rooms[roomId]?.room.community_event_id
+        const groups=new Map<string,import('./communityTypes').CommunitySnapshot>()
+        for(const [i,p] of action.people.entries()) if('userId' in p){
+          const c=groups.get(p.communityId) ?? await readCommunity({...actor,name:''},p.communityId)
+          groups.set(p.communityId,c)
+          const member=c.members.find(m=>m.user_id===p.userId)
+          if(!c.my_role || !member || (event && !c.events.some(e=>e.id===event)) || member.display_name!==p.name)
+            throw Error('Dòng '+(i+1)+': Kiểm tra lại thành viên và cộng đồng của phòng.')
+        }
+      }
+      save(changeRoomModesDemo(load(),actor,roomId,version,commandId,action))
+    }
+    if (navigator.locks) await navigator.locks.request(KEY,apply); else await apply()
+    return version+1
   }
   const args: Record<string,unknown>={p_room_id:roomId,p_version:version,p_command_id:commandId}
   let name: string
   switch(action.kind) {
+    case 'fifo': name='rotate_series_fifo_v2'; break
+    case 'batch': name='add_room_batch_v2'; args.p_people=action.people; break
     case 'prepare': name='prepare_game_v2'; break
     case 'add': name='add_room_player_v2'; args.p_display_name=action.name; break
     case 'close': name='close_room_v2'; break
@@ -148,7 +167,8 @@ export async function commandRoomV2(actor: RoomV2Actor, roomId: string, version:
     case 'requeue': name='requeue_room_member_v2'; args.p_member_id=action.memberId; break
     case 'lobby': name='set_game_lobby_code_v2'; Object.assign(args,{p_game_id:action.gameId,p_code:action.code}); break
   }
-  await rpc(name,args)
+  // queue_changed may increment the version once per ticket before room_v2_finish.
+  return (await rpc<{version:number}>(name,args)).version
 }
 /** In-game room ID of one Game: only the Host and its ten players can read it (never part of Room state). */
 export async function lobbyCodeRoomV2(actor: RoomV2Actor, gameId: string): Promise<RoomV2LobbyCode> {

@@ -1,4 +1,5 @@
 import { DATA_SOURCE } from '../api'
+import { openingEnabled } from './eligibility'
 import { getSupabaseClient } from '../api/supabase/client'
 import type { CommunityActor } from '../api/communityTypes'
 import { createMockTournament, deleteMockTournament, mock, subscribeMockCompetition } from './mock'
@@ -32,10 +33,14 @@ export function competition(actor: CommunityActor | null): ReturnType<typeof moc
     command: (p_action, p_command_id) => rpc<Receipt>('command_competition', { p_command_id, p_action }),
     tie: (t, p_group, p_order) =>
       rpc<void>('resolve_competition_tie', { p_tournament_id: t.id, p_version: t.version, p_group, p_order }),
-    open: (p_tournament_id, p_node_id) => rpc<string>('open_competition_room', { p_tournament_id, p_node_id }),
+    open: async (p_tournament_id, p_node_id) => {
+      if(!openingEnabled) throw Error('CONTRACT_PENDING')
+      return rpc<string>('open_competition_room', { p_tournament_id, p_node_id })
+    },
     readRoom: (p_room_id) => rpc<Room>('read_competition_room', { p_room_id }),
     lobby: (p_game_id) => rpc('read_game_lobby_code_v2', { p_game_id }),
     async play(room, a, p_command_id) {
+      if(!openingEnabled) throw Error('CONTRACT_PENDING')
       const args = { p_room_id: room.room_id, p_version: room.version, p_command_id }
       if (a.type === 'assign' || a.type === 'lobby') {
         const p_game_id = room.active_game?.game.id
@@ -48,6 +53,8 @@ export function competition(actor: CommunityActor | null): ReturnType<typeof moc
   }
 }
 const errors: Record<string, string> = {
+  CONTRACT_PENDING:'Chưa xác minh khóa danh sách toàn giải.',
+  INVALID_TOURNAMENT_ROSTER:'Kiểm tra đội trưởng và 5–10 thành viên của từng đội.',
   'Complete assignments first': 'Hãy chọn đủ tướng và đường cho cả 10 người hoặc xóa toàn bộ phân công rồi lưu trước khi xác nhận.',
   'Invalid or duplicate assignment': 'Tướng hoặc đường không hợp lệ hoặc trùng trong đội.',
   'Lobby code access denied': 'Chỉ người được cấp quyền trong ván mới xem được mã phòng.',

@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
 import { ArrowRight, Sparkles } from 'lucide-react'
 import { ButtonLink } from '../components/ui/Button'
-import { Card, Eyebrow } from '../components/ui/primitives'
+import { Card } from '../components/ui/primitives'
 import UltimateSplitDemo from '../components/domain/ultimate-split/UltimateSplitDemo'
+import { PageHeader } from '../components/layout/PageHeader'
 
 const shot = (name: string) => `/about/${name}`
 
@@ -73,7 +74,7 @@ const UNFINISHED = [
 ]
 
 const TOC = [
-  ['khoi-nguyen', '1. Xếp Mâm Đại Pháp'],
+  ['khoi-nguyen', '1. Xếp Tier Đại Pháp'],
   ['huy-hoang', '2. Bài toán mới'],
   ['phi-thang', '3. Phi thăng'],
   ['dai-chieu', '4. Đại chiêu chia đội'],
@@ -84,12 +85,9 @@ const TOC = [
 export default function About() {
   return (
     <article className="pb-16">
-      <header className="grid items-center gap-8 pt-8 md:pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12">
+      <PageHeader art="about" title="CustomAOV Ký" description="Từ cái bàn chia đội đến tông môn Liên Quân." />
+      <div className="mt-6 grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
         <div className="min-w-0">
-        <Eyebrow className="text-sm">Câu chuyện CustomAOV</Eyebrow>
-        <h1 className="mt-2 font-display text-4xl leading-tight font-bold text-balance">
-          CustomAOV Ký: từ cái bàn chia đội <span className="text-gold-gradient">đến tông môn Liên Quân</span>
-        </h1>
         <p className="mt-4 text-lg text-fg/90">
           Web này giúp anh em chơi Liên Quân tổ chức kèo custom cho đỡ cãi nhau: chia đội công bằng theo trình thật, mở
           phòng đánh nhiều ván, lập cộng đồng, rồi tiến tới lưu thông số để chống smurf. Muốn biết vì sao nó ra đời thì
@@ -114,12 +112,12 @@ export default function About() {
           />
           <figcaption className="mt-2 text-sm text-fg-muted">Đại chiêu Thần trận chia 10 người thành hai đội cân điểm.</figcaption>
         </figure>
-      </header>
+      </div>
 
       <div className="mt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_224px] lg:gap-12">
       <div className="min-w-0">
 
-      <Chapter id="khoi-nguyen" no="Chương 1" title="Xếp Mâm Đại Pháp">
+      <Chapter id="khoi-nguyen" no="Chương 1" title="Xếp Tier Đại Pháp">
         <p>
           Thuở hỗn độn sơ khai, khi Thiên Đạo Garena chưa thèm để ý tới đám phàm nhân hay leo rank, có một nhóm đạo hữu
           ngày ngày tụ tập đánh custom nội bộ cho vui. Người cầm trịch là <strong>Vũ</strong>, tu vi khi ấy chỉ ở Luyện
@@ -131,8 +129,8 @@ export default function About() {
         <p>
           Vũ đi khắp giang hồ tìm pháp bảo chia đội. Bên Liên Minh bảo vật nhiều như lá mùa thu, bên Liên Quân đếm trên
           đầu ngón tay, mà món nào cũng chưa hợp ý tông môn: lúc muốn random cho vui, lúc muốn chia đều sức mạnh thật sự,
-          lúc lại muốn random cả đường lẫn tướng. Thế là Vũ bế quan, luyện ra <strong>Xếp Mâm Đại Pháp</strong>: chia
-          người theo 5 mâm, mâm 1 là trùm nặng 8 điểm, rồi tới 4, 2, 1, mâm 5 chỉ nặng 0,5. Ai trình tới đâu ngồi mâm đó,
+          lúc lại muốn random cả đường lẫn tướng. Thế là Vũ bế quan, luyện ra <strong>Xếp Tier Đại Pháp</strong>: chia
+          người theo 5 Tier, Tier 1 là trùm nặng 8 điểm, rồi tới 4, 2, 1, Tier 5 chỉ nặng 0,5. Trình tới đâu xếp Tier tới đó,
           không cần nhìn rank.
         </p>
         <p>
@@ -182,15 +180,15 @@ export default function About() {
           title="Chia đội nhanh: không cần đăng nhập"
           shots={
             <>
-              <Shot src="quick-team.webp" alt="Màn Chia đội nhanh với hai đội Xanh và Đỏ đã chia theo mâm" caption="Nhập 10 người, chọn Theo mâm, bấm chia là có hai đội kèm tổng điểm." width={1100} height={1046} />
-              <Shot src="quick-team-mobile.webp" alt="Chia đội nhanh trên điện thoại" caption="Trên điện thoại cũng chia được, dán thẳng vào Zalo." width={764} height={1560} narrow />
+              <Shot src="quick-team.webp" alt="Màn Chia đội nhanh với hai đội Xanh và Đỏ đã chia theo Tier" caption="Nhập 10 người, chọn Theo Tier, bấm chia là có hai đội kèm tổng điểm." width={1440} height={980} />
+              <Shot src="quick-team-mobile.webp" alt="Chia đội nhanh trên điện thoại" caption="Trên điện thoại cũng chia được, dán thẳng vào Zalo." width={390} height={1100} narrow />
             </>
           }
         >
           <p>Nhập 10 người rồi chọn một trong ba tâm pháp:</p>
           <ul className="flex list-disc flex-col gap-2 pl-6">
             <li><strong>Ngẫu nhiên:</strong> phó mặc số trời.</li>
-            <li><strong>Theo mâm:</strong> Xếp Mâm Đại Pháp, cách mặc định.</li>
+            <li><strong>Theo Tier:</strong> Xếp Tier Đại Pháp, cách mặc định.</li>
             <li><strong>Theo rank:</strong> đủ 32 cảnh giới, từ Đồng III tới Chiến Thần.</li>
           </ul>
           <p>
@@ -203,9 +201,9 @@ export default function About() {
           title="Phòng: đánh nhiều ván không phải gom lại từ đầu"
           shots={
             <>
-              <Shot src="room-split.webp" alt="Phòng ở bước chia đội, có hàng chờ" caption="Gom người, hàng chờ, chia đội rồi bấm Bắt đầu trận để khóa đội hình." width={2560} height={1472} span />
-              <Shot src="room-ingame.webp" alt="Phòng đang đấu, đã xếp đường và tướng" caption="Đang đấu: xếp đường và tướng, gửi ID phòng trong game." width={1744} height={934} span />
-              <Shot src="room-result.webp" alt="Nhập kết quả và tỷ số loạt BO" caption="Nhập kết quả, theo dõi tỷ số loạt và lịch sử từng ván." width={2560} height={1472} span />
+              <Shot src="room-split.webp" alt="Phòng ở bước chia đội, có hàng chờ" caption="Gom người, hàng chờ, chia đội rồi bấm Bắt đầu trận để khóa đội hình." width={1440} height={980} span />
+              <Shot src="room-ingame.webp" alt="Phòng đang đấu, đã xếp đường và tướng" caption="Đang đấu: xếp đường và tướng, gửi ID phòng trong game." width={1440} height={980} span />
+              <Shot src="room-result.webp" alt="Kết quả ván và tỷ số loạt BO" caption="Nhập kết quả, theo dõi tỷ số loạt và lịch sử từng ván." width={1440} height={980} span />
             </>
           }
         >
@@ -222,8 +220,8 @@ export default function About() {
           title="Cộng đồng: bang hội, bảng tin và lịch kèo"
           shots={
             <>
-              <Shot src="community-feed.webp" alt="Bảng tin của một cộng đồng" caption="Bảng tin: đăng bài, ghim, thích, bình luận." width={2560} height={1472} span />
-              <Shot src="community-schedule.webp" alt="Lịch kèo của một cộng đồng" caption="Lịch kèo: đăng ký, dự bị, phòng tự mở trước giờ hẹn." width={1648} height={1364} span />
+              <Shot src="community-feed.webp" alt="Bảng tin của một cộng đồng" caption="Bảng tin: đăng bài, ghim, thích, bình luận." width={1440} height={980} span />
+              <Shot src="community-schedule.webp" alt="Lịch kèo của một cộng đồng" caption="Lịch kèo: đăng ký, dự bị, phòng tự mở trước giờ hẹn." width={1440} height={980} span />
             </>
           }
         >
@@ -236,7 +234,7 @@ export default function About() {
 
         <Feature
           title="Võ Lâm Đại Hội (giải đấu) và phân cấp tông môn"
-          shots={<Shot src="tournaments.webp" alt="Danh sách giải đấu cộng đồng" caption="Danh sách giải đấu, hiện còn là dữ liệu mẫu." width={2560} height={1364} span />}
+          shots={<Shot src="tournaments.webp" alt="Danh sách giải đấu cộng đồng" caption="Danh sách giải đấu minh họa trong chế độ demo." width={1440} height={980} span />}
         >
           <p>Tạo giải, đăng ký đội (5 chính, tối đa 2 dự bị), bốc thăm nhánh loại trực tiếp, nhập tỉ số. Đất của Việt Hoàng, đang xây tiếp.</p>
           <p>
@@ -295,7 +293,7 @@ export default function About() {
       <Card id="tom-lai" className="mt-16 scroll-mt-24 p-6 md:p-8">
         <h2 className="font-display text-2xl font-bold">Tóm lại cho người không biết gì</h2>
         <ul className="mt-4 flex list-disc flex-col gap-2 pl-6 text-base text-fg/90">
-          <li>Chia đội công bằng theo trình thật (theo mâm), không chỉ theo rank. Chia nhanh thì không cần đăng nhập.</li>
+          <li>Chia đội công bằng theo trình thật bằng Tier hoặc rank. Chia nhanh dùng được khi chưa đăng nhập.</li>
           <li>Phòng đấu có hàng chờ, BO3/BO5/BO7, xếp đường và tướng, ghi kết quả và khóa lại để không ai sửa bậy.</li>
           <li>Cộng đồng có bảng tin, lịch kèo, xếp hạng. Giải đấu đang làm.</li>
           <li>Sau này: lưu thông số người chơi để chống smurf, phân tích lối chơi.</li>

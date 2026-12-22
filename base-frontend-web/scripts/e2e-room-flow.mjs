@@ -33,6 +33,7 @@ async function create(name, bo) {
   await page.goto(new URL('/rooms/new', target).href);
   await page.getByLabel('Tên phòng').fill(name);
   await btn('Tạo phòng').click();
+  await btn('Sửa cấu hình').click();
   await page.getByRole('heading', { name: 'Cấu hình trận' }).waitFor();
   await page.getByRole('radio', { name: new RegExp(`^${bo ? `BO${bo}` : 'Từng ván'}`) }).click();
   await page.getByRole('radio', { name: /^Vui vẻ/ }).click();

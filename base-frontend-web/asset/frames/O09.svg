@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1920" height="1080" viewBox="0 0 1920 1080">
+<g aria-label="O09 • Tạm nghỉ">
+<rect x="0" y="0" width="1920" height="1080" rx="0" fill="#071324" fill-opacity="1"/>
+<defs><clipPath id="cp2"><rect x="0" y="0" width="1920" height="1080" rx="0"/></clipPath></defs><image clip-path="url(#cp2)" x="0.00" y="-49.50" width="1920.00" height="1179.00" xlink:href="../skins/01-Dau-an-Viet/03-Ilumia-Thien-Nu-Ao-Dai.jpg" preserveAspectRatio="none"/>
+<rect x="0" y="0" width="1920" height="1080" rx="0" fill="#071324" fill-opacity="0.02"/>
+<defs><linearGradient id="g4" x2="0" y2="1"><stop stop-color="#071324" stop-opacity="0.84"/><stop offset="1" stop-color="#071324" stop-opacity="0"/></linearGradient></defs>
+<rect x="0" y="0" width="1920" height="260" rx="0" fill="url(#g4)" fill-opacity="1"/>
+<defs><linearGradient id="g6" x2="0" y2="1"><stop stop-color="#071324" stop-opacity="0"/><stop offset="1" stop-color="#071324" stop-opacity="0.98"/></linearGradient></defs>
+<rect x="0" y="668" width="1920" height="412" rx="0" fill="url(#g6)" fill-opacity="1"/>
+<polygon points="126.00,110.75 126.00,97.10 115.99,80.72 97.79,72.53 113.26,89.82 108.71,89.82" fill="#F7C974" opacity="1"/>
+<polygon points="126.00,110.75 126.00,97.10 136.01,80.72 154.21,72.53 138.74,89.82 143.29,89.82" fill="#F7C974" opacity="1"/>
+<polygon points="126.00,64.34 132.37,78.90 126.00,90.73 119.63,78.90" fill="#F7C974" opacity="1"/>
+<text xml:space="preserve" x="164.00" y="99" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="34" letter-spacing="0" fill="#F4FAFF">CUSTOMAOV</text>
+<text xml:space="preserve" x="1397.32" y="98" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="3" fill="#FFE9B7">ARENA HÀ NỘI     /     MÙA ĐÔNG</text>
+<defs><linearGradient id="g13" x2="1" y2="0"><stop stop-color="#071324" stop-opacity="0"/><stop offset="1" stop-color="#071324" stop-opacity="0.98"/></linearGradient></defs>
+<rect x="625" y="0" width="1295" height="1080" rx="0" fill="url(#g13)" fill-opacity="1"/>
+<text xml:space="preserve" x="1372.83" y="373" font-family="Inter" font-weight="700" font-style="normal" font-size="25" letter-spacing="4" fill="#FFE9B7">CHUNG KẾT TỔNG    /    BO5</text>
+<text xml:space="preserve" x="1300.36" y="561" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="155" letter-spacing="0" fill="#F4FAFF">TẠM NGHỈ</text>
+<text xml:space="preserve" x="1342.93" y="642" font-family="Inter" font-weight="400" font-style="normal" font-size="34" letter-spacing="0" fill="#F4FAFF">Trận đấu sẽ trở lại sau ít phút</text>
+<text xml:space="preserve" x="1490.06" y="963" font-family="Inter" font-weight="700" font-style="normal" font-size="28" letter-spacing="4" fill="#F7C974">CÚP THIÊN QUANG</text>
+</g></svg>

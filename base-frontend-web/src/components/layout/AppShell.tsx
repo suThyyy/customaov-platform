@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { BottomNav } from './BottomNav'
 import { Container } from './Container'
@@ -6,25 +6,41 @@ import { Footer } from './Footer'
 import { TopNav } from './TopNav'
 import { useRouteScroll } from './hooks'
 
-/** Trang công cụ dùng container rộng 1440px (chi tiết phòng); còn lại 1200px */
-const isWideRoute = (pathname: string) => /^\/rooms\/[^/]+$/.test(pathname) && pathname !== '/rooms/new'
+/** Sảnh và bàn điều khiển phòng dùng khung 1440px. */
+const isWideRoute = (pathname: string) =>
+  pathname === '/dashboard' || pathname === '/rooms' || (/^\/rooms\/[^/]+$/.test(pathname) && pathname !== '/rooms/new') ||
+  /^\/tournaments\/[^/]+\/rooms\/[^/]+$/.test(pathname)
 
 /** Khung cho các trang nội bộ: TopNav sticky + nội dung căn giữa + Footer (+ BottomNav trên mobile) */
 export function AppShell() {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
+  const create = ['/rooms/new','/tournaments/new','/communities/new'].includes(pathname)
+  const operational = /^\/rooms\/[^/]+$|^\/tournaments\/[^/]+\/rooms\//.test(pathname) ||
+    (/^\/tournaments\/[^/]+$/.test(pathname) && new URLSearchParams(search).get('view') !== 'overview')
   const mainRef = useRef<HTMLElement>(null)
   useRouteScroll(mainRef)
+  useLayoutEffect(() => {
+    const main = mainRef.current
+    if (!main || typeof ResizeObserver === 'undefined') return
+    const measure = () => main.style.setProperty('--shell-top', (main.getBoundingClientRect().top + window.scrollY) + 'px')
+    const observer = new ResizeObserver(measure)
+    measure()
+    for (const element of [main, main.previousElementSibling, ...document.querySelectorAll('#root > *')]) {
+      if (element) observer.observe(element)
+    }
+    return () => observer.disconnect()
+  }, [pathname])
 
   return (
-    <div className="pb-bottom-nav flex min-h-dvh flex-col bg-bg">
+    <div className={`pb-bottom-nav flex ${create || operational ? '' : 'min-h-dvh'} flex-col bg-bg`} data-tq={pathname.split('/')[1]}>
       <SkipLink />
       <TopNav />
-      <main id="main" ref={mainRef} tabIndex={-1} className="min-w-0 flex-1 outline-none">
-        <Container wide={isWideRoute(pathname)}>
+      <main id="main" ref={mainRef} tabIndex={-1} className="tq-viewport min-w-0 flex-1 outline-none">
+        <Container wide={isWideRoute(pathname) || operational || pathname === '/quick-team'}>
           <Outlet />
         </Container>
       </main>
-      <Footer />
+      {!create && !operational && pathname !== '/quick-team' && <Footer />}
       <BottomNav />
     </div>
   )

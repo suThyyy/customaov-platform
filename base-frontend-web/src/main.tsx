@@ -1,10 +1,15 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import App from './App'
+import './thienQuang.css'
+import './layouts.css'
+import { lazy, Suspense } from 'react'
+const App = location.pathname==='/obs'
+  ? lazy(()=>import('./broadcast/Broadcast').then(m=>({default:m.Source})))
+  : lazy(()=>import('./App'))
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <Suspense fallback={null}><App /></Suspense>
   </StrictMode>,
 )

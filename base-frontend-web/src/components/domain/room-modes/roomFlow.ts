@@ -11,7 +11,7 @@ export const LANES: [GameLane, string][] = [['top', 'Top'], ['jungle', 'Rừng']
 export const laneLabel = (lane: GameLane | null | undefined) => LANES.find(([id]) => id === lane)?.[1] ?? ''
 export const SPLIT_TOOLS: { key: SplitTool; label: string; desc: string }[] = [
   { key: 'random', label: 'Ngẫu nhiên', desc: 'Chia ngẫu nhiên hai đội 5v5' },
-  { key: 'tier', label: 'Theo mâm', desc: 'Cân theo mâm 1–5 do chủ phòng chọn' },
+  { key: 'tier', label: 'Theo Tier', desc: 'Cân theo Tier 1–5 do chủ phòng chọn' },
   { key: 'rank', label: 'Theo rank', desc: 'Cân theo bậc rank Liên Quân' },
 ]
 export const FORMATS: { bo: Format; label: string; desc: string }[] = [
@@ -32,7 +32,7 @@ export function levelScore(mode: SplitTool, value: string | null | undefined): n
   return null
 }
 export const levelText = (mode: SplitTool, value: string | null | undefined) =>
-  mode === 'tier' ? (levelScore(mode, value) !== null ? `Mâm ${value}` : 'Chưa chọn') : rankLabel(value ?? '') || 'Chưa chọn'
+  mode === 'tier' ? (levelScore(mode, value) !== null ? `Tier ${value}` : 'Chưa chọn') : rankLabel(value ?? '') || 'Chưa chọn'
 export const missingLevels = (ids: string[], mode: SplitTool, levels: Record<string, string>) =>
   mode === 'random' ? [] : ids.filter(id => levelScore(mode, levels[id]) === null)
 
@@ -40,7 +40,7 @@ export const missingLevels = (ids: string[], mode: SplitTool, levels: Record<str
 export function splitRoster(ids: string[], mode: SplitTool, levels: Record<string, string>): Record<string, Side> {
   if (ids.length !== 10) throw new Error(`Thiếu ${10 - ids.length} người để đủ 5v5.`)
   const missing = missingLevels(ids, mode, levels)
-  if (missing.length) throw new Error(`Còn ${missing.length} người chưa chọn ${mode === 'tier' ? 'mâm' : 'rank'}.`)
+  if (missing.length) throw new Error(`Còn ${missing.length} người chưa chọn ${mode === 'tier' ? 'Tier' : 'rank'}.`)
   const entries = ids.map(id => ({ id, score: levelScore(mode, levels[id]) ?? 0 }))
   const result = mode === 'random' ? splitTeams5v5(entries, { mode: 'random' })
     : splitTeams5v5(entries, { mode, balanceLevel: DEFAULT_BALANCE_LEVEL, scores: Object.fromEntries(entries.map(p => [p.id, p.score])), getScoreKey: p => p.id })
@@ -90,4 +90,15 @@ export function openGameHref(ua: string): string {
   if (/Android/.test(ua)) return `intent://open#Intent;scheme=ngame1137;package=com.garena.game.kgvn;S.browser_fallback_url=${play};end`
   if (/iPhone|iPad/.test(ua)) return 'https://apps.apple.com/vn/app/id1150288115'
   return ''
+}
+
+export function turnPreview(s:RoomV2State,keep:boolean){
+  const active=new Set(s.members.filter(m=>m.status==='active').map(m=>m.id))
+  const game=s.games.filter(g=>!g.cancelled_at).at(-1)
+  const played=s.gamePlayers.filter(p=>p.game_id===game?.id&&active.has(p.member_id)).sort((a,b)=>a.slot-b.slot).map(p=>p.member_id)
+  const waiting=s.queue.filter(q=>q.status==='waiting'&&active.has(q.member_id)&&!played.includes(q.member_id)).sort((a,b)=>a.queue_seq-b.queue_seq).map(q=>q.member_id)
+  const order=[...waiting,...played]
+  const team=keep?played:order.slice(0,10)
+  const names=(ids:string[])=>ids.map(id=>s.members.find(m=>m.id===id)?.display_name).join(', ')||'Không có'
+  return 'Vào sân · '+names(team.filter(id=>!played.includes(id)))+' / Ra sân · '+names(played.filter(id=>!team.includes(id)))+' / Còn chờ · '+names(keep?waiting:order.slice(10))
 }

@@ -199,8 +199,8 @@ type ActiveRoomsCardProps = RoomHandlers & {
   id?: string
   /** Người dùng hiện tại — để nhận biết "Phòng của bạn" */
   userId?: string
-  onMore: (room: Room) => void
-  onSeeAll: () => void
+  onMore?: (room: Room) => void
+  onSeeAll?: () => void
   /** Hành động trong empty state */
   onCreate?: () => void
   className?: string
@@ -236,6 +236,9 @@ export function ActiveRoomsCard({
   server?: ServerListControls
 }) {
   const [localMode, setLocalMode] = useState<ModeFilter>('all')
+  const [localQuery, setLocalQuery] = useState('')
+  const search = server?.query ?? localQuery
+  const changeSearch = server?.onQueryChange ?? setLocalQuery
   const mode = server ? server.mode : localMode
   const setMode = server ? server.onModeChange : setLocalMode
   const counts = useMemo(() => {
@@ -246,8 +249,11 @@ export function ActiveRoomsCard({
     }
     return c
   }, [rooms])
-  const list = server || mode === 'all' ? rooms : rooms.filter((r) => roomMode(r) === mode)
-  const query = server?.query.trim() ?? ''
+  const query = search.trim()
+  const list = server ? rooms : rooms.filter(r =>
+    (mode === 'all' || roomMode(r) === mode) &&
+    (!query || [roomFullTitle(r), r.host.name, r.id].some(text => text.toLowerCase().includes(query.toLowerCase())))
+  )
   const th = 'h-9 px-3 whitespace-nowrap text-left text-sm font-normal text-fg-muted first:rounded-l-btn last:rounded-r-btn'
 
   return (
@@ -256,24 +262,23 @@ export function ActiveRoomsCard({
         size="lg"
         icon={<Gamepad2 size={24} className="fill-gold/15" />}
         title="Phòng custom đang hoạt động"
-        action={<span className="flex items-center gap-2"><SampleDataBadge show={roomsAdapter.showsSampleBadge} />{!server && <SeeAllLink onClick={onSeeAll}>Xem tất cả</SeeAllLink>}</span>}
+        action={<span className="flex items-center gap-2"><SampleDataBadge show={roomsAdapter.showsSampleBadge} />{!server && onSeeAll && <SeeAllLink onClick={onSeeAll}>Xem tất cả</SeeAllLink>}</span>}
       />
-      {server && (
         <div role="search" aria-label="Tìm phòng" className="mt-3">
           <label className="relative flex h-10 w-full min-w-0 items-center rounded-btn border border-line-strong bg-surface/80 transition-colors focus-within:border-gold/60 hover:border-white/30">
             <Search size={18} aria-hidden className="pointer-events-none absolute left-4 text-fg-muted" />
             <span className="sr-only">Tìm phòng theo tên hoặc chủ phòng</span>
             <input
               type="search"
-              value={server.query}
-              onChange={(e) => server.onQueryChange(e.target.value)}
+              value={search}
+              onChange={(e) => changeSearch(e.target.value)}
               placeholder="Tìm theo tên phòng, chủ phòng…"
               className="h-full w-full min-w-0 bg-transparent pr-12 pl-12 text-sm text-fg outline-none placeholder:text-fg-subtle [&::-webkit-search-cancel-button]:hidden"
             />
-            {server.query && (
+            {search && (
               <button
                 type="button"
-                onClick={() => server.onQueryChange('')}
+                onClick={() => changeSearch('')}
                 aria-label="Xoá từ khoá"
                 className="absolute right-1 grid size-8 place-items-center rounded-btn text-fg-muted hover:bg-white/5 hover:text-fg"
               >
@@ -282,7 +287,6 @@ export function ActiveRoomsCard({
             )}
           </label>
         </div>
-      )}
       <FilterChips
         className="mt-3"
         label="Lọc phòng theo chế độ"
@@ -324,7 +328,7 @@ export function ActiveRoomsCard({
                 variant="outline"
                 onClick={() => {
                   setMode('all')
-                  server?.onQueryChange('')
+                  changeSearch('')
                 }}
               >
                 Xem tất cả phòng
@@ -414,7 +418,7 @@ export function ActiveRoomsCard({
                               pendingId={pendingId}
                               className="min-w-28"
                             />
-                            {!server && <IconButton
+                            {!server && onMore && <IconButton
                               label={`Tùy chọn phòng ${room.id}`}
                               variant="ghost"
                               className="size-8"

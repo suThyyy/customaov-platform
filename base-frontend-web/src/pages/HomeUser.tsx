@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import {
   BarChart3,
   Box,
@@ -28,6 +28,8 @@ import { PageHeader } from '../components/layout/PageHeader'
 import { MyRoomsCard } from '../components/domain/MyRoomsCard'
 import { ActiveRoomsCard, RemoteActiveRoomsCard } from '../components/domain/RoomsTable'
 import { Tournaments } from '../competition/Events'
+import { Today } from '../components/domain/Today'
+import { useCommunityActor } from '../components/domain/community/useCommunity'
 import { ActivityList } from './Activities'
 import { SampleDataBadge } from '../components/ui/SampleDataBadge'
 
@@ -39,37 +41,37 @@ const QUICK_TOOLS: Array<{ icon: ReactNode; title: string; description: string; 
     icon: <UsersRound size={20} />,
     title: 'Chia đội công bằng',
     description: 'Cân bằng trình độ, tự động chia đội',
-    to: '/rooms/AOV-1024',
+    to: '/quick-team',
   },
   {
     icon: <Box size={20} />,
-    title: 'Random lane / tướng',
-    description: 'Phân vị trí hoặc tướng ngẫu nhiên',
-    to: '/rooms/AOV-1024',
+    title: 'Tạo phòng custom',
+    description: 'Tập hợp người chơi và chia đội',
+    to: '/rooms/new',
   },
   { icon: <BarChart3 size={20} />, title: 'Thống kê & hồ sơ', description: 'Lịch sử trận, thành tích, chỉ số', to: '/profile' },
 ]
 const ORGANIZE_TOURNAMENTS = { icon: <Trophy size={20} />, title: 'Tổ chức giải đấu', description: 'Tạo và quản lý giải đấu mini', to: '/tournaments' }
 const JOIN_TOURNAMENTS = { ...ORGANIZE_TOURNAMENTS, title: 'Giải đấu cộng đồng', description: 'Xem và đăng ký giải đấu' }
 
-/**
- * Dashboard. Thứ tự: PageHeader → danh sách phòng (nội dung chính) → cột phụ.
- * Nút vàng đặc duy nhất của màn: "Đăng ký ngay" ở promo giải (hành động có hạn chót).
- * "Tạo phòng" đã có ở TopNav (viền vàng) / BottomNav nên không lặp lại ở PageHeader.
- */
 export default function HomeUser() {
+  const { hash, search } = useLocation()
+  if (hash === '#rooms') return <Navigate replace to={{ pathname: '/rooms', search }} />
+  return <Lobby />
+}
+
+export function Lobby({ roomsOnly = false }: { roomsOnly?: boolean }) {
   const navigate = useNavigate()
-  const { comingSoon, notify } = useToast()
+  const { notify } = useToast()
   const { user, canOrganize } = useAuth()
   const isApi = roomsAdapter.persistsWrites
   const userId = isApi ? user?.username : currentUser.id
   const displayName = isApi ? (user?.displayName ?? '') : currentUser.name
   // Với adapter lưu dữ liệu thật, chỉ lấy phòng của người dùng cho phần tổng quan.
   const roomLoad = useRooms(isApi ? { mine: true } : {})
-  const activityLoad = useActivities(RECENT_ACTIVITIES)
   const rooms = roomLoad.data
-  const activities = activityLoad.data.items
-  const myRooms = isApi ? rooms : rooms.filter((r) => isRoomMember(r, currentUser.id))
+  const actor=useCommunityActor()
+  const myRooms = isApi ? rooms : rooms.filter((r) => r.isMember || isRoomMember(r, currentUser.id))
   /** Mã phòng đang gửi `POST /join` */
   const [joiningId, setJoiningId] = useState<string>()
 
@@ -104,25 +106,25 @@ export default function HomeUser() {
       void join(room)
     },
     onWatch: openRoom,
-    onMore: (r: Room) => comingSoon(`Tùy chọn phòng #${r.id}`),
-    onSeeAll: () => comingSoon('Danh sách tất cả phòng'),
     onCreate: canOrganize ? () => navigate('/rooms/new') : undefined,
   }
 
   return (
     <>
-      <PageHeader
-        title={
-          <>
-            Xin chào, <span className="text-gold-gradient">{displayName}</span>
-          </>
-        }
-        description="Vào phòng, lập đội và theo dõi các giải đấu cộng đồng Custom Liên Quân."
+      {roomsOnly ? <PageHeader art="rooms" title="Tìm phòng đấu"
+        description="Tìm phòng đang mở hoặc quay lại phòng bạn đã tham gia."
+        actions={canOrganize && <ButtonLink to="/rooms/new">Tạo phòng</ButtonLink>}
+      /> : <PageHeader art="landing"
+        eyebrow={`Chào ${displayName} · Sảnh custom`}
+        title="Lập đội xuất trận"
+        description="Vào phòng, chia đội và theo dõi các giải đấu cộng đồng."
         actions={
-          <ButtonLink to="/quick-team" variant="gold-outline">Chia đội ngay</ButtonLink>
+          <>{canOrganize && <ButtonLink to="/rooms/new">Tạo phòng</ButtonLink>}
+          <ButtonLink to="/quick-team" variant="gold-outline">Chia đội ngay</ButtonLink></>
         }
-      />
+      />}
 
+      {!roomsOnly && <Today />}
       {/*
         < 1024: 1 cột theo thứ tự DOM — phòng → cột phụ → hoạt động gần đây.
         ≥ 1024: cột chính = phòng + hoạt động gần đây (hàng 1, 2); cột phụ chiếm cả 2 hàng.
@@ -142,8 +144,9 @@ export default function HomeUser() {
           className="flex min-w-0 flex-col gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1"
           aria-label="Thông tin của bạn"
         >
-          <MyRoomsCard rooms={myRooms} userId={isApi ? user?.id : currentUser.id} status={roomLoad.status} onRetry={roomLoad.retry} canOrganize={canOrganize} />
+          <MyRoomsCard rooms={myRooms} userId={isApi ? user?.id : actor?.id} status={roomLoad.status} onRetry={roomLoad.retry} canOrganize={canOrganize} />
 
+          {!roomsOnly && <>
           <Tournaments featured />
 
           <Card className="p-4">
@@ -152,7 +155,7 @@ export default function HomeUser() {
               {[...QUICK_TOOLS.filter(t => canOrganize || !t.to.startsWith('/rooms/')), canOrganize ? ORGANIZE_TOURNAMENTS : JOIN_TOURNAMENTS].map((t, i) => (
                 <li key={t.title} className={cn(i > 0 && 'border-t border-line')}>
                   <Link
-                    to={roomsAdapter.roomView === 'open-room' && t.to.startsWith('/rooms/') ? '/rooms/new' : t.to}
+                    to={t.to}
                     className="group flex items-center gap-3 rounded-btn px-2 py-3 transition-colors hover:bg-white/[0.03]"
                   >
                     <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-btn bg-gold-tint text-gold">
@@ -172,9 +175,20 @@ export default function HomeUser() {
               ))}
             </ul>
           </Card>
+          </>}
         </aside>
 
         {/* Hoạt động gần đây: ≥ 1024 nằm ở cột chính, dưới bảng phòng; < 1024 nằm cuối trang */}
+        {!roomsOnly && <RecentActivities />}
+      </div>
+    </>
+  )
+}
+
+function RecentActivities() {
+  const activityLoad = useActivities(RECENT_ACTIVITIES)
+  const activities = activityLoad.data.items
+  return (
         <Card className="min-w-0 p-4 lg:col-start-1 lg:row-start-2">
           <SectionTitle
             size="sm"
@@ -192,7 +206,5 @@ export default function HomeUser() {
           )}
           </ListStatus>
         </Card>
-      </div>
-    </>
   )
 }
