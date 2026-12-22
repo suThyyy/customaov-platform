@@ -84,7 +84,7 @@ export function seedCommunityDemo(now = new Date()): CommunityDemo {
     C({ id: 'chill', name: 'Chill & Climb', description: 'Không áp lực thứ hạng. Chỉ cần giữ thái độ tích cực và sẵn sàng vào kèo cùng nhau.',
       rules: '1. Chào đón người chơi mới, góp ý nhẹ nhàng.\n2. Báo trước nếu bận để anh em gọi dự bị.', owner_id: 'a-nam', join_mode: 'open', moderated: false,
       members: [M('a-nam', 'owner', 3), M('a-khoa', 'member', 3), M(MOCK_SELF, 'member', 2), M('a-bo', 'member', 3), M('a-vy', 'member', 3)] }),
-    C({ id: 'weekend', name: 'Giao Lưu Cuối Tuần', description: 'Hẹn kèo chiều thứ Bảy và Chủ nhật. Chia đội theo mâm cân bằng, ai báo sớm đều có lượt.',
+    C({ id: 'weekend', name: 'Giao Lưu Cuối Tuần', description: 'Hẹn kèo chiều thứ Bảy và Chủ nhật. Chia đội cân bằng theo Tier, ai báo sớm đều có lượt.',
       rules: '1. Cập nhật đúng đường sở trường để chia đội công bằng.\n2. Tôn trọng điều phối của chủ kèo.', owner_id: 'a-khoa', join_mode: 'approval', moderated: false,
       members: [M('a-khoa', 'owner', 3), M('a-duc', 'admin', 3), M('a-vy', 'member', 3), M('a-phuc', 'member', 4)] }),
     C({ id: 'dragon', name: 'Hội Rồng Đêm', description: 'Nơi luyện tướng mới, thử lối lên đồ và hẹn vài ván nhẹ nhàng sau giờ học.',
@@ -98,14 +98,14 @@ export function seedCommunityDemo(now = new Date()): CommunityDemo {
   const E = (id: string, community_id: string, name: string, starts_at: string, format: CommunityEvent['format'], host_id: string, note: string, recurring: boolean, going: string[], reserve: string[]): EventRow =>
     ({ id, community_id, name, starts_at, format, host_id, note, recurring, status: 'scheduled', room_id: null, going, reserve })
   const events: EventRow[] = [
-    E('ev-tonight', 'arena', 'Kèo tối nay · Giao hữu sau giờ làm', t(0, 20, 30), 'single', 'a-linh', 'Vào phòng sớm 15 phút để chia mâm cho cân. Ưu tiên vui vẻ, không đổ lỗi.', true,
+    E('ev-tonight', 'arena', 'Kèo tối nay · Giao hữu sau giờ làm', t(0, 20, 30), 'single', 'a-linh', 'Vào phòng sớm 15 phút để chia đội theo Tier. Ưu tiên vui vẻ, không đổ lỗi.', true,
       ['a-linh', 'a-ha', 'a-minz', 'a-rika', 'a-kiet', 'a-hieu', 'a-huy', 'a-vanhh', 'a-vy', 'a-bo', 'a-long', 'a-baok', 'a-tine', 'a-minh2'], ['a-phuc', 'a-meo', 'a-tram']),
     E('ev-friday', 'arena', 'Kèo custom tối thứ Sáu', t(next(5), 20, 30), 'single', 'a-linh', 'Buổi hẹn cố định mỗi tối thứ Sáu. Đánh 2–3 ván luân phiên cho mọi người đều vào sân.', true,
       ['a-linh', 'a-ha', 'a-minz', 'a-hieu', 'a-vanhh', 'a-vy', 'a-bo', MOCK_SELF, 'a-long', 'a-kiet', 'a-baok'], ['a-meo', 'a-tram']),
     E('ev-sunday', 'arena', 'Kèo BO3 tối Chủ nhật', t(next(0), 20), 'bo3', 'a-ha', 'Đấu loạt BO3, thắng 2 ván trước là thắng. Có thể thay người từ hàng chờ giữa các ván.', false,
       ['a-linh', 'a-minz', 'a-rika', 'a-kiet', 'a-huy', 'a-ha'], ['a-phuc']),
     E('ev-chill-1', 'chill', 'Giao hữu nhẹ tối thứ Tư', t(next(3), 21), 'single', 'a-nam', 'Đánh thoải mái, ưu tiên người mới tập quen vai trò.', true, ['a-nam', 'a-khoa', MOCK_SELF, 'a-bo'], ['a-vy']),
-    E('ev-weekend-1', 'weekend', 'Custom chiều thứ Bảy', t(next(6), 15, 30), 'single', 'a-khoa', 'Chia đội cân mâm, mở tối đa 2 sảnh nếu đông.', true, ['a-khoa', 'a-duc', 'a-vy', 'a-phuc'], []),
+    E('ev-weekend-1', 'weekend', 'Custom chiều thứ Bảy', t(next(6), 15, 30), 'single', 'a-khoa', 'Chia đội cân bằng theo Tier, mở tối đa 2 sảnh nếu đông.', true, ['a-khoa', 'a-duc', 'a-vy', 'a-phuc'], []),
     E('ev-night-1', 'night', 'Luyện BO3 đêm thứ Năm', t(next(4), 23, 15), 'bo3', 'a-minh2', 'Tập bài kiểm soát mục tiêu lớn và đổi đường.', false, ['a-minh2', 'a-linh', 'a-minz', 'a-rika'], []),
   ]
   const G = (game_no: number, winner: 'blue' | 'red', blue: string[], red: string[]): CommunitySessionGame => ({ game_no, winner, blue, red })
@@ -137,7 +137,7 @@ export function seedCommunityDemo(now = new Date()): CommunityDemo {
     ({ id, community_id, author_id, body, announcement: false, pinned: false, status: 'published', created_at, likes: [], comments: [], reports: [], ...extra })
   const posts: PostRow[] = [
     P('p-1', 'arena', 'a-linh', 'Nhắc lịch tháng này: hội giữ kèo cố định tối thứ Sáu 20:30 và mở thêm kèo BO3 Chủ nhật nếu đủ 10 người. Anh em nhớ cập nhật rank và đường sở trường trong hồ sơ để chia đội nhanh nhé.', t(0, 8, 30),
-      { announcement: true, pinned: true, likes: [MOCK_SELF, 'a-ha', 'a-vy', 'a-minz'], comments: [{ id: 'c-1', author_id: 'a-ha', body: 'Mình đã cập nhật mâm cho 18 thành viên để tối nay mở phòng chia đội luôn.', created_at: t(0, 9, 5) }] }),
+      { announcement: true, pinned: true, likes: [MOCK_SELF, 'a-ha', 'a-vy', 'a-minz'], comments: [{ id: 'c-1', author_id: 'a-ha', body: 'Mình đã cập nhật Tier cho 18 thành viên để tối nay mở phòng chia đội luôn.', created_at: t(0, 9, 5) }] }),
     P('p-2', 'arena', MOCK_SELF, 'Buổi thứ Sáu tuần trước đánh ván 3 lật kèo vui quá. Tối nay ai đi đường giữa hoặc đi rừng muốn tập đổi bùa sớm thì hú mình nhé.', t(-1, 21, 10),
       { likes: ['a-linh', 'a-minh2'], comments: [{ id: 'c-2', author_id: 'a-linh', body: 'Tối nay 20:30 vào sớm 10 phút là kịp ghép ván đầu đó.', created_at: t(-1, 21, 35) }, { id: 'c-3', author_id: 'a-minh2', body: 'Mình đi trợ thủ phụ kiểm soát tầm nhìn cho.', created_at: t(-1, 22, 2) }] }),
     P('p-3', 'arena', 'a-vy', 'Ai muốn qua nhóm riêng ngoài hội để kéo hạng cuối mùa có tính phí thì nhắn riêng cho mình nhé.', t(-1, 18, 40),
@@ -376,14 +376,13 @@ export function openEventRoomDemo(store: CommunityDemo, actor: CommunityActor | 
   const uid = signedIn(actor)
   const ev = store.events.find(e => e.id === eventId) ?? fail('not_found')
   const c = live(store, ev.community_id)
-  if (ev.room_id) return { store, roomId: ev.room_id, plan: null }
   if (!roleOf(c, uid)) fail('not_member')
-  if (ev.status !== 'scheduled') fail('invalid_state')
   const rsvped = ev.going.includes(uid) || ev.reserve.includes(uid)
-  if (!isManager(c, uid) && ev.host_id !== uid) {
-    if (!rsvped) fail('not_allowed')
-    if (Date.parse(ev.starts_at) - now.getTime() > EVENT_ROOM_OPEN_MINUTES * 60_000) fail('too_early')
-  }
+  const manager = isManager(c, uid)
+  if (!manager && ev.host_id !== uid && !rsvped) fail('not_allowed')
+  if (ev.room_id) return { store, roomId: ev.room_id, plan: null }
+  if (ev.status !== 'scheduled') fail('invalid_state')
+  if (!manager && Date.parse(ev.starts_at) - now.getTime() > EVENT_ROOM_OPEN_MINUTES * 60_000) fail('too_early')
   const s = clone(store), e = s.events.find(x => x.id === eventId)!
   e.room_id = newRoomId
   if (e.recurring) {
@@ -392,7 +391,7 @@ export function openEventRoomDemo(store: CommunityDemo, actor: CommunityActor | 
       s.events.push({ ...clone(e), id: nextId(s, 'ev'), starts_at: next, status: 'scheduled', room_id: null, going: [], reserve: [] })
   }
   live(s, e.community_id).version++
-  const ids = [...e.going, ...e.reserve].filter((id, i, all) => all.indexOf(id) === i && id !== e.host_id)
+  const ids = [...e.going, ...e.reserve].filter((id, i, all) => all.indexOf(id) === i && id !== e.host_id).slice(0,49)
   return { store: s, roomId: newRoomId, plan: { roomId: newRoomId, eventId, name: e.name, hostId: e.host_id, hostName: person(s, e.host_id).display_name, format: e.format,
     players: ids.map(id => ({ user_id: id, name: person(s, id).display_name })) } }
 }

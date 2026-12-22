@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="328" height="64" viewBox="0 0 328 64">
+<g aria-label="Action • Bắt đầu">
+<polygon points="10.00,0.00 328.00,0.00 328.00,54.00 318.00,64.00 0.00,64.00 0.00,10.00" fill="#FFE9B7" opacity="1"/>
+<polygon points="11.00,1.00 327.00,1.00 327.00,53.00 317.00,63.00 1.00,63.00 1.00,11.00" fill="#F7C974" opacity="1"/>
+<polyline points="12.00,2.00 326.00,2.00" fill="none" stroke="#FFE9B7" stroke-width="1" stroke-opacity="1"/>
+<text xml:space="preserve" x="123.53" y="39.7" font-family="Inter" font-weight="700" font-style="normal" font-size="22" letter-spacing="0" fill="#071324">Bắt đầu</text>
+</g></svg>

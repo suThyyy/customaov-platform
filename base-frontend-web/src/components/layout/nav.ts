@@ -13,13 +13,14 @@ export interface NavItem {
   secondary?: boolean
 }
 
-const isRoomDetail = (p: string) => p.startsWith('/rooms/') && p !== '/rooms/new'
+const isRooms = (p: string) => p === '/rooms' || (p.startsWith('/rooms/') && p !== '/rooms/new') || p.startsWith('/join/')
+const roomsTab = { label: 'Phòng', icon: Gamepad2, to: '/rooms', isActive: isRooms }
 
 /** Menu chính khi đã đăng nhập */
 export const USER_NAV: NavItem[] = [
   { label: 'Trang chủ', icon: House, to: '/dashboard', isActive: (p, h) => p === '/dashboard' && h !== '#rooms' },
   { label: 'Chia đội', icon: Sparkles, to: '/quick-team', isActive: p => p === '/quick-team' },
-  { label: 'Phòng', icon: Gamepad2, to: '/dashboard#rooms', isActive: (p, h) => isRoomDetail(p) || (p === '/dashboard' && h === '#rooms') },
+  roomsTab,
   { label: 'Giải đấu', icon: Trophy, to: '/tournaments', isActive: (p) => p.startsWith('/tournaments') },
   { label: 'Bảng xếp hạng', short: 'BXH', icon: BarChart3, secondary: true },
   { label: 'Cộng đồng', icon: UsersRound, to: '/communities', isActive: p => p.startsWith('/communities'), secondary: true },
@@ -31,8 +32,8 @@ const LANDING_ANCHORS = ['#features', '#community']
 export const GUEST_NAV: NavItem[] = [
   { label: 'Trang chủ', icon: House, to: '/', isActive: (p, h) => p === '/' && !LANDING_ANCHORS.includes(h) },
   { label: 'Chia đội', icon: Sparkles, to: '/quick-team', isActive: p => p === '/quick-team' },
+  roomsTab,
   { label: 'Giải đấu', icon: Trophy, to: '/tournaments', isActive: (p) => p.startsWith('/tournaments') },
-  // Landing: anchor tới section "Cộng đồng" (số liệu cộng đồng + giải nổi bật)
   { label: 'Cộng đồng', icon: UsersRound, to: '/communities', isActive: p => p.startsWith('/communities') },
   { label: 'Bảng xếp hạng', short: 'BXH', icon: BarChart3, secondary: true },
 ]
@@ -57,14 +58,9 @@ export function bottomNavItems(loggedIn: boolean, canOrganize = false): BottomNa
       label: 'Trang chủ',
       icon: House,
       to: loggedIn ? '/dashboard' : '/',
-      isActive: (p, h) => (p === '/dashboard' || p === '/') && h !== '#rooms',
+      isActive: (p) => p === '/dashboard' || p === '/',
     },
-    {
-      label: 'Phòng',
-      icon: Gamepad2,
-      to: loggedIn ? '/dashboard#rooms' : '/#rooms',
-      isActive: (p, h) => isRoomDetail(p) || h === '#rooms',
-    },
+    roomsTab,
     {
       label: canOrganize ? 'Tạo phòng' : 'Cộng đồng',
       icon: canOrganize ? Plus : UsersRound,

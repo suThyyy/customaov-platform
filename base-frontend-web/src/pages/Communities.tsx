@@ -1,22 +1,18 @@
 import { useParams } from 'react-router-dom'
-import { communityIsDemo, setCommunityPersona } from '../api/community'
-import { COMMUNITY_PERSONAS } from '../mocks/communityFlow'
-import { CommunityList, CreateCommunity, field } from '../components/domain/community/CommunityList'
+import { CommunityList, CreateCommunity, CommunityNotice } from '../components/domain/community/CommunityList'
+import { PageHeader } from '../components/layout/PageHeader'
 import { CommunityDetail } from '../components/domain/community/CommunityDetail'
 import { useCommunityActor } from '../components/domain/community/useCommunity'
-import { cn } from '../lib/cn'
 
 /** /communities, /communities/new, /communities/:communityId (docs/flow-mock/community.html). */
 export default function Communities({ create = false }: { create?: boolean }) {
   const { communityId } = useParams()
   const actor = useCommunityActor()
-  return <div className="min-w-0 space-y-4 pb-8">
-    {communityIsDemo && <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-card border border-gold/30 bg-gold-tint p-4 text-sm">
-      <p>Dữ liệu cộng đồng mẫu · Lưu trên trình duyệt này, chưa kết nối máy chủ.</p>
-      {actor && <label className="flex min-w-0 items-center gap-2">Xem với tư cách
-        <select className={cn(field, 'h-10 w-auto py-0 text-sm')} value={actor.id} onChange={e => setCommunityPersona(e.target.value)}>
-          {COMMUNITY_PERSONAS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}</select></label>}
-    </div>}
-    {create ?<CreateCommunity actor={actor} /> : communityId ? <CommunityDetail key={communityId} actor={actor} id={communityId} /> : <CommunityList actor={actor} />}
+  return <div className={create ? 'creation-scene' : 'min-w-0 space-y-4 pb-8'}>
+    {create ? <>
+      <PageHeader art="community-create" title="Tạo cộng đồng mới" description="Mời đồng đội, đặt nội quy và hẹn kèo đầu tiên." />
+      <CommunityNotice actor={actor} />
+      <CreateCommunity key={actor?.id} actor={actor} />
+    </> : communityId ? <CommunityDetail key={communityId+':'+actor?.id} actor={actor} id={communityId} /> : <CommunityList key={actor?.id} actor={actor} />}
   </div>
 }

@@ -69,6 +69,7 @@ export default function Activities() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
+        art="activities"
         title="Lịch sử hoạt động"
         description="Các phòng bạn tham gia, giải bạn đăng ký và kết quả trận đấu liên quan tới bạn."
         actions={<SampleDataBadge show={activitiesAdapter.showsSampleBadge} />}
@@ -95,7 +96,7 @@ export default function Activities() {
             }
             action={
               total === 0 ? (
-                <ButtonLink to="/dashboard#rooms" variant="outline">
+                <ButtonLink to="/rooms" variant="outline">
                   Xem phòng đang mở
                 </ButtonLink>
               ) : (

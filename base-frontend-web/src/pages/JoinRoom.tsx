@@ -83,6 +83,7 @@ export default function JoinRoom() {
   return (
     <div className="min-w-0">
       <PageHeader
+        art="room-invite"
         title="Tham gia phòng mở"
         description={inviteFromDiscovery ? 'Nhập tên hiển thị để gửi yêu cầu tham gia phòng công khai.' : inviteCode ? `Mã mời: ${inviteCode}` : 'Nhập tên hiển thị để vào hàng chờ.'}
       />
@@ -96,7 +97,7 @@ export default function JoinRoom() {
             <dt className="text-fg-muted">Trạng thái</dt><dd>{preview.status === 'closed' ? 'Phòng đã đóng' : preview.phase === 'IN_GAME' ? 'Đang đấu — bạn vẫn vào hàng chờ cho ván sau được' : 'Đang chờ người'}</dd>
           </dl>
         </section>}
-        {!effectiveInviteCode ? <section className="space-y-4"><p role="alert">Không tìm thấy lời mời. Vui lòng chọn phòng hoặc mở lại liên kết mời hợp lệ.</p><ButtonLink to="/dashboard#rooms" variant="outline">Chọn phòng</ButtonLink></section> :
+        {!effectiveInviteCode ? <section className="space-y-4"><p role="alert">Không tìm thấy lời mời. Vui lòng chọn phòng hoặc mở lại liên kết mời hợp lệ.</p><ButtonLink to="/rooms" variant="outline">Chọn phòng</ButtonLink></section> :
         actorRole === 'guest' ? <section className="space-y-4"><p className="text-sm text-fg-muted">Đăng nhập để vào hàng chờ của phòng này.</p><ButtonLink to={loginHref('login', location.pathname)}>Đăng nhập để vào hàng chờ</ButtonLink></section> :
         preview?.my_status === 'kicked' ? <p role="alert" className="text-sm text-danger">Chủ phòng đã xóa bạn khỏi phòng này nên bạn không vào lại được.</p> :
         preview?.my_status === 'active' ? <section className="space-y-4"><p className="text-sm text-fg-muted">Bạn đã ở trong phòng này.</p><ButtonLink to={`/rooms/${preview.room_id}`}>Vào phòng</ButtonLink></section> :

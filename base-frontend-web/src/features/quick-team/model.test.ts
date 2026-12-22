@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { analyze, cleanName, emptyPlayers, fillNames, generate, nextMissing, parseLines, pasteStart, RANK_CATALOG, score, scoreGap, shareText, swap, teamScore, type QuickPlayer } from './model'
+import { analyze, cleanName, emptyPlayers, fillNames, generate, nextMissing, parseLines, pasteStart, rankDisplayLabel, RANK_CATALOG, score, scoreGap, shareText, swap, teamScore, type QuickPlayer } from './model'
 
 const roster = (): QuickPlayer[] => emptyPlayers().map((p, i) => ({ ...p, name: `Người ${i}`, tier: String((i % 5) + 1), rank: RANK_CATALOG[i][0] }))
 
@@ -48,6 +48,9 @@ describe('Quick Team model', () => {
   it('uses exact catalog endpoints and tier weights', () => {
     expect(RANK_CATALOG).toHaveLength(32); expect(score({ ...roster()[0], rank: 'chien-than' }, 'rank')).toBe(45)
     expect([1, 2, 3, 4, 5].map(t => score({ ...roster()[0], tier: String(t) }, 'tier'))).toEqual([8, 4, 2, 1, 0.5])
+    expect(rankDisplayLabel('chien-than')).toBe('Chiến Thần')
+    expect(rankDisplayLabel('Chiến thần')).toBe('Chiến Thần')
+    expect(rankDisplayLabel('Thách Đấu')).toBe('Thách Đấu')
   })
 
   it('parses pasted lists: strips numbers and bullets, drops blanks, caps 60 characters', () => {
@@ -70,7 +73,7 @@ describe('Quick Team model', () => {
   it('formats share text like the mock, with optional game room id', () => {
     const result = generate(roster(), 'tier', undefined, () => 0.25)
     const text = shareText(result, true, ' 482913 ').split('\n')
-    expect(text.slice(0, 4)).toEqual(['Chia đội nhanh · Theo mâm · Chỉnh tay', 'ID phòng trong game:482913', '', 'Đội Xanh:'])
+    expect(text.slice(0, 4)).toEqual(['Chia đội nhanh · Theo Tier · Chỉnh tay', 'ID phòng trong game:482913', '', 'Đội Xanh:'])
     expect(text[4]).toBe(`1. ${result.teamA[0].name}`)
     expect(text.slice(9, 11)).toEqual(['', 'Đội Đỏ:'])
     expect(shareText(result, false)).not.toContain('ID phòng')

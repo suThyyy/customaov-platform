@@ -1,0 +1,210 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1920" height="1080" viewBox="0 0 1920 1080">
+<g aria-label="T05 • Đội tham gia">
+<rect x="0" y="0" width="1920" height="1080" rx="0" fill="#071324" fill-opacity="1"/>
+<rect x="0" y="0" width="1920" height="84" rx="0" fill="#102540" fill-opacity="1"/>
+<polyline points="0.00,83.00 1920.00,83.00" fill="none" stroke="#325273" stroke-width="1" stroke-opacity="1"/>
+<polygon points="85.00,66.25 85.00,51.70 74.33,34.24 54.93,25.51 71.42,43.94 66.57,43.94" fill="#F7C974" opacity="1"/>
+<polygon points="85.00,66.25 85.00,51.70 95.67,34.24 115.07,25.51 98.58,43.94 103.43,43.94" fill="#F7C974" opacity="1"/>
+<polygon points="85.00,16.78 91.79,32.30 85.00,44.91 78.21,32.30" fill="#F7C974" opacity="1"/>
+<text xml:space="preserve" x="126.00" y="53" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="32" letter-spacing="0" fill="#F4FAFF">CUSTOMAOV</text>
+<text xml:space="preserve" x="348.00" y="50" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="0" fill="#AFC8E1">Trang chủ</text>
+<text xml:space="preserve" x="505.00" y="50" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="0" fill="#AFC8E1">Chia đội</text>
+<text xml:space="preserve" x="645.00" y="50" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="0" fill="#AFC8E1">Phòng đấu</text>
+<text xml:space="preserve" x="813.00" y="50" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="0" fill="#F7C974">Giải đấu</text>
+<rect x="813" y="79" width="82.810546875" height="4" rx="0" fill="#F7C974" fill-opacity="1"/>
+<text xml:space="preserve" x="956.00" y="50" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="0" fill="#AFC8E1">Cộng đồng</text>
+<polygon points="1173.00,19.00 1400.00,19.00 1400.00,57.00 1392.00,65.00 1165.00,65.00 1165.00,27.00" fill="#325273" opacity="1"/>
+<polygon points="1174.00,20.00 1399.00,20.00 1399.00,56.00 1391.00,64.00 1166.00,64.00 1166.00,28.00" fill="#193657" opacity="1"/>
+<path transform="translate(1176.0 31.0) scale(0.9166666666666666)" d="M16 16L22 22M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10" fill="none" stroke="#AFC8E1" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>
+<text xml:space="preserve" x="1213.00" y="49" font-family="Inter" font-weight="400" font-style="normal" font-size="18" letter-spacing="0" fill="#AFC8E1">Tìm kiếm...</text>
+<g aria-label="Action • +  Tạo phòng">
+<polygon points="1435.00,18.00 1602.00,18.00 1602.00,56.00 1592.00,66.00 1425.00,66.00 1425.00,28.00" fill="#FFE9B7" opacity="1"/>
+<polygon points="1436.00,19.00 1601.00,19.00 1601.00,55.00 1591.00,65.00 1426.00,65.00 1426.00,29.00" fill="#F7C974" opacity="1"/>
+<polyline points="1437.00,20.00 1600.00,20.00" fill="none" stroke="#FFE9B7" stroke-width="1" stroke-opacity="1"/>
+<text xml:space="preserve" x="1449.79" y="49.0" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#071324">+  Tạo phòng</text>
+</g>
+<circle cx="1677.0" cy="42.0" r="26.0" fill="#AFC8E1"/>
+<defs><clipPath id="cp25"><rect x="1652" y="17" width="50" height="50" rx="25.0"/></clipPath></defs><image clip-path="url(#cp25)" x="1652.00" y="17.00" width="50.00" height="50.00" xlink:href="../avatar/chi-33.jpg" preserveAspectRatio="none"/>
+<text xml:space="preserve" x="1716.00" y="49" font-family="Inter" font-weight="700" font-style="normal" font-size="19" letter-spacing="0" fill="#F4FAFF">Huy Hoàng</text>
+<polyline points="1840.00,39.00 1846.00,45.00 1852.00,39.00" fill="none" stroke="#AFC8E1" stroke-width="2" stroke-opacity="1"/>
+<defs><clipPath id="cp28"><rect x="353" y="84" width="1567" height="178" rx="0"/></clipPath></defs><image clip-path="url(#cp28)" x="353.00" y="-140.06" width="1567.00" height="963.26" xlink:href="../skins/01-Dau-an-Viet/02-Volkath-Xung-Thien-Than-Tuong.jpg" preserveAspectRatio="none"/>
+<rect x="353" y="84" width="1567" height="178" rx="0" fill="#071324" fill-opacity="0.17820000000000003"/>
+<defs><linearGradient id="g30" x2="1" y2="0"><stop stop-color="#071324" stop-opacity="1"/><stop offset="1" stop-color="#071324" stop-opacity="0"/></linearGradient></defs>
+<rect x="353" y="84" width="605" height="178" rx="0" fill="url(#g30)" fill-opacity="1"/>
+<defs><linearGradient id="g32" x2="1" y2="0"><stop stop-color="#071324" stop-opacity="0"/><stop offset="1" stop-color="#071324" stop-opacity="0.82"/></linearGradient></defs>
+<rect x="1260" y="84" width="660" height="178" rx="0" fill="url(#g32)" fill-opacity="1"/>
+<defs><linearGradient id="g34" x2="0" y2="1"><stop stop-color="#071324" stop-opacity="0"/><stop offset="1" stop-color="#071324" stop-opacity="1"/></linearGradient></defs>
+<rect x="353" y="201.48000000000002" width="1567" height="60.52" rx="0" fill="url(#g34)" fill-opacity="1"/>
+<text xml:space="preserve" x="70.00" y="148" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="2" fill="#F7C974">CÚP THIÊN QUANG</text>
+<text xml:space="preserve" x="68.00" y="220" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="60" letter-spacing="0" fill="#F4FAFF">ĐỘI THAM GIA</text>
+<g aria-label="Action • Xếp đội vào sơ đồ">
+<polygon points="1572.00,147.00 1850.00,147.00 1850.00,197.00 1840.00,207.00 1562.00,207.00 1562.00,157.00" fill="#FFE9B7" opacity="1"/>
+<polygon points="1573.00,148.00 1849.00,148.00 1849.00,196.00 1839.00,206.00 1563.00,206.00 1563.00,158.00" fill="#F7C974" opacity="1"/>
+<polyline points="1574.00,149.00 1848.00,149.00" fill="none" stroke="#FFE9B7" stroke-width="1" stroke-opacity="1"/>
+<text xml:space="preserve" x="1615.33" y="184.35" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="0" fill="#071324">Xếp đội vào sơ đồ</text>
+</g>
+<g aria-label="Action • Tìm đội">
+<polygon points="1315.00,147.00 1543.00,147.00 1543.00,197.00 1533.00,207.00 1305.00,207.00 1305.00,157.00" fill="#325273" opacity="1"/>
+<polygon points="1316.00,148.00 1542.00,148.00 1542.00,196.00 1532.00,206.00 1306.00,206.00 1306.00,158.00" fill="#193657" opacity="1"/>
+<text xml:space="preserve" x="1387.97" y="184.0" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#F4FAFF">Tìm đội</text>
+</g>
+<polyline points="72.00,336.00 1848.00,336.00" fill="none" stroke="#325273" stroke-width="2" stroke-opacity="1"/>
+<text xml:space="preserve" x="70.00" y="312" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="0" fill="#AFC8E1">Tổng quan</text>
+<text xml:space="preserve" x="243.79" y="312" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="0" fill="#F7C974">Đội tham gia</text>
+<rect x="243.78857421875" y="333" width="127.74316406250001" height="4" rx="0" fill="#F7C974" fill-opacity="1"/>
+<text xml:space="preserve" x="435.53" y="312" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="0" fill="#AFC8E1">Sơ đồ thi đấu</text>
+<text xml:space="preserve" x="632.12" y="312" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="0" fill="#AFC8E1">Lịch thi đấu</text>
+<text xml:space="preserve" x="814.02" y="312" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="0" fill="#AFC8E1">Quản lý giải</text>
+<polygon points="82.00,374.00 492.00,374.00 492.00,663.00 480.00,675.00 70.00,675.00 70.00,386.00" fill="#325273" opacity="1"/>
+<polygon points="83.00,375.00 491.00,375.00 491.00,662.00 479.00,674.00 71.00,674.00 71.00,387.00" fill="#102540" opacity="1"/>
+<defs><clipPath id="cut58"><rect x="102.045" y="407.045" width="91.91" height="91.91" rx="45.955"/></clipPath></defs><image clip-path="url(#cut58)" x="85.68813559322034" y="386.7936440677966" width="929.2256779661017" height="418.2683898305085" xlink:href="../badges/bg0.jpg"/>
+<text xml:space="preserve" x="223.00" y="446" font-family="Inter" font-weight="700" font-style="normal" font-size="29" letter-spacing="0" fill="#F4FAFF">Thiên Long</text>
+<text xml:space="preserve" x="223.00" y="485" font-family="Inter" font-weight="400" font-style="normal" font-size="19" letter-spacing="0" fill="#AFC8E1">Đội trưởng  ·  Kaito</text>
+<polyline points="96.00,525.00 466.00,525.00" fill="none" stroke="#325273" stroke-width="1" stroke-opacity="1"/>
+<circle cx="129.0" cy="578.0" r="29.0" fill="#AFC8E1"/>
+<defs><clipPath id="cp63"><rect x="101" y="550" width="56" height="56" rx="28.0"/></clipPath></defs><image clip-path="url(#cp63)" x="101.00" y="550.00" width="56.00" height="56.00" xlink:href="../avatar/chi-02.jpg" preserveAspectRatio="none"/>
+<circle cx="177.0" cy="578.0" r="29.0" fill="#AFC8E1"/>
+<defs><clipPath id="cp65"><rect x="149" y="550" width="56" height="56" rx="28.0"/></clipPath></defs><image clip-path="url(#cp65)" x="149.00" y="550.00" width="56.00" height="56.00" xlink:href="../avatar/chi-22.jpg" preserveAspectRatio="none"/>
+<circle cx="225.0" cy="578.0" r="29.0" fill="#AFC8E1"/>
+<defs><clipPath id="cp67"><rect x="197" y="550" width="56" height="56" rx="28.0"/></clipPath></defs><image clip-path="url(#cp67)" x="197.00" y="550.00" width="56.00" height="56.00" xlink:href="../avatar/chi-11.jpg" preserveAspectRatio="none"/>
+<circle cx="273.0" cy="578.0" r="29.0" fill="#AFC8E1"/>
+<defs><clipPath id="cp69"><rect x="245" y="550" width="56" height="56" rx="28.0"/></clipPath></defs><image clip-path="url(#cp69)" x="245.00" y="550.00" width="56.00" height="56.00" xlink:href="../avatar/chi-33.jpg" preserveAspectRatio="none"/>
+<circle cx="321.0" cy="578.0" r="29.0" fill="#AFC8E1"/>
+<defs><clipPath id="cp71"><rect x="293" y="550" width="56" height="56" rx="28.0"/></clipPath></defs><image clip-path="url(#cp71)" x="293.00" y="550.00" width="56.00" height="56.00" xlink:href="../avatar/chi-41.jpg" preserveAspectRatio="none"/>
+<text xml:space="preserve" x="402.93" y="585" font-family="Inter" font-weight="700" font-style="normal" font-size="22" letter-spacing="0" fill="#F4FAFF">7 / 10</text>
+<text xml:space="preserve" x="97.00" y="649" font-family="Inter" font-weight="700" font-style="normal" font-size="18" letter-spacing="0" fill="#61E6CA">Đã đăng ký</text>
+<text xml:space="preserve" x="355.07" y="649" font-family="Inter" font-weight="700" font-style="normal" font-size="18" letter-spacing="0" fill="#F7C974">Xem đội   →</text>
+<polygon points="534.00,374.00 944.00,374.00 944.00,663.00 932.00,675.00 522.00,675.00 522.00,386.00" fill="#325273" opacity="1"/>
+<polygon points="535.00,375.00 943.00,375.00 943.00,662.00 931.00,674.00 523.00,674.00 523.00,387.00" fill="#102540" opacity="1"/>
+<defs><clipPath id="cut77"><rect x="554.045" y="407.045" width="91.91" height="91.91" rx="45.955"/></clipPath></defs><image clip-path="url(#cut77)" x="537.6881355932203" y="386.7936440677966" width="929.2256779661017" height="418.2683898305085" xlink:href="../badges/bg2.jpg"/>
+<text xml:space="preserve" x="675.00" y="446" font-family="Inter" font-weight="700" font-style="normal" font-size="29" letter-spacing="0" fill="#F4FAFF">Hỏa Phượng</text>
+<text xml:space="preserve" x="675.00" y="485" font-family="Inter" font-weight="400" font-style="normal" font-size="19" letter-spacing="0" fill="#AFC8E1">Đội trưởng  ·  Rin</text>
+<polyline points="548.00,525.00 918.00,525.00" fill="none" stroke="#325273" stroke-width="1" stroke-opacity="1"/>
+<circle cx="581.0" cy="578.0" r="29.0" fill="#AFC8E1"/>
+<defs><clipPath id="cp82"><rect x="553" y="550" width="56" height="56" rx="28.0"/></clipPath></defs><image clip-path="url(#cp82)" x="553.00" y="550.00" width="56.00" height="56.00" xlink:href="../avatar/chi-13.jpg" preserveAspectRatio="none"/>
+<circle cx="629.0" cy="578.0" r="29.0" fill="#AFC8E1"/>
+<defs><clipPath id="cp84"><rect x="601" y="550" width="56" height="56" rx="28.0"/></clipPath></defs><image clip-path="url(#cp84)" x="601.00" y="550.00" width="56.00" height="56.00" xlink:href="../avatar/chi-20.jpg" preserveAspectRatio="none"/>
+<circle cx="677.0" cy="578.0" r="29.0" fill="#AFC8E1"/>
+<defs><clipPath id="cp86"><rect x="649" y="550" width="56" height="56" rx="28.0"/></clipPath></defs><image clip-path="url(#cp86)" x="649.00" y="550.00" width="56.00" height="56.00" xlink:href="../avatar/chi-12.jpg" preserveAspectRatio="none"/>
+<circle cx="725.0" cy="578.0" r="29.0" fill="#AFC8E1"/>
+<defs><clipPath id="cp88"><rect x="697" y="550" width="56" height="56" rx="28.0"/></clipPath></defs><image clip-path="url(#cp88)" x="697.00" y="550.00" width="56.00" height="56.00" xlink:href="../avatar/chi-09.jpg" preserveAspectRatio="none"/>
+<circle cx="773.0" cy="578.0" r="29.0" fill="#AFC8E1"/>
+<defs><clipPath id="cp90"><rect x="745" y="550" width="56" height="56" rx="28.0"/></clipPath></defs><image clip-path="url(#cp90)" x="745.00" y="550.00" width="56.00" height="56.00" xlink:href="../avatar/chi-17.jpg" preserveAspectRatio="none"/>
+<text xml:space="preserve" x="854.93" y="585" font-family="Inter" font-weight="700" font-style="normal" font-size="22" letter-spacing="0" fill="#F4FAFF">7 / 10</text>
+<text xml:space="preserve" x="549.00" y="649" font-family="Inter" font-weight="700" font-style="normal" font-size="18" letter-spacing="0" fill="#61E6CA">Đã đăng ký</text>
+<text xml:space="preserve" x="807.07" y="649" font-family="Inter" font-weight="700" font-style="normal" font-size="18" letter-spacing="0" fill="#F7C974">Xem đội   →</text>
+<polygon points="986.00,374.00 1396.00,374.00 1396.00,663.00 1384.00,675.00 974.00,675.00 974.00,386.00" fill="#325273" opacity="1"/>
+<polygon points="987.00,375.00 1395.00,375.00 1395.00,662.00 1383.00,674.00 975.00,674.00 975.00,387.00" fill="#102540" opacity="1"/>
+<defs><clipPath id="cp96"><rect x="1001.5" y="402.5" width="101" height="101" rx="0"/></clipPath></defs><image clip-path="url(#cp96)" x="1001.50" y="402.50" width="101.00" height="101.00" xlink:href="../badges/14.png" preserveAspectRatio="none"/>
+<text xml:space="preserve" x="1127.00" y="446" font-family="Inter" font-weight="700" font-style="normal" font-size="29" letter-spacing="0" fill="#F4FAFF">Sao Bắc</text>
+<text xml:space="preserve" x="1127.00" y="485" font-family="Inter" font-weight="400" font-style="normal" font-size="19" letter-spacing="0" fill="#AFC8E1">Đội trưởng  ·  Nắng</text>
+<polyline points="1000.00,525.00 1370.00,525.00" fill="none" stroke="#325273" stroke-width="1" stroke-opacity="1"/>
+<circle cx="1033" cy="578" r="29" fill="#193657"/>
+<text xml:space="preserve" x="1023.05" y="585" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#AFC8E1">C1</text>
+<circle cx="1081" cy="578" r="29" fill="#193657"/>
+<text xml:space="preserve" x="1069.36" y="585" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#AFC8E1">C2</text>
+<circle cx="1129" cy="578" r="29" fill="#193657"/>
+<text xml:space="preserve" x="1117.23" y="585" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#AFC8E1">C3</text>
+<circle cx="1177" cy="578" r="29" fill="#193657"/>
+<text xml:space="preserve" x="1164.96" y="585" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#AFC8E1">C4</text>
+<circle cx="1225" cy="578" r="29" fill="#193657"/>
+<text xml:space="preserve" x="1213.42" y="585" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#AFC8E1">C5</text>
+<text xml:space="preserve" x="1305.43" y="585" font-family="Inter" font-weight="700" font-style="normal" font-size="22" letter-spacing="0" fill="#F4FAFF">6 / 10</text>
+<text xml:space="preserve" x="1001.00" y="649" font-family="Inter" font-weight="700" font-style="normal" font-size="18" letter-spacing="0" fill="#61E6CA">Đã đăng ký</text>
+<text xml:space="preserve" x="1259.07" y="649" font-family="Inter" font-weight="700" font-style="normal" font-size="18" letter-spacing="0" fill="#F7C974">Xem đội   →</text>
+<polygon points="1438.00,374.00 1848.00,374.00 1848.00,663.00 1836.00,675.00 1426.00,675.00 1426.00,386.00" fill="#325273" opacity="1"/>
+<polygon points="1439.00,375.00 1847.00,375.00 1847.00,662.00 1835.00,674.00 1427.00,674.00 1427.00,387.00" fill="#102540" opacity="1"/>
+<defs><clipPath id="cp115"><rect x="1453.5" y="402.5" width="101" height="101" rx="0"/></clipPath></defs><image clip-path="url(#cp115)" x="1453.50" y="402.50" width="101.00" height="101.00" xlink:href="../badges/28.png" preserveAspectRatio="none"/>
+<text xml:space="preserve" x="1579.00" y="446" font-family="Inter" font-weight="700" font-style="normal" font-size="29" letter-spacing="0" fill="#F4FAFF">Bạch Hổ</text>
+<text xml:space="preserve" x="1579.00" y="485" font-family="Inter" font-weight="400" font-style="normal" font-size="19" letter-spacing="0" fill="#AFC8E1">Đội trưởng  ·  Hổ Con</text>
+<polyline points="1452.00,525.00 1822.00,525.00" fill="none" stroke="#325273" stroke-width="1" stroke-opacity="1"/>
+<circle cx="1485" cy="578" r="29" fill="#193657"/>
+<text xml:space="preserve" x="1475.20" y="585" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#AFC8E1">D1</text>
+<circle cx="1533" cy="578" r="29" fill="#193657"/>
+<text xml:space="preserve" x="1521.51" y="585" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#AFC8E1">D2</text>
+<circle cx="1581" cy="578" r="29" fill="#193657"/>
+<text xml:space="preserve" x="1569.37" y="585" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#AFC8E1">D3</text>
+<circle cx="1629" cy="578" r="29" fill="#193657"/>
+<text xml:space="preserve" x="1617.11" y="585" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#AFC8E1">D4</text>
+<circle cx="1677" cy="578" r="29" fill="#193657"/>
+<text xml:space="preserve" x="1665.57" y="585" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#AFC8E1">D5</text>
+<text xml:space="preserve" x="1757.40" y="585" font-family="Inter" font-weight="700" font-style="normal" font-size="22" letter-spacing="0" fill="#F4FAFF">8 / 10</text>
+<text xml:space="preserve" x="1453.00" y="649" font-family="Inter" font-weight="700" font-style="normal" font-size="18" letter-spacing="0" fill="#61E6CA">Đã đăng ký</text>
+<text xml:space="preserve" x="1711.07" y="649" font-family="Inter" font-weight="700" font-style="normal" font-size="18" letter-spacing="0" fill="#F7C974">Xem đội   →</text>
+<polygon points="82.00,702.00 492.00,702.00 492.00,991.00 480.00,1003.00 70.00,1003.00 70.00,714.00" fill="#325273" opacity="1"/>
+<polygon points="83.00,703.00 491.00,703.00 491.00,990.00 479.00,1002.00 71.00,1002.00 71.00,715.00" fill="#102540" opacity="1"/>
+<defs><clipPath id="cp134"><rect x="97.5" y="730.5" width="101" height="101" rx="0"/></clipPath></defs><image clip-path="url(#cp134)" x="97.50" y="730.50" width="101.00" height="101.00" xlink:href="../badges/22.png" preserveAspectRatio="none"/>
+<text xml:space="preserve" x="223.00" y="774" font-family="Inter" font-weight="700" font-style="normal" font-size="29" letter-spacing="0" fill="#F4FAFF">Lôi Đình</text>
+<text xml:space="preserve" x="223.00" y="813" font-family="Inter" font-weight="400" font-style="normal" font-size="19" letter-spacing="0" fill="#AFC8E1">Đội trưởng  ·  Linh</text>
+<polyline points="96.00,853.00 466.00,853.00" fill="none" stroke="#325273" stroke-width="1" stroke-opacity="1"/>
+<circle cx="129" cy="906" r="29" fill="#193657"/>
+<text xml:space="preserve" x="120.17" y="913" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#AFC8E1">E1</text>
+<circle cx="177" cy="906" r="29" fill="#193657"/>
+<text xml:space="preserve" x="166.48" y="913" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#AFC8E1">E2</text>
+<circle cx="225" cy="906" r="29" fill="#193657"/>
+<text xml:space="preserve" x="214.35" y="913" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#AFC8E1">E3</text>
+<circle cx="273" cy="906" r="29" fill="#193657"/>
+<text xml:space="preserve" x="262.09" y="913" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#AFC8E1">E4</text>
+<circle cx="321" cy="906" r="29" fill="#193657"/>
+<text xml:space="preserve" x="310.55" y="913" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#AFC8E1">E5</text>
+<text xml:space="preserve" x="391.40" y="913" font-family="Inter" font-weight="700" font-style="normal" font-size="22" letter-spacing="0" fill="#F4FAFF">10 / 10</text>
+<text xml:space="preserve" x="97.00" y="977" font-family="Inter" font-weight="700" font-style="normal" font-size="18" letter-spacing="0" fill="#61E6CA">Đã đăng ký</text>
+<text xml:space="preserve" x="355.07" y="977" font-family="Inter" font-weight="700" font-style="normal" font-size="18" letter-spacing="0" fill="#F7C974">Xem đội   →</text>
+<polygon points="534.00,702.00 944.00,702.00 944.00,991.00 932.00,1003.00 522.00,1003.00 522.00,714.00" fill="#325273" opacity="1"/>
+<polygon points="535.00,703.00 943.00,703.00 943.00,990.00 931.00,1002.00 523.00,1002.00 523.00,715.00" fill="#102540" opacity="1"/>
+<defs><clipPath id="cp153"><rect x="549.5" y="730.5" width="101" height="101" rx="0"/></clipPath></defs><image clip-path="url(#cp153)" x="549.50" y="730.50" width="101.00" height="101.00" xlink:href="../badges/12.png" preserveAspectRatio="none"/>
+<text xml:space="preserve" x="675.00" y="774" font-family="Inter" font-weight="700" font-style="normal" font-size="29" letter-spacing="0" fill="#F4FAFF">Dạ Nguyệt</text>
+<text xml:space="preserve" x="675.00" y="813" font-family="Inter" font-weight="400" font-style="normal" font-size="19" letter-spacing="0" fill="#AFC8E1">Đội trưởng  ·  Mèo</text>
+<polyline points="548.00,853.00 918.00,853.00" fill="none" stroke="#325273" stroke-width="1" stroke-opacity="1"/>
+<circle cx="581" cy="906" r="29" fill="#193657"/>
+<text xml:space="preserve" x="572.35" y="913" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#AFC8E1">F1</text>
+<circle cx="629" cy="906" r="29" fill="#193657"/>
+<text xml:space="preserve" x="618.66" y="913" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#AFC8E1">F2</text>
+<circle cx="677" cy="906" r="29" fill="#193657"/>
+<text xml:space="preserve" x="666.52" y="913" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#AFC8E1">F3</text>
+<circle cx="725" cy="906" r="29" fill="#193657"/>
+<text xml:space="preserve" x="714.26" y="913" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#AFC8E1">F4</text>
+<circle cx="773" cy="906" r="29" fill="#193657"/>
+<text xml:space="preserve" x="762.72" y="913" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#AFC8E1">F5</text>
+<text xml:space="preserve" x="853.43" y="913" font-family="Inter" font-weight="700" font-style="normal" font-size="22" letter-spacing="0" fill="#F4FAFF">6 / 10</text>
+<text xml:space="preserve" x="549.00" y="977" font-family="Inter" font-weight="700" font-style="normal" font-size="18" letter-spacing="0" fill="#61E6CA">Đã đăng ký</text>
+<text xml:space="preserve" x="807.07" y="977" font-family="Inter" font-weight="700" font-style="normal" font-size="18" letter-spacing="0" fill="#F7C974">Xem đội   →</text>
+<polygon points="986.00,702.00 1396.00,702.00 1396.00,991.00 1384.00,1003.00 974.00,1003.00 974.00,714.00" fill="#325273" opacity="1"/>
+<polygon points="987.00,703.00 1395.00,703.00 1395.00,990.00 1383.00,1002.00 975.00,1002.00 975.00,715.00" fill="#102540" opacity="1"/>
+<defs><clipPath id="cp172"><rect x="1001.5" y="730.5" width="101" height="101" rx="0"/></clipPath></defs><image clip-path="url(#cp172)" x="1001.50" y="730.50" width="101.00" height="101.00" xlink:href="../badges/20.png" preserveAspectRatio="none"/>
+<text xml:space="preserve" x="1127.00" y="774" font-family="Inter" font-weight="700" font-style="normal" font-size="29" letter-spacing="0" fill="#F4FAFF">Hắc Vũ</text>
+<text xml:space="preserve" x="1127.00" y="813" font-family="Inter" font-weight="400" font-style="normal" font-size="19" letter-spacing="0" fill="#AFC8E1">Đội trưởng  ·  Ken</text>
+<polyline points="1000.00,853.00 1370.00,853.00" fill="none" stroke="#325273" stroke-width="1" stroke-opacity="1"/>
+<circle cx="1033" cy="906" r="29" fill="#193657"/>
+<text xml:space="preserve" x="1022.96" y="913" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#AFC8E1">G1</text>
+<circle cx="1081" cy="906" r="29" fill="#193657"/>
+<text xml:space="preserve" x="1069.27" y="913" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#AFC8E1">G2</text>
+<circle cx="1129" cy="906" r="29" fill="#193657"/>
+<text xml:space="preserve" x="1117.13" y="913" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#AFC8E1">G3</text>
+<circle cx="1177" cy="906" r="29" fill="#193657"/>
+<text xml:space="preserve" x="1164.87" y="913" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#AFC8E1">G4</text>
+<circle cx="1225" cy="906" r="29" fill="#193657"/>
+<text xml:space="preserve" x="1213.33" y="913" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#AFC8E1">G5</text>
+<text xml:space="preserve" x="1305.43" y="913" font-family="Inter" font-weight="700" font-style="normal" font-size="22" letter-spacing="0" fill="#F4FAFF">6 / 10</text>
+<text xml:space="preserve" x="1001.00" y="977" font-family="Inter" font-weight="700" font-style="normal" font-size="18" letter-spacing="0" fill="#61E6CA">Đã đăng ký</text>
+<text xml:space="preserve" x="1259.07" y="977" font-family="Inter" font-weight="700" font-style="normal" font-size="18" letter-spacing="0" fill="#F7C974">Xem đội   →</text>
+<polygon points="1438.00,702.00 1848.00,702.00 1848.00,991.00 1836.00,1003.00 1426.00,1003.00 1426.00,714.00" fill="#325273" opacity="1"/>
+<polygon points="1439.00,703.00 1847.00,703.00 1847.00,990.00 1835.00,1002.00 1427.00,1002.00 1427.00,715.00" fill="#102540" opacity="1"/>
+<defs><clipPath id="cp191"><rect x="1453.5" y="730.5" width="101" height="101" rx="0"/></clipPath></defs><image clip-path="url(#cp191)" x="1453.50" y="730.50" width="101.00" height="101.00" xlink:href="../badges/05.png" preserveAspectRatio="none"/>
+<text xml:space="preserve" x="1579.00" y="774" font-family="Inter" font-weight="700" font-style="normal" font-size="29" letter-spacing="0" fill="#F4FAFF">Thủy Triều</text>
+<text xml:space="preserve" x="1579.00" y="813" font-family="Inter" font-weight="400" font-style="normal" font-size="19" letter-spacing="0" fill="#AFC8E1">Đội trưởng  ·  Mực</text>
+<polyline points="1452.00,853.00 1822.00,853.00" fill="none" stroke="#325273" stroke-width="1" stroke-opacity="1"/>
+<circle cx="1485" cy="906" r="29" fill="#193657"/>
+<text xml:space="preserve" x="1474.99" y="913" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#AFC8E1">H1</text>
+<circle cx="1533" cy="906" r="29" fill="#193657"/>
+<text xml:space="preserve" x="1521.30" y="913" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#AFC8E1">H2</text>
+<circle cx="1581" cy="906" r="29" fill="#193657"/>
+<text xml:space="preserve" x="1569.16" y="913" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#AFC8E1">H3</text>
+<circle cx="1629" cy="906" r="29" fill="#193657"/>
+<text xml:space="preserve" x="1616.90" y="913" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#AFC8E1">H4</text>
+<circle cx="1677" cy="906" r="29" fill="#193657"/>
+<text xml:space="preserve" x="1665.36" y="913" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#AFC8E1">H5</text>
+<text xml:space="preserve" x="1758.03" y="913" font-family="Inter" font-weight="700" font-style="normal" font-size="22" letter-spacing="0" fill="#F4FAFF">5 / 10</text>
+<text xml:space="preserve" x="1453.00" y="977" font-family="Inter" font-weight="700" font-style="normal" font-size="18" letter-spacing="0" fill="#61E6CA">Đã đăng ký</text>
+<text xml:space="preserve" x="1711.07" y="977" font-family="Inter" font-weight="700" font-style="normal" font-size="18" letter-spacing="0" fill="#F7C974">Xem đội   →</text>
+</g></svg>

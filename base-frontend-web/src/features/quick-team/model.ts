@@ -12,11 +12,11 @@ export const RANK_CATALOG = [
 ] as const
 
 export const TIER_META = [
-  { key: '1', label: 'Mâm 1', desc: 'Mạnh nhất · gánh đội' },
-  { key: '2', label: 'Mâm 2', desc: 'Khá mạnh · ổn định' },
-  { key: '3', label: 'Mâm 3', desc: 'Trung bình · đều tay' },
-  { key: '4', label: 'Mâm 4', desc: 'Cơ bản · chơi giao lưu' },
-  { key: '5', label: 'Mâm 5', desc: 'Mới chơi · cần hỗ trợ' },
+  { key: '1', label: 'Tier 1', desc: 'Mạnh nhất · gánh đội' },
+  { key: '2', label: 'Tier 2', desc: 'Khá mạnh · ổn định' },
+  { key: '3', label: 'Tier 3', desc: 'Trung bình · đều tay' },
+  { key: '4', label: 'Tier 4', desc: 'Cơ bản · chơi giao lưu' },
+  { key: '5', label: 'Tier 5', desc: 'Mới chơi · cần hỗ trợ' },
 ] as const
 
 /** Two-step rank picker: a group, then its division. Single-step groups have `single`. */
@@ -33,12 +33,20 @@ export const RANK_GROUPS: { key: string; label: string; single?: string; items: 
   { key: 'chien-than', label: 'Chiến Thần', single: 'chien-than', items: [] },
 ]
 
-export const MODE_LABEL: Record<TeamSplitMode, string> = { random: 'Ngẫu nhiên', tier: 'Theo mâm', rank: 'Theo rank' }
+export const MODE_LABEL: Record<TeamSplitMode, string> = { random: 'Ngẫu nhiên', tier: 'Theo Tier', rank: 'Theo rank' }
 
 export interface QuickPlayer { id: string; name: string; tier: string; rank: string }
 export const emptyPlayers = (): QuickPlayer[] => Array.from({ length: 10 }, (_, i) => ({ id: `quick-${i + 1}`, name: '', tier: '', rank: '' }))
 export const cleanName = (name: string) => name.normalize('NFC').trim().replace(/\s+/gu, ' ')
 export const rankLabel = (id: string) => RANK_CATALOG.find(r => r[0] === id)?.[1] ?? ''
+
+/** Profiles can contain a catalog ID or the display label saved by an older client. */
+export function rankDisplayLabel(value: string | number | null | undefined): string {
+  if (value == null) return ''
+  const original = String(value).trim()
+  const lower = original.normalize('NFC').toLocaleLowerCase('vi')
+  return RANK_CATALOG.find(([id, label]) => id === lower || label.toLocaleLowerCase('vi') === lower)?.[1] ?? original
+}
 export const rankGroupOf = (id: string) => RANK_GROUPS.find(g => !g.single && g.items.some(([rank]) => rank === id))?.key ?? ''
 
 export function hasLevel(player: QuickPlayer, mode: TeamSplitMode): boolean {

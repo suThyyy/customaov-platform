@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1920" height="1080" viewBox="0 0 1920 1080">
+<g aria-label="B06 • Hệ thống thiết kế">
+<rect x="0" y="0" width="1920" height="1080" rx="0" fill="#071324" fill-opacity="1"/>
+<defs><clipPath id="cp2"><rect x="0" y="0" width="1920" height="1080" rx="0"/></clipPath></defs><image clip-path="url(#cp2)" x="0.00" y="0.00" width="1920.00" height="1179.00" xlink:href="../skins/01-Dau-an-Viet/03-Ilumia-Thien-Nu-Ao-Dai.jpg" preserveAspectRatio="none"/>
+<defs><linearGradient id="g3" x2="1" y2="0"><stop stop-color="#071324" stop-opacity="0.02"/><stop offset="1" stop-color="#071324" stop-opacity="1"/></linearGradient></defs>
+<rect x="566" y="0" width="1354" height="1080" rx="0" fill="url(#g3)" fill-opacity="1"/>
+<defs><linearGradient id="g5" x2="0" y2="1"><stop stop-color="#071324" stop-opacity="0"/><stop offset="1" stop-color="#071324" stop-opacity="0.95"/></linearGradient></defs>
+<rect x="0" y="773" width="1920" height="307" rx="0" fill="url(#g5)" fill-opacity="1"/>
+<defs><linearGradient id="g7" x2="0" y2="1"><stop stop-color="#071324" stop-opacity="0.62"/><stop offset="1" stop-color="#071324" stop-opacity="0"/></linearGradient></defs>
+<rect x="0" y="0" width="1920" height="211" rx="0" fill="url(#g7)" fill-opacity="1"/>
+<g opacity="0.085" fill="none" stroke="#F7C974" stroke-width="1.5">
+<circle cx="1582" cy="498" r="181.60000000000002"/>
+<circle cx="1582" cy="498" r="217.92"/>
+<circle cx="1582" cy="498" r="281.48"/>
+<circle cx="1582" cy="498" r="299.64"/>
+<circle cx="1582" cy="498" r="345.04"/>
+<circle cx="1582" cy="498" r="358.66"/>
+<circle cx="1582" cy="498" r="440.38"/>
+<circle cx="1582" cy="498" r="454"/>
+<polyline points="1650.10,498.00 1790.03,545.48 1643.36,527.55 1748.83,631.04 1624.46,551.24 1674.58,690.25 1597.15,564.39 1582.00,711.38 1566.85,564.39 1489.42,690.25 1539.54,551.24 1415.17,631.04 1520.64,527.55 1373.97,545.48 1513.90,498.00 1373.97,450.52 1520.64,468.45 1415.17,364.96 1539.54,444.76 1489.42,305.75 1566.85,431.61 1582.00,284.62 1597.15,431.61 1674.58,305.75 1624.46,444.76 1748.83,364.96 1643.36,468.45 1790.03,450.52 1650.10,498.00" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1890.72,498.00 1922.14,513.66 1889.44,526.05" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1972.44,498.00 2004.53,520.42 1974.07,520.37 1968.40,554.03" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="1889.03,530.27 1918.64,549.13 1884.83,558.04" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1883.97,562.19 1911.45,584.03 1876.89,589.36" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1875.61,593.40 1900.65,618.00 1865.73,619.69" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1953.33,618.65 1976.93,649.89 1947.97,640.43 1932.17,670.69" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="1864.03,623.57 1886.36,650.65 1851.45,648.68" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1849.36,652.36 1868.74,681.63 1834.23,676.02" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1831.76,679.46 1847.98,710.60 1814.24,701.41" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1897.87,727.49 1910.66,764.49 1886.04,746.55 1861.67,770.45" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="1811.42,704.57 1824.30,737.23 1791.70,724.57" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1788.57,727.42 1797.96,761.25 1766.87,745.25" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1763.46,747.76 1769.26,782.38 1740.01,763.22" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1811.49,813.87 1812.22,853.01 1794.35,828.34 1763.79,843.54" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="1736.36,765.36 1738.51,800.40 1711.43,778.28" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1707.57,780.03 1706.04,815.10 1681.42,790.27" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1677.40,791.61 1672.22,826.33 1650.32,799.06" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1702.65,869.33 1691.25,906.78 1681.88,877.80 1648.12,882.80" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="1646.19,799.97 1637.40,833.96 1618.48,804.56" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1614.27,805.03 1601.98,837.91 1586.24,806.69" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1582.00,806.72 1566.34,838.14 1553.95,805.44" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1582.00,888.44 1559.58,920.53 1559.63,890.07 1525.97,884.40" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="1549.73,805.03 1530.87,834.64 1521.96,800.83" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1517.81,799.97 1495.97,827.45 1490.64,792.89" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1486.60,791.61 1462.00,816.65 1460.31,781.73" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1461.35,869.33 1430.11,892.93 1439.57,863.97 1409.31,848.17" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="1456.43,780.03 1429.35,802.36 1431.32,767.45" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1427.64,765.36 1398.37,784.74 1403.98,750.23" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1400.54,747.76 1369.40,763.98 1378.59,730.24" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1352.51,813.87 1315.51,826.66 1333.45,802.04 1309.55,777.67" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="1375.43,727.42 1342.77,740.30 1355.43,707.70" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1352.58,704.57 1318.75,713.96 1334.75,682.87" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1332.24,679.46 1297.62,685.26 1316.78,656.01" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1266.13,727.49 1226.99,728.22 1251.66,710.35 1236.46,679.79" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="1314.64,652.36 1279.60,654.51 1301.72,627.43" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1299.97,623.57 1264.90,622.04 1289.73,597.42" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1288.39,593.40 1253.67,588.22 1280.94,566.32" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1210.67,618.65 1173.22,607.25 1202.20,597.88 1197.20,564.12" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="1280.03,562.19 1246.04,553.40 1275.44,534.48" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1274.97,530.27 1242.09,517.98 1273.31,502.24" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1273.28,498.00 1241.86,482.34 1274.56,469.95" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1191.56,498.00 1159.47,475.58 1189.93,475.63 1195.60,441.97" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="1274.97,465.73 1245.36,446.87 1279.17,437.96" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1280.03,433.81 1252.55,411.97 1287.11,406.64" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1288.39,402.60 1263.35,378.00 1298.27,376.31" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1210.67,377.35 1187.07,346.11 1216.03,355.57 1231.83,325.31" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="1299.97,372.43 1277.64,345.35 1312.55,347.32" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1314.64,343.64 1295.26,314.37 1329.77,319.98" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1332.24,316.54 1316.02,285.40 1349.76,294.59" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1266.13,268.51 1253.34,231.51 1277.96,249.45 1302.33,225.55" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="1352.58,291.43 1339.70,258.77 1372.30,271.43" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1375.43,268.58 1366.04,234.75 1397.13,250.75" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1400.54,248.24 1394.74,213.62 1423.99,232.78" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1352.51,182.13 1351.78,142.99 1369.65,167.66 1400.21,152.46" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="1427.64,230.64 1425.49,195.60 1452.57,217.72" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1456.43,215.97 1457.96,180.90 1482.58,205.73" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1486.60,204.39 1491.78,169.67 1513.68,196.94" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1461.35,126.67 1472.75,89.22 1482.12,118.20 1515.88,113.20" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="1517.81,196.03 1526.60,162.04 1545.52,191.44" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1549.73,190.97 1562.02,158.09 1577.76,189.31" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1582.00,189.28 1597.66,157.86 1610.05,190.56" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1582.00,107.56 1604.42,75.47 1604.37,105.93 1638.03,111.60" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="1614.27,190.97 1633.13,161.36 1642.04,195.17" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1646.19,196.03 1668.03,168.55 1673.36,203.11" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1677.40,204.39 1702.00,179.35 1703.69,214.27" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1702.65,126.67 1733.89,103.07 1724.43,132.03 1754.69,147.83" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="1707.57,215.97 1734.65,193.64 1732.68,228.55" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1736.36,230.64 1765.63,211.26 1760.02,245.77" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1763.46,248.24 1794.60,232.02 1785.41,265.76" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1811.49,182.13 1848.49,169.34 1830.55,193.96 1854.45,218.33" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="1788.57,268.58 1821.23,255.70 1808.57,288.30" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1811.42,291.43 1845.25,282.04 1829.25,313.13" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1831.76,316.54 1866.38,310.74 1847.22,339.99" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1897.87,268.51 1937.01,267.78 1912.34,285.65 1927.54,316.21" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="1849.36,343.64 1884.40,341.49 1862.28,368.57" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1864.03,372.43 1899.10,373.96 1874.27,398.58" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1875.61,402.60 1910.33,407.78 1883.06,429.68" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1953.33,377.35 1990.78,388.75 1961.80,398.12 1966.80,431.88" fill="none" stroke="#F7C974" stroke-width="2.7" stroke-opacity="1"/>
+<polyline points="1883.97,433.81 1917.96,442.60 1888.56,461.52" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+<polyline points="1889.03,465.73 1921.91,478.02 1890.69,493.76" fill="none" stroke="#F7C974" stroke-width="1.6" stroke-opacity="1"/>
+</g>
+<polygon points="102.00,109.00 102.00,93.40 90.56,74.68 69.76,65.32 87.44,85.08 82.24,85.08" fill="#F7C974" opacity="1"/>
+<polygon points="102.00,109.00 102.00,93.40 113.44,74.68 134.24,65.32 116.56,85.08 121.76,85.08" fill="#F7C974" opacity="1"/>
+<polygon points="102.00,55.96 109.28,72.60 102.00,86.12 94.72,72.60" fill="#F7C974" opacity="1"/>
+<text xml:space="preserve" x="145.00" y="96" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="38" letter-spacing="0" fill="#F4FAFF">CUSTOMAOV</text>
+<text xml:space="preserve" x="1496.88" y="91" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="3" fill="#FFE9B7">MỤC LỤC   /   THIÊN QUANG</text>
+<text xml:space="preserve" x="1610.37" y="367" font-family="Inter" font-weight="700" font-style="normal" font-size="27" letter-spacing="6" fill="#F7C974">TQ    /    05</text>
+<text xml:space="preserve" x="957.07" y="538" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="128" letter-spacing="0" fill="#F4FAFF">HỆ THỐNG THIẾT KẾ</text>
+<text xml:space="preserve" x="1435.92" y="623" font-family="Inter" font-weight="400" font-style="normal" font-size="31" letter-spacing="0" fill="#FFE9B7">Màu sắc, vị trí và hình ảnh</text>
+<polyline points="89.00,904.00 1833.00,904.00" fill="none" stroke="#F7C974" stroke-width="1" stroke-opacity="0.76"/>
+<text xml:space="preserve" x="91.00" y="976" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="3" fill="#F4FAFF">ILUMIA    /    THIÊN NỮ ÁO DÀI</text>
+<text xml:space="preserve" x="1647.39" y="980" font-family="Barlow Condensed" font-weight="700" font-style="normal" font-size="34" letter-spacing="2" fill="#FFE9B7">096    —    107</text>
+</g></svg>

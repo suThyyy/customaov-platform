@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1920" height="1080" viewBox="0 0 1920 1080">
+<g aria-label="D01 • Bảng màu">
+<rect x="0" y="0" width="1920" height="1080" rx="0" fill="#071324" fill-opacity="1"/>
+<polygon points="95.00,102.75 95.00,85.50 82.35,64.80 59.35,54.45 78.90,76.30 73.15,76.30" fill="#F7C974" opacity="1"/>
+<polygon points="95.00,102.75 95.00,85.50 107.65,64.80 130.65,54.45 111.10,76.30 116.85,76.30" fill="#F7C974" opacity="1"/>
+<polygon points="95.00,44.10 103.05,62.50 95.00,77.45 86.95,62.50" fill="#F7C974" opacity="1"/>
+<text xml:space="preserve" x="141.00" y="87" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="35" letter-spacing="0" fill="#F4FAFF">CUSTOMAOV</text>
+<text xml:space="preserve" x="374.00" y="83" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="3" fill="#F7C974">THIÊN QUANG    /    DESIGN SYSTEM</text>
+<text xml:space="preserve" x="1648.92" y="82" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="2" fill="#AFC8E1">V2.1     /     DS  01</text>
+<polyline points="71.00,129.00 1848.00,129.00" fill="none" stroke="#325273" stroke-width="1" stroke-opacity="1"/>
+<text xml:space="preserve" x="68.00" y="235" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="71" letter-spacing="0" fill="#F4FAFF">BẢNG MÀU</text>
+<polygon points="84.00,293.00 497.00,293.00 497.00,485.00 485.00,497.00 72.00,497.00 72.00,305.00" fill="#325273" opacity="1"/>
+<polygon points="85.00,294.00 496.00,294.00 496.00,484.00 484.00,496.00 73.00,496.00 73.00,306.00" fill="#102540" opacity="1"/>
+<polygon points="96.00,305.00 485.00,305.00 485.00,407.00 473.00,419.00 84.00,419.00 84.00,317.00" fill="#325273" opacity="1"/>
+<polygon points="97.00,306.00 484.00,306.00 484.00,406.00 472.00,418.00 85.00,418.00 85.00,318.00" fill="#071324" opacity="1"/>
+<text xml:space="preserve" x="95.00" y="468" font-family="Inter" font-weight="700" font-style="normal" font-size="22" letter-spacing="0" fill="#F4FAFF">canvas</text>
+<text xml:space="preserve" x="386.79" y="468" font-family="Inter" font-weight="400" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">#071324</text>
+<polygon points="533.00,293.00 946.00,293.00 946.00,485.00 934.00,497.00 521.00,497.00 521.00,305.00" fill="#325273" opacity="1"/>
+<polygon points="534.00,294.00 945.00,294.00 945.00,484.00 933.00,496.00 522.00,496.00 522.00,306.00" fill="#102540" opacity="1"/>
+<polygon points="545.00,305.00 934.00,305.00 934.00,407.00 922.00,419.00 533.00,419.00 533.00,317.00" fill="#325273" opacity="1"/>
+<polygon points="546.00,306.00 933.00,306.00 933.00,406.00 921.00,418.00 534.00,418.00 534.00,318.00" fill="#102540" opacity="1"/>
+<text xml:space="preserve" x="544.00" y="468" font-family="Inter" font-weight="700" font-style="normal" font-size="22" letter-spacing="0" fill="#F4FAFF">surface</text>
+<text xml:space="preserve" x="834.98" y="468" font-family="Inter" font-weight="400" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">#102540</text>
+<polygon points="982.00,293.00 1395.00,293.00 1395.00,485.00 1383.00,497.00 970.00,497.00 970.00,305.00" fill="#325273" opacity="1"/>
+<polygon points="983.00,294.00 1394.00,294.00 1394.00,484.00 1382.00,496.00 971.00,496.00 971.00,306.00" fill="#102540" opacity="1"/>
+<polygon points="994.00,305.00 1383.00,305.00 1383.00,407.00 1371.00,419.00 982.00,419.00 982.00,317.00" fill="#325273" opacity="1"/>
+<polygon points="995.00,306.00 1382.00,306.00 1382.00,406.00 1370.00,418.00 983.00,418.00 983.00,318.00" fill="#193657" opacity="1"/>
+<text xml:space="preserve" x="993.00" y="468" font-family="Inter" font-weight="700" font-style="normal" font-size="22" letter-spacing="0" fill="#F4FAFF">control</text>
+<text xml:space="preserve" x="1285.86" y="468" font-family="Inter" font-weight="400" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">#193657</text>
+<polygon points="1431.00,293.00 1844.00,293.00 1844.00,485.00 1832.00,497.00 1419.00,497.00 1419.00,305.00" fill="#325273" opacity="1"/>
+<polygon points="1432.00,294.00 1843.00,294.00 1843.00,484.00 1831.00,496.00 1420.00,496.00 1420.00,306.00" fill="#102540" opacity="1"/>
+<polygon points="1443.00,305.00 1832.00,305.00 1832.00,407.00 1820.00,419.00 1431.00,419.00 1431.00,317.00" fill="#325273" opacity="1"/>
+<polygon points="1444.00,306.00 1831.00,306.00 1831.00,406.00 1819.00,418.00 1432.00,418.00 1432.00,318.00" fill="#325273" opacity="1"/>
+<text xml:space="preserve" x="1442.00" y="468" font-family="Inter" font-weight="700" font-style="normal" font-size="22" letter-spacing="0" fill="#F4FAFF">divider</text>
+<text xml:space="preserve" x="1731.05" y="468" font-family="Inter" font-weight="400" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">#325273</text>
+<polygon points="84.00,521.00 497.00,521.00 497.00,713.00 485.00,725.00 72.00,725.00 72.00,533.00" fill="#325273" opacity="1"/>
+<polygon points="85.00,522.00 496.00,522.00 496.00,712.00 484.00,724.00 73.00,724.00 73.00,534.00" fill="#102540" opacity="1"/>
+<polygon points="96.00,533.00 485.00,533.00 485.00,635.00 473.00,647.00 84.00,647.00 84.00,545.00" fill="#325273" opacity="1"/>
+<polygon points="97.00,534.00 484.00,534.00 484.00,634.00 472.00,646.00 85.00,646.00 85.00,546.00" fill="#AFC8E1" opacity="1"/>
+<text xml:space="preserve" x="95.00" y="696" font-family="Inter" font-weight="700" font-style="normal" font-size="22" letter-spacing="0" fill="#F4FAFF">secondary</text>
+<text xml:space="preserve" x="383.59" y="696" font-family="Inter" font-weight="400" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">#AFC8E1</text>
+<polygon points="533.00,521.00 946.00,521.00 946.00,713.00 934.00,725.00 521.00,725.00 521.00,533.00" fill="#325273" opacity="1"/>
+<polygon points="534.00,522.00 945.00,522.00 945.00,712.00 933.00,724.00 522.00,724.00 522.00,534.00" fill="#102540" opacity="1"/>
+<polygon points="545.00,533.00 934.00,533.00 934.00,635.00 922.00,647.00 533.00,647.00 533.00,545.00" fill="#325273" opacity="1"/>
+<polygon points="546.00,534.00 933.00,534.00 933.00,634.00 921.00,646.00 534.00,646.00 534.00,546.00" fill="#F7C974" opacity="1"/>
+<text xml:space="preserve" x="544.00" y="696" font-family="Inter" font-weight="700" font-style="normal" font-size="22" letter-spacing="0" fill="#F4FAFF">accent</text>
+<text xml:space="preserve" x="830.96" y="696" font-family="Inter" font-weight="400" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">#F7C974</text>
+<polygon points="982.00,521.00 1395.00,521.00 1395.00,713.00 1383.00,725.00 970.00,725.00 970.00,533.00" fill="#325273" opacity="1"/>
+<polygon points="983.00,522.00 1394.00,522.00 1394.00,712.00 1382.00,724.00 971.00,724.00 971.00,534.00" fill="#102540" opacity="1"/>
+<polygon points="994.00,533.00 1383.00,533.00 1383.00,635.00 1371.00,647.00 982.00,647.00 982.00,545.00" fill="#325273" opacity="1"/>
+<polygon points="995.00,534.00 1382.00,534.00 1382.00,634.00 1370.00,646.00 983.00,646.00 983.00,546.00" fill="#57C9FF" opacity="1"/>
+<text xml:space="preserve" x="993.00" y="696" font-family="Inter" font-weight="700" font-style="normal" font-size="22" letter-spacing="0" fill="#F4FAFF">blue</text>
+<text xml:space="preserve" x="1280.53" y="696" font-family="Inter" font-weight="400" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">#57C9FF</text>
+<polygon points="1431.00,521.00 1844.00,521.00 1844.00,713.00 1832.00,725.00 1419.00,725.00 1419.00,533.00" fill="#325273" opacity="1"/>
+<polygon points="1432.00,522.00 1843.00,522.00 1843.00,712.00 1831.00,724.00 1420.00,724.00 1420.00,534.00" fill="#102540" opacity="1"/>
+<polygon points="1443.00,533.00 1832.00,533.00 1832.00,635.00 1820.00,647.00 1431.00,647.00 1431.00,545.00" fill="#325273" opacity="1"/>
+<polygon points="1444.00,534.00 1831.00,534.00 1831.00,634.00 1819.00,646.00 1432.00,646.00 1432.00,546.00" fill="#FF7286" opacity="1"/>
+<text xml:space="preserve" x="1442.00" y="696" font-family="Inter" font-weight="700" font-style="normal" font-size="22" letter-spacing="0" fill="#F4FAFF">red</text>
+<text xml:space="preserve" x="1731.43" y="696" font-family="Inter" font-weight="400" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">#FF7286</text>
+<polygon points="84.00,749.00 497.00,749.00 497.00,941.00 485.00,953.00 72.00,953.00 72.00,761.00" fill="#325273" opacity="1"/>
+<polygon points="85.00,750.00 496.00,750.00 496.00,940.00 484.00,952.00 73.00,952.00 73.00,762.00" fill="#102540" opacity="1"/>
+<polygon points="96.00,761.00 485.00,761.00 485.00,863.00 473.00,875.00 84.00,875.00 84.00,773.00" fill="#325273" opacity="1"/>
+<polygon points="97.00,762.00 484.00,762.00 484.00,862.00 472.00,874.00 85.00,874.00 85.00,774.00" fill="#61E6CA" opacity="1"/>
+<text xml:space="preserve" x="95.00" y="924" font-family="Inter" font-weight="700" font-style="normal" font-size="22" letter-spacing="0" fill="#F4FAFF">success</text>
+<text xml:space="preserve" x="382.96" y="924" font-family="Inter" font-weight="400" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">#61E6CA</text>
+<polygon points="533.00,749.00 946.00,749.00 946.00,941.00 934.00,953.00 521.00,953.00 521.00,761.00" fill="#325273" opacity="1"/>
+<polygon points="534.00,750.00 945.00,750.00 945.00,940.00 933.00,952.00 522.00,952.00 522.00,762.00" fill="#102540" opacity="1"/>
+<polygon points="545.00,761.00 934.00,761.00 934.00,863.00 922.00,875.00 533.00,875.00 533.00,773.00" fill="#325273" opacity="1"/>
+<polygon points="546.00,762.00 933.00,762.00 933.00,862.00 921.00,874.00 534.00,874.00 534.00,774.00" fill="#F4FAFF" opacity="1"/>
+<text xml:space="preserve" x="544.00" y="924" font-family="Inter" font-weight="700" font-style="normal" font-size="22" letter-spacing="0" fill="#F4FAFF">text</text>
+<text xml:space="preserve" x="831.39" y="924" font-family="Inter" font-weight="400" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">#F4FAFF</text>
+<polygon points="982.00,749.00 1395.00,749.00 1395.00,941.00 1383.00,953.00 970.00,953.00 970.00,761.00" fill="#325273" opacity="1"/>
+<polygon points="983.00,750.00 1394.00,750.00 1394.00,940.00 1382.00,952.00 971.00,952.00 971.00,762.00" fill="#102540" opacity="1"/>
+<polygon points="994.00,761.00 1383.00,761.00 1383.00,863.00 1371.00,875.00 982.00,875.00 982.00,773.00" fill="#325273" opacity="1"/>
+<polygon points="995.00,762.00 1382.00,762.00 1382.00,862.00 1370.00,874.00 983.00,874.00 983.00,774.00" fill="#7895B5" opacity="1"/>
+<text xml:space="preserve" x="993.00" y="924" font-family="Inter" font-weight="700" font-style="normal" font-size="22" letter-spacing="0" fill="#F4FAFF">muted</text>
+<text xml:space="preserve" x="1281.42" y="924" font-family="Inter" font-weight="400" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">#7895B5</text>
+<polygon points="1431.00,749.00 1844.00,749.00 1844.00,941.00 1832.00,953.00 1419.00,953.00 1419.00,761.00" fill="#325273" opacity="1"/>
+<polygon points="1432.00,750.00 1843.00,750.00 1843.00,940.00 1831.00,952.00 1420.00,952.00 1420.00,762.00" fill="#102540" opacity="1"/>
+<polygon points="1443.00,761.00 1832.00,761.00 1832.00,863.00 1820.00,875.00 1431.00,875.00 1431.00,773.00" fill="#325273" opacity="1"/>
+<polygon points="1444.00,762.00 1831.00,762.00 1831.00,862.00 1819.00,874.00 1432.00,874.00 1432.00,774.00" fill="#FFE9B7" opacity="1"/>
+<text xml:space="preserve" x="1442.00" y="924" font-family="Inter" font-weight="700" font-style="normal" font-size="22" letter-spacing="0" fill="#F4FAFF">highlight</text>
+<text xml:space="preserve" x="1730.89" y="924" font-family="Inter" font-weight="400" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">#FFE9B7</text>
+<text xml:space="preserve" x="72.00" y="1024" font-family="Inter" font-weight="400" font-style="normal" font-size="22" letter-spacing="0" fill="#AFC8E1">Vàng dành cho hành động chính. Luôn đi kèm nhãn cho hai đội, cảnh báo và trạng thái.</text>
+</g></svg>

@@ -121,15 +121,20 @@ export async function commandCommunity(actor: CommunityActor | null, id: string,
 export async function searchInvitable(actor: CommunityActor | null, id: string, query: string): Promise<CommunityPerson[]> {
   return demo() ? searchInvitableDemo(load(), actor, id, query) : rpc('search_invitable_users', { p_community_id: id, p_query: query })
 }
-/** Opens (or returns) the event's room. Allowed for the host, Owner/Admin, or RSVP'd members from 15 minutes before. */
+/** Managers can open at any time. Other hosts and RSVPs open from 15 minutes before. */
 export async function openEventRoom(actor: CommunityActor | null, eventId: string): Promise<string> {
   const commandId = crypto.randomUUID()
   if (!communityCanWrite) throw new CommunityError('not_allowed')
   if (demo()) {
-    const r = openEventRoomDemo(load(), actor, eventId, crypto.randomUUID())
-    if (r.plan) createDemoEventRoom(r.plan)
-    save(r.store)
-    return r.roomId
+    const open = () => {
+      const r = openEventRoomDemo(load(), actor, eventId, commandId)
+      if (r.plan) {
+        createDemoEventRoom(r.plan)
+        save(r.store)
+      }
+      return r.roomId
+    }
+    return navigator.locks ? navigator.locks.request('customaov.community.open', open) : open()
   }
   return rpc('open_event_room', { p_event_id: eventId, p_command_id: commandId })
 }

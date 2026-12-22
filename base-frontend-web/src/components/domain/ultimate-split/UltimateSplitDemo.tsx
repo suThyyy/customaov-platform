@@ -44,7 +44,7 @@ function PlayerSlot({ entry, state }: { entry: UltimatePlanEntry; state: Playbac
           <span className="ult-player-name block break-words text-sm font-semibold sm:text-base">
             {state === 'idle' ? 'Chưa lộ diện' : entry.name}
           </span>
-          <span className="block text-xs text-fg-muted">Mâm {entry.tier}</span>
+          <span className="block text-xs text-fg-muted">Tier {entry.tier}</span>
         </span>
       </span>
     </li>
@@ -177,7 +177,7 @@ export default function UltimateSplitDemo({ className, autoplay }: UltimateSplit
 
         <p className="sr-only" role="status" aria-live="polite">{announcement}</p>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs text-fg-muted">10 người mẫu, chia theo mâm, kết quả cố định</p>
+          <p className="text-xs text-fg-muted">10 người mẫu, chia theo Tier, kết quả cố định</p>
           {state === 'playing' ? (
             <Button variant="outline" onClick={skip}>Bỏ qua</Button>
           ) : (

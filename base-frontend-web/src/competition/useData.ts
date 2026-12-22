@@ -72,7 +72,7 @@ export function useData<T>(key: string, load: (api: Api) => Promise<T>, delay = 
       window.removeEventListener('online', onVisibleOrOnline)
     }
   }, [scope, key, delay])
-  async function run<R>(payload: unknown, fn: (api: Api, id: string) => Promise<R>) {
+  async function run<R>(payload: unknown, fn: (api: Api, id: string) => Promise<R>, onFailure?: (error: unknown) => void) {
     if (lock.current) return
     pending(true)
     lock.current = true
@@ -88,13 +88,14 @@ export function useData<T>(key: string, load: (api: Api) => Promise<T>, delay = 
     } catch (e) {
       if (!mounted.current || scope !== current.current.scope) return
       notify('Chưa thực hiện được', message(e))
+      onFailure?.(e)
       refresh.current()
     } finally {
       lock.current = false
       if (mounted.current) pending(false)
     }
   }
-  const command = (a: Action) => run(a, (api, id) => api.command(a, id))
+  const command = (a: Action, onFailure?: (error: unknown) => void) => run(a, (api, id) => api.command(a, id), onFailure)
   return {
     actor,
     data: snapshot?.scope === scope ? snapshot.data : undefined,

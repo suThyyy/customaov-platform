@@ -26,7 +26,6 @@ import {
   WandSparkles,
   type LucideIcon,
 } from 'lucide-react'
-import { asset } from '../lib/asset'
 import { cn } from '../lib/cn'
 import { useToast } from '../context/AppContext'
 import { ListStatus, SkeletonRows } from '../components/ui/ListStatus'
@@ -38,6 +37,8 @@ import { EmptyState } from '../components/domain/EmptyState'
 import { EditProfileDialog } from '../components/domain/EditProfileDialog'
 import {Awards} from '../competition/Shared'
 import {useCommunityActor} from '../components/domain/community/useCommunity'
+import { PageHeader } from '../components/layout/PageHeader'
+import { rankDisplayLabel } from '../features/quick-team/model'
 
 type ProfileTab = 'overview' | 'history' | 'champions' | 'achievements'
 
@@ -65,14 +66,11 @@ const ACHIEVEMENT_ICON: Record<Achievement['icon'], LucideIcon> = {
   users: UsersRound,
 }
 
-/** Ảnh bìa mỏng: chỉ trang trí, không đặt chữ lên ảnh; gradient tối từ dưới lên để nối vào nền */
-function Cover() {
-  return (
-    <div className="relative mt-6 h-32 overflow-hidden rounded-card border border-line md:h-44">
-      <img src={asset('hero-profile.jpg')} alt="" className="size-full object-cover object-[50%_35%]" />
-      <div aria-hidden className="absolute inset-0 bg-[linear-gradient(0deg,var(--color-bg)_0%,rgb(13_15_19/0.55)_40%,transparent_100%)]" />
-    </div>
-  )
+function ProfileRank({ rank }: { rank: string }) {
+  if (!rank) return null
+  return <Badge tone={rank === 'Chiến Thần' ? 'gold-outline' : 'neutral'} icon={<Gamepad2 size={14} aria-hidden />}>
+    {rank}
+  </Badge>
 }
 
 export default function Profile() {
@@ -127,25 +125,19 @@ function ProfileHeader({
   tabs?: ReactNode
 }) {
   return (
-    <header className="px-2 pt-3 md:px-6">
-      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-        <div className="flex min-w-0 items-start gap-4">
-          <div className="shrink-0">{avatar}</div>
-          <div className="min-w-0 flex-1">
-            <h1 className="flex min-w-0 items-center gap-2 font-display text-2xl font-bold text-fg">
-              {/* Tiêu đề không được cắt "…" (AGENTS.md): tên dài xuống dòng, kể cả chuỗi không dấu cách */}
-              <span className="min-w-0 [overflow-wrap:anywhere]">{name}</span>
-              {crowned && <Crown size={20} aria-label="Chủ phòng" className="shrink-0 fill-gold text-gold" />}
-            </h1>
-            {identity}
-            {badges && <div className="mt-3 flex flex-wrap items-center gap-2">{badges}</div>}
-          </div>
-        </div>
-        {actions && <div className="flex shrink-0 flex-wrap items-center gap-2 md:pt-1">{actions}</div>}
+    <>
+      <PageHeader art="profile" leading={avatar}
+        title={<>{name}{crowned && <Crown size={20} aria-label="Chủ phòng" className="ml-2 inline fill-gold text-gold" />}</>}
+        description="Hồ sơ người chơi, thứ hạng và thành tích thi đấu."
+        actions={actions}
+      />
+      <div className="mt-4 flex min-w-0 flex-wrap items-center gap-3">
+        {identity}
+        {badges && <div className="flex flex-wrap items-center gap-2">{badges}</div>}
       </div>
-      {bio && <div className="mt-4 md:mt-6">{bio}</div>}
-      {tabs && <div className="mt-6">{tabs}</div>}
-    </header>
+      {bio && <div className="mt-4 break-words">{bio}</div>}
+      {tabs && <div className="mt-4">{tabs}</div>}
+    </>
   )
 }
 
@@ -169,7 +161,6 @@ function OtherProfile({ userId, profile }: { userId: string; profile: UserProfil
   }
   return (
     <div className="flex flex-col">
-      <Cover />
       <ProfileHeader
         avatar={
           <Avatar
@@ -177,11 +168,12 @@ function OtherProfile({ userId, profile }: { userId: string; profile: UserProfil
             name={player.name}
             alt={`Ảnh đại diện ${player.name}`}
             size={96}
-            rounded="xl"
-            className="relative -mt-10 size-16! ring-4 ring-bg md:-mt-14 md:size-24!"
+            rounded="full"
+            className="size-16! ring-2 ring-gold md:size-24!"
           />
         }
         name={player.name}
+        badges={<ProfileRank rank={rankDisplayLabel(player.rankTier)} />}
         identity={
           <p className="mt-1 truncate text-sm text-fg-muted" title={`@${player.id}`}>
             @{player.id}
@@ -222,17 +214,15 @@ function MyProfile({ profile: p, load, isOwn }: { profile: UserProfile; load: Ho
 
   return (
     <div className="flex flex-col">
-      <Cover />
       <ProfileHeader
         avatar={
-          // Avatar đè lên mép dưới ảnh bìa
           <Avatar
             src={p.player.avatar}
             name={p.player.name}
             alt={`Ảnh đại diện ${p.player.name}`}
             size={96}
-            rounded="xl"
-            className="relative -mt-10 size-16! ring-4 ring-bg md:-mt-14 md:size-24!"
+            rounded="full"
+            className="size-16! ring-2 ring-gold md:size-24!"
           />
         }
         name={p.player.name}
@@ -263,9 +253,7 @@ function MyProfile({ profile: p, load, isOwn }: { profile: UserProfile; load: Ho
             <Badge tone="gold-outline" icon={<Crown size={12} aria-hidden className="fill-current" />}>
               {p.roleBadge}
             </Badge>
-            <Badge tone="neutral" className="text-fg ring-1 ring-line-strong" icon={<Gamepad2 size={14} aria-hidden />}>
-              {p.playerBadge}
-            </Badge>
+            <ProfileRank rank={rankDisplayLabel(p.player.rankTier ?? p.playerBadge)} />
           </>
         }
         actions={

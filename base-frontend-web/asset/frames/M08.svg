@@ -1,0 +1,194 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1920" height="1080" viewBox="0 0 1920 1080">
+<g aria-label="M08 • BTC • Điều khiển trình chiếu">
+<rect x="0" y="0" width="1920" height="1080" rx="0" fill="#071324" fill-opacity="1"/>
+<rect x="0" y="0" width="1920" height="84" rx="0" fill="#102540" fill-opacity="1"/>
+<polyline points="0.00,83.00 1920.00,83.00" fill="none" stroke="#325273" stroke-width="1" stroke-opacity="1"/>
+<polygon points="85.00,66.25 85.00,51.70 74.33,34.24 54.93,25.51 71.42,43.94 66.57,43.94" fill="#F7C974" opacity="1"/>
+<polygon points="85.00,66.25 85.00,51.70 95.67,34.24 115.07,25.51 98.58,43.94 103.43,43.94" fill="#F7C974" opacity="1"/>
+<polygon points="85.00,16.78 91.79,32.30 85.00,44.91 78.21,32.30" fill="#F7C974" opacity="1"/>
+<text xml:space="preserve" x="126.00" y="53" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="32" letter-spacing="0" fill="#F4FAFF">CUSTOMAOV</text>
+<text xml:space="preserve" x="348.00" y="50" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="0" fill="#AFC8E1">Trang chủ</text>
+<text xml:space="preserve" x="505.00" y="50" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="0" fill="#AFC8E1">Chia đội</text>
+<text xml:space="preserve" x="645.00" y="50" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="0" fill="#AFC8E1">Phòng đấu</text>
+<text xml:space="preserve" x="813.00" y="50" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="0" fill="#F7C974">Giải đấu</text>
+<rect x="813" y="79" width="82.810546875" height="4" rx="0" fill="#F7C974" fill-opacity="1"/>
+<text xml:space="preserve" x="956.00" y="50" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="0" fill="#AFC8E1">Cộng đồng</text>
+<polygon points="1173.00,19.00 1400.00,19.00 1400.00,57.00 1392.00,65.00 1165.00,65.00 1165.00,27.00" fill="#325273" opacity="1"/>
+<polygon points="1174.00,20.00 1399.00,20.00 1399.00,56.00 1391.00,64.00 1166.00,64.00 1166.00,28.00" fill="#193657" opacity="1"/>
+<path transform="translate(1176.0 31.0) scale(0.9166666666666666)" d="M16 16L22 22M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10" fill="none" stroke="#AFC8E1" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>
+<text xml:space="preserve" x="1213.00" y="49" font-family="Inter" font-weight="400" font-style="normal" font-size="18" letter-spacing="0" fill="#AFC8E1">Tìm kiếm...</text>
+<g aria-label="Action • +  Tạo phòng">
+<polygon points="1435.00,18.00 1602.00,18.00 1602.00,56.00 1592.00,66.00 1425.00,66.00 1425.00,28.00" fill="#FFE9B7" opacity="1"/>
+<polygon points="1436.00,19.00 1601.00,19.00 1601.00,55.00 1591.00,65.00 1426.00,65.00 1426.00,29.00" fill="#F7C974" opacity="1"/>
+<polyline points="1437.00,20.00 1600.00,20.00" fill="none" stroke="#FFE9B7" stroke-width="1" stroke-opacity="1"/>
+<text xml:space="preserve" x="1449.79" y="49.0" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#071324">+  Tạo phòng</text>
+</g>
+<circle cx="1677.0" cy="42.0" r="26.0" fill="#AFC8E1"/>
+<defs><clipPath id="cp25"><rect x="1652" y="17" width="50" height="50" rx="25.0"/></clipPath></defs><image clip-path="url(#cp25)" x="1652.00" y="17.00" width="50.00" height="50.00" xlink:href="../avatar/chi-33.jpg" preserveAspectRatio="none"/>
+<text xml:space="preserve" x="1716.00" y="49" font-family="Inter" font-weight="700" font-style="normal" font-size="19" letter-spacing="0" fill="#F4FAFF">Huy Hoàng</text>
+<polyline points="1840.00,39.00 1846.00,45.00 1852.00,39.00" fill="none" stroke="#AFC8E1" stroke-width="2" stroke-opacity="1"/>
+<text xml:space="preserve" x="71.00" y="152" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="0" fill="#AFC8E1">←  Phòng giải</text>
+<text xml:space="preserve" x="70.00" y="233" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="56" letter-spacing="0" fill="#F4FAFF">ĐIỀU KHIỂN TRÌNH CHIẾU</text>
+<polygon points="1587.25,152.00 1838.00,152.00 1838.00,176.75 1829.75,185.00 1579.00,185.00 1579.00,160.25" fill="#61E6CA" opacity="0.12"/>
+<text xml:space="preserve" x="1630.31" y="175" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#61E6CA">Đang phát  /  Ván 3</text>
+<g aria-label="Public preview">
+<g transform="translate(70 289) scale(.6)">
+<rect x="0" y="0" width="1920" height="1080" rx="0" fill="#071324" fill-opacity="1"/>
+<defs><clipPath id="cp35"><rect x="0" y="0" width="1920" height="1080" rx="0"/></clipPath></defs><image clip-path="url(#cp35)" x="0.00" y="-50.13" width="1920.00" height="1180.26" xlink:href="../skins/01-Dau-an-Viet/05-Bright-Ky-Lan-Soai.jpg" preserveAspectRatio="none"/>
+<rect x="0" y="0" width="1920" height="1080" rx="0" fill="#071324" fill-opacity="0.66"/>
+<defs><linearGradient id="g37" x2="0" y2="1"><stop stop-color="#071324" stop-opacity="0.84"/><stop offset="1" stop-color="#071324" stop-opacity="0"/></linearGradient></defs>
+<rect x="0" y="0" width="1920" height="260" rx="0" fill="url(#g37)" fill-opacity="1"/>
+<defs><linearGradient id="g39" x2="0" y2="1"><stop stop-color="#071324" stop-opacity="0"/><stop offset="1" stop-color="#071324" stop-opacity="0.98"/></linearGradient></defs>
+<rect x="0" y="668" width="1920" height="412" rx="0" fill="url(#g39)" fill-opacity="1"/>
+<polygon points="126.00,110.75 126.00,97.10 115.99,80.72 97.79,72.53 113.26,89.82 108.71,89.82" fill="#F7C974" opacity="1"/>
+<polygon points="126.00,110.75 126.00,97.10 136.01,80.72 154.21,72.53 138.74,89.82 143.29,89.82" fill="#F7C974" opacity="1"/>
+<polygon points="126.00,64.34 132.37,78.90 126.00,90.73 119.63,78.90" fill="#F7C974" opacity="1"/>
+<text xml:space="preserve" x="164.00" y="99" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="34" letter-spacing="0" fill="#F4FAFF">CUSTOMAOV</text>
+<text xml:space="preserve" x="1397.32" y="98" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="3" fill="#FFE9B7">ARENA HÀ NỘI     /     MÙA ĐÔNG</text>
+<text xml:space="preserve" x="823.60" y="105" font-family="Inter" font-weight="700" font-style="normal" font-size="23" letter-spacing="4" fill="#F7C974">CÚP THIÊN QUANG</text>
+<defs><clipPath id="cut47"><rect x="218.935" y="148.935" width="130.13" height="130.13" rx="65.065"/></clipPath></defs><image clip-path="url(#cut47)" x="195.77627118644068" y="120.26228813559322" width="1315.6363559322033" height="592.2017796610169" xlink:href="../badges/bg0.jpg"/>
+<text xml:space="preserve" x="397.00" y="239" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="71" letter-spacing="0" fill="#F4FAFF">THIÊN LONG</text>
+<polyline points="105.00,310.00 826.00,310.00" fill="none" stroke="#57C9FF" stroke-width="3" stroke-opacity="1"/>
+<defs><clipPath id="cut50"><rect x="1570.935" y="148.935" width="130.13" height="130.13" rx="65.065"/></clipPath></defs><image clip-path="url(#cut50)" x="1547.7762711864407" y="120.26228813559322" width="1315.6363559322033" height="592.2017796610169" xlink:href="../badges/bg2.jpg"/>
+<text xml:space="preserve" x="1212.16" y="239" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="71" letter-spacing="0" fill="#F4FAFF">HỎA PHƯỢNG</text>
+<polyline points="1094.00,310.00 1815.00,310.00" fill="none" stroke="#FF7286" stroke-width="3" stroke-opacity="1"/>
+<text xml:space="preserve" x="839.71" y="244" font-family="Barlow Condensed" font-weight="700" font-style="normal" font-size="112" letter-spacing="0" fill="#F4FAFF">1   –   1</text>
+<polygon points="868.00,289.00 1063.00,289.00 1063.00,322.00 1052.00,333.00 857.00,333.00 857.00,300.00" fill="#BF2246" opacity="1"/>
+<text xml:space="preserve" x="866.38" y="320" font-family="Inter" font-weight="700" font-style="normal" font-size="22" letter-spacing="2" fill="#F4FAFF">LIVE   /   VÁN 3</text>
+<polygon points="108.00,390.00 260.00,390.00 260.00,903.00 252.00,911.00 100.00,911.00 100.00,398.00" fill="#57C9FF" opacity="1"/>
+<polygon points="109.00,391.00 259.00,391.00 259.00,902.00 251.00,910.00 101.00,910.00 101.00,399.00" fill="#102540" opacity="1"/>
+<defs><clipPath id="cp58"><rect x="102" y="392" width="156" height="380" rx="0"/></clipPath></defs><image clip-path="url(#cp58)" x="-122.90" y="392.00" width="618.17" height="380.00" xlink:href="../skins/01-Dau-an-Viet/04-Veres-Men-Lam-Hon-Gom.jpg" preserveAspectRatio="none"/>
+<defs><linearGradient id="g59" x2="0" y2="1"><stop stop-color="#102540" stop-opacity="0"/><stop offset="1" stop-color="#102540" stop-opacity="1"/></linearGradient></defs>
+<rect x="100" y="608" width="160" height="178" rx="0" fill="url(#g59)" fill-opacity="1"/>
+<path transform="translate(159.0 712.0) scale(1.75)" d="M3 18V5L5 3H18L15 6H6V15ZM8 10L11 7 17 13 13 17 7 11ZM19 8L21 6V21H6L8 19H19Z" fill="#57C9FF"/>
+<text xml:space="preserve" x="145.81" y="802" font-family="Barlow Condensed" font-weight="700" font-style="normal" font-size="30" letter-spacing="0" fill="#F4FAFF">VERES</text>
+<text xml:space="preserve" x="154.50" y="850" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">Kaito</text>
+<text xml:space="preserve" x="148.83" y="889" font-family="Inter" font-weight="700" font-style="normal" font-size="18" letter-spacing="0" fill="#57C9FF">Caesar</text>
+<polygon points="277.00,390.00 429.00,390.00 429.00,903.00 421.00,911.00 269.00,911.00 269.00,398.00" fill="#57C9FF" opacity="1"/>
+<polygon points="278.00,391.00 428.00,391.00 428.00,902.00 420.00,910.00 270.00,910.00 270.00,399.00" fill="#102540" opacity="1"/>
+<defs><clipPath id="cp67"><rect x="271" y="392" width="156" height="380" rx="0"/></clipPath></defs><image clip-path="url(#cp67)" x="64.64" y="392.00" width="618.17" height="380.00" xlink:href="../skins/02-Than-long/10-Nakroth-Loi-Quang-Su.jpg" preserveAspectRatio="none"/>
+<defs><linearGradient id="g68" x2="0" y2="1"><stop stop-color="#102540" stop-opacity="0"/><stop offset="1" stop-color="#102540" stop-opacity="1"/></linearGradient></defs>
+<rect x="269" y="608" width="160" height="178" rx="0" fill="url(#g68)" fill-opacity="1"/>
+<path transform="translate(328.0 712.0) scale(1.75)" d="M12 2L15 10 12 19 9 10ZM2 6L8 11 11 22 5 17ZM22 6L16 11 13 22 19 17Z" fill="#57C9FF"/>
+<text xml:space="preserve" x="298.31" y="802" font-family="Barlow Condensed" font-weight="700" font-style="normal" font-size="30" letter-spacing="0" fill="#F4FAFF">NAKROTH</text>
+<text xml:space="preserve" x="333.61" y="850" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">Sói</text>
+<text xml:space="preserve" x="325.86" y="889" font-family="Inter" font-weight="700" font-style="normal" font-size="18" letter-spacing="0" fill="#57C9FF">Rừng</text>
+<polygon points="446.00,390.00 598.00,390.00 598.00,903.00 590.00,911.00 438.00,911.00 438.00,398.00" fill="#57C9FF" opacity="1"/>
+<polygon points="447.00,391.00 597.00,391.00 597.00,902.00 589.00,910.00 439.00,910.00 439.00,399.00" fill="#102540" opacity="1"/>
+<defs><clipPath id="cp76"><rect x="440" y="392" width="156" height="380" rx="0"/></clipPath></defs><image clip-path="url(#cp76)" x="159.08" y="392.00" width="618.83" height="380.00" xlink:href="../skins/01-Dau-an-Viet/01-Lauriel-Lac-Than.jpg" preserveAspectRatio="none"/>
+<defs><linearGradient id="g77" x2="0" y2="1"><stop stop-color="#102540" stop-opacity="0"/><stop offset="1" stop-color="#102540" stop-opacity="1"/></linearGradient></defs>
+<rect x="438" y="608" width="160" height="178" rx="0" fill="url(#g77)" fill-opacity="1"/>
+<path transform="translate(497.0 712.0) scale(1.75)" d="M2 6L6 2H16L13 5H6L5 6V13L2 16ZM22 18L18 22H8L11 19H18L19 18V11L22 8ZM3 18L18 3 21 6 6 21Z" fill="#57C9FF"/>
+<text xml:space="preserve" x="473.72" y="802" font-family="Barlow Condensed" font-weight="700" font-style="normal" font-size="30" letter-spacing="0" fill="#F4FAFF">LAURIEL</text>
+<text xml:space="preserve" x="496.86" y="850" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">Mây</text>
+<text xml:space="preserve" x="497.64" y="889" font-family="Inter" font-weight="700" font-style="normal" font-size="18" letter-spacing="0" fill="#57C9FF">Giữa</text>
+<polygon points="615.00,390.00 767.00,390.00 767.00,903.00 759.00,911.00 607.00,911.00 607.00,398.00" fill="#57C9FF" opacity="1"/>
+<polygon points="616.00,391.00 766.00,391.00 766.00,902.00 758.00,910.00 608.00,910.00 608.00,399.00" fill="#102540" opacity="1"/>
+<defs><clipPath id="cp85"><rect x="609" y="392" width="156" height="380" rx="0"/></clipPath></defs><image clip-path="url(#cp85)" x="377.92" y="392.00" width="618.17" height="380.00" xlink:href="../skins/02-Than-long/17-Violet-Than-Long-Ty-Ty.jpg" preserveAspectRatio="none"/>
+<defs><linearGradient id="g86" x2="0" y2="1"><stop stop-color="#102540" stop-opacity="0"/><stop offset="1" stop-color="#102540" stop-opacity="1"/></linearGradient></defs>
+<rect x="607" y="608" width="160" height="178" rx="0" fill="url(#g86)" fill-opacity="1"/>
+<path transform="translate(666.0 712.0) scale(1.75)" d="M21 6V19L19 21H6L9 18H18V9ZM16 14L13 17 7 11 11 7 17 13ZM5 16L3 18V3H18L16 5H5Z" fill="#57C9FF"/>
+<text xml:space="preserve" x="649.15" y="802" font-family="Barlow Condensed" font-weight="700" font-style="normal" font-size="30" letter-spacing="0" fill="#F4FAFF">VIOLET</text>
+<text xml:space="preserve" x="632.96" y="850" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">Huy Hoàng</text>
+<text xml:space="preserve" x="664.28" y="889" font-family="Inter" font-weight="700" font-style="normal" font-size="18" letter-spacing="0" fill="#57C9FF">Rồng</text>
+<polygon points="784.00,390.00 936.00,390.00 936.00,903.00 928.00,911.00 776.00,911.00 776.00,398.00" fill="#57C9FF" opacity="1"/>
+<polygon points="785.00,391.00 935.00,391.00 935.00,902.00 927.00,910.00 777.00,910.00 777.00,399.00" fill="#102540" opacity="1"/>
+<defs><clipPath id="cp94"><rect x="778" y="392" width="156" height="380" rx="0"/></clipPath></defs><image clip-path="url(#cp94)" x="503.64" y="392.00" width="618.17" height="380.00" xlink:href="../skins/04-Dau-truong/34-Thane-Dung-Si-Diet-Yeu.jpg" preserveAspectRatio="none"/>
+<defs><linearGradient id="g95" x2="0" y2="1"><stop stop-color="#102540" stop-opacity="0"/><stop offset="1" stop-color="#102540" stop-opacity="1"/></linearGradient></defs>
+<rect x="776" y="608" width="160" height="178" rx="0" fill="url(#g95)" fill-opacity="1"/>
+<path transform="translate(835.0 712.0) scale(1.75)" d="M1 4L9 8 12 15 15 8 23 4 20 11 16 12 20 13 12 21 4 13 8 12 4 11ZM12 2L15 5 12 10 9 5Z" fill="#57C9FF"/>
+<text xml:space="preserve" x="820.27" y="802" font-family="Barlow Condensed" font-weight="700" font-style="normal" font-size="30" letter-spacing="0" fill="#F4FAFF">THANE</text>
+<text xml:space="preserve" x="827.69" y="850" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">Khiên</text>
+<text xml:space="preserve" x="824.19" y="889" font-family="Inter" font-weight="700" font-style="normal" font-size="18" letter-spacing="0" fill="#57C9FF">Trợ thủ</text>
+<polygon points="996.00,390.00 1148.00,390.00 1148.00,903.00 1140.00,911.00 988.00,911.00 988.00,398.00" fill="#FF7286" opacity="1"/>
+<polygon points="997.00,391.00 1147.00,391.00 1147.00,902.00 1139.00,910.00 989.00,910.00 989.00,399.00" fill="#102540" opacity="1"/>
+<defs><clipPath id="cp103"><rect x="990" y="392" width="156" height="380" rx="0"/></clipPath></defs><image clip-path="url(#cp103)" x="808.37" y="392.00" width="618.17" height="380.00" xlink:href="../skins/02-Than-long/14-Yena-Tran-Yeu-Than-Loc.jpg" preserveAspectRatio="none"/>
+<defs><linearGradient id="g104" x2="0" y2="1"><stop stop-color="#102540" stop-opacity="0"/><stop offset="1" stop-color="#102540" stop-opacity="1"/></linearGradient></defs>
+<rect x="988" y="608" width="160" height="178" rx="0" fill="url(#g104)" fill-opacity="1"/>
+<path transform="translate(1047.0 712.0) scale(1.75)" d="M3 18V5L5 3H18L15 6H6V15ZM8 10L11 7 17 13 13 17 7 11ZM19 8L21 6V21H6L8 19H19Z" fill="#FF7286"/>
+<text xml:space="preserve" x="1039.38" y="802" font-family="Barlow Condensed" font-weight="700" font-style="normal" font-size="30" letter-spacing="0" fill="#F4FAFF">YENA</text>
+<text xml:space="preserve" x="1052.50" y="850" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">Rin</text>
+<text xml:space="preserve" x="1036.83" y="889" font-family="Inter" font-weight="700" font-style="normal" font-size="18" letter-spacing="0" fill="#FF7286">Caesar</text>
+<polygon points="1165.00,390.00 1317.00,390.00 1317.00,903.00 1309.00,911.00 1157.00,911.00 1157.00,398.00" fill="#FF7286" opacity="1"/>
+<polygon points="1166.00,391.00 1316.00,391.00 1316.00,902.00 1308.00,910.00 1158.00,910.00 1158.00,399.00" fill="#102540" opacity="1"/>
+<defs><clipPath id="cp112"><rect x="1159" y="392" width="156" height="380" rx="0"/></clipPath></defs><image clip-path="url(#cp112)" x="934.10" y="392.00" width="618.17" height="380.00" xlink:href="../skins/01-Dau-an-Viet/02-Volkath-Xung-Thien-Than-Tuong.jpg" preserveAspectRatio="none"/>
+<defs><linearGradient id="g113" x2="0" y2="1"><stop stop-color="#102540" stop-opacity="0"/><stop offset="1" stop-color="#102540" stop-opacity="1"/></linearGradient></defs>
+<rect x="1157" y="608" width="160" height="178" rx="0" fill="url(#g113)" fill-opacity="1"/>
+<path transform="translate(1216.0 712.0) scale(1.75)" d="M12 2L15 10 12 19 9 10ZM2 6L8 11 11 22 5 17ZM22 6L16 11 13 22 19 17Z" fill="#FF7286"/>
+<text xml:space="preserve" x="1187.38" y="802" font-family="Barlow Condensed" font-weight="700" font-style="normal" font-size="30" letter-spacing="0" fill="#F4FAFF">VOLKATH</text>
+<text xml:space="preserve" x="1214.20" y="850" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">Zero</text>
+<text xml:space="preserve" x="1213.86" y="889" font-family="Inter" font-weight="700" font-style="normal" font-size="18" letter-spacing="0" fill="#FF7286">Rừng</text>
+<polygon points="1334.00,390.00 1486.00,390.00 1486.00,903.00 1478.00,911.00 1326.00,911.00 1326.00,398.00" fill="#FF7286" opacity="1"/>
+<polygon points="1335.00,391.00 1485.00,391.00 1485.00,902.00 1477.00,910.00 1327.00,910.00 1327.00,399.00" fill="#102540" opacity="1"/>
+<defs><clipPath id="cp121"><rect x="1328" y="392" width="156" height="380" rx="0"/></clipPath></defs><image clip-path="url(#cp121)" x="990.88" y="392.00" width="783.25" height="380.00" xlink:href="../skins/03-Anh-trang/23-Tulen-Chi-Ton-Kiem-Tien.jpg" preserveAspectRatio="none"/>
+<defs><linearGradient id="g122" x2="0" y2="1"><stop stop-color="#102540" stop-opacity="0"/><stop offset="1" stop-color="#102540" stop-opacity="1"/></linearGradient></defs>
+<rect x="1326" y="608" width="160" height="178" rx="0" fill="url(#g122)" fill-opacity="1"/>
+<path transform="translate(1385.0 712.0) scale(1.75)" d="M2 6L6 2H16L13 5H6L5 6V13L2 16ZM22 18L18 22H8L11 19H18L19 18V11L22 8ZM3 18L18 3 21 6 6 21Z" fill="#FF7286"/>
+<text xml:space="preserve" x="1371.12" y="802" font-family="Barlow Condensed" font-weight="700" font-style="normal" font-size="30" letter-spacing="0" fill="#F4FAFF">TULEN</text>
+<text xml:space="preserve" x="1361.20" y="850" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">An Nhiên</text>
+<text xml:space="preserve" x="1385.64" y="889" font-family="Inter" font-weight="700" font-style="normal" font-size="18" letter-spacing="0" fill="#FF7286">Giữa</text>
+<polygon points="1503.00,390.00 1655.00,390.00 1655.00,903.00 1647.00,911.00 1495.00,911.00 1495.00,398.00" fill="#FF7286" opacity="1"/>
+<polygon points="1504.00,391.00 1654.00,391.00 1654.00,902.00 1646.00,910.00 1496.00,910.00 1496.00,399.00" fill="#102540" opacity="1"/>
+<defs><clipPath id="cp130"><rect x="1497" y="392" width="156" height="380" rx="0"/></clipPath></defs><image clip-path="url(#cp130)" x="1272.10" y="392.00" width="618.17" height="380.00" xlink:href="../skins/01-Dau-an-Viet/06-Laville-Kim-Quy-Than-Vuong.jpg" preserveAspectRatio="none"/>
+<defs><linearGradient id="g131" x2="0" y2="1"><stop stop-color="#102540" stop-opacity="0"/><stop offset="1" stop-color="#102540" stop-opacity="1"/></linearGradient></defs>
+<rect x="1495" y="608" width="160" height="178" rx="0" fill="url(#g131)" fill-opacity="1"/>
+<path transform="translate(1554.0 712.0) scale(1.75)" d="M21 6V19L19 21H6L9 18H18V9ZM16 14L13 17 7 11 11 7 17 13ZM5 16L3 18V3H18L16 5H5Z" fill="#FF7286"/>
+<text xml:space="preserve" x="1531.26" y="802" font-family="Barlow Condensed" font-weight="700" font-style="normal" font-size="30" letter-spacing="0" fill="#F4FAFF">LAVILLE</text>
+<text xml:space="preserve" x="1562.27" y="850" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">Bơ</text>
+<text xml:space="preserve" x="1552.28" y="889" font-family="Inter" font-weight="700" font-style="normal" font-size="18" letter-spacing="0" fill="#FF7286">Rồng</text>
+<polygon points="1672.00,390.00 1824.00,390.00 1824.00,903.00 1816.00,911.00 1664.00,911.00 1664.00,398.00" fill="#FF7286" opacity="1"/>
+<polygon points="1673.00,391.00 1823.00,391.00 1823.00,902.00 1815.00,910.00 1665.00,910.00 1665.00,399.00" fill="#102540" opacity="1"/>
+<defs><clipPath id="cp139"><rect x="1666" y="392" width="156" height="380" rx="0"/></clipPath></defs><image clip-path="url(#cp139)" x="1441.10" y="392.00" width="618.17" height="380.00" xlink:href="../skins/01-Dau-an-Viet/08-Grakk-Mau-Co-Sac-Ao.jpg" preserveAspectRatio="none"/>
+<defs><linearGradient id="g140" x2="0" y2="1"><stop stop-color="#102540" stop-opacity="0"/><stop offset="1" stop-color="#102540" stop-opacity="1"/></linearGradient></defs>
+<rect x="1664" y="608" width="160" height="178" rx="0" fill="url(#g140)" fill-opacity="1"/>
+<path transform="translate(1723.0 712.0) scale(1.75)" d="M1 4L9 8 12 15 15 8 23 4 20 11 16 12 20 13 12 21 4 13 8 12 4 11ZM12 2L15 5 12 10 9 5Z" fill="#FF7286"/>
+<text xml:space="preserve" x="1707.97" y="802" font-family="Barlow Condensed" font-weight="700" font-style="normal" font-size="30" letter-spacing="0" fill="#F4FAFF">GRAKK</text>
+<text xml:space="preserve" x="1724.46" y="850" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">Gấu</text>
+<text xml:space="preserve" x="1712.19" y="889" font-family="Inter" font-weight="700" font-style="normal" font-size="18" letter-spacing="0" fill="#FF7286">Trợ thủ</text>
+<text xml:space="preserve" x="796.69" y="994" font-family="Inter" font-weight="700" font-style="normal" font-size="24" letter-spacing="4" fill="#FFE9B7">ĐỘI HÌNH XUẤT TRẬN</text>
+<polyline points="756.69,985.00 617.69,985.00" fill="none" stroke="#F7C974" stroke-width="2" stroke-opacity="1"/>
+<polygon points="749.69,985.00 756.69,977.00 763.69,985.00 756.69,993.00" fill="#F7C974" opacity="1"/>
+<polyline points="1163.31,985.00 1302.31,985.00" fill="none" stroke="#F7C974" stroke-width="2" stroke-opacity="1"/>
+<polygon points="1156.31,985.00 1163.31,977.00 1170.31,985.00 1163.31,993.00" fill="#F7C974" opacity="1"/>
+</g>
+</g>
+<text xml:space="preserve" x="73.00" y="991" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="0" fill="#AFC8E1">Xem trước   /   1920 × 1080</text>
+<text xml:space="preserve" x="1011.98" y="991" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#F7C974">Chỉ phát khi xác nhận</text>
+<polygon points="1267.00,287.00 1849.00,287.00 1849.00,1012.00 1835.00,1026.00 1253.00,1026.00 1253.00,301.00" fill="#325273" opacity="1"/>
+<polygon points="1268.00,288.00 1848.00,288.00 1848.00,1011.00 1834.00,1025.00 1254.00,1025.00 1254.00,302.00" fill="#102540" opacity="1"/>
+<text xml:space="preserve" x="1285.00" y="340" font-family="Inter" font-weight="700" font-style="normal" font-size="27" letter-spacing="0" fill="#F4FAFF">Chọn cảnh</text>
+<polygon points="1295.00,374.00 1817.00,374.00 1817.00,418.00 1805.00,430.00 1283.00,430.00 1283.00,386.00" fill="#325273" opacity="1"/>
+<polygon points="1296.00,375.00 1816.00,375.00 1816.00,417.00 1804.00,429.00 1284.00,429.00 1284.00,387.00" fill="#193657" opacity="1"/>
+<text xml:space="preserve" x="1307.00" y="410" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#F4FAFF">Chờ thi đấu</text>
+<polygon points="1295.00,442.00 1817.00,442.00 1817.00,486.00 1805.00,498.00 1283.00,498.00 1283.00,454.00" fill="#F7C974" opacity="1"/>
+<polygon points="1296.00,443.00 1816.00,443.00 1816.00,485.00 1804.00,497.00 1284.00,497.00 1284.00,455.00" fill="#193657" opacity="1"/>
+<text xml:space="preserve" x="1307.00" y="478" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#F7C974">Đội hình</text>
+<path transform="translate(1769.0 458.0) scale(1.0)" d="M3 13L9 19 21 5" fill="none" stroke="#F7C974" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="1295.00,510.00 1817.00,510.00 1817.00,554.00 1805.00,566.00 1283.00,566.00 1283.00,522.00" fill="#325273" opacity="1"/>
+<polygon points="1296.00,511.00 1816.00,511.00 1816.00,553.00 1804.00,565.00 1284.00,565.00 1284.00,523.00" fill="#193657" opacity="1"/>
+<text xml:space="preserve" x="1307.00" y="546" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#F4FAFF">Đang đấu</text>
+<text xml:space="preserve" x="1678.96" y="546" font-family="Inter" font-weight="700" font-style="normal" font-size="16" letter-spacing="2" fill="#61E6CA">ĐANG PHÁT</text>
+<polygon points="1295.00,578.00 1817.00,578.00 1817.00,622.00 1805.00,634.00 1283.00,634.00 1283.00,590.00" fill="#325273" opacity="1"/>
+<polygon points="1296.00,579.00 1816.00,579.00 1816.00,621.00 1804.00,633.00 1284.00,633.00 1284.00,591.00" fill="#193657" opacity="1"/>
+<text xml:space="preserve" x="1307.00" y="614" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#F4FAFF">Kết quả ván</text>
+<polygon points="1295.00,646.00 1817.00,646.00 1817.00,690.00 1805.00,702.00 1283.00,702.00 1283.00,658.00" fill="#325273" opacity="1"/>
+<polygon points="1296.00,647.00 1816.00,647.00 1816.00,689.00 1804.00,701.00 1284.00,701.00 1284.00,659.00" fill="#193657" opacity="1"/>
+<text xml:space="preserve" x="1307.00" y="682" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#F4FAFF">Nhánh đấu</text>
+<polygon points="1295.00,714.00 1817.00,714.00 1817.00,758.00 1805.00,770.00 1283.00,770.00 1283.00,726.00" fill="#325273" opacity="1"/>
+<polygon points="1296.00,715.00 1816.00,715.00 1816.00,757.00 1804.00,769.00 1284.00,769.00 1284.00,727.00" fill="#193657" opacity="1"/>
+<text xml:space="preserve" x="1307.00" y="750" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#F4FAFF">Vinh danh</text>
+<polygon points="1295.00,782.00 1817.00,782.00 1817.00,826.00 1805.00,838.00 1283.00,838.00 1283.00,794.00" fill="#325273" opacity="1"/>
+<polygon points="1296.00,783.00 1816.00,783.00 1816.00,825.00 1804.00,837.00 1284.00,837.00 1284.00,795.00" fill="#193657" opacity="1"/>
+<text xml:space="preserve" x="1307.00" y="818" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#F4FAFF">Tạm nghỉ</text>
+<g aria-label="Action • Phát cảnh đội hình">
+<polygon points="1293.00,869.00 1817.00,869.00 1817.00,917.00 1807.00,927.00 1283.00,927.00 1283.00,879.00" fill="#FFE9B7" opacity="1"/>
+<polygon points="1294.00,870.00 1816.00,870.00 1816.00,916.00 1806.00,926.00 1284.00,926.00 1284.00,880.00" fill="#F7C974" opacity="1"/>
+<polyline points="1295.00,871.00 1815.00,871.00" fill="none" stroke="#FFE9B7" stroke-width="1" stroke-opacity="1"/>
+<text xml:space="preserve" x="1460.05" y="905.0" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#071324">Phát cảnh đội hình</text>
+</g>
+<g aria-label="Action • Sao chép link OBS">
+<polygon points="1293.00,947.00 1817.00,947.00 1817.00,987.00 1807.00,997.00 1283.00,997.00 1283.00,957.00" fill="#325273" opacity="1"/>
+<polygon points="1294.00,948.00 1816.00,948.00 1816.00,986.00 1806.00,996.00 1284.00,996.00 1284.00,958.00" fill="#193657" opacity="1"/>
+<text xml:space="preserve" x="1461.72" y="979.0" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#F4FAFF">Sao chép link OBS</text>
+</g>
+</g></svg>

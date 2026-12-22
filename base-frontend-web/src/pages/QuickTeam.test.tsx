@@ -7,21 +7,37 @@ afterEach(() => { cleanup(); vi.restoreAllMocks() })
 const name = (i: number) => screen.getByLabelText(`Tên người chơi ${i}`) as HTMLInputElement
 
 function fillTen() {
+  localStorage.setItem('quick.speed','0')
   render(<AppProviders><QuickTeam /></AppProviders>)
+  localStorage.removeItem('quick.speed')
   fireEvent.click(screen.getByRole('radio', { name: 'Ngẫu nhiên' }))
   for (let i = 1; i <= 10; i++) fireEvent.change(name(i), { target: { value: `Bạn ${i}` } })
 }
 
-it('validates on click instead of disabling the split button', async () => {
+it('replays the same ten IDs and returns to the original inputs in instant mode', () => {
+  fillTen()
+  fireEvent.click(screen.getByRole('button', { name: 'Chia đội' }))
+  const ids = () => Array.from(document.querySelectorAll<HTMLElement>('[data-target]'), el => el.dataset.target)
+  const order = ids()
+  expect(new Set(order).size).toBe(10)
+  expect(screen.getAllByRole('list').map(team=>within(team).getAllByRole('listitem').length)).toEqual([5,5])
+  fireEvent.click(screen.getByText('Phát lại'))
+  expect(ids()).toEqual(order)
+  expect(document.querySelector('canvas')).toBeNull()
+  fireEvent.click(screen.getByText('Chỉnh danh sách'))
+  for(let i=1;i<=10;i++) expect(name(i).value).toBe(`Bạn ${i}`)
+})
+
+it('disables splitting for duplicate or incomplete input', () => {
   render(<AppProviders><QuickTeam /></AppProviders>)
   fireEvent.change(name(1), { target: { value: 'An' } })
   fireEvent.change(name(2), { target: { value: ' an ' } })
   expect(screen.getAllByText('Trùng tên')).toHaveLength(2)
-  fireEvent.click(screen.getByRole('button', { name: 'Chia đội' }))
-  expect(await screen.findByText('Có tên trùng nhau. Hãy sửa lại trước khi chia đội.')).toBeTruthy()
+  expect((screen.getByRole('button',{name:'Chia đội'}) as HTMLButtonElement).disabled).toBe(true)
+  expect(screen.getByText('Có tên trùng nhau')).toBeTruthy()
   fireEvent.change(name(2), { target: { value: 'Bình' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Chia đội' }))
-  expect(await screen.findByText('Thiếu 8 người để đủ 10.')).toBeTruthy()
+  expect((screen.getByRole('button',{name:'Chia đội'}) as HTMLButtonElement).disabled).toBe(true)
+  expect(screen.getByText(/Còn 2 người chưa chọn Tier/)).toBeTruthy()
 })
 
 it('pastes a multi-line list into the rows and reports names past ten', () => {
@@ -47,10 +63,12 @@ it('splits, swaps with undo, marks stale results and clears after confirmation',
   expect(within(blue).getAllByRole('listitem')[0].textContent).toBe(first)
   expect(screen.queryByText('Chỉnh tay')).toBeNull()
 
+  fireEvent.click(screen.getByText('Chỉnh danh sách'))
   fireEvent.change(name(1), { target: { value: 'Tên mới' } })
   expect(screen.getByText('Danh sách đã thay đổi. Bấm Chia lại để cập nhật đội hình.')).toBeTruthy()
-  expect((screen.getByRole('button', { name: 'Chia sẻ đội hình' }) as HTMLButtonElement).disabled).toBe(true)
-  fireEvent.click(within(region).getByRole('button', { name: 'Chia lại' }))
+  expect(screen.queryByRole('button', { name: 'Chia sẻ đội hình' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Chia lại' }))
+  fireEvent.click(screen.getByText('Chỉnh danh sách'))
   expect(screen.queryByText(/Danh sách đã thay đổi/)).toBeNull()
 
   fireEvent.click(screen.getByRole('button', { name: 'Xóa danh sách' }))
@@ -59,7 +77,8 @@ it('splits, swaps with undo, marks stale results and clears after confirmation',
   fireEvent.click(screen.getByRole('button', { name: 'Xóa danh sách' }))
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Xóa danh sách' }))
   expect(name(1).value).toBe('')
-  expect(screen.queryByRole('region', { name: 'Kết quả chia đội' })?.textContent).toContain('Nhập đủ 10 người')
+  expect(screen.queryByRole('region', { name: 'Kết quả chia đội' })).toBeNull()
+  expect(screen.getByText('Nhập đủ 10 người')).toBeTruthy()
 })
 
 it('shares the lineup with the game room id and falls back to a selected preview when copy fails', async () => {

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1920" height="1080" viewBox="0 0 1920 1080">
+<g aria-label="D05 • Vị trí, avatar và tướng">
+<rect x="0" y="0" width="1920" height="1080" rx="0" fill="#071324" fill-opacity="1"/>
+<polygon points="95.00,102.75 95.00,85.50 82.35,64.80 59.35,54.45 78.90,76.30 73.15,76.30" fill="#F7C974" opacity="1"/>
+<polygon points="95.00,102.75 95.00,85.50 107.65,64.80 130.65,54.45 111.10,76.30 116.85,76.30" fill="#F7C974" opacity="1"/>
+<polygon points="95.00,44.10 103.05,62.50 95.00,77.45 86.95,62.50" fill="#F7C974" opacity="1"/>
+<text xml:space="preserve" x="141.00" y="87" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="35" letter-spacing="0" fill="#F4FAFF">CUSTOMAOV</text>
+<text xml:space="preserve" x="374.00" y="83" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="3" fill="#F7C974">THIÊN QUANG    /    DESIGN SYSTEM</text>
+<text xml:space="preserve" x="1645.10" y="82" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="2" fill="#AFC8E1">V2.1     /     DS  05</text>
+<polyline points="71.00,129.00 1848.00,129.00" fill="none" stroke="#325273" stroke-width="1" stroke-opacity="1"/>
+<text xml:space="preserve" x="68.00" y="235" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="71" letter-spacing="0" fill="#F4FAFF">VỊ TRÍ, AVATAR VÀ TƯỚNG</text>
+<polygon points="82.00,294.00 411.00,294.00 411.00,638.00 399.00,650.00 70.00,650.00 70.00,306.00" fill="#325273" opacity="1"/>
+<polygon points="83.00,295.00 410.00,295.00 410.00,637.00 398.00,649.00 71.00,649.00 71.00,307.00" fill="#102540" opacity="1"/>
+<path transform="translate(188.0 339.0) scale(4.333333333333333)" d="M3 18V5L5 3H18L15 6H6V15ZM8 10L11 7 17 13 13 17 7 11ZM19 8L21 6V21H6L8 19H19Z" fill="#F7C974"/>
+<text xml:space="preserve" x="152.67" y="510" font-family="Inter" font-weight="700" font-style="normal" font-size="25" letter-spacing="0" fill="#F4FAFF">Đường Caesar</text>
+<text xml:space="preserve" x="208.18" y="559" font-family="Inter" font-weight="400" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">caesar</text>
+<text xml:space="preserve" x="170.31" y="605" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#F7C974">24 × 24    /    SVG</text>
+<polygon points="441.00,294.00 770.00,294.00 770.00,638.00 758.00,650.00 429.00,650.00 429.00,306.00" fill="#325273" opacity="1"/>
+<polygon points="442.00,295.00 769.00,295.00 769.00,637.00 757.00,649.00 430.00,649.00 430.00,307.00" fill="#102540" opacity="1"/>
+<path transform="translate(547.0 339.0) scale(4.333333333333333)" d="M12 2L15 10 12 19 9 10ZM2 6L8 11 11 22 5 17ZM22 6L16 11 13 22 19 17Z" fill="#F7C974"/>
+<text xml:space="preserve" x="554.14" y="510" font-family="Inter" font-weight="700" font-style="normal" font-size="25" letter-spacing="0" fill="#F4FAFF">Đi rừng</text>
+<text xml:space="preserve" x="570.37" y="559" font-family="Inter" font-weight="400" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">jungle</text>
+<text xml:space="preserve" x="529.31" y="605" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#F7C974">24 × 24    /    SVG</text>
+<polygon points="800.00,294.00 1129.00,294.00 1129.00,638.00 1117.00,650.00 788.00,650.00 788.00,306.00" fill="#325273" opacity="1"/>
+<polygon points="801.00,295.00 1128.00,295.00 1128.00,637.00 1116.00,649.00 789.00,649.00 789.00,307.00" fill="#102540" opacity="1"/>
+<path transform="translate(906.0 339.0) scale(4.333333333333333)" d="M2 6L6 2H16L13 5H6L5 6V13L2 16ZM22 18L18 22H8L11 19H18L19 18V11L22 8ZM3 18L18 3 21 6 6 21Z" fill="#F7C974"/>
+<text xml:space="preserve" x="887.18" y="510" font-family="Inter" font-weight="700" font-style="normal" font-size="25" letter-spacing="0" fill="#F4FAFF">Đường giữa</text>
+<text xml:space="preserve" x="940.70" y="559" font-family="Inter" font-weight="400" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">mid</text>
+<text xml:space="preserve" x="888.31" y="605" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#F7C974">24 × 24    /    SVG</text>
+<polygon points="1159.00,294.00 1488.00,294.00 1488.00,638.00 1476.00,650.00 1147.00,650.00 1147.00,306.00" fill="#325273" opacity="1"/>
+<polygon points="1160.00,295.00 1487.00,295.00 1487.00,637.00 1475.00,649.00 1148.00,649.00 1148.00,307.00" fill="#102540" opacity="1"/>
+<path transform="translate(1265.0 339.0) scale(4.333333333333333)" d="M21 6V19L19 21H6L9 18H18V9ZM16 14L13 17 7 11 11 7 17 13ZM5 16L3 18V3H18L16 5H5Z" fill="#F7C974"/>
+<text xml:space="preserve" x="1241.41" y="510" font-family="Inter" font-weight="700" font-style="normal" font-size="25" letter-spacing="0" fill="#F4FAFF">Đường Rồng</text>
+<text xml:space="preserve" x="1283.46" y="559" font-family="Inter" font-weight="400" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">dragon</text>
+<text xml:space="preserve" x="1247.31" y="605" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#F7C974">24 × 24    /    SVG</text>
+<polygon points="1518.00,294.00 1847.00,294.00 1847.00,638.00 1835.00,650.00 1506.00,650.00 1506.00,306.00" fill="#325273" opacity="1"/>
+<polygon points="1519.00,295.00 1846.00,295.00 1846.00,637.00 1834.00,649.00 1507.00,649.00 1507.00,307.00" fill="#102540" opacity="1"/>
+<path transform="translate(1624.0 339.0) scale(4.333333333333333)" d="M1 4L9 8 12 15 15 8 23 4 20 11 16 12 20 13 12 21 4 13 8 12 4 11ZM12 2L15 5 12 10 9 5Z" fill="#F7C974"/>
+<text xml:space="preserve" x="1631.82" y="510" font-family="Inter" font-weight="700" font-style="normal" font-size="25" letter-spacing="0" fill="#F4FAFF">Trợ thủ</text>
+<text xml:space="preserve" x="1639.53" y="559" font-family="Inter" font-weight="400" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">support</text>
+<text xml:space="preserve" x="1606.31" y="605" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="0" fill="#F7C974">24 × 24    /    SVG</text>
+<text xml:space="preserve" x="70.00" y="754" font-family="Inter" font-weight="700" font-style="normal" font-size="26" letter-spacing="0" fill="#FFE9B7">Chân dung người chơi</text>
+<text xml:space="preserve" x="70.00" y="802" font-family="Inter" font-weight="400" font-style="normal" font-size="21" letter-spacing="0" fill="#AFC8E1">Avatar tròn giữ nguyên qua các ván.</text>
+<circle cx="133.0" cy="905.0" r="57.0" fill="#AFC8E1"/>
+<defs><clipPath id="cp43"><rect x="77" y="849" width="112" height="112" rx="56.0"/></clipPath></defs><image clip-path="url(#cp43)" x="77.00" y="849.00" width="112.00" height="112.00" xlink:href="../avatar/chi-33.jpg" preserveAspectRatio="none"/>
+<text xml:space="preserve" x="218.00" y="916" font-family="Inter" font-weight="700" font-style="normal" font-size="28" letter-spacing="0" fill="#F4FAFF">Huy Hoàng</text>
+<text xml:space="preserve" x="670.00" y="754" font-family="Inter" font-weight="700" font-style="normal" font-size="26" letter-spacing="0" fill="#FFE9B7">Tướng trong ván</text>
+<text xml:space="preserve" x="670.00" y="802" font-family="Inter" font-weight="400" font-style="normal" font-size="21" letter-spacing="0" fill="#AFC8E1">Ảnh vuông, có thể thay đổi theo ván.</text>
+<defs><clipPath id="cp47"><rect x="673" y="849" width="112" height="112" rx="3"/></clipPath></defs><image clip-path="url(#cp47)" x="468.46" y="802.50" width="521.08" height="320.32" xlink:href="../skins/02-Than-long/17-Violet-Than-Long-Ty-Ty.jpg" preserveAspectRatio="none"/>
+<text xml:space="preserve" x="818.00" y="916" font-family="Inter" font-weight="700" font-style="normal" font-size="28" letter-spacing="0" fill="#F4FAFF">Violet</text>
+<text xml:space="preserve" x="1280.00" y="754" font-family="Inter" font-weight="700" font-style="normal" font-size="26" letter-spacing="0" fill="#FFE9B7">Vị trí</text>
+<text xml:space="preserve" x="1280.00" y="802" font-family="Inter" font-weight="400" font-style="normal" font-size="21" letter-spacing="0" fill="#AFC8E1">Độc lập với lớp tướng.</text>
+<path transform="translate(1293.0 856.0) scale(3.9166666666666665)" d="M21 6V19L19 21H6L9 18H18V9ZM16 14L13 17 7 11 11 7 17 13ZM5 16L3 18V3H18L16 5H5Z" fill="#F7C974"/>
+<text xml:space="preserve" x="1430.00" y="916" font-family="Inter" font-weight="700" font-style="normal" font-size="28" letter-spacing="0" fill="#F4FAFF">Đường Rồng</text>
+</g></svg>

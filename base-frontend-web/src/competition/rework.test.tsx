@@ -126,7 +126,8 @@ it('keeps the START profile when a player changes before confirmation', async ()
     if (p.account_id === original.account_id)
       Object.assign(p, { display_name: 'Changed', rank: 'new', lane: 'new', avatar_url: 'https://example.org/new' })
   localStorage.setItem(key, JSON.stringify(saved))
-  expect((await read()).live_roster.find((p) => p.account_id === original.account_id)?.display_name).toBe('Changed')
+  expect((await host.directory('arena')).teams.flatMap(t=>t.members).find(p=>p.account_id===original.account_id)?.display_name).toBe('Changed')
+  expect((await read()).live_roster.find((p) => p.account_id === original.account_id)?.display_name).toBe(original.display_name)
   await confirm()
   expect((await read()).completed_games[0].roster.players[0]).toEqual(original)
 })
@@ -173,4 +174,30 @@ it('rejects repeated members, unknown members, invalid picks and same-side dupli
     await expect(save([{ ...rows[0], ...patch }, ...rows.slice(1)])).rejects.toThrow('Invalid or duplicate assignment')
     expect((await read()).active_game?.game.assignments).toEqual(rows)
   }
+})
+
+it('freezes even an unplayed team only at the first successful open',async()=>{
+  const t=await host.detail((await host.events()).find(x=>x.format==='DE')!.id)
+  const first=t.matches[0],other=t.matches[1],key='customaov.competition.v1'
+  const reader=mock({id:'a-linh',role:'user',name:'Linh'})
+  const roster=async()=> (await reader.detail(t.id)).registrations.find(x=>x.team_id===other.team_a)!.roster
+  function recruit(id:string){
+    const store=JSON.parse(localStorage.getItem(key)!)
+    const team=store.teams.find((x:{id:string})=>x.id===other.team_a)
+    team.members.push({...team.members[1],user_id:id,account_id:id})
+    localStorage.setItem(key,JSON.stringify(store))
+    return team.members.length
+  }
+  expect(await roster()).toHaveLength(6)
+  expect(recruit('seven')).toBe(7)
+  expect(await roster()).toHaveLength(7)
+  await expect(host.open(t.id,'missing')).rejects.toThrow()
+  expect((await reader.detail(t.id)).locked_at).toBeFalsy()
+  const rid=await host.open(t.id,first.node_id)
+  expect(await reader.open(t.id,first.node_id)).toBe(rid)
+  expect((await reader.detail(t.id)).locked_at).toBeTruthy()
+  expect(recruit('eight')).toBe(8)
+  expect(await roster()).toHaveLength(7)
+  const room=await host.readRoom(await host.open(t.id,other.node_id))
+  expect(room.live_roster.filter(p=>p.side==='a')).toHaveLength(7)
 })

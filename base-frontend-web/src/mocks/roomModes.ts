@@ -115,7 +115,27 @@ export function changeRoomModesDemo(store: RoomModesDemo, actor: RoomV2Actor, ro
     })
     s.room.phase_v2 = 'PREPARING'
   }
-  if (action.kind === 'add') {
+  if(action.kind==='batch'){
+    if(!action.people.length || action.people.length>50) throw Error('Cần từ 1 đến 50 người.')
+    const seen=new Set<string>()
+    const used=s.queue.filter(q=>q.status==='selected'||q.status==='waiting').length
+    action.people.forEach((p,i)=>{
+      const line='Dòng '+(i+1)+': '
+      if(used+i>=50) throw Error(line+'Phòng đã đủ 50 người.')
+      if(!p.name.trim() || [...p.name.trim()].length>40) throw Error(line+'Tên cần 1–40 ký tự.')
+      if('userId' in p){
+        if(!p.userId || seen.has(p.userId)||s.members.some(m=>m.user_id===p.userId&&m.status!=='left')) throw Error(line+'Đã có trong phòng hoặc đã bị xóa.')
+        seen.add(p.userId)
+      }
+    })
+    for(const p of action.people){
+      const old='userId' in p && s.members.find(m=>m.user_id===p.userId)
+      if(old){old.status='active'; old.left_at=null; old.display_name=p.name; enqueue(old.id); continue}
+      const id=uuid()
+      s.members.push({id,room_id:roomId,user_id:'userId' in p?p.userId:null,member_kind:'userId' in p?'account':'guest',display_name:p.name.trim(),status:'active',joined_at:timestamp(),left_at:null})
+      enqueue(id)
+    }
+  } else if (action.kind === 'add') {
     if (!action.name.trim() || action.name.trim().length > 40) throw new Error('Tên người chơi cần từ 1 đến 40 ký tự.')
     const id = uuid()
     s.members.push({ id, room_id: roomId, user_id: null, member_kind: 'guest', display_name: action.name.trim(), status: 'active', joined_at: timestamp(), left_at: null })
@@ -123,20 +143,22 @@ export function changeRoomModesDemo(store: RoomModesDemo, actor: RoomV2Actor, ro
   } else if (action.kind === 'prepare') {
     if (!['OPEN','BETWEEN_GAMES','SERIES_COMPLETE'].includes(s.room.phase_v2)) throw new Error('Chưa thể chuẩn bị trận tiếp theo.')
     prepare(s.room.phase_v2 === 'BETWEEN_GAMES')
-  } else if (action.kind === 'rotate') {
-    if (s.room.room_mode !== 'NORMAL' || s.room.phase_v2 !== 'MATCH_COMPLETE' || s.games.at(-1)?.id !== action.gameId) throw new Error('Trận vừa hoàn tất đã thay đổi.')
-    if (action.action === 'refresh') {
-      const old = new Set(s.gamePlayers.filter(p => p.game_id === action.gameId).map(p => p.member_id))
+  } else if (action.kind === 'rotate' || action.kind==='fifo') {
+    const gameId=action.kind==='fifo' ? s.games.filter(g=>!g.cancelled_at).at(-1)?.id : action.gameId
+    const rotation=action.kind==='fifo'?'requeue':action.action
+    if (action.kind==='fifo' ? s.room.phase_v2!=='SERIES_COMPLETE' || (s.series&&!s.series.complete) : s.room.room_mode !== 'NORMAL' || s.room.phase_v2 !== 'MATCH_COMPLETE' || s.games.at(-1)?.id !== gameId) throw new Error('Trận vừa hoàn tất đã thay đổi.')
+    if (rotation === 'refresh') {
+      const old = new Set(s.gamePlayers.filter(p => p.game_id === gameId).map(p => p.member_id))
       s.members.forEach(m => { if (old.has(m.id) && m.status === 'active') { m.status = 'left'; m.left_at = timestamp() } })
       s.queue.forEach(q => { if (old.has(q.member_id) && ['waiting','selected'].includes(q.status)) q.status = 'removed' })
     }
-    if (action.action === 'requeue') {
+    if (rotation === 'requeue') {
       // Waiting players go first; the ten who played move to the back in slot order.
-      const played = s.gamePlayers.filter(p => p.game_id === action.gameId).sort((a,b) => a.slot-b.slot).map(p => p.member_id)
+      const played = s.gamePlayers.filter(p => p.game_id === gameId).sort((a,b) => a.slot-b.slot).map(p => p.member_id)
       s.queue.forEach(q => { if (played.includes(q.member_id) && ['waiting','selected'].includes(q.status)) q.status = 'removed' })
       played.filter(id => active(id)).forEach(id => enqueue(id))
     }
-    prepare(action.action === 'keep'); s.preparation!.rotation = action.action
+    prepare(rotation === 'keep'); s.preparation!.rotation = rotation
   } else if (action.kind === 'kick') {
     const m = active(action.memberId)
     if (!m || m.user_id === s.room.host_user_id) throw new Error('Không thể mời người chơi này ra khỏi phòng.')

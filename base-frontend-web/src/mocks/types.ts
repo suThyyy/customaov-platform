@@ -8,7 +8,7 @@ export interface Player {
   /** Hiển thị vương miện cạnh tên (chủ phòng / VIP) */
   crowned?: boolean
   /**
-   * Mâm/Tier dùng cho chia đội mode `tier` (key trong bảng điểm, vd. 1–5 của
+   * Tier dùng cho chia đội mode `tier` (key trong bảng điểm, vd. 1–5 của
    * DEFAULT_TIER_SCORES). Mock hiện CHƯA có dữ liệu này — không tự gán.
    */
   tier?: string | number

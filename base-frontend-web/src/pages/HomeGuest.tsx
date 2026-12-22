@@ -1,5 +1,5 @@
 import { useCallback, useRef, type ReactNode } from 'react'
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import {
   ArrowRight,
   Box,
@@ -12,7 +12,7 @@ import {
   Trophy,
   UsersRound,
 } from 'lucide-react'
-import { asset } from '../lib/asset'
+import { PageHeader } from '../components/layout/PageHeader'
 import { cn } from '../lib/cn'
 import { useAuth } from '../context/AppContext'
 import { communityStats, roomsAdapter, tournamentsAdapter, useRooms, type RoomMember } from '../api'
@@ -26,9 +26,7 @@ import { useRouteScroll } from '../components/layout/hooks'
 import { ButtonLink } from '../components/ui/Button'
 import { Avatar, Card, Eyebrow, SeeAllLink } from '../components/ui/primitives'
 import { FeatureCard } from '../components/domain/FeatureCard'
-import { RoomCard } from '../components/domain/RoomsTable'
-import { EmptyState } from '../components/domain/EmptyState'
-import { ListStatus, SkeletonRows } from '../components/ui/ListStatus'
+import { GuestRoomPreview } from './Rooms'
 import { Tournaments } from '../competition/Events'
 import { LoginModal, type LoginIntent } from '../components/LoginModal'
 import { SampleDataBadge } from '../components/ui/SampleDataBadge'
@@ -52,6 +50,23 @@ const STEPS = [
     description: 'Xuất đội hình sang game, ghi kết quả và theo dõi thành tích trên hồ sơ.',
   },
 ]
+
+function SampleRoomSections() {
+  const roomLoad = useRooms()
+  const room = roomLoad.data[0]
+  return <>
+    <Section id="preview" eyebrow="Xem trước" title="Chia đội công bằng, nhìn là hiểu"
+      description="Hai đội được cân bằng theo trình độ, mỗi người một lane. Không ưng thì chia lại hoặc đổi chỗ thủ công."
+      action={<SampleDataBadge show={roomsAdapter.showsSampleBadge} />}>
+      {room && <TeamSplitPreview blue={room.teams.blue} red={room.teams.red} />}
+    </Section>
+    <Section id="rooms" eyebrow="Đang hoạt động" title="Phòng đang mở"
+      description="Một vài phòng custom đang chờ người chơi. Đăng nhập để vào phòng."
+      action={<span className="flex flex-wrap items-center gap-3"><SampleDataBadge show={roomsAdapter.showsSampleBadge} /><SeeAllLink to={loginHref('login', '/rooms')}>Xem tất cả phòng</SeeAllLink></span>}>
+      <GuestRoomPreview load={roomLoad} />
+    </Section>
+  </>
+}
 
 /** Section bọc chung: tiêu đề + mô tả + nội dung, cách nhau 48px */
 function Section({
@@ -91,9 +106,6 @@ function Section({
 
 export default function HomeGuest() {
   const { loggedIn } = useAuth()
-  const navigate = useNavigate()
-  const roomLoad = useRooms()
-  const rooms = roomLoad.data
   const mainRef = useRef<HTMLElement>(null)
   useRouteScroll(mainRef)
 
@@ -111,26 +123,8 @@ export default function HomeGuest() {
   // Đã đăng nhập (kể cả ngay sau khi bấm "Vào bằng tài khoản mẫu") → về trang `next`
   if (loggedIn) return <Navigate to={next} replace />
 
-  // 3 phòng đang chờ, ưu tiên phòng còn nhiều chỗ — bằng chứng cộng đồng đang hoạt động
-  const openRooms = rooms
-    .filter((r) => r.status === 'waiting')
-    .sort((a, b) => b.capacity - b.playerCount - (a.capacity - a.playerCount))
-    .slice(0, 3)
-  const goRoom = (id: string) => navigate(loginHref('login', `/rooms/${id}`))
-
   return (
-    <div className="pb-bottom-nav relative isolate flex min-h-dvh flex-col overflow-x-clip bg-bg">
-      {/* Nền: tranh nhân vật góc phải trên + ánh vàng (placeholder cắt từ mock) */}
-      <div aria-hidden className="absolute inset-x-0 top-0 -z-10 h-[400px]">
-        <img
-          src={asset('hero-valhein.jpg')}
-          alt=""
-          // < 1024px ảnh nằm sau chữ hero → giảm độ đậm để giữ tương phản AA (Phase 5: đo điểm ảnh ở 768 trước đó chỉ 2.7:1)
-          className="absolute top-0 right-0 h-full w-[52%] object-cover object-left-top max-lg:opacity-30"
-        />
-        <div className="absolute inset-0 bg-[linear-gradient(90deg,var(--color-bg)_0%,var(--color-bg)_44%,rgb(13_15_19/0.4)_56%,transparent_72%)]" />
-        <div className="absolute inset-x-0 bottom-0 h-40 bg-[linear-gradient(0deg,var(--color-bg),transparent)]" />
-      </div>
+    <div data-tq="landing" className="pb-bottom-nav relative isolate flex min-h-dvh flex-col overflow-x-clip bg-bg">
       <div
         aria-hidden
         className="absolute inset-0 -z-20 bg-[radial-gradient(60%_50%_at_0%_100%,rgb(242_150_70/0.12),transparent_70%),radial-gradient(40%_40%_at_100%_100%,rgb(242_180_99/0.06),transparent_70%)]"
@@ -139,35 +133,15 @@ export default function HomeGuest() {
       <SkipLink />
       <TopNav />
 
-      <main id="main" ref={mainRef} tabIndex={-1} className="flex-1 outline-none">
+      <main id="main" ref={mainRef} tabIndex={-1} className="tq-viewport flex-1 outline-none">
         <Container>
-          {/* Hero — nút vàng đặc của khung nhìn đầu: "Bắt đầu ngay" (CTA cuối trang là nút vàng thứ hai, ở khung nhìn khác) */}
-          <section className="pt-8 md:pt-12" aria-labelledby="hero-title">
-            <Eyebrow className="text-sm">Custom AOV Community</Eyebrow>
-            <h1 id="hero-title" className="mt-2 font-display text-4xl leading-tight font-bold tracking-[-0.01em]">
-              Nền tảng hỗ trợ chơi
-              <br className="hidden sm:block" /> Custom <span className="text-gold-gradient">Liên Quân</span> cùng cộng
-              đồng
-            </h1>
-            <p className="mt-4 max-w-[56ch] text-lg text-fg/90">
-              Vào phòng, lập đội, chia team công bằng, random lane/tướng và tham gia các giải đấu cộng đồng dành cho
-              người chơi Liên Quân.
-            </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <ButtonLink
-                to="/quick-team"
-                pill
-                size="lg"
-                className="px-8"
-                rightIcon={<ArrowRight size={20} aria-hidden />}
-              >
-                Chia đội ngay
-              </ButtonLink>
-              <ButtonLink to="/#how-it-works" pill size="lg" variant="outline" className="px-8">
-                Tìm hiểu thêm
-              </ButtonLink>
-            </div>
-          </section>
+          <PageHeader art="landing" title={<>Lập đội chơi <span className="text-gold-gradient">Custom Liên Quân</span></>}
+            description="Chia đội 5v5, tìm phòng và tham gia giải đấu cộng đồng."
+            actions={<>
+              <ButtonLink to="/quick-team" rightIcon={<ArrowRight size={20} aria-hidden />}>Chia đội ngay</ButtonLink>
+              <ButtonLink to="/#how-it-works" variant="outline">Tìm hiểu thêm</ButtonLink>
+            </>}
+          />
 
           {/* Tính năng */}
           <section id="features" aria-label="Tính năng nổi bật" className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -187,7 +161,7 @@ export default function HomeGuest() {
               icon={<Box strokeWidth={1.6} />}
               title="Random lane / tướng"
               description="Phân vị trí hoặc tướng ngẫu nhiên, đa dạng và công bằng."
-              to="/#preview"
+              to={roomsAdapter.isSampleData ? '/#preview' : '/quick-team'}
             />
             <FeatureCard
               icon={<Trophy strokeWidth={1.6} />}
@@ -226,49 +200,16 @@ export default function HomeGuest() {
             </ol>
           </Section>
 
-          {/* Ảnh chụp tính năng: dựng bằng component thật + mock data (không phải ảnh tĩnh) */}
-          <Section
-            id="preview"
-            eyebrow="Xem trước"
-            title="Chia đội công bằng, nhìn là hiểu"
-            description="Hai đội được cân bằng theo trình độ, mỗi người một lane. Không ưng thì chia lại hoặc đổi chỗ thủ công."
-            action={<SampleDataBadge show={roomsAdapter.showsSampleBadge} />}
-          >
-            {rooms[0] && <TeamSplitPreview blue={rooms[0].teams.blue} red={rooms[0].teams.red} />}
-          </Section>
-
-          {/* Phòng đang mở */}
-          <Section
-            id="rooms"
-            eyebrow="Đang hoạt động"
-            title="Phòng đang mở"
-            description="Một vài phòng custom đang chờ người chơi. Đăng nhập để vào phòng."
-            action={<span className="flex flex-wrap items-center gap-3"><SampleDataBadge show={roomsAdapter.showsSampleBadge} /><SeeAllLink to={loginHref('login', '/dashboard#rooms')}>Xem tất cả phòng</SeeAllLink></span>}
-          >
-            <ListStatus
-              status={roomLoad.status}
-              onRetry={roomLoad.retry}
-              label="phòng đang mở"
-              skeleton={<SkeletonRows count={3} className="rounded-card border border-line bg-surface/90 px-4" />}
-            >
-              {openRooms.length === 0 ? (
-                <EmptyState
-                  icon={<Gamepad2 size={28} />}
-                  title="Chưa có phòng nào đang chờ"
-                  description="Xem kèo sắp tới ở trang Cộng đồng."
-                />
-              ) : (
-                <ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                  {openRooms.map((r) => (
-                    <RoomCard key={r.id} room={r} onJoin={() => goRoom(r.id)} onWatch={() => goRoom(r.id)} />
-                  ))}
-                </ul>
-              )}
-            </ListStatus>
-          </Section>
+          {roomsAdapter.isSampleData ? <SampleRoomSections /> : (
+            <Section id="rooms" eyebrow="Phòng" title="Chơi cùng đồng đội"
+              description="Đăng nhập để xem phòng đang mở hoặc tham gia bằng liên kết mời.">
+              <ButtonLink to="/rooms" variant="outline">Tìm phòng</ButtonLink>
+            </Section>
+          )}
 
           {/* Cộng đồng: con số + giải nổi bật */}
           <Section id="community" eyebrow="Cộng đồng" title="Cộng đồng Custom Liên Quân" action={<SampleDataBadge show={tournamentsAdapter.showsSampleBadge} />}>
+
             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
               <div className="flex min-w-0 flex-col gap-6">
                 <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3">

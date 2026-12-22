@@ -315,6 +315,7 @@ export default function CreateTournament() {
   return (
     <div className="flex flex-col">
       <PageHeader
+        art="tournament-create"
         title="Tạo giải đấu"
         description="Thiết lập thông tin, thể thức, lịch thi đấu, luật lệ và giải thưởng cho giải đấu cộng đồng mới."
       />

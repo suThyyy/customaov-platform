@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ArtBackdrop } from '../components/domain/ArtBackdrop'
 import { Link, useSearchParams } from 'react-router-dom'
 import type { CommunitySnapshot } from '../api/communityTypes'
 import { useData } from './useData'
@@ -108,9 +109,12 @@ function Identity({
   submit: string
   send: (name: string, logo: string) => Promise<unknown>
 }) {
+  const [name, rename] = useState(x?.name ?? '')
+  const [logo, changeLogo] = useState(x?.logo ?? '')
+  const tag = name.trim().split(/\s+/).map(word => word[0]).join('').slice(0,4).toUpperCase()
   return (
     <form
-      className="stack"
+      className={x ? 'stack' : 'team-application'}
       onSubmit={(e) => {
         e.preventDefault()
         const f = new FormData(e.currentTarget)
@@ -119,13 +123,19 @@ function Identity({
     >
       <label>
         Tên đội
-        <input name="name" required pattern=".*\S.*" maxLength={80} defaultValue={x?.name} />
+        <input name="name" required pattern=".*\S.*" maxLength={80} value={name} onChange={e=>rename(e.target.value)} />
       </label>
       <label>
         Liên kết biểu trưng
-        <input type="url" pattern="https://.+" name="logo" defaultValue={x?.logo} placeholder="https://…" />
+        <input type="url" pattern="https://.+" name="logo" value={logo} onChange={e=>changeLogo(e.target.value)} placeholder="https://…" />
       </label>
       <button className="gold">{submit}</button>
+      {!x && <div className="team-poster tq-art-panel">
+        <ArtBackdrop placement="team-create" priority/>
+        <Crest name={name.trim() || 'Đội'} url={logo.startsWith('https://')?logo:undefined}/>
+        <strong>{name.trim() || 'Tên đội tuyển'}</strong>
+        <span>{tag || 'Mã viết tắt'} · Chờ chủ cộng đồng duyệt</span>
+      </div>}
     </form>
   )
 }

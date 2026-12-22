@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { DATA_SOURCE } from '../../../api'
 import { commandCommunity, communityErrorText, communityPersona, isStale, listCommunities, readCommunity, subscribeCommunity } from '../../../api/community'
 import type { CommunityAction, CommunityActor, CommunitySnapshot, CommunitySummary } from '../../../api/communityTypes'
@@ -17,8 +17,22 @@ export function useCommunityActor(): CommunityActor | null {
 
 function useLoader<T>(load: () => Promise<T>) {
   const [data, setData] = useState<T | null>(null), [error, setError] = useState('')
-  const reload = useCallback(() => load().then(d => { setData(d); setError('') }, e => setError(communityErrorText(e))), [load])
-  useEffect(() => { void reload(); return subscribeCommunity(() => void reload()) }, [reload])
+  const request = useRef({ version: 0 }).current
+  const reload = useCallback(async () => {
+    const current = ++request.version
+    try {
+      const next = await load()
+      if (current === request.version) { setData(next); setError('') }
+    } catch (e) {
+      if (current === request.version) setError(communityErrorText(e))
+    }
+  }, [load, request])
+  useEffect(() => {
+    void reload()
+    const off = subscribeCommunity(reload)
+    window.addEventListener('online', reload)
+    return () => { request.version++; off(); window.removeEventListener('online', reload) }
+  }, [reload, request])
   return { data, error, reload }
 }
 

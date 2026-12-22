@@ -22,6 +22,7 @@ const forbidden = []
 
 async function hideDemoChrome(page) {
   await page.evaluate(() => {
+    for (const art of document.querySelectorAll('.tq-art img, .obs-portrait')) art.style.display = 'none'
     for (const el of document.querySelectorAll('[role="status"]')) {
       if (el.textContent?.includes('Chế độ demo')) el.style.display = 'none'
     }
@@ -104,8 +105,8 @@ try {
     const tiers = [1, 2, 3, 4, 5, 1, 2, 3, 4, 5]
     for (let i = 0; i < 10; i++) {
       await page
-        .getByRole('radiogroup', { name: `Mâm cho người chơi ${i + 1}`, exact: true })
-        .getByRole('radio', { name: `Mâm ${tiers[i]}` })
+        .getByRole('radiogroup', { name: `Tier cho người chơi ${i + 1}`, exact: true })
+        .getByRole('radio', { name: `Tier ${tiers[i]}` })
         .click()
     }
     await page.getByRole('button', { name: 'Chia đội', exact: true }).click()
@@ -186,12 +187,6 @@ try {
     await page.getByText('482913', { exact: true }).waitFor()
     await hideDemoChrome(page)
     await captureLocator(page, ingameSection, 'room-ingame', { maxHeight: 760, pad: 16 })
-
-    // Mobile Room in-game
-    await page.setViewportSize({ width: 390, height: 844 })
-    await page.waitForTimeout(150)
-    await captureLocator(page, ingameSection, 'room-ingame-mobile', { maxHeight: 800, pad: 12 })
-    await page.setViewportSize({ width: 1280, height: 800 })
 
     // Room result (BO3 score + match history)
     await btn('Nhập kết quả').click()

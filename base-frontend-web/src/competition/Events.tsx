@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Trophy } from 'lucide-react'
 import { useCommunityActor, useCommunityList } from '../components/domain/community/useCommunity'
 import { loginHref } from '../components/layout/nav'
+import { PageHeader } from '../components/layout/PageHeader'
 import { useData } from './useData'
 import { Crest, Loading, Member, Persona } from './Shared'
 import {
@@ -21,11 +21,25 @@ import { Bracket } from './Bracket'
 import { useToast } from '../context/AppContext'
 import { DATA_SOURCE } from '../api'
 import { createFixture, deleteFixture } from './api'
-function Banner({ t }: { t: EventData }) {
-  return /^https?:\/\//.test(t.banner) ? (
-    <img alt="" referrerPolicy="no-referrer" src={t.banner} className="art" />
+import { ArtBackdrop, type ArtPlacement } from '../components/domain/ArtBackdrop'
+
+const eventArt: Record<EventData['state'], ArtPlacement> = {
+  DRAFT: 'tournament-ready',
+  REGISTRATION_OPEN: 'tournament-registration',
+  REGISTRATION_CLOSED: 'tournament-ready',
+  READY: 'tournament-ready',
+  IN_PROGRESS: 'tournament-live',
+  COMPLETED: 'tournament-completed',
+}
+
+function Banner({ t, placement, sizes }: { t: Pick<EventData,'banner'>; placement: ArtPlacement; sizes?: string }) {
+  const [failed, setFailed] = useState('')
+  return /^https?:\/\//.test(t.banner) && failed !== t.banner ? (
+    <div className="tq-art" aria-hidden="true">
+      <img alt="" referrerPolicy="no-referrer" src={t.banner} onError={() => setFailed(t.banner)} />
+    </div>
   ) : (
-    <Trophy aria-hidden className="art" />
+    <ArtBackdrop placement={placement} sizes={sizes} priority={placement === 'tournament'} />
   )
 }
 export function Tournaments({ featured = false }: { featured?: boolean }) {
@@ -49,15 +63,15 @@ export function Tournaments({ featured = false }: { featured?: boolean }) {
     <div className="cup stack">
       {!featured && (
         <>
-          <div className="line spread">
-            <h1>Giải đấu</h1>
-            <Persona />
-            {can && (
+          <PageHeader art="tournaments" title="Giải đấu"
+            description="Tìm giải, đăng ký đội và theo dõi lịch thi đấu."
+            actions={can && (
               <Link className="gold" to={'/tournaments/new' + (community ? '?community=' + community : '')}>
                 + Tạo giải đấu
               </Link>
             )}
-          </div>
+          />
+          <Persona />
           <div className="line">
             <input
               type="search"
@@ -86,16 +100,16 @@ export function Tournaments({ featured = false }: { featured?: boolean }) {
       ) : (
         <div className={featured ? '' : 'tiles'}>
           {events.slice(0, featured ? 1 : events.length).map((t) => (
-            <Link className="hero stack" key={t.id} to={'/tournaments/' + t.id}>
-              <Banner t={t} />
-              <small>
-                {list?.find((c) => c.id === t.community_id)?.name} · {formats[t.format]}
-              </small>
-              <h2>{t.name}</h2>
-              <p>
-                {when(t.starts_at)} {t.graph && ' · ' + t.graph.count + ' đội'}
-              </p>
-              <b>{states[t.state]} ↗</b>
+            <Link className="hero tq-event-card" data-active={['IN_PROGRESS','REGISTRATION_OPEN'].includes(t.state)} key={t.id} to={'/tournaments/' + t.id}>
+              <div className="tq-card-cover tq-art-panel">
+                <Banner t={t} placement={featured ? 'tournament-feature' : eventArt[t.state]} sizes="(max-width: 640px) 100vw, 35vw" />
+                <small className="tq-event-state" data-state={t.state}>{states[t.state]}</small>
+                <h2>{t.name}</h2>
+              </div>
+              <div className="tq-event-meta">
+                <small>{[list?.find((c) => c.id === t.community_id)?.name, formats[t.format]].filter(Boolean).join(' · ')}</small>
+                <p>{when(t.starts_at)} {t.graph && ' · ' + t.graph.count + ' đội'}{t.can_manage && ' · Bạn tổ chức'}</p>
+              </div>
             </Link>
           ))}
         </div>
@@ -103,19 +117,45 @@ export function Tournaments({ featured = false }: { featured?: boolean }) {
     </div>
   )
 }
-function Editor({ t, save }: { t?: EventData; save: (s: Settings) => void }) {
+const steps = ['Thông tin giải', 'Thể thức', 'Lịch và điều lệ', 'Xác nhận']
+export function Editor({ t, save, organizer, community }: {
+  t?: EventData; save: (s: Settings) => unknown; organizer?: ReactNode; community?: string
+}) {
   const { notify } = useToast()
   const [format, set] = useState<Settings['format']>(t?.format ?? 'SE')
+  const [step, go] = useState(0)
+  const [review, setReview] = useState<Settings>()
+  const [points, setPoints] = useState(String(t?.points_per_win ?? 3))
+  const locked = useRef(false)
+  function move(index: number, form: HTMLFormElement, target?: HTMLElement) {
+    go(index)
+    requestAnimationFrame(() => {
+      const field = target ?? form.querySelector<HTMLElement>('[data-step="'+index+'"] input, [data-step="'+index+'"] select, [data-step="'+index+'"] textarea, [data-step="'+index+'"] h2')
+      field?.focus()
+      if (target) (target as HTMLInputElement).reportValidity()
+    })
+  }
   return (
     <form
-      className="plate stack"
-      onSubmit={(e) => {
+      className={t ? 'plate stack' : 'event-wizard'}
+      noValidate={!t}
+      onSubmit={async (e) => {
         e.preventDefault()
+        if (locked.current) return
+        const form = e.currentTarget
+        if (!t) {
+          const invalid = form.querySelector<HTMLElement>('input:invalid,textarea:invalid,select:invalid')
+          if (invalid) {
+            move(Number(invalid.closest<HTMLElement>('[data-step]')?.dataset.step), form, invalid)
+            return
+          }
+        }
         const f = new FormData(e.currentTarget),
           get = (k: string) => String(f.get(k) ?? '').trim(),
           date = (k: string) => (get(k) ? new Date(get(k)).toISOString() : null)
         const points_per_win = format === 'GROUP_KNOCKOUT' ? Number(get('points')) : null
-        if (get('ends_at') && get('starts_at') && get('ends_at') < get('starts_at')) {
+        if ((!t && step >= 2 || t) && get('ends_at') && get('starts_at') && get('ends_at') < get('starts_at')) {
+          if (!t) move(2, form, form.querySelector<HTMLInputElement>('[name=ends_at]')!)
           notify('Ngày kết thúc phải từ ngày bắt đầu trở đi.')
           return
         }
@@ -125,7 +165,7 @@ function Editor({ t, save }: { t?: EventData; save: (s: Settings) => void }) {
           !confirm('Thay đổi sẽ xóa sơ đồ và đóng các phòng đã chuẩn bị. Tiếp tục?')
         )
           return
-        save({
+        const settings: Settings = {
           name: get('name'),
           description: get('description'),
           banner: get('banner'),
@@ -136,16 +176,40 @@ function Editor({ t, save }: { t?: EventData; save: (s: Settings) => void }) {
           starts_at: date('starts_at'),
           ends_at: date('ends_at'),
           registration_ends_at: date('registration_ends_at'),
-        })
+        }
+        if (!t && step < 3) {
+          setReview(settings)
+          move(step + 1, form)
+          return
+        }
+        locked.current = true
+        try {
+          const error = await save(settings)
+          if (!t && error instanceof Error) {
+            const reason = error.message
+            if (/points_per_win|format_check|scope_check/.test(reason)) move(1, form)
+            else if (/starts_at|ends_at|date\/time|timestamp/.test(reason)) move(2, form)
+            else if (/NOT_FOUND|NOT_MEMBER|MANAGER|NOT_ALLOWED|name_check/.test(reason)) move(0, form)
+          }
+        } finally { locked.current = false }
       }}
     >
-      <label>
-        Tên giải
+      {!t && <ol className="wizard-steps">{steps.map((label,i) =>
+        <li key={label} aria-current={i===step?'step':undefined}><b>0{i+1}</b> {label}</li>)}</ol>}
+      <div data-step="0" hidden={!t && step!==0}>
+      {organizer}
+      <label>Tên giải
         <input name="name" maxLength={120} required pattern=".*\S.*" defaultValue={t?.name} />
       </label>
-      <div className="tiles">
-        <label>
-          Phạm vi
+      <label>Ảnh bìa
+        <input type="url" name="banner" pattern="https://.+" defaultValue={t?.banner} placeholder="https://" />
+      </label>
+      <label>Giới thiệu
+        <textarea name="description" defaultValue={t?.description} />
+      </label>
+      </div>
+      <div className="tiles" data-step="1" hidden={!t && step!==1}>
+        <label>Phạm vi
           <select name="scope" defaultValue={t?.scope} disabled={!!t?.registrations.length}>
             {Object.entries(scopes).map(([k, v]) => (
               <option value={k} key={k}>
@@ -173,19 +237,13 @@ function Editor({ t, save }: { t?: EventData; save: (s: Settings) => void }) {
               min={1}
               max={1000000}
               required
-              defaultValue={t?.points_per_win ?? 3}
+              value={points}
+              onChange={e=>setPoints(e.target.value)}
             />
           </label>
         )}
       </div>
-      <label>
-        Ảnh bìa
-        <input type="url" name="banner" pattern="https://.+" defaultValue={t?.banner} />
-      </label>
-      <label>
-        Giới thiệu
-        <textarea name="description" defaultValue={t?.description} />
-      </label>
+      <div data-step="2" hidden={!t && step!==2}>
       <label>
         Điều lệ
         <textarea name="rules" defaultValue={t?.rules} />
@@ -198,19 +256,37 @@ function Editor({ t, save }: { t?: EventData; save: (s: Settings) => void }) {
           </label>
         ))}
       </div>
-      <button className="gold">{t ? 'Lưu thay đổi' : 'Tạo bản nháp'}</button>
+      </div>
+      {!t && step===3 && review && <section data-step="3">
+        <h2 tabIndex={-1}>Kiểm tra bản nháp</h2>
+        {[ [community,review.name,review.description], [formats[format],scopes[review.scope],review.points_per_win && review.points_per_win + ' điểm mỗi trận thắng'],
+           [review.registration_ends_at && 'Hạn đăng ký ' + when(review.registration_ends_at), when(review.starts_at),review.ends_at && when(review.ends_at),review.rules] ].map((values,i)=>
+          <button type="button" key={i} onClick={e=>move(i,e.currentTarget.form!)}>
+            <b>{steps[i]} · Sửa</b><p>{values.filter(Boolean).join(' · ')}</p>
+          </button>)}
+        <div className="creation-preview tq-art-panel">
+          <Banner t={review} placement="tournament-create"/>
+          <strong>{review.name}</strong><span>{formats[format]} · {when(review.starts_at)}</span>
+        </div>
+      </section>}
+      <div className="line">
+        {!t && step>0 && <button type="button" onClick={e=>move(step-1,e.currentTarget.form!)}>Quay lại</button>}
+        <button type="submit" className="gold">{t ? 'Lưu thay đổi' : step===3 ? 'Tạo bản nháp' : 'Tiếp tục'}</button>
+      </div>
     </form>
   )
 }
 export function CreateTournament() {
-  return DATA_SOURCE === 'mock' ? <CreateMockTournament /> : <CreateCommunityTournament />
+  const [params] = useSearchParams()
+  return DATA_SOURCE === 'mock' && params.get('fixture') === '1' ? <CreateMockTournament /> : <CreateCommunityTournament />
 }
 function CreateMockTournament() {
   const q = useData('create-mock', async () => true, 60000)
   const nav = useNavigate()
   return (
-    <div className="cup stack">
-      <h1>Tạo giải đấu</h1>
+    <div className="cup creation-scene">
+      <PageHeader art="tournament-create" title="Tạo giải đấu" description="Chọn thể thức thi đấu và số đội tham dự." />
+      <Link to="/tournaments/new">Quay lại tạo bản nháp</Link>
       <form
         className="plate stack"
         onSubmit={async (e) => {
@@ -250,14 +326,15 @@ function CreateCommunityTournament() {
   const { list, error, reload } = useCommunityList(actor)
   const options = list?.filter((c) => c.my_role && c.my_role !== 'member')
   return (
-    <fieldset disabled={q.busy} className="cup stack">
-      <h1>Tạo giải đấu</h1>
+    <fieldset disabled={q.busy} className="cup"><div className="creation-scene">
+      <PageHeader art="tournament-create" title="Tạo giải đấu" description="Chọn cộng đồng tổ chức và thiết lập giải đấu." />
+      {DATA_SOURCE === 'mock' && <Link to="?fixture=1">Tạo giải thử với đội mẫu</Link>}
       <Persona />
       {!options ? (
         <Loading error={error} reload={reload} />
       ) : options.length ? (
         <>
-          <label>
+          <Editor community={options.find(c=>c.id===id)?.name ?? options[0].name} organizer={<label>
             Cộng đồng tổ chức
             <select value={id || options[0].id} onChange={(e) => set(e.target.value)}>
               {options.map((c) => (
@@ -266,22 +343,23 @@ function CreateCommunityTournament() {
                 </option>
               ))}
             </select>
-          </label>
-          <Editor
+          </label>}
             save={async (s) => {
+              let failure: unknown
               const response = await q.command({
                 ...s,
                 type: 'create_tournament',
                 community_id: options.find((c) => c.id === id)?.id || options[0].id,
-              })
+              }, error => { failure = error })
               if (response?.result.tournament_id) nav('/tournaments/' + response.result.tournament_id)
+              return failure
             }}
           />
         </>
       ) : (
         <p>Bạn cần quản lý một cộng đồng để tổ chức giải.</p>
       )}
-    </fieldset>
+    </div></fieldset>
   )
 }
 type Query = ReturnType<typeof useData<EventData>>
@@ -402,7 +480,16 @@ export function TournamentDetail() {
     }
   }
   return (
-    <fieldset className="cup stack" disabled={q.busy}>
+    <fieldset className="cup stack" data-view={tab} disabled={q.busy}>
+      <PageHeader art={<Banner t={t} placement="tournament" />} title={t.name}
+        variant={tab === 'overview' ? 'cover' : 'desk'}
+        eyebrow={list?.find((c) => c.id === t.community_id)?.name}
+        description={`${formats[t.format]} · ${scopes[t.scope]}`}
+        meta={<b>{states[t.state]} · {approved.length} đội</b>}
+      />
+      {t.champion_team_id && <h2 className="line champion-title">🏆 Vô địch
+        <Crest name={teamName(t,t.champion_team_id)} url={approved.find(r=>r.team_id===t.champion_team_id)?.team_logo}/>
+        {teamName(t, t.champion_team_id)}</h2>}
       <div className="line spread">
         <Link to="/tournaments">← Giải đấu</Link>
         <Persona />
@@ -417,17 +504,6 @@ export function TournamentDetail() {
           </button>
         )}
       </div>
-      <header className="hero stack">
-        <Banner t={t} />
-        <small>
-          {list?.find((c) => c.id === t.community_id)?.name} · {formats[t.format]} · {scopes[t.scope]}
-        </small>
-        <h1>{t.name}</h1>
-        <b>
-          {states[t.state]} · {approved.length} đội
-        </b>
-        {t.champion_team_id && <h2>🏆 Vô địch · {teamName(t, t.champion_team_id)}</h2>}
-      </header>
       <nav className="line">
         {Object.entries({
           overview: 'Tổng quan',
@@ -488,7 +564,7 @@ export function TournamentDetail() {
             {t.state === 'REGISTRATION_CLOSED' && (
               <button onClick={() => send({ type: 'open_registration' })}>Mở lại đăng ký</button>
             )}
-            {['READY', 'REGISTRATION_CLOSED'].includes(t.state) && (
+            {!t.matches.some(m=>m.room_id) && ['READY', 'REGISTRATION_CLOSED'].includes(t.state) && (
               <button
                 className="gold"
                 disabled={approved.length < 2}
@@ -504,7 +580,7 @@ export function TournamentDetail() {
               Sao chép đội đã duyệt
             </button>
           </div>
-          {!t.locked_at && (
+          {!t.locked_at && !t.matches.some(m=>m.room_id) && (
             <details>
               <summary>Chỉnh sửa giải</summary>
               <Editor key={t.version} t={t} save={(s) => send({ ...s, type: 'edit_tournament' })} />

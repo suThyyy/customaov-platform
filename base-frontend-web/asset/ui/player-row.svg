@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="750" height="78" viewBox="0 0 750 78">
+<polygon points="12.00,0.00 750.00,0.00 750.00,66.00 738.00,78.00 0.00,78.00 0.00,12.00" fill="#193657" opacity="1"/>
+<circle cx="46.0" cy="39.0" r="29.0" fill="#AFC8E1"/>
+<defs><clipPath id="cp2"><rect x="18" y="11" width="56" height="56" rx="28.0"/></clipPath></defs><image clip-path="url(#cp2)" x="18.00" y="11.00" width="56.00" height="56.00" xlink:href="../reference/valhein.jpg" preserveAspectRatio="none"/>
+<text xml:space="preserve" x="96.00" y="47" font-family="Inter" font-weight="700" font-style="normal" font-size="23" letter-spacing="0" fill="#F4FAFF">Huy Hoàng</text>
+<text xml:space="preserve" x="397.50" y="46" font-family="Inter" font-weight="400" font-style="normal" font-size="19" letter-spacing="0" fill="#AFC8E1">Chiến Tướng</text>
+<text xml:space="preserve" x="622.50" y="46" font-family="Inter" font-weight="700" font-style="normal" font-size="19" letter-spacing="0" fill="#F7C974">Chủ phòng</text></svg>

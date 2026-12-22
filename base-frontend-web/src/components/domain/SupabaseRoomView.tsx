@@ -11,6 +11,7 @@ import {
 } from '../../api'
 import { useAuth, useToast } from '../../context/AppContext'
 import { ButtonLink } from '../ui/Button'
+import { PageHeader } from '../layout/PageHeader'
 import { ListStatus, SkeletonRows } from '../ui/ListStatus'
 import { Badge } from '../ui/primitives'
 import { EmptyState } from './EmptyState'
@@ -153,15 +154,9 @@ export function SupabaseRoomSnapshot({
     : false
 
   return (
-    <div className="mt-6 flex min-w-0 flex-col gap-6">
-      <header className="flex min-w-0 flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-sm text-fg-muted">Open Room</p>
-          <h1 className="break-words text-2xl font-bold md:text-4xl">{snapshot.room.room_name ?? `Phòng #${snapshot.room.invite_code}`}</h1>
-          <p className="mt-2 text-sm text-fg-muted">
-            Vòng {snapshot.room.current_round_no} · {OPEN_ROOM_PHASE_LABEL[snapshot.room.current_round_state]} · phiên bản {snapshot.version}
-          </p>
-        </div>
+    <div className="flex min-w-0 flex-col gap-6">
+      <PageHeader art="room" eyebrow="Open Room" title={snapshot.room.room_name ?? `Phòng #${snapshot.room.invite_code}`}
+        description={`Vòng ${snapshot.room.current_round_no} · ${OPEN_ROOM_PHASE_LABEL[snapshot.room.current_round_state]} · phiên bản ${snapshot.version}`} />
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={snapshot.room.status === 'open' ? 'success' : 'neutral'}>
             {snapshot.room.status === 'open' ? 'Đang mở' : 'Đã đóng'}
@@ -170,7 +165,6 @@ export function SupabaseRoomSnapshot({
             {live ? 'Đang cập nhật trực tiếp' : 'Mất kết nối, đang thử lại'}
           </Badge>
         </div>
-      </header>
 
       <PersonalQueueStatus snapshot={snapshot} userId={userId} current={live && !refreshing} />
 

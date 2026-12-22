@@ -4,6 +4,8 @@ import { AppShell } from './components/layout/AppShell'
 import { RequireAuth } from './components/layout/RequireAuth'
 import HomeGuest from './pages/HomeGuest'
 import HomeUser from './pages/HomeUser'
+import Rooms from './pages/Rooms'
+import { PageHeader } from './components/layout/PageHeader'
 import RoomDetail from './pages/RoomDetail'
 import CreateRoom from './pages/CreateRoom'
 import JoinRoom from './pages/JoinRoom'
@@ -31,9 +33,10 @@ export default function App() {
           <Route path="/" element={<HomeGuest />} />
           <Route element={<AppShell />}>
             <Route path="/quick-team" element={<QuickTeam />} />
+            <Route path="/rooms" element={<Rooms />} />
             <Route path="/gioi-thieu" element={<About />} />
             <Route element={<RequireRole superAdmin />}>
-              <Route path="/platform-admin" element={<section className="py-6"><h1 className="text-2xl">Quản trị nền tảng</h1><p>Quản lý quyền đang được phát triển. Chưa có thao tác quản trị tại đây.</p></section>} />
+              <Route path="/platform-admin" element={<PageHeader art="admin" title="Quản trị nền tảng" description="Quản lý quyền đang được phát triển. Chưa có thao tác quản trị tại đây." />} />
             </Route>
             <Route path="/communities" element={<Communities />} />
             <Route path="/communities/:communityId" element={<Communities />} />

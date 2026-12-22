@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1920" height="1080" viewBox="0 0 1920 1080">
+<g aria-label="R01 • Tạo phòng">
+<rect x="0" y="0" width="1920" height="1080" rx="0" fill="#071324" fill-opacity="1"/>
+<rect x="0" y="0" width="1920" height="84" rx="0" fill="#102540" fill-opacity="1"/>
+<polyline points="0.00,83.00 1920.00,83.00" fill="none" stroke="#325273" stroke-width="1" stroke-opacity="1"/>
+<polygon points="85.00,66.25 85.00,51.70 74.33,34.24 54.93,25.51 71.42,43.94 66.57,43.94" fill="#F7C974" opacity="1"/>
+<polygon points="85.00,66.25 85.00,51.70 95.67,34.24 115.07,25.51 98.58,43.94 103.43,43.94" fill="#F7C974" opacity="1"/>
+<polygon points="85.00,16.78 91.79,32.30 85.00,44.91 78.21,32.30" fill="#F7C974" opacity="1"/>
+<text xml:space="preserve" x="126.00" y="53" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="32" letter-spacing="0" fill="#F4FAFF">CUSTOMAOV</text>
+<text xml:space="preserve" x="348.00" y="50" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="0" fill="#AFC8E1">Trang chủ</text>
+<text xml:space="preserve" x="505.00" y="50" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="0" fill="#AFC8E1">Chia đội</text>
+<text xml:space="preserve" x="645.00" y="50" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="0" fill="#F7C974">Phòng đấu</text>
+<rect x="645" y="79" width="109.37841796875" height="4" rx="0" fill="#F7C974" fill-opacity="1"/>
+<text xml:space="preserve" x="813.00" y="50" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="0" fill="#AFC8E1">Giải đấu</text>
+<text xml:space="preserve" x="956.00" y="50" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="0" fill="#AFC8E1">Cộng đồng</text>
+<polygon points="1173.00,19.00 1400.00,19.00 1400.00,57.00 1392.00,65.00 1165.00,65.00 1165.00,27.00" fill="#325273" opacity="1"/>
+<polygon points="1174.00,20.00 1399.00,20.00 1399.00,56.00 1391.00,64.00 1166.00,64.00 1166.00,28.00" fill="#193657" opacity="1"/>
+<path transform="translate(1176.0 31.0) scale(0.9166666666666666)" d="M16 16L22 22M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10" fill="none" stroke="#AFC8E1" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>
+<text xml:space="preserve" x="1213.00" y="49" font-family="Inter" font-weight="400" font-style="normal" font-size="18" letter-spacing="0" fill="#AFC8E1">Tìm kiếm...</text>
+<g aria-label="Action • +  Tạo phòng">
+<polygon points="1435.00,18.00 1602.00,18.00 1602.00,56.00 1592.00,66.00 1425.00,66.00 1425.00,28.00" fill="#FFE9B7" opacity="1"/>
+<polygon points="1436.00,19.00 1601.00,19.00 1601.00,55.00 1591.00,65.00 1426.00,65.00 1426.00,29.00" fill="#F7C974" opacity="1"/>
+<polyline points="1437.00,20.00 1600.00,20.00" fill="none" stroke="#FFE9B7" stroke-width="1" stroke-opacity="1"/>
+<text xml:space="preserve" x="1449.79" y="49.0" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#071324">+  Tạo phòng</text>
+</g>
+<circle cx="1677.0" cy="42.0" r="26.0" fill="#AFC8E1"/>
+<defs><clipPath id="cp25"><rect x="1652" y="17" width="50" height="50" rx="25.0"/></clipPath></defs><image clip-path="url(#cp25)" x="1652.00" y="17.00" width="50.00" height="50.00" xlink:href="../avatar/chi-33.jpg" preserveAspectRatio="none"/>
+<text xml:space="preserve" x="1716.00" y="49" font-family="Inter" font-weight="700" font-style="normal" font-size="19" letter-spacing="0" fill="#F4FAFF">Huy Hoàng</text>
+<polyline points="1840.00,39.00 1846.00,45.00 1852.00,39.00" fill="none" stroke="#AFC8E1" stroke-width="2" stroke-opacity="1"/>
+<defs><clipPath id="cp28"><rect x="0" y="84" width="1920" height="996" rx="0"/></clipPath></defs><image clip-path="url(#cp28)" x="0.00" y="84.00" width="1920.00" height="1181.20" xlink:href="../skins/03-Anh-trang/19-Murad-Chi-Ton-Than-Kiem.jpg" preserveAspectRatio="none"/>
+<defs><linearGradient id="g29" x2="1" y2="0"><stop stop-color="#071324" stop-opacity="0.97"/><stop offset="1" stop-color="#071324" stop-opacity="0"/></linearGradient></defs>
+<rect x="0" y="84" width="1290" height="996" rx="0" fill="url(#g29)" fill-opacity="1"/>
+<defs><linearGradient id="g31" x2="0" y2="1"><stop stop-color="#071324" stop-opacity="0"/><stop offset="1" stop-color="#071324" stop-opacity="1"/></linearGradient></defs>
+<rect x="0" y="765" width="1920" height="315" rx="0" fill="url(#g31)" fill-opacity="1"/>
+<text xml:space="preserve" x="1656.72" y="912" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="66" letter-spacing="0" fill="#F4FAFF">MURAD</text>
+<text xml:space="preserve" x="1553.05" y="961" font-family="Inter" font-weight="700" font-style="normal" font-size="21" letter-spacing="3" fill="#F7C974">CHÍ TÔN THẦN KIẾM</text>
+<polygon points="126.00,193.00 928.00,193.00 928.00,921.00 910.00,939.00 108.00,939.00 108.00,211.00" fill="#325273" opacity="0.96"/>
+<polygon points="127.00,194.00 927.00,194.00 927.00,920.00 909.00,938.00 109.00,938.00 109.00,212.00" fill="#102540" opacity="0.96"/>
+<text xml:space="preserve" x="165.00" y="267" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="2" fill="#F7C974">CUSTOM    /    5V5</text>
+<text xml:space="preserve" x="164.00" y="350" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="72" letter-spacing="0" fill="#F4FAFF">TẠO PHÒNG</text>
+<text xml:space="preserve" x="165.00" y="435" font-family="Inter" font-weight="700" font-style="normal" font-size="19" letter-spacing="0" fill="#AFC8E1">Tên phòng</text>
+<polygon points="174.00,451.00 869.00,451.00 869.00,504.00 860.00,513.00 165.00,513.00 165.00,460.00" fill="#325273" opacity="1"/>
+<polygon points="175.00,452.00 868.00,452.00 868.00,503.00 859.00,512.00 166.00,512.00 166.00,461.00" fill="#071324" opacity="1"/>
+<text xml:space="preserve" x="184.00" y="490.0" font-family="Inter" font-weight="400" font-style="normal" font-size="21" letter-spacing="0" fill="#F4FAFF">Arena • Kèo 20h</text>
+<text xml:space="preserve" x="165.00" y="586" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">Quyền riêng tư</text>
+<polygon points="173.00,611.00 511.00,611.00 511.00,660.00 503.00,668.00 165.00,668.00 165.00,619.00" fill="#F7C974" opacity="1"/>
+<polygon points="174.00,612.00 510.00,612.00 510.00,659.00 502.00,667.00 166.00,667.00 166.00,620.00" fill="#3B3840" opacity="1"/>
+<text xml:space="preserve" x="297.59" y="647" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#F7C974">Riêng tư</text>
+<rect x="177.0" y="664" width="324.0" height="3" rx="0" fill="#F7C974" fill-opacity="1"/>
+<polygon points="531.00,611.00 869.00,611.00 869.00,660.00 861.00,668.00 523.00,668.00 523.00,619.00" fill="#325273" opacity="1"/>
+<polygon points="532.00,612.00 868.00,612.00 868.00,659.00 860.00,667.00 524.00,667.00 524.00,620.00" fill="#193657" opacity="1"/>
+<text xml:space="preserve" x="647.02" y="647" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">Công khai</text>
+<path transform="translate(168.0 708.0) scale(1.0)" d="M4 10H20V21H4ZM7 10V7A5 5 0 1 1 17 7V10M12 14V17" fill="none" stroke="#F7C974" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>
+<text xml:space="preserve" x="213.00" y="729" font-family="Inter" font-weight="400" font-style="normal" font-size="20" letter-spacing="0" fill="#AFC8E1">Chỉ người có liên kết mời mới vào được phòng.</text>
+<g aria-label="Action • Hủy">
+<polygon points="176.00,814.00 377.00,814.00 377.00,868.00 367.00,878.00 166.00,878.00 166.00,824.00" fill="#325273" opacity="1"/>
+<polygon points="177.00,815.00 376.00,815.00 376.00,867.00 366.00,877.00 167.00,877.00 167.00,825.00" fill="#193657" opacity="1"/>
+<text xml:space="preserve" x="251.78" y="853.0" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="0" fill="#F4FAFF">Hủy</text>
+</g>
+<g aria-label="Action • Tạo phòng  →">
+<polygon points="407.00,814.00 869.00,814.00 869.00,868.00 859.00,878.00 397.00,878.00 397.00,824.00" fill="#FFE9B7" opacity="1"/>
+<polygon points="408.00,815.00 868.00,815.00 868.00,867.00 858.00,877.00 398.00,877.00 398.00,825.00" fill="#F7C974" opacity="1"/>
+<polyline points="409.00,816.00 867.00,816.00" fill="none" stroke="#FFE9B7" stroke-width="1" stroke-opacity="1"/>
+<text xml:space="preserve" x="556.57" y="854.05" font-family="Inter" font-weight="700" font-style="normal" font-size="23" letter-spacing="0" fill="#071324">Tạo phòng  →</text>
+</g>
+</g></svg>

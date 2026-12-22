@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1920" height="1080" viewBox="0 0 1920 1080">
+<g aria-label="O05 • Thắng ván">
+<rect x="0" y="0" width="1920" height="1080" rx="0" fill="#071324" fill-opacity="1"/>
+<defs><clipPath id="cp2"><rect x="0" y="0" width="1115" height="1080" rx="0"/></clipPath></defs><image clip-path="url(#cp2)" x="-320.95" y="0.00" width="1756.90" height="1080.00" xlink:href="../skins/02-Than-long/17-Violet-Than-Long-Ty-Ty.jpg" preserveAspectRatio="none"/>
+<defs><linearGradient id="g3" x2="1" y2="0"><stop stop-color="#071324" stop-opacity="0"/><stop offset="1" stop-color="#071324" stop-opacity="1"/></linearGradient></defs>
+<rect x="502" y="0" width="613" height="1080" rx="0" fill="url(#g3)" fill-opacity="1"/>
+<rect x="1115" y="0" width="805" height="1080" rx="0" fill="#071324" fill-opacity="1"/>
+<defs><linearGradient id="g6" x2="0" y2="1"><stop stop-color="#071324" stop-opacity="0"/><stop offset="1" stop-color="#071324" stop-opacity="1"/></linearGradient></defs>
+<rect x="0" y="650" width="1920" height="430" rx="0" fill="url(#g6)" fill-opacity="1"/>
+<polygon points="137.00,115.00 137.00,100.00 126.00,82.00 106.00,73.00 123.00,92.00 118.00,92.00" fill="#F7C974" opacity="1"/>
+<polygon points="137.00,115.00 137.00,100.00 148.00,82.00 168.00,73.00 151.00,92.00 156.00,92.00" fill="#F7C974" opacity="1"/>
+<polygon points="137.00,64.00 144.00,80.00 137.00,93.00 130.00,80.00" fill="#F7C974" opacity="1"/>
+<text xml:space="preserve" x="180.00" y="101" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="33" letter-spacing="0" fill="#F4FAFF">CUSTOMAOV</text>
+<text xml:space="preserve" x="1054.00" y="152" font-family="Inter" font-weight="700" font-style="normal" font-size="17" letter-spacing="2" fill="#F7C974">CÚP THIÊN QUANG    /    VÁN 3</text>
+<text xml:space="preserve" x="1049.00" y="312" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="118" letter-spacing="0" fill="#FFE9B7">CHIẾN THẮNG</text>
+<defs><clipPath id="cut14"><rect x="1060.3" y="374.3" width="127.4" height="127.4" rx="63.7"/></clipPath></defs><image clip-path="url(#cut14)" x="1037.6271186440679" y="346.228813559322" width="1288.035593220339" height="579.7779661016949" xlink:href="../badges/bg0.jpg"/>
+<text xml:space="preserve" x="1239.00" y="465" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="80" letter-spacing="0" fill="#F4FAFF">THIÊN LONG</text>
+<polyline points="1055.00,568.00 1790.00,568.00" fill="none" stroke="#325273" stroke-width="1" stroke-opacity="1"/>
+<text xml:space="preserve" x="1058.00" y="640" font-family="Inter" font-weight="700" font-style="normal" font-size="24" letter-spacing="3" fill="#AFC8E1">TỶ SỐ SAU VÁN 3</text>
+<text xml:space="preserve" x="1054.00" y="783" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="122" letter-spacing="0" fill="#F4FAFF">2  –  1</text>
+<text xml:space="preserve" x="1056.00" y="875" font-family="Inter" font-weight="700" font-style="normal" font-size="29" letter-spacing="0" fill="#57C9FF">Tiếp theo    /    Ván 4</text>
+<circle cx="171.0" cy="923.0" r="60.0" fill="#AFC8E1"/>
+<defs><clipPath id="cp21"><rect x="112" y="864" width="118" height="118" rx="59.0"/></clipPath></defs><image clip-path="url(#cp21)" x="112.00" y="864.00" width="118.00" height="118.00" xlink:href="../avatar/chi-33.jpg" preserveAspectRatio="none"/>
+<text xml:space="preserve" x="260.00" y="917" font-family="Inter" font-weight="700" font-style="normal" font-size="39" letter-spacing="0" fill="#F4FAFF">Huy Hoàng</text>
+<text xml:space="preserve" x="260.00" y="964" font-family="Inter" font-weight="700" font-style="normal" font-size="25" letter-spacing="0" fill="#FFE9B7">Violet   /   Đường Rồng</text>
+</g></svg>

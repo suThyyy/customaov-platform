@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1920" height="1080" viewBox="0 0 1920 1080">
+<g aria-label="END • Nguồn hình ảnh">
+<rect x="0" y="0" width="1920" height="1080" rx="0" fill="#071324" fill-opacity="1"/>
+<defs><clipPath id="cp2"><rect x="863" y="0" width="1057" height="1080" rx="0"/></clipPath></defs><image clip-path="url(#cp2)" x="583.33" y="0.00" width="1756.90" height="1080.00" xlink:href="../skins/01-Dau-an-Viet/04-Veres-Men-Lam-Hon-Gom.jpg" preserveAspectRatio="none"/>
+<defs><linearGradient id="g3" x2="1" y2="0"><stop stop-color="#071324" stop-opacity="1"/><stop offset="1" stop-color="#071324" stop-opacity="0"/></linearGradient></defs>
+<rect x="863" y="0" width="422" height="1080" rx="0" fill="url(#g3)" fill-opacity="1"/>
+<defs><linearGradient id="g5" x2="0" y2="1"><stop stop-color="#071324" stop-opacity="0"/><stop offset="1" stop-color="#071324" stop-opacity="0.93"/></linearGradient></defs>
+<rect x="0" y="813" width="1920" height="267" rx="0" fill="url(#g5)" fill-opacity="1"/>
+<polygon points="102.00,109.00 102.00,93.40 90.56,74.68 69.76,65.32 87.44,85.08 82.24,85.08" fill="#F7C974" opacity="1"/>
+<polygon points="102.00,109.00 102.00,93.40 113.44,74.68 134.24,65.32 116.56,85.08 121.76,85.08" fill="#F7C974" opacity="1"/>
+<polygon points="102.00,55.96 109.28,72.60 102.00,86.12 94.72,72.60" fill="#F7C974" opacity="1"/>
+<text xml:space="preserve" x="145.00" y="96" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="38" letter-spacing="0" fill="#F4FAFF">CUSTOMAOV</text>
+<text xml:space="preserve" x="1496.88" y="91" font-family="Inter" font-weight="700" font-style="normal" font-size="20" letter-spacing="3" fill="#FFE9B7">MỤC LỤC   /   THIÊN QUANG</text>
+<text xml:space="preserve" x="79.00" y="262" font-family="Barlow Condensed" font-weight="700" font-style="italic" font-size="75" letter-spacing="0" fill="#F4FAFF">NGUỒN HÌNH ẢNH</text>
+<text xml:space="preserve" x="85.00" y="388" font-family="Inter" font-weight="700" font-style="normal" font-size="28" letter-spacing="0" fill="#FFE9B7">Học viện Liên Quân • Garena Việt Nam</text>
+<text xml:space="preserve" x="86.00" y="440" font-family="Inter" font-weight="400" font-style="normal" font-size="22" letter-spacing="0" fill="#F4FAFF">36 tranh trang phục, ảnh tướng và trang bị.</text>
+<polyline points="85.00,476.00 870.00,476.00" fill="none" stroke="#325273" stroke-width="1" stroke-opacity="1"/>
+<text xml:space="preserve" x="85.00" y="536" font-family="Inter" font-weight="700" font-style="normal" font-size="28" letter-spacing="0" fill="#FFE9B7">Veres • Men Lam Hồn Gốm</text>
+<text xml:space="preserve" x="86.00" y="588" font-family="Inter" font-weight="400" font-style="normal" font-size="22" letter-spacing="0" fill="#F4FAFF">Garena giới thiệu cảm hứng gốm men lam Bát Tràng.</text>
+<polyline points="85.00,624.00 870.00,624.00" fill="none" stroke="#325273" stroke-width="1" stroke-opacity="1"/>
+<text xml:space="preserve" x="85.00" y="684" font-family="Inter" font-weight="700" font-style="normal" font-size="28" letter-spacing="0" fill="#FFE9B7">Bộ trang phục Việt Nam</text>
+<text xml:space="preserve" x="86.00" y="736" font-family="Inter" font-weight="400" font-style="normal" font-size="22" letter-spacing="0" fill="#F4FAFF">Garena giới thiệu Lạc Thần, Thiên Nữ Áo Dài và Kim Quy Thần Vương.</text>
+<polyline points="85.00,772.00 870.00,772.00" fill="none" stroke="#325273" stroke-width="1" stroke-opacity="1"/>
+<text xml:space="preserve" x="85.00" y="875" font-family="Inter" font-weight="700" font-style="normal" font-size="23" letter-spacing="0" fill="#F4FAFF">Bản mẫu độc lập của CustomAOV dùng để duyệt nội bộ.</text>
+<text xml:space="preserve" x="85.00" y="927" font-family="Inter" font-weight="400" font-style="normal" font-size="22" letter-spacing="0" fill="#AFC8E1">Ảnh gốc thuộc các chủ sở hữu tương ứng. Kiểm tra quyền sử dụng</text>
+<text xml:space="preserve" x="85.00" y="966" font-family="Inter" font-weight="400" font-style="normal" font-size="22" letter-spacing="0" fill="#AFC8E1">trước khi phát hành hoặc đưa lên sóng. ZIP có bảng tra từng ảnh.</text>
+<text xml:space="preserve" x="1481.67" y="966" font-family="Inter" font-weight="700" font-style="normal" font-size="19" letter-spacing="2" fill="#FFE9B7">VERES    /    MEN LAM HỒN GỐM</text>
+</g></svg>
