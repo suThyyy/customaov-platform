@@ -958,4 +958,65 @@ describe('mockBroadcast', () => {
     }
     expect((await api.readControl('ch-stale', null)).published?.stale).toBe('RESULT')
   })
+
+  it('rejects RESULT_FRAME with cutout-16x9 as INVALID_REQUEST while allowing DRAFT_FRAME cutout-16x9', async () => {
+    const clock = Date.parse('2026-12-24T00:00:00.000Z')
+    const source: BroadcastSource = {
+      channelId: 'ch-cut',
+      kind: 'room',
+      label: 'Phòng Cutout',
+      editing: {
+        context: { roomId: 'r-cut', gameRef: 's-cut:1' },
+        roundLabel: null,
+        mode: 'COMPETITIVE',
+        bestOf: 3,
+        gameNumber: 1,
+        teams: { a: { label: 'A', wins: 0 }, b: { label: 'B', wins: 0 } },
+        members: makeTenMembers(),
+        waiting: [],
+        result: { context: { roomId: 'r-cut', gameRef: 's-cut:1' }, gameNumber: 1, status: 'pending' },
+      },
+      matches: [],
+      authorized: true,
+    }
+
+    const api = createMockBroadcast({ getSource: () => source, now: () => clock })
+    const opened = await api.open({ roomId: 'r-cut' })
+
+    const draftCut = await api.preview('ch-cut', {
+      context: { roomId: 'r-cut', gameRef: 's-cut:1' },
+      scene: 'DRAFT_FRAME',
+      swapSides: false,
+      layoutProfile: 'cutout-16x9',
+      durationSeconds: null,
+      showCountdown: false,
+    })
+    expect(draftCut.content?.scene).toBe('DRAFT_FRAME')
+
+    await expect(
+      api.preview('ch-cut', {
+        context: { roomId: 'r-cut', gameRef: 's-cut:1' },
+        scene: 'RESULT_FRAME',
+        swapSides: false,
+        layoutProfile: 'cutout-16x9',
+        durationSeconds: null,
+        showCountdown: false,
+      }),
+    ).rejects.toMatchObject({ code: 'INVALID_REQUEST' })
+
+    await expect(
+      api.command('ch-cut', {
+        action: 'PUBLISH',
+        commandId: 'pub-cut-res',
+        expectedRevision: opened.channel.revision,
+        context: { roomId: 'r-cut', gameRef: 's-cut:1' },
+        scene: 'RESULT_FRAME',
+        swapSides: false,
+        layoutProfile: 'cutout-16x9',
+        durationSeconds: null,
+        showCountdown: false,
+        sourceVersion: 'any',
+      }),
+    ).rejects.toMatchObject({ code: 'INVALID_REQUEST' })
+  })
 })

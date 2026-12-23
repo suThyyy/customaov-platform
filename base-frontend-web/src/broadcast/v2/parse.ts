@@ -64,7 +64,8 @@ const LANES = new Set<Lane>(['top', 'jungle', 'mid', 'adc', 'support'])
 const DISPLAY_SIDES = new Set<DisplaySide>(['blue', 'red'])
 const SOURCE_SIDES = new Set<SourceSide>(['a', 'b'])
 const DURATIONS = new Set<number>([5, 10, 20, 30])
-const LAYOUT_PROFILES = new Set<LayoutProfile>(['safe-16x9', 'direct-16x9'])
+const DRAFT_LAYOUT_PROFILES = new Set<LayoutProfile>(['safe-16x9', 'direct-16x9', 'cutout-16x9'])
+const RESULT_LAYOUT_PROFILES = new Set<LayoutProfile>(['safe-16x9', 'direct-16x9'])
 const OUTPUT_STATES = new Set<OutputState>(['rendered', 'hidden', 'suppressed', 'error'])
 
 function fail(code: ParseErrorCode, path: string, message: string): never {
@@ -195,7 +196,7 @@ function parseDraftPayload(raw: unknown, path: string): DraftPayload {
   const obj = asRecord(raw, path)
   return {
     ...parsePayloadBase(obj, path),
-    layoutProfile: asEnum(obj.layoutProfile, `${path}.layoutProfile`, LAYOUT_PROFILES),
+    layoutProfile: asEnum(obj.layoutProfile, `${path}.layoutProfile`, DRAFT_LAYOUT_PROFILES),
   }
 }
 
@@ -264,7 +265,7 @@ function parseResultPayload(raw: unknown, path: string): ResultPayload {
   const obj = asRecord(raw, path)
   return {
     ...parsePayloadBase(obj, path),
-    layoutProfile: asEnum(obj.layoutProfile, `${path}.layoutProfile`, LAYOUT_PROFILES),
+    layoutProfile: asEnum(obj.layoutProfile, `${path}.layoutProfile`, RESULT_LAYOUT_PROFILES),
     result: parseMatchResult(obj.result, `${path}.result`),
   }
 }

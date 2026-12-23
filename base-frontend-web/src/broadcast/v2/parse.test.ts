@@ -208,6 +208,47 @@ describe('parseOutputEnvelope', () => {
       }),
     ).toThrowError(BroadcastParseError)
   })
+
+  it('accepts cutout-16x9 for DRAFT_FRAME and rejects it for RESULT_FRAME', () => {
+    const base = {
+      eventLabel: 'Giải Mùa Đông',
+      roundLabel: 'Tứ kết',
+      gameNumber: 1,
+      bestOf: 3,
+      blue: { label: 'Xanh', wins: 0, logoKey: null },
+      red: { label: 'Đỏ', wins: 0, logoKey: null },
+    }
+    const draft = parseOutputEnvelope({
+      status: 'ok',
+      schemaVersion: SCHEMA_VERSION,
+      revision: 1,
+      serverNow: '2026-12-24T00:00:00.000Z',
+      presentation: {
+        scene: 'DRAFT_FRAME',
+        presentationId: 'df-cut',
+        startsAt: '2026-12-24T00:00:00.000Z',
+        expiresAt: null,
+        payload: { ...base, layoutProfile: 'cutout-16x9' },
+      },
+    })
+    expect(draft.status).toBe('ok')
+
+    expect(() =>
+      parseOutputEnvelope({
+        status: 'ok',
+        schemaVersion: SCHEMA_VERSION,
+        revision: 2,
+        serverNow: '2026-12-24T00:00:00.000Z',
+        presentation: {
+          scene: 'RESULT_FRAME',
+          presentationId: 'rf-cut',
+          startsAt: '2026-12-24T00:00:00.000Z',
+          expiresAt: null,
+          payload: { ...base, layoutProfile: 'cutout-16x9', result: { status: 'pending' } },
+        },
+      }),
+    ).toThrowError(BroadcastParseError)
+  })
 })
 
 describe('parseControlState', () => {

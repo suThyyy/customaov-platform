@@ -677,7 +677,11 @@ export function createMockBroadcast(
     match: BroadcastSourceMatch,
     scene: Scene,
     context: BroadcastContext,
+    layoutProfile?: PreviewRequest['layoutProfile'],
   ): void {
+    if (scene === 'RESULT_FRAME' && layoutProfile === 'cutout-16x9') {
+      throw new BroadcastApiError('INVALID_REQUEST')
+    }
     if (scene === 'RESULT_FRAME') {
       if (!match.result || !sameContext(match.result.context, context)) {
         throw new BroadcastApiError('CONTEXT_CHANGED')
@@ -760,7 +764,7 @@ export function createMockBroadcast(
       if (!record) throw new BroadcastApiError('NOT_FOUND')
       const match = resolveEditingMatch(source, request.context.roomId)
       if (!match) throw new BroadcastApiError('NOT_FOUND')
-      checkContextForScene(match, request.scene, request.context)
+      checkContextForScene(match, request.scene, request.context, request.layoutProfile)
       const draft =
         buildMigratedDraft(record, match) ??
         resolveInitialDraft(match, record.drafts[match.context.gameRef])
@@ -908,7 +912,7 @@ export function createMockBroadcast(
             match = resolveEditingMatch(source, cmd.context.roomId)
             if (!match) throw new BroadcastApiError('NOT_FOUND')
             migrateDraftInRecord(record, match)
-            checkContextForScene(match, cmd.scene, cmd.context)
+            checkContextForScene(match, cmd.scene, cmd.context, cmd.layoutProfile)
             const draft = resolveInitialDraft(match, record.drafts[match.context.gameRef])
             const previewResult = buildPreview(source, match, draft, cmd)
             if (previewResult.sourceVersion !== cmd.sourceVersion) {
