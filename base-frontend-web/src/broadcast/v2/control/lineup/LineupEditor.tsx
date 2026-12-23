@@ -31,6 +31,7 @@ export interface LineupEditorProps {
   saving: boolean
   onSave(draft: Pick<LineupDraft, 'gameRef' | 'version' | 'slots'>): Promise<LineupDraft>
   onDirtyChange(dirty: boolean): void
+  focusRequest?: { memberId: string | null; seq: number } | null
 }
 
 type SaveStatus = 'saved' | 'saving' | 'error' | 'conflict'
@@ -51,6 +52,7 @@ export function LineupEditor({
   saving,
   onSave,
   onDirtyChange,
+  focusRequest = null,
 }: LineupEditorProps) {
   const [state, dispatch] = useReducer(lineupDraftReducer, editing.draft, createLineupDraftState)
   const [activeMemberId, setActiveMemberId] = useState<string | null>(null)
@@ -225,6 +227,25 @@ export function LineupEditor({
       }
     }
   }, [editing, setDirty])
+
+  const lastFocusSeqRef = useRef(0)
+  useEffect(() => {
+    if (!focusRequest || focusRequest.seq === lastFocusSeqRef.current) return
+    lastFocusSeqRef.current = focusRequest.seq
+    if (editing.members.length === 0) return
+    const targetId =
+      focusRequest.memberId ??
+      nextEmptySlot(draftRef.current.slots) ??
+      editing.members[0]?.memberId ??
+      null
+    if (!targetId) return
+    setSwapMode(false)
+    setSwapFirstId(null)
+    setActiveMemberId(targetId)
+    queueMicrotask(() => {
+      slotButtonRefs.current.get(targetId)?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+    })
+  }, [focusRequest, editing.members])
 
   const effectiveCatalog = useMemo(() => {
     const merged = [...catalog]
@@ -606,7 +627,11 @@ export function LineupEditor({
                               <span className="obsl-lane-text">{laneMeta.short}</span>
                             </span>
                           ) : (
-                            <span className="obsl-lane obsl-lane--miss">Chưa có đường</span>
+                            <span className="obsl-lane obsl-lane--miss">
+                              <span>
+                                <span className="obsl-lane-long">Chưa có </span>đường
+                              </span>
+                            </span>
                           )}
                         </button>
                       </li>

@@ -154,6 +154,6 @@ describe('Broadcast v2 app integration and feature flag', () => {
 
     fireEvent.click(bar)
     expect(await screen.findByLabelText('Điều khiển trình chiếu OBS')).toBeTruthy()
-    expect(await screen.findByRole('button', { name: /Phát Đội hình/ })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: /Phát Phòng chờ/ })).toBeTruthy()
   }, 15_000)
 })

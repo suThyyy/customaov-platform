@@ -394,6 +394,39 @@ function ControlPanelInner({
   const [dismissedConflict, setDismissedConflict] = useState(false)
   const [toastMsg, setToastMsg] = useState<string | null>(null)
   const [dialog, setDialog] = useState<DialogState>(null)
+  const [lineupFocusReq, setLineupFocusReq] = useState<{ memberId: string | null; seq: number } | null>(null)
+  const initialScenePickedRef = useRef(false)
+  const chooseScene = useCallback((next: Scene) => {
+    initialScenePickedRef.current = true
+    setScene(next)
+  }, [])
+
+  useEffect(() => {
+    if (!state || initialScenePickedRef.current) return
+    initialScenePickedRef.current = true
+    const pres = state.published?.presentation ?? null
+    const livePres =
+      pres && (!pres.expiresAt || Date.parse(pres.expiresAt) > Date.parse(state.serverNow))
+        ? pres
+        : null
+    if (livePres) {
+      setScene(livePres.scene)
+      return
+    }
+    const ed = state.editing
+    if (!ed || ed.members.length === 0) {
+      setScene('WAITING')
+      return
+    }
+    const slotMap = new Map(ed.draft.slots.map((s) => [s.memberId, s]))
+    const complete =
+      ed.members.length === 10 &&
+      ed.members.every((m) => {
+        const ds = slotMap.get(m.memberId)
+        return Boolean(ds?.lane && ds?.hero?.trim())
+      })
+    setScene(complete ? 'LINEUP' : 'DRAFT_FRAME')
+  }, [state])
 
   const toastTimerRef = useRef<number | null>(null)
   const notifyLocal = useCallback((msg: string) => {
@@ -489,14 +522,15 @@ function ControlPanelInner({
     published && !activePublished && published.replayPresentationId,
   )
 
-  const previewPresentation: Presentation | null = previewResult?.content
-    ? {
-        ...previewResult.content,
-        presentationId: 'preview',
-        startsAt: state?.serverNow ?? '2026-12-24T00:00:00.000Z',
-        expiresAt: null,
-      }
-    : null
+  const previewPresentation: Presentation | null =
+    previewResult?.content && previewResult.content.scene === scene
+      ? {
+          ...previewResult.content,
+          presentationId: 'preview',
+          startsAt: state?.serverNow ?? '2026-12-24T00:00:00.000Z',
+          expiresAt: null,
+        }
+      : null
 
   const sameAsPublished = Boolean(
     activePublished &&
@@ -1129,7 +1163,6 @@ function ControlPanelInner({
       <div className="obs-head">
         <div className="obs-ph-row">
           <div className="obs-ph-title">
-            {channel.kind === 'tournament' && <h2>Điều khiển trình chiếu</h2>}
             <p>
               {channel.kind === 'tournament' && (
                 <>
@@ -1215,11 +1248,42 @@ function ControlPanelInner({
               <h3 className="sr-only" id="obsPvTitle">
                 Xem trước
               </h3>
-              <SceneFrame
-                presentation={previewPresentation}
-                emptyLabel={editing ? 'Chưa có xem trước phù hợp' : 'Chưa chọn trận'}
-                className="obs-mini--lg"
-              />
+              <div className="obs-pv-stage">
+                <SceneFrame
+                  presentation={previewPresentation}
+                  emptyLabel={
+                    scene === 'LINEUP'
+                      ? ''
+                      : editing
+                        ? 'Chưa có xem trước phù hợp'
+                        : 'Chưa chọn trận'
+                  }
+                  className="obs-mini--lg"
+                />
+                {scene === 'LINEUP' && !previewPresentation && (
+                  <div className="obs-pv-overlay">
+                    <p>
+                      {!editing || editing.members.length === 0
+                        ? 'Chia đội trước rồi xếp đội hình'
+                        : 'Điền đủ đường và tướng cho 10 người để xem trước'}
+                    </p>
+                    {editing && editing.members.length > 0 && (
+                      <button
+                        type="button"
+                        className="obs-btn obs-btn--outline"
+                        onClick={() =>
+                          setLineupFocusReq((prev) => ({
+                            memberId: null,
+                            seq: (prev?.seq ?? 0) + 1,
+                          }))
+                        }
+                      >
+                        Xếp đội hình
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
               <div className="obs-pv-cap">
                 <span>
                   <span className="obs-pv-more">
@@ -1309,7 +1373,7 @@ function ControlPanelInner({
                 className="obs-scenes"
                 role="radiogroup"
                 aria-labelledby="obsScTitle"
-                onKeyDown={(e) => handleRadioGroupKeyDown(e, SCENE_ORDER, scene, setScene)}
+                onKeyDown={(e) => handleRadioGroupKeyDown(e, SCENE_ORDER, scene, chooseScene)}
               >
                 {SCENE_ORDER.map((k) => {
                   const thumb = buildThumbnailPresentation(
@@ -1331,7 +1395,7 @@ function ControlPanelInner({
                       role="radio"
                       aria-checked={scene === k}
                       tabIndex={scene === k ? 0 : -1}
-                      onClick={() => setScene(k)}
+                      onClick={() => chooseScene(k)}
                     >
                       <SceneFrame
                         presentation={thumb}
@@ -1415,6 +1479,7 @@ function ControlPanelInner({
                 saving={savingDraft}
                 onSave={handleSaveDraft}
                 onDirtyChange={setDraftDirty}
+                focusRequest={lineupFocusReq}
               />
             </div>
           )}

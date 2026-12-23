@@ -851,3 +851,98 @@
     transition-duration: 0s !important;
   }
 }
+
+/* Chặn CSS chung của trang giải (.cup) lấn vào bộ soạn đội hình */
+.obsl-editor .obsl-title {
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.obsl-editor .obsl-btn {
+  justify-content: center;
+  text-align: center;
+  padding: 0 14px;
+  border: 1px solid var(--obsl-line-2);
+  background: var(--obsl-s1);
+  color: var(--obsl-fg);
+}
+
+.obsl-editor .obsl-icon-btn {
+  padding: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--obsl-muted);
+}
+
+.obsl-editor .obsl-row {
+  padding: 8px 16px 8px 12px;
+  border: 0;
+  border-left: 3px solid var(--obsl-blue);
+  border-radius: 0;
+  background: var(--obsl-s1);
+  color: var(--obsl-fg);
+  text-align: left;
+}
+
+.obsl-editor .obsl-team--red .obsl-row {
+  border-left-color: var(--obsl-red);
+}
+
+.obsl-editor .obsl-who b {
+  color: var(--obsl-fg);
+}
+
+.obsl-editor .obsl-tcount {
+  color: var(--obsl-blue);
+}
+
+.obsl-editor .obsl-team--red .obsl-tcount {
+  color: var(--obsl-red);
+}
+
+.obsl-editor .obsl-pk-lanes button {
+  justify-content: center;
+  text-align: center;
+  padding: 0 8px;
+  border: 1px solid var(--obsl-line);
+  background: var(--obsl-s2);
+  color: var(--obsl-fg);
+}
+
+.obsl-editor .obsl-pk-lanes button[aria-pressed="true"] {
+  border-color: var(--obsl-gold);
+  background: rgb(247 201 116 / .1);
+  color: var(--obsl-gold);
+}
+
+.obsl-editor .obsl-hero {
+  padding: 10px 6px 8px;
+  border: 1px solid var(--obsl-line);
+  background: var(--obsl-s2);
+  color: var(--obsl-fg);
+  text-align: center;
+}
+
+.obsl-editor .obsl-pk-art-meta b {
+  color: var(--obsl-fg);
+}
+
+.obsl-editor p,
+.obsl-editor small {
+  white-space: normal;
+}
+
+@media (max-width: 760px) {
+  .obsl-lane-long {
+    display: none;
+  }
+
+  .obsl-lane--miss {
+    text-transform: capitalize;
+  }
+
+  .obsl-editor .obsl-who span {
+    white-space: nowrap;
+  }
+}

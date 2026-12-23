@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BroadcastApi, Command, ControlState, PreviewRequest } from '../contract'
 import { BroadcastApiError } from '../errors'
 import { createMockBroadcast, type BroadcastSource } from '../api/mockBroadcast'
-import { FIXTURE_R3, FIXTURE_R4, FIXTURE_T1, FIXTURE_T2, TOURNAMENT_1_MATCHES } from '../fixtures'
+import { FIXTURE_R0, FIXTURE_R3, FIXTURE_R4, FIXTURE_T1, FIXTURE_T2, TOURNAMENT_1_MATCHES } from '../fixtures'
 import { ControlPanel } from './ControlPanel'
 
 function makeSourceFromFixture(
@@ -71,33 +71,52 @@ describe('ControlPanel', () => {
     vi.restoreAllMocks()
   })
 
-  it('disables Publish when LINEUP has missing hero/lane and enforces defaults (20s, cutout-16x9, safe-16x9)', async () => {
+  it('selects DRAFT_FRAME by default for incomplete lineup, disables Publish on LINEUP, and opens missing slot from Xếp đội hình', async () => {
     const source = makeSourceFromFixture('ch-missing', FIXTURE_R4)
     const { api } = await setupConnectedChannel(source)
 
     render(<ControlPanel target={{ roomId: FIXTURE_R4.context.roomId }} api={api} defaultExpanded />)
 
+    // Đã chia nhưng thiếu 1 ô -> mặc định chọn Cấm chọn (cutout-16x9) thay vì xem trước trống.
+    const draftGroup = await screen.findByRole('radiogroup', { name: 'Mẫu khung Cấm chọn' })
+    const cutoutRadio = within(draftGroup).getByRole('radio', { name: /Khung thi đấu/ })
+    expect(cutoutRadio.getAttribute('aria-checked')).toBe('true')
+    expect(within(draftGroup).getAllByRole('radio')).toHaveLength(3)
+
+    // Chuyển sang Đội hình -> chặn Phát, hiện hướng dẫn + nút Xếp đội hình mở ô còn thiếu đầu tiên.
+    fireEvent.click(screen.getByRole('radio', { name: /Đội hình/ }))
     const pubBtn = (await screen.findByRole('button', { name: /Phát Đội hình/ })) as HTMLButtonElement
     expect(pubBtn.disabled).toBe(true)
     const actionsRegion = screen.getByRole('region', { name: 'Phát và ẩn' })
     expect(within(actionsRegion).getByText(/Còn thiếu 1 ô/)).toBeTruthy()
+    expect(screen.getByText('Điền đủ đường và tướng cho 10 người để xem trước')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xếp đội hình' }))
+    expect(await screen.findByRole('heading', { name: /Dự Bị Một/i })).toBeTruthy()
 
     // Default LINEUP duration is 20s
     const dur20 = screen.getByRole('radio', { name: '20 giây' })
     expect(dur20.getAttribute('aria-checked')).toBe('true')
-
-    // Switch to DRAFT_FRAME -> 3 profiles with cutout-16x9 default
-    fireEvent.click(screen.getByRole('radio', { name: /Cấm chọn/ }))
-    const draftGroup = screen.getByRole('radiogroup', { name: 'Mẫu khung Cấm chọn' })
-    const cutoutRadio = within(draftGroup).getByRole('radio', { name: /Khung thi đấu/ })
-    expect(cutoutRadio.getAttribute('aria-checked')).toBe('true')
-    expect(within(draftGroup).getAllByRole('radio')).toHaveLength(3)
 
     // Switch to RESULT_FRAME -> 2 profiles with safe-16x9 default (no cutout)
     fireEvent.click(screen.getByRole('radio', { name: /Kết quả/ }))
     const resultGroup = screen.getByRole('radiogroup', { name: 'Mẫu khung Kết quả' })
     expect(within(resultGroup).queryByRole('radio', { name: /Khung thi đấu/ })).toBeNull()
     expect(within(resultGroup).getByRole('radio', { name: /Game thu nhỏ/ }).getAttribute('aria-checked')).toBe('true')
+  })
+
+  it('chooses WAITING by default when unsplit and keeps user scene choice after initial pick', async () => {
+    const source = makeSourceFromFixture('ch-unsplit', FIXTURE_R0)
+    const { api } = await setupConnectedChannel(source)
+
+    render(<ControlPanel target={{ roomId: FIXTURE_R0.context.roomId }} api={api} defaultExpanded />)
+
+    const waitingRadio = await screen.findByRole('radio', { name: /Phòng chờ/ })
+    await waitFor(() => expect(waitingRadio.getAttribute('aria-checked')).toBe('true'))
+
+    fireEvent.click(screen.getByRole('radio', { name: /Đội hình/ }))
+    expect(screen.getByText('Chia đội trước rồi xếp đội hình')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Xếp đội hình' })).toBeNull()
   })
 
   it('keeps Hiện game clickable and dispatches HIDE immediately while Publish is pending', async () => {

@@ -57,11 +57,24 @@ export function buildRoomBroadcastSource(input: RoomSourceInput): BroadcastSourc
   const previousGameRef = series && gameNo === 1 ? tempGameRef : null
 
   const split = stage !== 'gather'
-  const sourcePlayers = live
-    ? roster
-    : split
-      ? prepTeams.map((p, idx) => ({ member_id: p.member_id, team: p.team, slot: idx % 5 }))
-      : []
+  let sourcePlayers: { member_id: string; team: Side; slot: number }[] = []
+  if (live) {
+    const nextSlot: Record<Side, number> = { a: 0, b: 0 }
+    sourcePlayers = [...roster]
+      .sort((a, b) => a.slot - b.slot)
+      .map((p) => ({
+        member_id: p.member_id,
+        team: p.team,
+        slot: nextSlot[p.team]++,
+      }))
+  } else if (split) {
+    const nextSlot: Record<Side, number> = { a: 0, b: 0 }
+    sourcePlayers = prepTeams.map((p) => ({
+      member_id: p.member_id,
+      team: p.team,
+      slot: nextSlot[p.team]++,
+    }))
+  }
 
   const members: BroadcastSourceMatch['members'] = sourcePlayers.map((p) => {
     const a = assignOf(p.member_id)
