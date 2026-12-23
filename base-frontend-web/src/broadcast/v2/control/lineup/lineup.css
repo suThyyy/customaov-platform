@@ -807,14 +807,30 @@
 }
 
 @container (max-width: 420px) {
+  .obsl-row {
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .obsl-no {
+    width: 26px;
+    font-size: 11px;
+  }
+
+  .obsl-face {
+    width: 38px;
+    height: 38px;
+  }
+
   .obsl-lane-text {
     display: none;
   }
 
   .obsl-lane {
-    min-width: 36px;
+    min-width: 34px;
     justify-content: center;
-    padding: 0 8px;
+    padding: 0 7px;
+    font-size: 11px;
   }
 
   .obsl-pk-lanes {

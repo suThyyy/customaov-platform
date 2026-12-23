@@ -357,13 +357,13 @@ export function useControl({
         }
         return saved
       } catch (err) {
-        if (epoch === epochRef.current) {
-          setErrorFromUnknown(err)
+        if (epoch === epochRef.current && isDomainError(err) && err.code === 'REVISION_CONFLICT') {
+          void refresh()
         }
-        return null
+        throw err
       }
     },
-    [api, setErrorFromUnknown],
+    [api, refresh],
   )
 
   const executeStandardCommand = useCallback(

@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -53,6 +53,7 @@ function mockRoomFixture(canManage: boolean) {
 describe('Broadcast v2 app integration and feature flag', () => {
   afterEach(() => {
     cleanup()
+    sessionStorage.clear()
     vi.resetModules()
     vi.unstubAllEnvs()
   })
@@ -147,6 +148,11 @@ describe('Broadcast v2 app integration and feature flag', () => {
       </MemoryRouter>,
     )
 
+    const bar = await screen.findByRole('button', { name: /Trình chiếu OBS/ })
+    expect(bar.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByLabelText('Điều khiển trình chiếu OBS')).toBeNull()
+
+    fireEvent.click(bar)
     expect(await screen.findByLabelText('Điều khiển trình chiếu OBS')).toBeTruthy()
     expect(await screen.findByRole('button', { name: /Phát Đội hình/ })).toBeTruthy()
   }, 15_000)

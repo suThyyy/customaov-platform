@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BroadcastApi, Command, ControlState, PreviewRequest } from '../contract'
+import { BroadcastApiError } from '../errors'
 import { createMockBroadcast, type BroadcastSource } from '../api/mockBroadcast'
 import { FIXTURE_R3, FIXTURE_R4, FIXTURE_T1, FIXTURE_T2, TOURNAMENT_1_MATCHES } from '../fixtures'
 import { ControlPanel } from './ControlPanel'
@@ -62,6 +63,7 @@ async function setupConnectedChannel(source: BroadcastSource) {
 describe('ControlPanel', () => {
   beforeEach(() => {
     localStorage.clear()
+    sessionStorage.clear()
   })
 
   afterEach(() => {
@@ -73,11 +75,12 @@ describe('ControlPanel', () => {
     const source = makeSourceFromFixture('ch-missing', FIXTURE_R4)
     const { api } = await setupConnectedChannel(source)
 
-    render(<ControlPanel target={{ roomId: FIXTURE_R4.context.roomId }} api={api} />)
+    render(<ControlPanel target={{ roomId: FIXTURE_R4.context.roomId }} api={api} defaultExpanded />)
 
     const pubBtn = (await screen.findByRole('button', { name: /Phát Đội hình/ })) as HTMLButtonElement
     expect(pubBtn.disabled).toBe(true)
-    expect(screen.getByText(/Còn thiếu 1 ô/)).toBeTruthy()
+    const actionsRegion = screen.getByRole('region', { name: 'Phát và ẩn' })
+    expect(within(actionsRegion).getByText(/Còn thiếu 1 ô/)).toBeTruthy()
 
     // Default LINEUP duration is 20s
     const dur20 = screen.getByRole('radio', { name: '20 giây' })
@@ -158,7 +161,7 @@ describe('ControlPanel', () => {
       }),
     }
 
-    render(<ControlPanel target={{ roomId: FIXTURE_R3.context.roomId }} api={api} />)
+    render(<ControlPanel target={{ roomId: FIXTURE_R3.context.roomId }} api={api} defaultExpanded />)
 
     const pubBtn = (await screen.findByRole('button', { name: /Phát Đội hình/ })) as HTMLButtonElement
     await waitFor(() => expect(pubBtn.disabled).toBe(false))
@@ -191,6 +194,7 @@ describe('ControlPanel', () => {
         target={{ tournamentId: 'ch-tour' }}
         initialRoomId={FIXTURE_T1.context.roomId}
         api={api}
+        defaultExpanded
       />,
     )
 
@@ -218,7 +222,7 @@ describe('ControlPanel', () => {
     const source = makeSourceFromFixture('ch-set', FIXTURE_R3)
     const { api, grant } = await setupConnectedChannel(source)
 
-    render(<ControlPanel target={{ roomId: FIXTURE_R3.context.roomId }} api={api} />)
+    render(<ControlPanel target={{ roomId: FIXTURE_R3.context.roomId }} api={api} defaultExpanded />)
 
     fireEvent.click(await screen.findByRole('tab', { name: 'Cài đặt OBS' }))
     const linkField = await screen.findByTestId('obs-link-field')
@@ -235,5 +239,124 @@ describe('ControlPanel', () => {
 
     await waitFor(() => expect(screen.getByTestId('obs-link-field').textContent).not.toContain(grant))
     expect(screen.getByText(/Dán vào OBS/)).toBeTruthy()
+  })
+
+  it('starts collapsed without calling API, remembers open state, and keeps mounted when collapsed', async () => {
+    const source = makeSourceFromFixture('ch-collapse', FIXTURE_R3)
+    const api = createMockBroadcast({ getSource: () => source })
+    const openSpy = vi.spyOn(api, 'open')
+
+    render(<ControlPanel target={{ roomId: FIXTURE_R3.context.roomId }} api={api} />)
+
+    const bar = screen.getByRole('button', { name: /Trình chiếu OBS/ })
+    expect(bar.getAttribute('aria-expanded')).toBe('false')
+    expect(openSpy).not.toHaveBeenCalled()
+
+    // Mở lần đầu -> gọi open đúng 1 lần và nhớ trong sessionStorage.
+    fireEvent.click(bar)
+    expect(bar.getAttribute('aria-expanded')).toBe('true')
+    await screen.findByRole('button', { name: /Phát Đội hình/ })
+    expect(openSpy).toHaveBeenCalledTimes(1)
+    expect(sessionStorage.getItem(`customaov.obs-v2.open.room:${FIXTURE_R3.context.roomId}`)).toBe('1')
+
+    // Thu lại -> giữ ControlPanel gắn trong DOM (hidden), không gọi open lại khi mở lần 2.
+    fireEvent.click(bar)
+    expect(bar.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(bar)
+    expect(openSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('propagates REVISION_CONFLICT on saveDraft to LineupEditor without showing channel conflict banner', async () => {
+    const latestFromServer: ControlState = {
+      serverNow: '2026-12-24T12:00:00.000Z',
+      channel: {
+        id: 'ch-draft-conflict',
+        kind: 'room',
+        label: 'Phòng Xung Đột Nháp',
+        status: 'active',
+        revision: 2,
+        grant: '7c1e9a42-5b3d-4f8e-9d61-2a0b7c3f3f9a',
+      },
+      editing: {
+        ...FIXTURE_R3,
+        draft: {
+          ...FIXTURE_R3.draft,
+          version: 5,
+          slots: FIXTURE_R3.draft.slots.map((s, i) => (i === 0 ? { ...s, hero: 'Airi' } : s)),
+        },
+      },
+      matches: [],
+      published: null,
+      outputs: [],
+    }
+    const initialState: ControlState = {
+      ...latestFromServer,
+      editing: FIXTURE_R3,
+    }
+    const readControl = vi.fn(async () => latestFromServer)
+    const api: BroadcastApi = {
+      open: vi.fn(async () => initialState),
+      readControl,
+      preview: vi.fn(async () => ({ sourceVersion: 'sv-1', content: null, errors: [], warnings: [] })),
+      saveDraft: vi.fn(async () => {
+        throw new BroadcastApiError('REVISION_CONFLICT', { version: 5 })
+      }),
+      command: vi.fn(async () => initialState),
+    }
+
+    render(<ControlPanel target={{ roomId: FIXTURE_R3.context.roomId }} api={api} defaultExpanded />)
+
+    const slot0 = await screen.findByRole('button', {
+      name: /Chiến Thần Đường Giữa Không Ngại Giao Tranh/i,
+    })
+    fireEvent.click(slot0)
+    const picker = await screen.findByRole('region', { name: /Chọn tướng/i })
+    fireEvent.click(within(picker).getByRole('button', { name: /Krixi/i }))
+
+    await waitFor(() => expect(screen.getByText('Bản nháp đã được sửa từ thiết bị khác')).toBeTruthy())
+    expect(screen.queryByText('Kênh vừa được điều khiển từ thiết bị khác')).toBeNull()
+    await waitFor(() => expect(readControl).toHaveBeenCalled())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Lấy bản mới' }))
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', {
+          name: /Chiến Thần Đường Giữa Không Ngại Giao Tranh, đường Caesar, Airi/i,
+        }),
+      ).toBeTruthy(),
+    )
+  })
+
+  it('handles null grant create-link flow, safe-16x9 dimensions, and arrow-key radio navigation', async () => {
+    const source = makeSourceFromFixture('ch-nolink', FIXTURE_R3)
+    const api = createMockBroadcast({ getSource: () => source })
+
+    render(<ControlPanel target={{ roomId: FIXTURE_R3.context.roomId }} api={api} defaultExpanded />)
+
+    // Chưa có link: nút ở tab Điều khiển là Tạo link OBS, ghi chú ngắn gọn.
+    expect(await screen.findByRole('button', { name: /Tạo link OBS/ })).toBeTruthy()
+    expect(screen.getByText('Mở link trong OBS để bật nút Phát.')).toBeTruthy()
+
+    // Phím mũi tên trên radiogroup Cảnh: LINEUP -> RESULT_FRAME -> safe-16x9 mặc định hiện đúng số đo.
+    const lineupRadio = screen.getByRole('radio', { name: /Đội hình/ })
+    expect(lineupRadio.getAttribute('tabindex')).toBe('0')
+    fireEvent.keyDown(lineupRadio, { key: 'ArrowRight' })
+    const resultRadio = screen.getByRole('radio', { name: /Kết quả/ })
+    expect(resultRadio.getAttribute('aria-checked')).toBe('true')
+    expect(resultRadio.getAttribute('tabindex')).toBe('0')
+    expect(
+      screen.getByText('Trong OBS, thu nguồn game vào vùng trống giữa hai dải: rộng 1564, cao 880, cách trên 112.'),
+    ).toBeTruthy()
+
+    // Sang tab Cài đặt OBS: không có banner Chưa có đầu ra, không có thẻ Đổi link, bấm Tạo link tạo luôn không modal.
+    fireEvent.click(screen.getByRole('tab', { name: 'Cài đặt OBS' }))
+    expect(screen.queryByRole('button', { name: 'Mở Cài đặt OBS' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Đổi link' })).toBeNull()
+    expect(screen.getByText('Chưa có link. Tạo link rồi dán vào OBS.')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo link' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await screen.findByTestId('obs-link-field')
+    expect(screen.getByRole('heading', { name: 'Đổi link' })).toBeTruthy()
   })
 })

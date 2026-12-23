@@ -155,7 +155,10 @@ export function LineupEditor({
       saveInFlightRef.current = false
 
       if (draftRef.current.gameRef !== currentDraft.gameRef) {
-        pendingResaveRef.current = false
+        if (pendingResaveRef.current) {
+          pendingResaveRef.current = false
+          void flushSave()
+        }
         return
       }
       serverVersionRef.current = saved.version
@@ -170,8 +173,14 @@ export function LineupEditor({
     } catch (err) {
       if (!mountedRef.current) return
       saveInFlightRef.current = false
+      if (draftRef.current.gameRef !== currentDraft.gameRef) {
+        if (pendingResaveRef.current) {
+          pendingResaveRef.current = false
+          void flushSave()
+        }
+        return
+      }
       pendingResaveRef.current = false
-      if (draftRef.current.gameRef !== currentDraft.gameRef) return
       setSaveStatus(isRevisionConflict(err) ? 'conflict' : 'error')
     }
   }, [setDirty])

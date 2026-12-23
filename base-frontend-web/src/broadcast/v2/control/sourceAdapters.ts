@@ -136,7 +136,12 @@ export function buildTournamentBroadcastSource(
 ): BroadcastSource {
   const m = r.match
   const g = r.active_game
-  const gameNo = g?.game.game_no ?? r.completed_games.length + 1
+  const lastCompleted = r.completed_games.at(-1)
+  const gameNo = g
+    ? g.game.game_no
+    : m.finalized_at
+      ? Math.max(1, lastCompleted?.game.game_no ?? r.completed_games.length)
+      : r.completed_games.length + 1
   const tempRef = `${r.room_id}:r1:${gameNo}`
   const seriesId = `series-${m.node_id}`
   const gameRef = g || r.completed_games.length > 0 ? `${seriesId}:${gameNo}` : tempRef
@@ -168,7 +173,6 @@ export function buildTournamentBroadcastSource(
         }
       })
 
-  const lastCompleted = r.completed_games.at(-1)
   let result: BroadcastSourceMatch['result'] = null
   if (m.finalized_at && m.winner_id) {
     const winSide: Side | null =
@@ -205,7 +209,7 @@ export function buildTournamentBroadcastSource(
     roundLabel: m.node_id.split(':').pop() ?? m.node_id,
     mode: 'COMPETITIVE',
     bestOf: m.best_of,
-    gameNumber: g?.game.game_no ?? Math.max(1, r.completed_games.length),
+    gameNumber: gameNo,
     teams: {
       a: { label: labelOf('a'), wins: r.official_score.a },
       b: { label: labelOf('b'), wins: r.official_score.b },
