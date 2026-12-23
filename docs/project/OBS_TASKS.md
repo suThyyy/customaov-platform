@@ -21,7 +21,7 @@ Mục tiêu: Phòng chờ, Cấm chọn, Đội hình, Kết quả và Hiện ga
 
 ## Đợt 1 — song song
 
-- [~] **OBS-M1 Mock** (Opus 5.5): bản 1 Owner từ chối 24/12 vì xấu, không đúng theme, layout, asset. Đang làm lại (OBS-M2) theo Thiên Quang, `asset/frames` O01–O09 và M08. Xong khi Owner duyệt.
+- [~] **OBS-M1 Mock** (Opus 5.5): bản 1 Owner từ chối 24/12 vì xấu, không đúng theme, layout, asset. Bản 2 theo Thiên Quang, `asset/frames` O01–O09 và M08: Owner "tạm ok" 24/12, yêu cầu thêm Khung thi đấu cho Cấm chọn (OBS-M3).
 - [x] **OBS-B1 Backend** (Sol 6): migration 27 và test, nhánh `suThyyy/obs-backend` của repo `customAOV`. Chưa apply Supabase. CHECK: test:broadcast-v2 đạt @14007ce, npm test 47/47 @a877079.
 - [x] **OBS-F1 Nền frontend** (Hydrogen): lõi đồng bộ, `/overlay`, adapter; hiển thị tạm bằng `ScenePlaceholder`.
 - [x] **OBS-F2 Đội hình và dữ liệu mẫu** (Neon).
@@ -32,9 +32,12 @@ Mục tiêu: Phòng chờ, Cấm chọn, Đội hình, Kết quả và Hiện ga
 - [x] **OBS-I1** Ghép F1, F2 vào `feat/obs-v2` (Opus 5.6). CHECK @521de07: tsc 0 lỗi, eslint 0 lỗi và 2 cảnh báo cũ, vitest 69 file 587 test đạt, build mock đạt, test team-core và contracts đạt. Đừng chạy test `team-core` cùng lúc với `tsc` hoặc vitest: nó xóa và dựng lại `dist`.
 - [~] **OBS-R2** Review frontend (Astra 6.3): xong, 15 lỗi đã sửa. Review backend (Opus 5.6): đạt sau 3 vòng (18 mục, 5 mục, rồi PM sửa tên và số thứ tự người chơi giải bị đổi khi START).
 
-## Đợt 3 — sau khi Owner duyệt mock
+## Đợt 3 — mock được duyệt hướng 24/12
 
-- [ ] **OBS-U1** Bốn cảnh theo mock. **OBS-U2** Bảng điều khiển theo mock, gắn vào Phòng và Giải.
+- [ ] **OBS-U1** Bốn cảnh theo mock (Opus 5.5, sau M3): `v2/scenes/**`.
+- [~] **OBS-U2** Bảng điều khiển (Hydrogen): `v2/control/**`, gắn vào Phòng và Giải.
+- [~] **OBS-U3** Soạn đội hình và chọn tướng (Neon): `v2/control/lineup/**`.
+- [~] **OBS-B2** Backend nhận `cutout-16x9` (Sol 6).
 - [ ] **OBS-E1** E2E hai cửa sổ ở chế độ mock, 390/768/1280/1440.
 
 ## Cần Owner

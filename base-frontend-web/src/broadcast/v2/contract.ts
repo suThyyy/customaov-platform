@@ -8,8 +8,8 @@ export type DisplaySide = 'blue' | 'red'
 /** Phía trong dữ liệu gốc. */
 export type SourceSide = 'a' | 'b'
 export type Duration = 5 | 10 | 20 | 30 | null
-/** safe: game thu nhỏ, chừa dải trên và dưới. direct: phủ lên game đã căn. */
-export type LayoutProfile = 'safe-16x9' | 'direct-16x9'
+/** safe: game thu nhỏ, chừa dải trên và dưới. direct: phủ lên game đã căn. cutout: phủ kín, khoét lỗ theo giao diện cấm chọn, chỉ dùng cho DRAFT_FRAME. */
+export type LayoutProfile = 'safe-16x9' | 'direct-16x9' | 'cutout-16x9'
 
 export interface TeamView { label: string; wins: number | null; logoKey: string | null }
 interface PayloadBase {
