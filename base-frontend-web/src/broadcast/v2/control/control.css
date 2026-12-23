@@ -643,8 +643,9 @@
   gap: 12px;
 }
 
-.obs-switch {
+.obs-panel .obs-switch {
   display: flex;
+  flex-direction: row;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -658,13 +659,18 @@
   cursor: pointer;
 }
 
-.obs-switch input {
+.obs-panel .obs-switch input {
   appearance: none;
   position: relative;
   flex: none;
   width: 44px;
+  min-width: 44px;
+  max-width: 44px;
   height: 24px;
+  min-height: 24px;
   margin: 0;
+  padding: 0;
+  border: 0;
   border-radius: 999px;
   background: var(--color-line-strong);
   cursor: pointer;

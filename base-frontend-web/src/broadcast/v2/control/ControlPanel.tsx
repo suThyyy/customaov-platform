@@ -313,7 +313,7 @@ export function ControlPanel({
       >
         <span className="obs-bar-title">Trình chiếu OBS</span>
         <span className="obs-bar-right">
-          {barStatus && (
+          {!expanded && barStatus && (
             <span className={`obs-pill obs-pill--${barStatus.tone}`}>{barStatus.label}</span>
           )}
           <ChevronDown
