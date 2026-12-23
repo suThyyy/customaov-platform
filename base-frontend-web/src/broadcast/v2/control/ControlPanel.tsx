@@ -396,6 +396,10 @@ function ControlPanelInner({
   const [dialog, setDialog] = useState<DialogState>(null)
   const [lineupFocusReq, setLineupFocusReq] = useState<{ memberId: string | null; seq: number } | null>(null)
   const initialScenePickedRef = useRef(false)
+  const chooseScene = useCallback((next: Scene) => {
+    initialScenePickedRef.current = true
+    setScene(next)
+  }, [])
 
   useEffect(() => {
     if (!state || initialScenePickedRef.current) return
@@ -1369,7 +1373,7 @@ function ControlPanelInner({
                 className="obs-scenes"
                 role="radiogroup"
                 aria-labelledby="obsScTitle"
-                onKeyDown={(e) => handleRadioGroupKeyDown(e, SCENE_ORDER, scene, setScene)}
+                onKeyDown={(e) => handleRadioGroupKeyDown(e, SCENE_ORDER, scene, chooseScene)}
               >
                 {SCENE_ORDER.map((k) => {
                   const thumb = buildThumbnailPresentation(
@@ -1391,7 +1395,7 @@ function ControlPanelInner({
                       role="radio"
                       aria-checked={scene === k}
                       tabIndex={scene === k ? 0 : -1}
-                      onClick={() => setScene(k)}
+                      onClick={() => chooseScene(k)}
                     >
                       <SceneFrame
                         presentation={thumb}

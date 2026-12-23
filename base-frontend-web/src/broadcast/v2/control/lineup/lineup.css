@@ -932,3 +932,17 @@
 .obsl-editor small {
   white-space: normal;
 }
+
+@media (max-width: 760px) {
+  .obsl-lane-long {
+    display: none;
+  }
+
+  .obsl-lane--miss {
+    text-transform: capitalize;
+  }
+
+  .obsl-editor .obsl-who span {
+    white-space: nowrap;
+  }
+}

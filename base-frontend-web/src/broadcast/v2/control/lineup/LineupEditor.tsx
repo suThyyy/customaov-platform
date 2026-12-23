@@ -627,7 +627,11 @@ export function LineupEditor({
                               <span className="obsl-lane-text">{laneMeta.short}</span>
                             </span>
                           ) : (
-                            <span className="obsl-lane obsl-lane--miss">Chưa có đường</span>
+                            <span className="obsl-lane obsl-lane--miss">
+                              <span>
+                                <span className="obsl-lane-long">Chưa có </span>đường
+                              </span>
+                            </span>
                           )}
                         </button>
                       </li>

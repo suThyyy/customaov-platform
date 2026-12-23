@@ -1128,15 +1128,15 @@
   }
 
   .obs-opts {
-    order: 5;
-  }
-
-  .obs-editor-slot {
     order: 6;
   }
 
-  .obs-actions {
+  .obs-editor-slot {
     order: 7;
+  }
+
+  .obs-actions {
+    order: 5;
     position: static;
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-areas:
@@ -1344,8 +1344,9 @@
 }
 
 /* Chặn CSS chung của trang giải (.cup) lấn vào bảng điều khiển OBS */
-.obs-shell .obs-panel h2,
-.obs-shell .obs-panel h3 {
+.obs-shell .obs-card-title,
+.obs-shell .obs-scenes-title,
+.obs-shell .obs-oa-head h3 {
   font-family: inherit;
   font-weight: 700;
   line-height: 1.4;
@@ -1371,8 +1372,7 @@
   white-space: normal;
 }
 
-.obs-shell .obs-panel p,
-.obs-shell .obs-panel small {
+.obs-shell .obs-panel :is(p, small):not([class*='obss-'], .obss-stage *) {
   white-space: normal;
 }
 
