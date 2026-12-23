@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import type { RoomV2State } from '../../../api/roomModesTypes'
 import type { EventData, Room as TournamentRoom } from '../../../competition/types'
-import { buildTournamentBroadcastSource } from './sourceAdapters'
+import { buildRoomBroadcastSource, buildTournamentBroadcastSource } from './sourceAdapters'
 
 function makeEvent(): EventData {
   return {
@@ -121,5 +122,98 @@ describe('buildTournamentBroadcastSource', () => {
     )
     expect(forfeit.editing?.gameNumber).toBe(1)
     expect(forfeit.editing?.context.gameRef).toBe('room-t1:r1:1')
+  })
+})
+
+describe('buildRoomBroadcastSource', () => {
+  it('đếm slot riêng từng đội khi prepTeams xen kẽ và giữ đúng thứ tự khi live dùng roster', () => {
+    const members = [
+      { id: 'a1', display_name: 'Vanhh' },
+      { id: 'b1', display_name: 'suthy' },
+      { id: 'a2', display_name: 'Minz' },
+      { id: 'b2', display_name: 'Hieukm' },
+      { id: 'a3', display_name: 'Rika' },
+      { id: 'b3', display_name: 'KhoaNeo' },
+      { id: 'a4', display_name: 'Long2k' },
+      { id: 'b4', display_name: 'TiNè' },
+      { id: 'a5', display_name: 'PhucT' },
+      { id: 'b5', display_name: 'Nanm' },
+    ]
+    const state = {
+      room: { id: 'room-1', room_name: 'Phòng Test', current_round_no: 1 },
+      series: null,
+      members,
+    } as unknown as RoomV2State
+
+    const prepTeams = members.map((m, i) => ({
+      member_id: m.id,
+      team: (i % 2 === 0 ? 'a' : 'b') as 'a' | 'b',
+    }))
+
+    const splitSrc = buildRoomBroadcastSource({
+      state,
+      gameNo: 1,
+      isBo: false,
+      bo: null,
+      stage: 'split',
+      preparing: true,
+      midway: false,
+      queueIds: [],
+      prepTeams,
+      roster: [],
+      assigns: [],
+      live: undefined,
+      lastPlayed: undefined,
+      teamLabel: s => (s === 'a' ? 'Đội Xanh' : 'Đội Đỏ'),
+    })
+
+    const teamA = splitSrc.editing!.members.filter(m => m.side === 'a')
+    const teamB = splitSrc.editing!.members.filter(m => m.side === 'b')
+    expect(teamA.map(m => [m.name, m.slot])).toEqual([
+      ['Vanhh', 0],
+      ['Minz', 1],
+      ['Rika', 2],
+      ['Long2k', 3],
+      ['PhucT', 4],
+    ])
+    expect(teamB.map(m => [m.name, m.slot])).toEqual([
+      ['suthy', 0],
+      ['Hieukm', 1],
+      ['KhoaNeo', 2],
+      ['TiNè', 3],
+      ['Nanm', 4],
+    ])
+
+    // Nhánh live dùng roster (kể cả khi slot trong DB là 1..10 hoặc xen kẽ)
+    const liveSrc = buildRoomBroadcastSource({
+      state,
+      gameNo: 1,
+      isBo: true,
+      bo: 3,
+      stage: 'ingame',
+      preparing: false,
+      midway: false,
+      queueIds: [],
+      prepTeams: [],
+      roster: [
+        { member_id: 'a2', team: 'a', slot: 2 },
+        { member_id: 'b2', team: 'b', slot: 7 },
+        { member_id: 'a1', team: 'a', slot: 1 },
+        { member_id: 'b1', team: 'b', slot: 6 },
+      ],
+      assigns: [],
+      live: { id: 'g1', game_no: 1 } as never,
+      lastPlayed: undefined,
+      teamLabel: s => (s === 'a' ? 'Đội Xanh' : 'Đội Đỏ'),
+    })
+
+    expect(liveSrc.editing!.members.filter(m => m.side === 'a').map(m => [m.name, m.slot])).toEqual([
+      ['Vanhh', 0],
+      ['Minz', 1],
+    ])
+    expect(liveSrc.editing!.members.filter(m => m.side === 'b').map(m => [m.name, m.slot])).toEqual([
+      ['suthy', 0],
+      ['Hieukm', 1],
+    ])
   })
 })

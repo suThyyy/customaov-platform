@@ -1137,17 +1137,16 @@
 
   .obs-actions {
     order: 7;
-    position: sticky;
-    bottom: var(--bottom-nav-h, 0px);
-    z-index: 15;
+    position: static;
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-areas:
       "note note"
       "hide pub";
     margin: 0;
     padding: 12px;
-    border-top: 1px solid var(--color-line-strong);
-    background: var(--color-sidebar);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
   }
 
   .obs-actions .obs-note {
@@ -1259,16 +1258,15 @@
   }
 }
 
-/* ---------- Thanh thu gọn Trình chiếu OBS ---------- */
+/* ---------- Thanh thu gọn Trình chiếu OBS & cách ly CSS trang giải (.cup) ---------- */
 .obs-shell {
   min-width: 0;
   border: 1px solid var(--color-line, #274564);
   border-radius: var(--radius-card, 12px);
   background: var(--color-surface, #102540);
-  overflow: hidden;
 }
 
-.obs-bar {
+.obs-shell .obs-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1277,13 +1275,14 @@
   min-height: 56px;
   padding: 8px 16px;
   border: 0;
+  border-radius: var(--radius-card, 12px);
   background: transparent;
   color: var(--color-fg, #f4faff);
   text-align: left;
   cursor: pointer;
 }
 
-.obs-bar:hover {
+.obs-shell .obs-bar:hover {
   background: var(--color-surface-2, #193657);
 }
 
@@ -1310,6 +1309,192 @@
 }
 
 .obs-shell-body {
-  padding: 0 16px 16px;
+  padding: 16px;
   border-top: 1px solid var(--color-line, #274564);
+}
+
+@media (max-width: 760px) {
+  .obs-shell-body {
+    padding: 12px;
+  }
+}
+
+.obs-pv-stage {
+  position: relative;
+}
+
+.obs-pv-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  text-align: center;
+}
+
+.obs-pv-overlay p {
+  margin: 0;
+  max-width: 340px;
+  color: var(--color-fg-muted, #afc8e1);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Chặn CSS chung của trang giải (.cup) lấn vào bảng điều khiển OBS */
+.obs-shell .obs-panel h2,
+.obs-shell .obs-panel h3 {
+  font-family: inherit;
+  font-weight: 700;
+  line-height: 1.4;
+  text-wrap: auto;
+}
+
+.obs-shell .obs-card-title {
+  font-size: 18px;
+}
+
+.obs-shell .obs-scenes-title {
+  font-size: 20px;
+}
+
+.obs-shell .obs-oa-head h3 {
+  font-size: 13px;
+}
+
+.obs-shell .obs-ph-title p {
+  color: var(--color-fg, #f4faff);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: normal;
+}
+
+.obs-shell .obs-panel p,
+.obs-shell .obs-panel small {
+  white-space: normal;
+}
+
+.obs-shell .obs-link-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-team-blue, #57c9ff);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.obs-shell .obs-link-btn:hover {
+  background: transparent;
+  border-color: transparent;
+  color: var(--color-fg, #f4faff);
+}
+
+.obs-shell .obs-tabs [role="tab"] {
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-fg-muted, #afc8e1);
+  text-align: center;
+}
+
+.obs-shell .obs-tabs [role="tab"][aria-selected="true"] {
+  color: var(--color-fg, #f4faff);
+}
+
+.obs-shell .obs-seg button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 76px;
+  padding: 0 16px;
+  border: 1px solid var(--color-line, #274564);
+  border-radius: var(--radius-btn, 10px);
+  background: var(--color-surface-2, #193657);
+  color: var(--color-fg, #f4faff);
+  text-align: center;
+}
+
+.obs-shell .obs-seg button[aria-checked="true"] {
+  border-color: var(--color-gold, #f7c974);
+  background: rgb(247 201 116 / .1);
+  color: var(--color-gold, #f7c974);
+}
+
+.obs-shell .obs-btn {
+  justify-content: center;
+  text-align: center;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  background: var(--color-surface-2, #193657);
+  color: var(--color-fg, #f4faff);
+}
+
+.obs-shell .obs-btn--sm {
+  min-height: 40px;
+  padding: 0 12px;
+}
+
+.obs-shell .obs-btn--primary {
+  min-height: 52px;
+  background: var(--color-gold, #f7c974);
+  color: var(--color-gold-ink, #071324);
+  border-color: transparent;
+}
+
+.obs-shell .obs-btn--primary:disabled {
+  background: var(--color-surface-3, #23466a);
+  color: var(--color-fg-muted, #afc8e1);
+}
+
+.obs-shell .obs-btn--outline,
+.obs-shell .obs-btn--cut {
+  border-color: var(--color-line-strong, #42678b);
+  background: var(--color-surface, #102540);
+  color: var(--color-fg, #f4faff);
+}
+
+.obs-shell .obs-btn--ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-fg-muted, #afc8e1);
+}
+
+.obs-shell .obs-btn--danger {
+  border-color: var(--color-team-red, #ff7286);
+  background: rgb(255 114 134 / .1);
+  color: var(--color-danger, #ff97a5);
+}
+
+.obs-shell .obs-scene {
+  padding: 6px 14px 6px 6px;
+  border: 1px solid var(--color-line, #274564);
+  background: var(--color-surface-2, #193657);
+  text-align: left;
+}
+
+.obs-shell .obs-scene[aria-checked="true"] {
+  border-color: var(--color-gold, #f7c974);
+  background: #1c3a5d;
+}
+
+.obs-shell .obs-profile button {
+  padding: 10px;
+  border: 1px solid var(--color-line, #274564);
+  background: var(--color-surface-2, #193657);
+  text-align: left;
+}
+
+.obs-shell .obs-profile button[aria-checked="true"] {
+  border-color: var(--color-gold, #f7c974);
 }
