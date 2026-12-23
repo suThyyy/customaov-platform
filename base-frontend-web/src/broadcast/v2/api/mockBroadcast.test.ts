@@ -714,4 +714,234 @@ describe('mockBroadcast', () => {
     expect(migrated.editing?.draft.version).toBe(1)
     expect(migrated.editing?.draft.slots.find((s) => s.memberId === 'a-0')?.hero).toBe('Nakroth')
   })
+
+  it('computes stale per contract line 68 and keeps new game draft version 0 clean', async () => {
+    let clock = Date.parse('2026-12-24T00:00:00.000Z')
+    const baseMembers = makeTenMembers().map((m) => ({ ...m, lane: null, hero: null }))
+    let source: BroadcastSource = {
+      channelId: 'ch-stale',
+      kind: 'room',
+      label: 'Phòng Stale',
+      editing: {
+        context: { roomId: 'r-stale', gameRef: 'r-stale:r1:1' },
+        roundLabel: 'Vòng 1',
+        mode: 'COMPETITIVE',
+        bestOf: 3,
+        gameNumber: 1,
+        teams: { a: { label: 'Alpha', wins: 0 }, b: { label: 'Beta', wins: 0 } },
+        members: baseMembers,
+        waiting: [{ name: 'Chờ 1' }],
+        result: {
+          context: { roomId: 'r-stale', gameRef: 'r-stale:r1:1' },
+          gameNumber: 1,
+          status: 'pending',
+        },
+      },
+      matches: [],
+      authorized: true,
+    }
+
+    let uuidSeq = 0
+    const uuid = () => `30000000-0000-4000-8000-${String(++uuidSeq).padStart(12, '0')}`
+    const api = createMockBroadcast({ getSource: () => source, now: () => clock, uuid })
+    const opened = await api.open({ roomId: 'r-stale' })
+
+    // 1) Nothing on air -> stale is null
+    expect(opened.published).toBeNull()
+
+    // Save draft on game 1 (with heroes) and publish LINEUP (10s)
+    await api.saveDraft('ch-stale', {
+      gameRef: 'r-stale:r1:1',
+      version: 0,
+      slots: makeTenMembers().map((m) => ({
+        memberId: m.memberId,
+        lane: m.lane ?? null,
+        hero: m.hero ?? null,
+      })),
+    })
+    const lineupPrev = await api.preview('ch-stale', {
+      context: { roomId: 'r-stale', gameRef: 'r-stale:r1:1' },
+      scene: 'LINEUP',
+      swapSides: false,
+      layoutProfile: 'safe-16x9',
+      durationSeconds: 10,
+      showCountdown: true,
+    })
+    let rev = opened.channel.revision
+    const pubLineup = await api.command('ch-stale', {
+      action: 'PUBLISH',
+      commandId: uuid(),
+      expectedRevision: rev,
+      context: { roomId: 'r-stale', gameRef: 'r-stale:r1:1' },
+      scene: 'LINEUP',
+      swapSides: false,
+      layoutProfile: 'safe-16x9',
+      durationSeconds: 10,
+      showCountdown: true,
+      sourceVersion: lineupPrev.sourceVersion,
+    })
+    rev = pubLineup.channel.revision
+    expect(pubLineup.published?.stale).toBeNull()
+
+    // START converts <room>:r1:1 -> <series>:1 -> NOT SCORE stale
+    source = {
+      ...source,
+      editing: {
+        ...source.editing!,
+        context: { roomId: 'r-stale', gameRef: 'series-stale:1' },
+        previousGameRef: 'r-stale:r1:1',
+        result: {
+          context: { roomId: 'r-stale', gameRef: 'series-stale:1' },
+          gameNumber: 1,
+          status: 'pending',
+        },
+      },
+    }
+    const afterStart = await api.readControl('ch-stale', null)
+    expect(afterStart.published?.stale).toBeNull()
+
+    // LINEUP does NOT report ROSTER for waiting list changes, nor RESULT for match.result changes
+    source = {
+      ...source,
+      editing: {
+        ...source.editing!,
+        waiting: [{ name: 'Chờ 1' }, { name: 'Chờ 2' }],
+        result: {
+          context: { roomId: 'r-stale', gameRef: 'series-stale:1' },
+          gameNumber: 1,
+          status: 'game_won',
+          winner: 'a',
+        },
+      },
+    }
+    expect((await api.readControl('ch-stale', null)).published?.stale).toBeNull()
+
+    // Order RESULT, SCORE, ROSTER: when both SCORE (gameRef -> game 2) and ROSTER change on LINEUP, SCORE wins
+    source = {
+      ...source,
+      editing: {
+        ...source.editing!,
+        context: { roomId: 'r-stale', gameRef: 'series-stale:2' },
+        previousGameRef: null,
+        gameNumber: 2,
+        members: baseMembers.map((m, idx) => (idx === 0 ? { ...m, name: 'A1-Renamed' } : m)),
+      },
+    }
+    const scoreOverRoster = await api.readControl('ch-stale', null)
+    expect(scoreOverRoster.published?.stale).toBe('SCORE')
+    // Game 2 draft version 0 must NOT copy heroes from game 1
+    expect(scoreOverRoster.editing?.draft.gameRef).toBe('series-stale:2')
+    expect(scoreOverRoster.editing?.draft.version).toBe(0)
+    expect(scoreOverRoster.editing?.draft.slots.every((s) => s.hero === null)).toBe(true)
+
+    // Expired LINEUP -> stale is null even when underlying data changed
+    clock += 11_000
+    expect((await api.readControl('ch-stale', null)).published?.stale).toBeNull()
+
+    // WAITING checks both members and waiting list -> ROSTER
+    const waitPrev = await api.preview('ch-stale', {
+      context: { roomId: 'r-stale', gameRef: 'series-stale:2' },
+      scene: 'WAITING',
+      swapSides: false,
+      layoutProfile: 'safe-16x9',
+      durationSeconds: null,
+      showCountdown: false,
+    })
+    const pubWait = await api.command('ch-stale', {
+      action: 'PUBLISH',
+      commandId: uuid(),
+      expectedRevision: rev,
+      context: { roomId: 'r-stale', gameRef: 'series-stale:2' },
+      scene: 'WAITING',
+      swapSides: false,
+      layoutProfile: 'safe-16x9',
+      durationSeconds: null,
+      showCountdown: false,
+      sourceVersion: waitPrev.sourceVersion,
+    })
+    rev = pubWait.channel.revision
+    source = {
+      ...source,
+      editing: { ...source.editing!, waiting: [{ name: 'Chờ mới' }] },
+    }
+    expect((await api.readControl('ch-stale', null)).published?.stale).toBe('ROSTER')
+
+    // DRAFT_FRAME ignores ROSTER changes
+    const draftPrev = await api.preview('ch-stale', {
+      context: { roomId: 'r-stale', gameRef: 'series-stale:2' },
+      scene: 'DRAFT_FRAME',
+      swapSides: false,
+      layoutProfile: 'safe-16x9',
+      durationSeconds: null,
+      showCountdown: false,
+    })
+    const pubDraft = await api.command('ch-stale', {
+      action: 'PUBLISH',
+      commandId: uuid(),
+      expectedRevision: rev,
+      context: { roomId: 'r-stale', gameRef: 'series-stale:2' },
+      scene: 'DRAFT_FRAME',
+      swapSides: false,
+      layoutProfile: 'safe-16x9',
+      durationSeconds: null,
+      showCountdown: false,
+      sourceVersion: draftPrev.sourceVersion,
+    })
+    rev = pubDraft.channel.revision
+    source = {
+      ...source,
+      editing: {
+        ...source.editing!,
+        members: source.editing!.members.map((m, idx) => (idx === 1 ? { ...m, name: 'A2-Sub' } : m)),
+      },
+    }
+    expect((await api.readControl('ch-stale', null)).published?.stale).toBeNull()
+
+    // RESULT_FRAME: RESULT triggers on status/winner change for published gameRef, takes precedence over SCORE, ignores ROSTER
+    source = {
+      ...source,
+      editing: {
+        ...source.editing!,
+        result: {
+          context: { roomId: 'r-stale', gameRef: 'series-stale:1' },
+          gameNumber: 1,
+          status: 'pending',
+        },
+      },
+    }
+    const resPrev = await api.preview('ch-stale', {
+      context: { roomId: 'r-stale', gameRef: 'series-stale:1' },
+      scene: 'RESULT_FRAME',
+      swapSides: false,
+      layoutProfile: 'safe-16x9',
+      durationSeconds: null,
+      showCountdown: false,
+    })
+    await api.command('ch-stale', {
+      action: 'PUBLISH',
+      commandId: uuid(),
+      expectedRevision: rev,
+      context: { roomId: 'r-stale', gameRef: 'series-stale:1' },
+      scene: 'RESULT_FRAME',
+      swapSides: false,
+      layoutProfile: 'safe-16x9',
+      durationSeconds: null,
+      showCountdown: false,
+      sourceVersion: resPrev.sourceVersion,
+    })
+    source = {
+      ...source,
+      editing: {
+        ...source.editing!,
+        teams: { a: { label: 'Alpha', wins: 1 }, b: { label: 'Beta', wins: 0 } },
+        result: {
+          context: { roomId: 'r-stale', gameRef: 'series-stale:1' },
+          gameNumber: 1,
+          status: 'game_won',
+          winner: 'a',
+        },
+      },
+    }
+    expect((await api.readControl('ch-stale', null)).published?.stale).toBe('RESULT')
+  })
 })

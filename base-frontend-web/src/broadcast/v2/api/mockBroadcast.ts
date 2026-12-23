@@ -39,10 +39,10 @@ const STORAGE_MUTEXES = new WeakMap<Storage, Map<string, Promise<void>>>()
 
 interface SourceSnapshot {
   context: BroadcastContext
-  gameNumber: number | null
   bestOf: number | null
   teams: Record<SourceSide, { label: string; wins: number | null }>
   membersKey: string
+  waitingKey: string
   resultKey: string
 }
 
@@ -188,52 +188,103 @@ function findMatchForContext(
   return null
 }
 
+function findMatchByRoomId(
+  source: BroadcastSource,
+  roomId: string,
+): BroadcastSourceMatch | null {
+  if (source.editing && source.editing.context.roomId === roomId) {
+    return source.editing
+  }
+  if (source.matchesByRoomId?.[roomId]) {
+    return source.matchesByRoomId[roomId]
+  }
+  return null
+}
+
+function serializeMembers(members: BroadcastSourceMatch['members']): string {
+  return JSON.stringify(members.map((m) => [m.memberId, m.side, m.slot, m.name]))
+}
+
+function serializeWaiting(match: BroadcastSourceMatch): string {
+  return JSON.stringify({
+    waiting: match.waiting.map((w) => w.name),
+    reserveCount: match.reserveCount ?? (match.members.length > 0 ? match.waiting.length : 0),
+  })
+}
+
+function serializeResultForStale(result: BroadcastSourceMatch['result']): string {
+  if (!result) return 'null'
+  if (result.status === 'pending') return JSON.stringify({ status: 'pending' })
+  return JSON.stringify({ status: result.status, winner: result.winner })
+}
+
+function isStartGameRefTransition(
+  match: BroadcastSourceMatch,
+  publishedGameRef: string,
+): boolean {
+  if (match.previousGameRef === publishedGameRef) return true
+  return /^[^:]+:r\d+:1$/.test(publishedGameRef) && /^[^:]+:1$/.test(match.context.gameRef)
+}
+
 function snapshotMatch(match: BroadcastSourceMatch, context: BroadcastContext): SourceSnapshot {
-  const membersKey = JSON.stringify(
-    match.members.map((m) => [m.memberId, m.side, m.slot, m.name]),
-  )
   const resultForCtx = match.result && sameContext(match.result.context, context) ? match.result : null
-  const resultKey = JSON.stringify(
-    resultForCtx
-      ? resultForCtx.status === 'pending'
-        ? { status: 'pending', gameNumber: resultForCtx.gameNumber }
-        : { status: resultForCtx.status, winner: resultForCtx.winner, gameNumber: resultForCtx.gameNumber }
-      : null,
-  )
   return {
     context,
-    gameNumber: match.gameNumber,
     bestOf: match.bestOf,
     teams: {
       a: { label: match.teams.a.label, wins: match.teams.a.wins },
       b: { label: match.teams.b.label, wins: match.teams.b.wins },
     },
-    membersKey,
-    resultKey,
+    membersKey: serializeMembers(match.members),
+    waitingKey: serializeWaiting(match),
+    resultKey: serializeResultForStale(resultForCtx),
   }
 }
 
 function computeStale(
   source: BroadcastSource,
   published: StoredPublished | null,
+  nowMs: number,
 ): 'ROSTER' | 'SCORE' | 'RESULT' | null {
-  if (!published || !published.presentation) return null
-  const match = findMatchForContext(source, published.context)
+  if (!published || !published.presentation || isExpired(published.presentation, nowMs)) {
+    return null
+  }
+  const match = findMatchByRoomId(source, published.context.roomId)
   if (!match) return null
-  const current = snapshotMatch(match, published.context)
 
-  if (current.resultKey !== published.snapshot.resultKey) return 'RESULT'
-  if (current.membersKey !== published.snapshot.membersKey) return 'ROSTER'
+  const scene = published.presentation.scene
+  const snapshot = published.snapshot
+
+  if (scene === 'RESULT_FRAME') {
+    const resultForCtx =
+      match.result && sameContext(match.result.context, published.context) ? match.result : null
+    if (serializeResultForStale(resultForCtx) !== snapshot.resultKey) {
+      return 'RESULT'
+    }
+  }
+
   if (
-    current.bestOf !== published.snapshot.bestOf ||
-    current.gameNumber !== published.snapshot.gameNumber ||
-    current.teams.a.label !== published.snapshot.teams.a.label ||
-    current.teams.a.wins !== published.snapshot.teams.a.wins ||
-    current.teams.b.label !== published.snapshot.teams.b.label ||
-    current.teams.b.wins !== published.snapshot.teams.b.wins
+    match.bestOf !== snapshot.bestOf ||
+    match.teams.a.label !== snapshot.teams.a.label ||
+    match.teams.a.wins !== snapshot.teams.a.wins ||
+    match.teams.b.label !== snapshot.teams.b.label ||
+    match.teams.b.wins !== snapshot.teams.b.wins ||
+    (scene !== 'RESULT_FRAME' &&
+      match.context.gameRef !== published.context.gameRef &&
+      !isStartGameRefTransition(match, published.context.gameRef))
   ) {
     return 'SCORE'
   }
+
+  if (scene === 'WAITING' || scene === 'LINEUP') {
+    if (serializeMembers(match.members) !== snapshot.membersKey) {
+      return 'ROSTER'
+    }
+    if (scene === 'WAITING' && serializeWaiting(match) !== snapshot.waitingKey) {
+      return 'ROSTER'
+    }
+  }
+
   return null
 }
 
@@ -592,7 +643,7 @@ export function createMockBroadcast(
         context: record.published.context,
         presentation: activePres,
         replayPresentationId,
-        stale: activePres ? computeStale(source, record.published) : null,
+        stale: computeStale(source, record.published, nowMs),
       }
     }
 
