@@ -11,7 +11,8 @@ import type {
 } from '../contract'
 import { getSceneView, resetSceneView } from '../sceneRegistry'
 import { CUTOUT_HOLES, buildCutoutClipPath } from './cutoutHoles'
-import { collectSceneImageUrls, getHeroStage } from './heroStage'
+import { getHeroStage } from '../lineup/heroArt'
+import { collectSceneImageUrls } from './heroStage'
 import { registerScenes } from './registerScenes'
 import { SceneView } from './SceneView'
 

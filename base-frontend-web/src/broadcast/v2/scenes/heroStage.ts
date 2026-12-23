@@ -1,18 +1,6 @@
 import type { Presentation } from '../contract'
-import { getHeroPortrait, getHeroSplash } from '../lineup/heroArt'
+import { getHeroPortrait, getHeroStage } from '../lineup/heroArt'
 import { SCENE_ART, TEAM_CREST } from './assets'
-
-export interface HeroStageArt {
-  src: string
-  position: string
-}
-
-// Tạm bọc getHeroSplash; khi nhánh lineup thêm getHeroStage vào heroArt.ts, PM sẽ nối lại tại đây.
-export function getHeroStage(name: string | null | undefined): HeroStageArt | null {
-  const src = getHeroSplash(name)
-  if (!src) return null
-  return { src, position: '50% 30%' }
-}
 
 export type ResolvedHeroVisual =
   | { kind: 'stage'; src: string; position: string }
