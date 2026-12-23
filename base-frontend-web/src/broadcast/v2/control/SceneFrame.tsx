@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Presentation } from '../contract'
 import { getSceneView } from '../sceneRegistry'
+import { registerScenes } from '../scenes/registerScenes'
+
+registerScenes()
 
 export interface SceneFrameProps {
   presentation: Presentation | null
@@ -21,6 +24,16 @@ function computeTiming(presentation: Presentation, nowMs: number): {
   const expiresAt = Date.parse(presentation.expiresAt)
   const remainingMs = Number.isFinite(expiresAt) ? Math.max(0, expiresAt - nowMs) : null
   return { elapsedMs, remainingMs }
+}
+
+// Khung tĩnh lấy đoạn cuối của Đội hình (đủ hai đội), các cảnh khác bỏ qua hoạt cảnh vào.
+function computeStillTiming(presentation: Presentation): {
+  elapsedMs: number
+  remainingMs: number | null
+} {
+  const seconds = presentation.scene === 'LINEUP' ? presentation.payload.durationSeconds : null
+  if (seconds === null) return { elapsedMs: 10_000, remainingMs: null }
+  return { elapsedMs: seconds * 1000 - 1, remainingMs: seconds * 1000 }
 }
 
 export function SceneFrame({
@@ -67,13 +80,7 @@ export function SceneFrame({
   const timing = presentation
     ? live
       ? computeTiming(presentation, nowMs)
-      : {
-          elapsedMs: presentation.scene === 'LINEUP' ? 6000 : 0,
-          remainingMs:
-            presentation.scene === 'LINEUP' && presentation.payload.durationSeconds !== null
-              ? presentation.payload.durationSeconds * 1000
-              : null,
-        }
+      : computeStillTiming(presentation)
     : { elapsedMs: 0, remainingMs: null }
 
   return (
