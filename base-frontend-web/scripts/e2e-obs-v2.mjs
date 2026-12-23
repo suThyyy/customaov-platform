@@ -35,7 +35,7 @@ const CUTOUT_HOLES = [
 ]
 
 const LANE_LABELS = ['Đường Caesar', 'Đi rừng', 'Đường giữa', 'Đường Rồng', 'Trợ thủ']
-const HERO_QUERIES = ['flo', 'nak', 'tulen', 'vio', 'zip', 'yena', 'murad', 'lau', 'haya', 'thane']
+const HERO_QUERIES = ['flo', 'nak', 'tulen', 'vio', 'alice', 'krixi', 'murad', 'lili', 'haya', 'thane']
 
 mkdirSync(SHOTS_DIR, { recursive: true })
 
@@ -171,16 +171,16 @@ async function openOverlayPage(context, attachErrorListeners, url, label = 'over
   return page
 }
 
-// Tương thích cả bản hiện tại (mở sẵn) lẫn bản thanh thu gọn "Trình chiếu OBS" (aria-expanded).
+// Tương thích cả bản mở sẵn lẫn bản thanh thu gọn "Trình chiếu OBS" (aria-expanded).
 async function openObsPanel(page) {
   const toggle = page.getByRole('button', { name: /Trình chiếu OBS/i }).first()
+  const panel = page.getByRole('region', { name: 'Điều khiển trình chiếu OBS' })
+  await toggle.or(panel).first().waitFor({ state: 'visible', timeout: 15_000 })
   if ((await toggle.count()) > 0 && (await toggle.isVisible())) {
-    const expanded = await toggle.getAttribute('aria-expanded')
-    if (expanded === 'false') {
+    if ((await toggle.getAttribute('aria-expanded')) === 'false') {
       await toggle.click()
     }
   }
-  const panel = page.getByRole('region', { name: 'Điều khiển trình chiếu OBS' })
   await panel.waitFor({ state: 'visible', timeout: 15_000 })
   await panel.getByRole('tablist', { name: 'Phần điều khiển OBS' }).waitFor({ state: 'visible', timeout: 15_000 })
   return panel
@@ -225,17 +225,18 @@ async function ensureObsLink(page, panel, origin) {
   return url
 }
 
-async function reissueObsLink(page, panel, origin) {
+async function reissueObsLink(page, panel, origin, onConfirmed) {
   await panel.getByRole('tab', { name: 'Cài đặt OBS' }).click()
   await panel.getByRole('button', { name: 'Cấp link mới', exact: true }).click()
   const dlg = page.getByRole('dialog')
   await dlg.waitFor({ state: 'visible', timeout: 5000 })
-  const confirmedAt = Date.now()
   await dlg.getByRole('button', { name: 'Cấp link mới', exact: true }).click()
   await dlg.waitFor({ state: 'hidden', timeout: 5000 })
+  const confirmedAt = Date.now()
+  if (onConfirmed) await onConfirmed(confirmedAt)
   const url = await revealAndReadOverlayUrl(panel, origin)
   await panel.getByRole('tab', { name: 'Điều khiển' }).click()
-  return { url, confirmedAt }
+  return url
 }
 
 async function revokeObsLink(page, panel) {
@@ -249,7 +250,8 @@ async function revokeObsLink(page, panel) {
 }
 
 async function waitForOutputConnected(panel) {
-  await panel.getByRole('button', { name: /^Phát / }).waitFor({ state: 'visible', timeout: 10_000 })
+  const actions = panel.getByRole('region', { name: 'Phát và ẩn' })
+  await actions.getByRole('button', { name: /^Phát / }).waitFor({ state: 'visible', timeout: 10_000 })
   await panel.getByText('Chưa có đầu ra', { exact: true }).first().waitFor({ state: 'hidden', timeout: 10_000 })
 }
 
@@ -259,7 +261,7 @@ async function selectScene(panel, sceneLabel) {
 }
 
 async function publishCurrentScene(panel) {
-  const pubBtn = panel.getByRole('button', { name: /^Phát / })
+  const pubBtn = panel.getByRole('region', { name: 'Phát và ẩn' }).getByRole('button', { name: /^Phát / })
   await pubBtn.waitFor({ state: 'visible', timeout: 10_000 })
   await assertEnabled(pubBtn, 'Publish button should be enabled')
   await pubBtn.click()
@@ -387,12 +389,12 @@ async function flowA(browser) {
     // Phát Phòng chờ -> overlay hiện đúng tên người
     await publishCurrentScene(panel)
     await waitOverlayScene(overlay, 'WAITING')
-    const overlayText = (await overlay.locator('main').textContent()) ?? ''
-    assert.ok(overlayText.includes('Người 1'), 'Overlay WAITING missing Người 1')
-    assert.ok(overlayText.includes('Người 2'), 'Overlay WAITING missing Người 2')
-
     await shootPanel(page, 'panel-waiting-1440.png')
     await shootOverlay(overlay, 'overlay-waiting.png')
+
+    const overlayText = (await overlay.locator('main').textContent()) ?? ''
+    assert.ok(overlayText.includes('Người 1'), `Overlay WAITING missing Người 1 (got: "${overlayText.slice(0, 160)}")`)
+    assert.ok(overlayText.includes('Người 2'), `Overlay WAITING missing Người 2 (got: "${overlayText.slice(0, 160)}")`)
 
     // Hiện game -> overlay trong suốt ngay
     await panel.getByRole('button', { name: 'Hiện game', exact: true }).click()
@@ -512,7 +514,10 @@ async function flowBCD(browser) {
       await picker.getByRole('list', { name: 'Tướng' }).waitFor({ state: 'visible', timeout: 10_000 })
 
       for (let i = 0; i < 10; i++) {
-        const laneBtn = picker.getByRole('button', { name: LANE_LABELS[i % 5], exact: true })
+        const pickerText = (await picker.textContent()) ?? ''
+        const slotMatch = pickerText.match(/Ô\s*(\d+)/)
+        const laneIdx = slotMatch ? Math.min(4, Math.max(0, Number(slotMatch[1]) - 1)) : i % 5
+        const laneBtn = picker.getByRole('button', { name: LANE_LABELS[laneIdx], exact: true })
         if ((await laneBtn.getAttribute('aria-pressed')) !== 'true') {
           await laneBtn.click()
         }
@@ -525,24 +530,44 @@ async function flowBCD(browser) {
       await panel.getByText('Đã lưu', { exact: true }).waitFor({ state: 'visible', timeout: 5000 })
       await assertPreviewIsRealScene(panel)
 
-      // Phát 5 giây -> overlay hiện đủ 10 người và tự ẩn đúng giờ (sai số ~1 giây)
+      // Phát 5 giây -> đo đúng thời điểm overlay tự ẩn bằng MutationObserver (không bị ảnh hưởng bởi chụp ảnh)
       const durGroup = panel.getByRole('radiogroup', { name: 'Thời gian trình chiếu' })
       await durGroup.getByRole('radio', { name: '5 giây', exact: true }).click()
       await assertEnabled(pubBtn, 'Publish LINEUP should unlock once 10 slots saved')
-      const tPub = Date.now()
+      await overlay.evaluate(() => {
+        window.__lineupSeenAt = null
+        window.__lineupHiddenAt = null
+        const main = document.querySelector('main')
+        if (!main) return
+        const obs = new MutationObserver(() => {
+          const hasLineup = document.querySelector('[data-scene="LINEUP"]') !== null
+          if (hasLineup && window.__lineupSeenAt === null) {
+            window.__lineupSeenAt = Date.now()
+          } else if (!hasLineup && window.__lineupSeenAt !== null && window.__lineupHiddenAt === null) {
+            window.__lineupHiddenAt = Date.now()
+            obs.disconnect()
+          }
+        })
+        obs.observe(main, { childList: true, subtree: true })
+      })
       await pubBtn.click()
       await waitOverlayScene(overlay, 'LINEUP')
 
       const lineupCount = await overlay.locator('article').count()
       assert.equal(lineupCount, 10, `Expected 10 lineup cards, got ${lineupCount}`)
-      await shootPanel(page, 'panel-lineup-1440.png')
-      await shootOverlay(overlay, 'overlay-lineup.png')
 
       await waitOverlayEmpty(overlay, 8000)
-      const elapsedHideMs = Date.now() - tPub
+      const timing5s = await overlay.evaluate(() => {
+        const chKey = Object.keys(localStorage).find((k) => k.startsWith('customaov.broadcast.v2.channel.'))
+        const rec = chKey ? JSON.parse(localStorage.getItem(chKey) ?? 'null') : null
+        const startsAt = rec?.published?.presentation?.startsAt ? Date.parse(rec.published.presentation.startsAt) : null
+        return { seenAt: window.__lineupSeenAt, hiddenAt: window.__lineupHiddenAt, startsAt }
+      })
+      const baseStart = timing5s.startsAt ?? timing5s.seenAt
+      const elapsedHideMs = (timing5s.hiddenAt ?? Date.now()) - baseStart
       assert.ok(
-        elapsedHideMs >= 4000 && elapsedHideMs <= 6500,
-        `5s lineup should auto-hide around 5000ms (±1s), actual=${elapsedHideMs}ms`,
+        elapsedHideMs >= 4000 && elapsedHideMs <= 6000,
+        `5s lineup should auto-hide at 5000ms (±1s), actual=${elapsedHideMs}ms`,
       )
 
       // Phát lại hoạt động
@@ -557,7 +582,7 @@ async function flowBCD(browser) {
       await assertEnabled(pubBtn, 'Publish 20s LINEUP enabled')
       await pubBtn.click()
       await waitOverlayScene(overlay, 'LINEUP')
-      await overlay.waitForTimeout(3500)
+      await overlay.waitForTimeout(3000)
       const remBefore = Number((await overlay.locator('[data-remaining]').textContent())?.trim())
       assert.ok(Number.isFinite(remBefore) && remBefore <= 18, `Expected remaining <= 18s before reload, got ${remBefore}`)
 
@@ -577,6 +602,9 @@ async function flowBCD(browser) {
         () => document.querySelector('[data-phase]')?.getAttribute('data-phase') === 'team',
         { timeout: 5000 },
       )
+      await overlay.waitForTimeout(500)
+      await shootPanel(page, 'panel-lineup-1440.png')
+      await shootOverlay(overlay, 'overlay-lineup.png')
 
       results.push({ id: 'C', ok: true, detail: `Khóa khi thiếu, điền 10 ô Enter, 5s tự ẩn (${elapsedHideMs}ms), Phát lại, reload giữ nhịp (${remBefore}s→${remAfter}s), Bỏ qua phần mở` })
     } catch (err) {
@@ -684,10 +712,12 @@ async function flowEF(browser) {
       await waitOverlayScene(ov1, 'WAITING')
 
       // Cấp link mới -> link cũ trống ngay trong một chu kỳ thăm dò (~700ms)
-      const { url: url2, confirmedAt } = await reissueObsLink(page, panel, URL_V2)
+      let revokeMs = 0
+      const url2 = await reissueObsLink(page, panel, URL_V2, async (confirmedAt) => {
+        await waitOverlayEmpty(ov1, 2500)
+        revokeMs = Date.now() - confirmedAt
+      })
       assert.notEqual(url2, url1, 'Reissued link must differ from old link')
-      await waitOverlayEmpty(ov1, 2500)
-      const revokeMs = Date.now() - confirmedAt
 
       // Link mới hoạt động bình thường
       const ov2 = await openOverlayPage(context, attachErrorListeners, url2, 'E:ov2')
