@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
-import { getHeroArt, getHeroPortrait, getHeroSplash, preloadHeroes } from './heroArt'
+import {
+  getHeroArt,
+  getHeroPortrait,
+  getHeroSkinName,
+  getHeroSplash,
+  getHeroStage,
+  preloadHeroes,
+} from './heroArt'
 
 interface FakeImage {
   src: string
@@ -8,23 +15,33 @@ interface FakeImage {
 }
 
 describe('heroArt', () => {
-  it('tìm đúng ảnh chân dung và splash có sẵn trong asset/reference', () => {
-    const flo = getHeroArt('Florentino')
-    expect(flo.portrait).toBeTruthy()
-    expect(flo.splash).toBeTruthy()
+  it('ưu tiên tranh trong asset/skins kèm điểm căn mặt, không có skin thì dùng asset/reference', () => {
+    const flo = getHeroStage('Florentino')
+    expect(flo).not.toBeNull()
+    expect(flo?.src).toContain('16-Florentino-Hoa-Diem-Than-Long')
+    expect(flo?.position).toBe('40% 24%')
+    expect(getHeroSkinName('Florentino')).toBe('Hỏa Diệm Thần Long')
 
-    const dieuThuyen = getHeroArt('Điêu Thuyền')
-    expect(dieuThuyen.portrait).toBeTruthy()
-    expect(dieuThuyen.splash).toBeNull()
+    const volkath = getHeroStage('Volkath')
+    expect(volkath).not.toBeNull()
+    expect(volkath?.src).toContain('02-Volkath-Xung-Thien-Than-Tuong')
+    expect(volkath?.position).toBe('50% 24%')
 
-    const tel = getHeroArt("Tel'Annas")
-    expect(tel.portrait).toBeTruthy()
-    expect(tel.splash).toBeTruthy()
+    const dieuThuyen = getHeroStage('Điêu Thuyền')
+    expect(dieuThuyen).not.toBeNull()
+    expect(dieuThuyen?.src).toContain('dieu-thuyen')
+    expect(dieuThuyen?.position).toBe('50% 30%')
+    expect(getHeroArt('Điêu Thuyền').splash).toBeNull()
+
+    const tel = getHeroStage("Tel'Annas")
+    expect(tel?.src).toContain('15-Tel-Annas-Thien-Vu-Than-Long')
+    expect(tel?.position).toBe('52% 22%')
   })
 
   it('trả về null khi tướng không có ảnh', () => {
     expect(getHeroPortrait('Heino')).toBeNull()
     expect(getHeroSplash('Heino')).toBeNull()
+    expect(getHeroStage('Heino')).toBeNull()
     expect(getHeroArt('Tướng Không Tồn Tại')).toEqual({ portrait: null, splash: null })
     expect(getHeroArt(null)).toEqual({ portrait: null, splash: null })
   })
@@ -44,10 +61,8 @@ describe('heroArt', () => {
         createImage,
       })
 
-      // Heino không có ảnh nên chỉ tạo 3 Image cho Alice, Điêu Thuyền, Grakk.
       expect(created).toHaveLength(3)
 
-      // Ảnh 1 tải xong, ảnh 2 lỗi, ảnh 3 treo tới quá giờ.
       created[0].onload?.(new Event('load'))
       created[1].onerror?.(new Event('error'))
 
