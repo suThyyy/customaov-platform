@@ -929,6 +929,20 @@ describe('mockBroadcast', () => {
       showCountdown: false,
       sourceVersion: resPrev.sourceVersion,
     })
+    const onAirSource = source
+    source = {
+      ...source,
+      editing: {
+        ...source.editing!,
+        result: {
+          context: { roomId: 'r-stale', gameRef: 'series-stale:2' },
+          gameNumber: 2,
+          status: 'pending',
+        },
+      },
+    }
+    expect((await api.readControl('ch-stale', null)).published?.stale).toBeNull()
+    source = onAirSource
     source = {
       ...source,
       editing: {

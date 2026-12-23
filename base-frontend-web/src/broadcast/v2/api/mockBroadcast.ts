@@ -258,7 +258,7 @@ function computeStale(
   if (scene === 'RESULT_FRAME') {
     const resultForCtx =
       match.result && sameContext(match.result.context, published.context) ? match.result : null
-    if (serializeResultForStale(resultForCtx) !== snapshot.resultKey) {
+    if (resultForCtx && serializeResultForStale(resultForCtx) !== snapshot.resultKey) {
       return 'RESULT'
     }
   }
