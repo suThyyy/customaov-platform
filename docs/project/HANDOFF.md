@@ -4,7 +4,7 @@ Cập nhật: 24/12/2026 · Claude (Opus 5.6)
 
 ## Đang ở đâu
 
-- Màn Super Admin (S1–S6, Giai đoạn 3E) code và kiểm tra xong ở local, **đã commit local, chưa push, chưa apply Supabase**.
+- Màn Super Admin (S1–S6, Giai đoạn 3E) code và kiểm tra xong ở local, **đã commit local, đã apply Supabase (24/12, postflight 221/221), chưa push**.
   - FE: worktree `C:/Users/DELL/orca/workspaces/base-workspace/super-admin`, nhánh `feat/super-admin`.
   - BE: worktree `C:/Users/DELL/orca/workspaces/ProjectCustom/super-admin-rpc`, nhánh `feat/super-admin-rpc`. `docs/` của repo này bị `.git/info/exclude` bỏ qua: commit contract bằng `git add -f docs/PLATFORM_ADMIN_CONTRACT.md`.
 
@@ -12,7 +12,7 @@ Cập nhật: 24/12/2026 · Claude (Opus 5.6)
 
 1. Owner bấm thử ở mock: `npx vite --mode mock --port 5175`, đổi "Vai trò kiểm thử" sang Quản trị nền tảng, mở `/platform-admin`.
 2. Owner duyệt thì push, PR vào `dev` ở cả hai repo. Web lên trước hay database lên trước đều chạy được.
-3. S7: apply theo `docs/RELEASE_24_26.md` của `customAOV` (preflight → `_24` → `_25` → `_26` → postflight), rồi thử đăng nhập và TOTP thật.
+3. S7: Owner đăng nhập Super Admin, cài TOTP, rồi thử từng màn trên Supabase thật. Không sửa, không chạy lại `_24`–`_26`.
 4. Sau đó G2 → G3 → G4 (`GAME_DATA.md`), rồi V2 → V3 (`EVENT_PROPOSAL_FLOW.md`). A4 chờ Owner duyệt `docs/product/ULTIMATE_SPLIT_ANIMATION.md`.
 
 G2: `game-data/images.json` đã có link ảnh gốc. G3: nạp `src/game-data` qua `React.lazy`. V2 viết migration mới, không sửa file đã apply.
@@ -36,5 +36,6 @@ G2: `game-data/images.json` đã có link ảnh gốc. G3: nạp `src/game-data`
 
 - Migration nào tạo bảng mới phải kết thúc bằng `select public.install_platform_write_guards();`.
 - Root checkout `D:\CustomAOV\base-workspace` luôn ở `main`. Không dùng `D:\ProjectCustom`, không dùng PostgreSQL 18 cài sẵn; đặt `HUY31_PG_BIN` như mục Stack trong `TASKS.md`.
+- Supabase MCP (chỉ đọc) đã cài cho dự án này; dùng nó để kiểm tra database.
 - Cổng 5174 là server của Owner, không tắt. Build kiểm tra bằng `npx vite build --mode mock`.
 - Không xóa nhánh chưa push khi chưa hỏi.
