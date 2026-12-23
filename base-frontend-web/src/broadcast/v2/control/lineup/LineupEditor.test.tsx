@@ -443,4 +443,90 @@ describe('LineupEditor & HeroPicker', () => {
 
     expect(onSave).toHaveBeenCalledTimes(1)
   })
+
+  it.each(['resolve', 'reject'] as const)(
+    'ván 1 đang lưu (%s), đổi sang ván 2 rồi sửa ván 2 thì vẫn lưu đúng một lần cho ván 2',
+    async outcome => {
+      let settleFirst!: () => void
+      const savedGameRefs: string[] = []
+      const onSave = vi.fn(
+        (draft: Pick<LineupDraft, 'gameRef' | 'version' | 'slots'>) => {
+          savedGameRefs.push(draft.gameRef)
+          if (savedGameRefs.length === 1) {
+            return new Promise<LineupDraft>((resolve, reject) => {
+              settleFirst = () => {
+                if (outcome === 'resolve') {
+                  resolve({ ...draft, version: draft.version + 1, updatedAt: '2026-12-24T12:06:00.000Z' })
+                } else {
+                  reject(new Error('network fail on game 1'))
+                }
+              }
+            })
+          }
+          return Promise.resolve({
+            ...draft,
+            version: draft.version + 1,
+            updatedAt: '2026-12-24T12:07:00.000Z',
+          })
+        },
+      )
+
+      const { rerender } = render(
+        <LineupEditor
+          editing={FIXTURE_R3}
+          swapSides={false}
+          saving={false}
+          onSave={onSave}
+          onDirtyChange={vi.fn()}
+        />,
+      )
+
+      await act(async () => {
+        await Promise.resolve()
+      })
+
+      // Ván 1 sửa và bắt đầu gửi lưu.
+      fireEvent.click(screen.getByRole('button', { name: /Chiến Thần Đường Giữa Không Ngại Giao Tranh/i }))
+      fireEvent.click(
+        within(screen.getByRole('region', { name: /Chọn tướng/i })).getByRole('button', { name: /Krixi/i }),
+      )
+      await act(async () => {
+        vi.advanceTimersByTime(350)
+        await Promise.resolve()
+      })
+      expect(savedGameRefs).toEqual([FIXTURE_R3.context.gameRef])
+
+      // Đổi sang ván 2 khi ván 1 đang lưu dở.
+      rerender(
+        <LineupEditor
+          editing={FIXTURE_T2}
+          swapSides={false}
+          saving={false}
+          onSave={onSave}
+          onDirtyChange={vi.fn()}
+        />,
+      )
+
+      // Sửa một ô ở ván 2 và chờ qua thời gian tự lưu (sẽ đặt pendingResave).
+      fireEvent.click(screen.getByRole('button', { name: /Thiên Ưng 05/i }))
+      fireEvent.click(
+        within(screen.getByRole('region', { name: /Chọn tướng/i })).getByRole('button', { name: /Alice/i }),
+      )
+      await act(async () => {
+        vi.advanceTimersByTime(350)
+        await Promise.resolve()
+      })
+      expect(savedGameRefs).toEqual([FIXTURE_R3.context.gameRef])
+
+      // Cho ván 1 trả về (thành công hoặc lỗi) -> phải lập tức lưu đúng một lần cho ván 2.
+      await act(async () => {
+        settleFirst()
+        await Promise.resolve()
+        await Promise.resolve()
+      })
+
+      expect(savedGameRefs).toEqual([FIXTURE_R3.context.gameRef, FIXTURE_T2.context.gameRef])
+      expect(screen.getByText('Đã lưu')).toBeTruthy()
+    },
+  )
 })

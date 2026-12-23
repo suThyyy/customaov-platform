@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import {
   AlertTriangle,
   Check,
+  ChevronDown,
   Copy,
   Eye,
   Info,
@@ -36,6 +37,69 @@ export interface ControlPanelProps {
   initialRoomId?: string | null
   mockSource?: BroadcastSource | null
   api?: BroadcastApi
+  defaultExpanded?: boolean
+}
+
+type HeadPillState = { tone: 'air' | 'ok' | 'warn' | 'bad'; label: string }
+
+function profileObsHint(profile: LayoutProfile): string {
+  if (profile === 'safe-16x9') {
+    return 'Trong OBS, thu nguồn game vào vùng trống giữa hai dải: rộng 1564, cao 880, cách trên 112.'
+  }
+  return 'Để nguồn game đủ khung 1920 × 1080 trong OBS.'
+}
+
+function handleRadioGroupKeyDown<T>(
+  event: KeyboardEvent<HTMLElement>,
+  values: readonly T[],
+  current: T,
+  onSelect: (next: T) => void,
+) {
+  let nextIndex = -1
+  const currentIndex = values.indexOf(current)
+  if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+    nextIndex = (currentIndex + 1) % values.length
+  } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+    nextIndex = (currentIndex - 1 + values.length) % values.length
+  } else if (event.key === 'Home') {
+    nextIndex = 0
+  } else if (event.key === 'End') {
+    nextIndex = values.length - 1
+  } else {
+    return
+  }
+  event.preventDefault()
+  onSelect(values[nextIndex])
+  const radios = event.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')
+  radios[nextIndex]?.focus()
+}
+
+function getStorageKey(target: ControlPanelProps['target']): string | null {
+  if (!target) return null
+  return 'roomId' in target
+    ? `customaov.obs-v2.open.room:${target.roomId}`
+    : `customaov.obs-v2.open.tournament:${target.tournamentId}`
+}
+
+function readStoredOpen(key: string | null): boolean | null {
+  if (!key) return null
+  try {
+    const raw = window.sessionStorage.getItem(key)
+    if (raw === '1') return true
+    if (raw === '0') return false
+    return null
+  } catch {
+    return null
+  }
+}
+
+function writeStoredOpen(key: string | null, open: boolean) {
+  if (!key) return
+  try {
+    window.sessionStorage.setItem(key, open ? '1' : '0')
+  } catch {
+    // Ignore storage failures in restricted contexts.
+  }
 }
 
 type DraftProfile = 'cutout-16x9' | 'safe-16x9' | 'direct-16x9'
@@ -218,8 +282,73 @@ export function ControlPanel({
   target,
   initialRoomId = null,
   mockSource = null,
-  api: apiProp,
+  api,
+  defaultExpanded = false,
 }: ControlPanelProps) {
+  const storageKey = getStorageKey(target)
+  const [expanded, setExpanded] = useState<boolean>(
+    () => readStoredOpen(storageKey) ?? defaultExpanded,
+  )
+  const [hasOpened, setHasOpened] = useState<boolean>(expanded)
+  const [barStatus, setBarStatus] = useState<HeadPillState | null>(null)
+  const panelId = useId()
+
+  if (!target) return null
+
+  const toggle = () => {
+    const next = !expanded
+    if (next) setHasOpened(true)
+    setExpanded(next)
+    writeStoredOpen(storageKey, next)
+  }
+
+  return (
+    <div className="obs-shell">
+      <button
+        type="button"
+        className="obs-bar"
+        aria-expanded={expanded}
+        aria-controls={panelId}
+        onClick={toggle}
+      >
+        <span className="obs-bar-title">Trình chiếu OBS</span>
+        <span className="obs-bar-right">
+          {barStatus && (
+            <span className={`obs-pill obs-pill--${barStatus.tone}`}>{barStatus.label}</span>
+          )}
+          <ChevronDown
+            size={18}
+            className={expanded ? 'obs-bar-chev obs-bar-chev--open' : 'obs-bar-chev'}
+            aria-hidden
+          />
+        </span>
+      </button>
+      {hasOpened && (
+        <div id={panelId} className="obs-shell-body" hidden={!expanded}>
+          <ControlPanelInner
+            target={target}
+            initialRoomId={initialRoomId}
+            mockSource={mockSource}
+            api={api}
+            onStatusChange={setBarStatus}
+          />
+        </div>
+      )}
+    </div>
+  )
+}
+
+interface ControlPanelInnerProps extends Omit<ControlPanelProps, 'defaultExpanded'> {
+  onStatusChange: (status: HeadPillState | null) => void
+}
+
+function ControlPanelInner({
+  target,
+  initialRoomId = null,
+  mockSource = null,
+  api: apiProp,
+  onStatusChange,
+}: ControlPanelInnerProps) {
   const mockSourceRef = useRef<BroadcastSource | null>(mockSource)
   mockSourceRef.current = mockSource
 
@@ -332,7 +461,7 @@ export function ControlPanel({
       try {
         const saved = await control.saveDraft(draft)
         if (!saved) {
-          throw new Error(control.error ?? 'Không lưu được nháp đội hình.')
+          throw new Error('Không lưu được nháp đội hình.')
         }
         return saved
       } finally {
@@ -377,14 +506,30 @@ export function ControlPanel({
 
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://customaov.vn'
 
-  const copyLink = async () => {
-    if (!channel?.grant) return
-    const url = `${origin}/overlay#${channel.grant}`
+  const copyGrant = async (grant: string, okMsg = 'Đã sao chép link.') => {
+    const url = `${origin}/overlay#${grant}`
     try {
       await navigator.clipboard.writeText(url)
-      notifyLocal('Đã sao chép link.')
+      notifyLocal(okMsg)
     } catch {
       notifyLocal('Không sao chép được link.')
+    }
+  }
+
+  const copyLink = async () => {
+    if (!channel?.grant) return
+    await copyGrant(channel.grant)
+  }
+
+  const handleCreateLink = async (andCopy: boolean) => {
+    const res = await control.issueLink()
+    const newGrant = res?.channel.grant
+    if (!newGrant) return
+    setLinkShown(false)
+    if (andCopy) {
+      await copyGrant(newGrant, 'Đã tạo và sao chép link OBS.')
+    } else {
+      notifyLocal('Đã tạo link. Dán link vào OBS.')
     }
   }
 
@@ -418,7 +563,7 @@ export function ControlPanel({
     if (!state || !channel) return 'Đang tải kênh phát...'
     if (channel.status === 'ended') return 'Kênh phát đã kết thúc. Mở lại kênh để tiếp tục.'
     if (!channel.grant || outputs.length === 0) {
-      return 'Chưa có đầu ra nhận link. Dán link vào OBS trong Cài đặt OBS.'
+      return 'Mở link trong OBS để bật nút Phát.'
     }
     if (!editing) return 'Chưa chọn trận để phát.'
     if (scene === 'RESULT_FRAME' && !editing.result) {
@@ -457,13 +602,21 @@ export function ControlPanel({
           ? { tone: 'warn', label: 'Chưa có xác nhận' }
           : { tone: 'ok', label: 'Đầu ra đã nhận' }
 
-  const headPill: { tone: 'air' | 'ok' | 'warn' | 'bad'; label: string } = activePublished
-    ? { tone: 'air', label: `Đang phát / ${SCENE_LABEL[activePublished.scene]}` }
-    : !channel?.grant || outputs.length === 0
-      ? { tone: 'warn', label: 'Chưa có đầu ra' }
-      : outputBadge.tone === 'bad'
-        ? { tone: 'bad', label: 'Mất kết nối' }
-        : { tone: 'ok', label: 'Đang hiện game' }
+  const headPill: HeadPillState = useMemo(
+    () =>
+      activePublished
+        ? { tone: 'air', label: `Đang phát / ${SCENE_LABEL[activePublished.scene]}` }
+        : !channel?.grant || outputs.length === 0
+          ? { tone: 'warn', label: 'Chưa có đầu ra' }
+          : outputBadge.tone === 'bad'
+            ? { tone: 'bad', label: 'Mất kết nối' }
+            : { tone: 'ok', label: 'Đang hiện game' },
+    [activePublished, channel?.grant, outputs.length, outputBadge.tone],
+  )
+
+  useEffect(() => {
+    onStatusChange(state ? headPill : null)
+  }, [state, headPill, onStatusChange])
 
   const handlePublish = async () => {
     if (publishBlocker || !previewContext || !previewResult?.sourceVersion || control.pendingCommand) {
@@ -645,7 +798,7 @@ export function ControlPanel({
       )
     }
 
-    if (state && (!channel?.grant || outputs.length === 0)) {
+    if (tab === 'control' && state && (!channel?.grant || outputs.length === 0)) {
       return (
         <div className="obs-banner obs-banner--info" role="status">
           <Info size={18} aria-hidden />
@@ -656,17 +809,15 @@ export function ControlPanel({
               khi OBS nhận link.
             </p>
           </div>
-          {tab === 'control' && (
-            <div className="obs-banner-actions">
-              <button
-                type="button"
-                className="obs-btn obs-btn--sm obs-btn--outline"
-                onClick={() => setTab('settings')}
-              >
-                Mở Cài đặt OBS
-              </button>
-            </div>
-          )}
+          <div className="obs-banner-actions">
+            <button
+              type="button"
+              className="obs-btn obs-btn--sm obs-btn--outline"
+              onClick={() => setTab('settings')}
+            >
+              Mở Cài đặt OBS
+            </button>
+          </div>
         </div>
       )
     }
@@ -743,7 +894,12 @@ export function ControlPanel({
         <>
           <fieldset className="obs-fs">
             <legend className="obs-field-title">Mẫu khung</legend>
-            <div className="obs-profile obs-profile--3" role="radiogroup" aria-label="Mẫu khung Cấm chọn">
+            <div
+              className="obs-profile obs-profile--3"
+              role="radiogroup"
+              aria-label="Mẫu khung Cấm chọn"
+              onKeyDown={(e) => handleRadioGroupKeyDown(e, draftProfiles, draftProfile, setDraftProfile)}
+            >
               {draftProfiles.map((k) => {
                 const illClass =
                   k === 'cutout-16x9'
@@ -757,6 +913,7 @@ export function ControlPanel({
                     type="button"
                     role="radio"
                     aria-checked={draftProfile === k}
+                    tabIndex={draftProfile === k ? 0 : -1}
                     onClick={() => setDraftProfile(k)}
                   >
                     <span className={illClass} aria-hidden="true">
@@ -774,7 +931,7 @@ export function ControlPanel({
                 )
               })}
             </div>
-            <p className="obs-help">Để nguồn game đủ khung 1920 × 1080 trong OBS.</p>
+            <p className="obs-help">{profileObsHint(draftProfile)}</p>
           </fieldset>
           <div>
             {swapToggle('Dùng khi đội trong game ngồi ngược bên với phòng.')}
@@ -828,13 +985,19 @@ export function ControlPanel({
           )}
           <fieldset className="obs-fs">
             <legend className="obs-field-title">Mẫu khung</legend>
-            <div className="obs-profile" role="radiogroup" aria-label="Mẫu khung Kết quả">
+            <div
+              className="obs-profile"
+              role="radiogroup"
+              aria-label="Mẫu khung Kết quả"
+              onKeyDown={(e) => handleRadioGroupKeyDown(e, resultProfiles, resultProfile, setResultProfile)}
+            >
               {resultProfiles.map((k) => (
                 <button
                   key={k}
                   type="button"
                   role="radio"
                   aria-checked={resultProfile === k}
+                  tabIndex={resultProfile === k ? 0 : -1}
                   onClick={() => setResultProfile(k)}
                 >
                   <span
@@ -852,6 +1015,7 @@ export function ControlPanel({
                 </button>
               ))}
             </div>
+            <p className="obs-help">{profileObsHint(resultProfile)}</p>
           </fieldset>
           {swapToggle('')}
         </>
@@ -861,13 +1025,19 @@ export function ControlPanel({
         <>
           <fieldset className="obs-fs">
             <legend className="obs-field-title">Thời gian trình chiếu</legend>
-            <div className="obs-seg" role="radiogroup" aria-label="Thời gian trình chiếu">
+            <div
+              className="obs-seg"
+              role="radiogroup"
+              aria-label="Thời gian trình chiếu"
+              onKeyDown={(e) => handleRadioGroupKeyDown(e, DURATIONS, duration, setDuration)}
+            >
               {DURATIONS.map((d) => (
                 <button
                   key={String(d)}
                   type="button"
                   role="radio"
                   aria-checked={duration === d}
+                  tabIndex={duration === d ? 0 : -1}
                   onClick={() => setDuration(d)}
                 >
                   {d === null ? 'Giữ' : `${d} giây`}
@@ -959,7 +1129,7 @@ export function ControlPanel({
       <div className="obs-head">
         <div className="obs-ph-row">
           <div className="obs-ph-title">
-            <h2>{channel.kind === 'tournament' ? 'Điều khiển trình chiếu' : channel.label}</h2>
+            {channel.kind === 'tournament' && <h2>Điều khiển trình chiếu</h2>}
             <p>
               {channel.kind === 'tournament' && (
                 <>
@@ -1033,9 +1203,6 @@ export function ControlPanel({
           >
             Cài đặt OBS
           </button>
-          <span className={`obs-tabs-status obs-status obs-status--${outputBadge.tone}`}>
-            {outputBadge.label}
-          </span>
         </div>
       </div>
 
@@ -1138,7 +1305,12 @@ export function ControlPanel({
               <h2 className="obs-scenes-title" id="obsScTitle">
                 Chọn cảnh
               </h2>
-              <div className="obs-scenes" role="radiogroup" aria-labelledby="obsScTitle">
+              <div
+                className="obs-scenes"
+                role="radiogroup"
+                aria-labelledby="obsScTitle"
+                onKeyDown={(e) => handleRadioGroupKeyDown(e, SCENE_ORDER, scene, setScene)}
+              >
                 {SCENE_ORDER.map((k) => {
                   const thumb = buildThumbnailPresentation(
                     editing,
@@ -1158,6 +1330,7 @@ export function ControlPanel({
                       className="obs-scene"
                       role="radio"
                       aria-checked={scene === k}
+                      tabIndex={scene === k ? 0 : -1}
                       onClick={() => setScene(k)}
                     >
                       <SceneFrame
@@ -1209,15 +1382,26 @@ export function ControlPanel({
                     <Eye size={16} aria-hidden />
                     <span>Hiện game</span>
                   </button>
-                  <button
-                    type="button"
-                    className="obs-btn obs-btn--outline obs-act-copy"
-                    disabled={!channel.grant}
-                    onClick={() => void copyLink()}
-                  >
-                    <Copy size={16} aria-hidden />
-                    <span>Sao chép link OBS</span>
-                  </button>
+                  {channel.grant ? (
+                    <button
+                      type="button"
+                      className="obs-btn obs-btn--outline obs-act-copy"
+                      onClick={() => void copyLink()}
+                    >
+                      <Copy size={16} aria-hidden />
+                      <span>Sao chép link OBS</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="obs-btn obs-btn--outline obs-act-copy"
+                      disabled={channel.status === 'ended' || control.pendingCommand !== null}
+                      onClick={() => void handleCreateLink(true)}
+                    >
+                      <Copy size={16} aria-hidden />
+                      <span>Tạo link OBS</span>
+                    </button>
+                  )}
                 </div>
               </div>
             </section>
@@ -1270,7 +1454,19 @@ export function ControlPanel({
                   </p>
                 </>
               ) : (
-                <p className="obs-empty-note">Link đã tắt. Cấp link mới để OBS nhận lại cảnh.</p>
+                <>
+                  <p className="obs-empty-note">Chưa có link. Tạo link rồi dán vào OBS.</p>
+                  <div className="obs-link-actions">
+                    <button
+                      type="button"
+                      className="obs-btn obs-btn--primary"
+                      disabled={channel.status === 'ended' || control.pendingCommand !== null}
+                      onClick={() => void handleCreateLink(false)}
+                    >
+                      Tạo link
+                    </button>
+                  </div>
+                </>
               )}
             </section>
 
@@ -1299,21 +1495,21 @@ export function ControlPanel({
               )}
             </section>
 
-            <section className="obs-card" aria-labelledby="obsRkTitle">
-              <h2 className="obs-card-title" id="obsRkTitle">
-                Đổi link
-              </h2>
-              <p className="obs-help">Dùng khi link bị lộ. Link cũ ngừng hoạt động ngay.</p>
-              <div className="obs-link-actions">
-                <button
-                  type="button"
-                  className="obs-btn obs-btn--danger"
-                  disabled={channel.status === 'ended'}
-                  onClick={() => setDialog({ kind: 'reissue' })}
-                >
-                  Cấp link mới
-                </button>
-                {channel.grant && (
+            {channel.grant && (
+              <section className="obs-card" aria-labelledby="obsRkTitle">
+                <h2 className="obs-card-title" id="obsRkTitle">
+                  Đổi link
+                </h2>
+                <p className="obs-help">Dùng khi link bị lộ. Link cũ ngừng hoạt động ngay.</p>
+                <div className="obs-link-actions">
+                  <button
+                    type="button"
+                    className="obs-btn obs-btn--danger"
+                    disabled={channel.status === 'ended'}
+                    onClick={() => setDialog({ kind: 'reissue' })}
+                  >
+                    Cấp link mới
+                  </button>
                   <button
                     type="button"
                     className="obs-btn obs-btn--ghost"
@@ -1321,9 +1517,9 @@ export function ControlPanel({
                   >
                     Tắt link
                   </button>
-                )}
-              </div>
-            </section>
+                </div>
+              </section>
+            )}
           </div>
 
           <section className="obs-card" aria-labelledby="obsObTitle">
