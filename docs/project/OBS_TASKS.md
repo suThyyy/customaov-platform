@@ -23,14 +23,14 @@ Mục tiêu: Phòng chờ, Cấm chọn, Đội hình, Kết quả và Hiện ga
 
 - [~] **OBS-M1 Mock** (Opus 5.5): `docs/obs-mock/`, bảng điều khiển máy tính và điện thoại, bốn cảnh. Xong khi Owner duyệt.
 - [~] **OBS-B1 Backend** (Sol 6): migration 27 và test. Không apply Supabase.
-- [~] **OBS-F1 Nền frontend** (Hydrogen): chưa có giao diện hoàn chỉnh.
-- [~] **OBS-F2 Đội hình và dữ liệu mẫu** (Neon).
+- [x] **OBS-F1 Nền frontend** (Hydrogen): lõi đồng bộ, `/overlay`, adapter; hiển thị tạm bằng `ScenePlaceholder`.
+- [x] **OBS-F2 Đội hình và dữ liệu mẫu** (Neon).
 - [x] **OBS-R1 Soi contract** (Astra 6.3).
 
 ## Đợt 2 — ghép, không cần chờ duyệt mock
 
-- [ ] **OBS-I1** Ghép F1, F2 vào `feat/obs-v2`; kiểm tra đầy đủ một lần (Opus 5.6).
-- [ ] **OBS-R2** Review backend (Opus 5.6), review frontend (Astra 6.3).
+- [x] **OBS-I1** Ghép F1, F2 vào `feat/obs-v2` (Opus 5.6). CHECK @521de07: tsc 0 lỗi, eslint 0 lỗi và 2 cảnh báo cũ, vitest 69 file 587 test đạt, build mock đạt, test team-core và contracts đạt. Đừng chạy test `team-core` cùng lúc với `tsc` hoặc vitest: nó xóa và dựng lại `dist`.
+- [~] **OBS-R2** Review frontend (Astra 6.3): xong, 15 lỗi đã sửa. Review backend (Opus 5.6): vòng 1 chưa đạt, 18 mục đang sửa.
 
 ## Đợt 3 — sau khi Owner duyệt mock
 
