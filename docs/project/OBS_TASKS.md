@@ -21,8 +21,8 @@ Mục tiêu: Phòng chờ, Cấm chọn, Đội hình, Kết quả và Hiện ga
 
 ## Đợt 1 — song song
 
-- [~] **OBS-M1 Mock** (Opus 5.5): `docs/obs-mock/`, bảng điều khiển máy tính và điện thoại, bốn cảnh. Xong khi Owner duyệt.
-- [~] **OBS-B1 Backend** (Sol 6): migration 27 và test. Không apply Supabase.
+- [~] **OBS-M1 Mock** (Opus 5.5): bản 1 Owner từ chối 24/12 vì xấu, không đúng theme, layout, asset. Đang làm lại (OBS-M2) theo Thiên Quang, `asset/frames` O01–O09 và M08. Xong khi Owner duyệt.
+- [x] **OBS-B1 Backend** (Sol 6): migration 27 và test, nhánh `suThyyy/obs-backend` của repo `customAOV`. Chưa apply Supabase. CHECK: test:broadcast-v2 đạt @14007ce, npm test 47/47 @a877079.
 - [x] **OBS-F1 Nền frontend** (Hydrogen): lõi đồng bộ, `/overlay`, adapter; hiển thị tạm bằng `ScenePlaceholder`.
 - [x] **OBS-F2 Đội hình và dữ liệu mẫu** (Neon).
 - [x] **OBS-R1 Soi contract** (Astra 6.3).
@@ -30,7 +30,7 @@ Mục tiêu: Phòng chờ, Cấm chọn, Đội hình, Kết quả và Hiện ga
 ## Đợt 2 — ghép, không cần chờ duyệt mock
 
 - [x] **OBS-I1** Ghép F1, F2 vào `feat/obs-v2` (Opus 5.6). CHECK @521de07: tsc 0 lỗi, eslint 0 lỗi và 2 cảnh báo cũ, vitest 69 file 587 test đạt, build mock đạt, test team-core và contracts đạt. Đừng chạy test `team-core` cùng lúc với `tsc` hoặc vitest: nó xóa và dựng lại `dist`.
-- [~] **OBS-R2** Review frontend (Astra 6.3): xong, 15 lỗi đã sửa. Review backend (Opus 5.6): vòng 1 chưa đạt, 18 mục đang sửa.
+- [~] **OBS-R2** Review frontend (Astra 6.3): xong, 15 lỗi đã sửa. Review backend (Opus 5.6): đạt sau 3 vòng (18 mục, 5 mục, rồi PM sửa tên và số thứ tự người chơi giải bị đổi khi START).
 
 ## Đợt 3 — sau khi Owner duyệt mock
 
