@@ -342,4 +342,83 @@ describe('useControl', () => {
     })
     expect(result.current.state?.editing?.draft.version).toBe(1)
   })
+
+  it('discards out-of-order editing response for same room even across gameRef changes', async () => {
+    let resolveFirst!: (s: ControlState) => void
+    let resolveSecond!: (s: ControlState) => void
+    let call = 0
+    const api: BroadcastApi = {
+      open: vi.fn(async () => makeControlState(1, 'g-1', 'r-1')),
+      readControl: vi.fn(() => {
+        call += 1
+        return new Promise<ControlState>((resolve) => {
+          if (call === 1) resolveFirst = resolve
+          else resolveSecond = resolve
+        })
+      }),
+      preview: vi.fn(),
+      saveDraft: vi.fn(),
+      command: vi.fn(),
+    }
+
+    const { result } = renderHook(() => useControl({ api, target: { roomId: 'r-1' } }))
+    await flush()
+
+    let p1!: Promise<ControlState | null>
+    let p2!: Promise<ControlState | null>
+    act(() => {
+      p1 = result.current.refresh()
+      p2 = result.current.refresh()
+    })
+
+    // Second read finishes first with game 2 (different gameRef, same revision 1)
+    const game2 = makeControlState(1, 'g-1', 'r-1')
+    game2.editing!.context.gameRef = 'r-1:s-1:2'
+    game2.editing!.gameNumber = 2
+    await act(async () => {
+      resolveSecond(game2)
+      await p2
+    })
+    expect(result.current.state?.editing?.gameNumber).toBe(2)
+
+    // First read finishes late with game 1 -> must NOT pull game 2 back to game 1
+    const game1 = makeControlState(1, 'g-1', 'r-1')
+    game1.editing!.context.gameRef = 'r-1:s-1:1'
+    game1.editing!.gameNumber = 1
+    await act(async () => {
+      resolveFirst(game1)
+      await p1
+    })
+    expect(result.current.state?.editing?.context.gameRef).toBe('r-1:s-1:2')
+    expect(result.current.state?.editing?.gameNumber).toBe(2)
+  })
+
+  it('does not loop refresh when current room selection returns editing null', async () => {
+    const nullState = makeControlState(1, 'g-1', 'room-B')
+    nullState.editing = null
+
+    const api: BroadcastApi = {
+      open: vi.fn(async () => makeControlState(1, 'g-1', 'room-A')),
+      readControl: vi.fn(async () => nullState),
+      preview: vi.fn(),
+      saveDraft: vi.fn(),
+      command: vi.fn(),
+    }
+
+    const { result, unmount } = renderHook(() =>
+      useControl({ api, target: { tournamentId: 't-1' }, initialRoomId: 'room-A' }),
+    )
+    await flush()
+
+    await act(async () => {
+      await result.current.selectRoom('room-B')
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    expect(result.current.state?.editing).toBeNull()
+    expect(api.readControl).toHaveBeenCalledTimes(1)
+
+    unmount()
+  })
 })

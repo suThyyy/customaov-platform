@@ -57,6 +57,8 @@ export function useControl({
   const epochRef = useRef(0)
   const seqRef = useRef(0)
   const appliedSeqRef = useRef(0)
+  const appliedEditingSeqRef = useRef(0)
+  const catchupIssuedForSelectionRef = useRef(false)
   const previewSeqRef = useRef(0)
   const hideGenRef = useRef(0)
   const pendingRef = useRef<Command['action'] | null>(null)
@@ -89,7 +91,7 @@ export function useControl({
         capturedSelectionSeq === selectionSeqRef.current &&
         (selectedRoomIdRef.current === null
           ? capturedRoomId === null
-          : next.editing?.context.roomId === selectedRoomIdRef.current)
+          : next.editing === null || next.editing.context.roomId === selectedRoomIdRef.current)
 
       const channelIsStale = Boolean(
         sameChannel &&
@@ -97,12 +99,14 @@ export function useControl({
             (next.channel.revision === current.channel.revision && seq < appliedSeqRef.current)),
       )
 
-      if (channelIsStale && !selectionMatches) {
+      const editingIsStale = !selectionMatches || seq < appliedEditingSeqRef.current
+
+      if (channelIsStale && editingIsStale) {
         return { applied: false, needsEditingRefresh: false }
       }
 
       let nextEditing = current?.editing ?? null
-      if (selectionMatches) {
+      if (!editingIsStale) {
         if (
           current?.editing &&
           next.editing &&
@@ -113,7 +117,9 @@ export function useControl({
         } else {
           nextEditing = next.editing
         }
+        appliedEditingSeqRef.current = Math.max(appliedEditingSeqRef.current, seq)
       } else if (
+        !selectionMatches &&
         selectedRoomIdRef.current !== null &&
         nextEditing?.context.roomId !== selectedRoomIdRef.current
       ) {
@@ -138,9 +144,13 @@ export function useControl({
 
       const needsEditingRefresh = Boolean(
         !selectionMatches &&
+          !catchupIssuedForSelectionRef.current &&
           selectedRoomIdRef.current !== null &&
           merged.editing?.context.roomId !== selectedRoomIdRef.current,
       )
+      if (needsEditingRefresh) {
+        catchupIssuedForSelectionRef.current = true
+      }
       return { applied: true, needsEditingRefresh }
     },
     [],
@@ -177,7 +187,9 @@ export function useControl({
     const epoch = epochRef.current
     seqRef.current = 0
     appliedSeqRef.current = 0
+    appliedEditingSeqRef.current = 0
     selectionSeqRef.current = 0
+    catchupIssuedForSelectionRef.current = false
     previewSeqRef.current += 1
     pendingRef.current = null
     stateRef.current = null
@@ -279,6 +291,8 @@ export function useControl({
   const selectRoom = useCallback(
     async (roomId: string | null): Promise<ControlState | null> => {
       selectionSeqRef.current += 1
+      appliedEditingSeqRef.current = 0
+      catchupIssuedForSelectionRef.current = false
       selectedRoomIdRef.current = roomId
       setSelectedRoomId(roomId)
       previewSeqRef.current += 1
@@ -332,6 +346,7 @@ export function useControl({
             saved.version >= latest.editing.draft.version
           ) {
             appliedSeqRef.current = Math.max(appliedSeqRef.current, seq)
+            appliedEditingSeqRef.current = Math.max(appliedEditingSeqRef.current, seq)
             const updated: ControlState = {
               ...latest,
               editing: { ...latest.editing, draft: saved },

@@ -499,4 +499,219 @@ describe('mockBroadcast', () => {
       vi.unstubAllGlobals()
     }
   })
+
+  it('keeps HIDE and REVOKE_LINK intact across two adapter instances when interleaved between ACK read and write without Web Locks', async () => {
+    const clock = Date.parse('2026-12-24T00:00:00.000Z')
+    const source: BroadcastSource = {
+      channelId: 'ch-sep',
+      kind: 'room',
+      label: 'Phòng Sep',
+      editing: {
+        context: { roomId: 'r-sep', gameRef: 'r-sep:r1:1' },
+        roundLabel: null,
+        mode: 'NORMAL',
+        bestOf: null,
+        gameNumber: 1,
+        teams: { a: { label: 'A', wins: null }, b: { label: 'B', wins: null } },
+        members: makeTenMembers(),
+        waiting: [],
+        result: null,
+      },
+      matches: [],
+      authorized: true,
+    }
+
+    let uuidSeq = 0
+    const uuid = () => `20000000-0000-4000-8000-${String(++uuidSeq).padStart(12, '0')}`
+    const tabHost = createMockBroadcast({ getSource: () => source, now: () => clock, uuid })
+    const opened = await tabHost.open({ roomId: 'r-sep' })
+    const linked = await tabHost.command('ch-sep', {
+      action: 'ISSUE_LINK',
+      commandId: uuid(),
+      expectedRevision: opened.channel.revision,
+    })
+    const grant = linked.channel.grant!
+    const prev = await tabHost.preview('ch-sep', {
+      context: { roomId: 'r-sep', gameRef: 'r-sep:r1:1' },
+      scene: 'WAITING',
+      swapSides: false,
+      layoutProfile: 'safe-16x9',
+      durationSeconds: null,
+      showCountdown: false,
+    })
+    const pub = await tabHost.command('ch-sep', {
+      action: 'PUBLISH',
+      commandId: uuid(),
+      expectedRevision: linked.channel.revision,
+      context: { roomId: 'r-sep', gameRef: 'r-sep:r1:1' },
+      scene: 'WAITING',
+      swapSides: false,
+      layoutProfile: 'safe-16x9',
+      durationSeconds: null,
+      showCountdown: false,
+      sourceVersion: prev.sourceVersion,
+    })
+
+    // Simulate another tab (independent storage wrapper, no Web Locks):
+    // HIDE runs right after ACK reads the channel and before ACK writes presence.
+    let injectAction: 'HIDE' | 'REVOKE_LINK' | null = 'HIDE'
+    const tabOutputStorage: Storage = {
+      get length() {
+        return localStorage.length
+      },
+      clear: () => localStorage.clear(),
+      key: (i) => localStorage.key(i),
+      removeItem: (k) => localStorage.removeItem(k),
+      setItem: (k, v) => localStorage.setItem(k, v),
+      getItem: (k) => {
+        const val = localStorage.getItem(k)
+        if (injectAction && k === 'customaov.broadcast.v2.channel.ch-sep' && val) {
+          const action = injectAction
+          injectAction = null
+          // Mutate channel directly as another tab completing HIDE/REVOKE before ACK writes
+          const ch = JSON.parse(val)
+          ch.revision += 1
+          if (action === 'HIDE') {
+            ch.published = { ...ch.published, presentation: null, replayPresentationId: null }
+          } else {
+            localStorage.removeItem(`customaov.broadcast.v2.grant.${grant}`)
+            ch.grant = null
+            ch.published = null
+          }
+          localStorage.setItem(k, JSON.stringify(ch))
+        }
+        return val
+      },
+    }
+
+    const tabOutput = createMockBroadcast({
+      getSource: () => null,
+      now: () => clock,
+      uuid,
+      storage: tabOutputStorage,
+    })
+
+    await tabOutput.read(
+      grant,
+      -1,
+      { clientId: 'obs-sep', renderedRevision: pub.channel.revision, state: 'rendered' },
+      new AbortController().signal,
+    )
+
+    // HIDE from tabHost must NOT be overwritten by tabOutput's ACK write
+    const afterHide = await tabHost.readControl('ch-sep', null)
+    expect(afterHide.channel.revision).toBe(pub.channel.revision + 1)
+    expect(afterHide.published?.presentation).toBeNull()
+
+    // Same interleaving with REVOKE_LINK: grant stays null and outputs stays empty
+    injectAction = 'REVOKE_LINK'
+    await tabOutput.read(
+      grant,
+      -1,
+      { clientId: 'obs-sep', renderedRevision: pub.channel.revision, state: 'rendered' },
+      new AbortController().signal,
+    )
+    const afterRevoke = await tabHost.readControl('ch-sep', null)
+    expect(afterRevoke.channel.grant).toBeNull()
+    expect(afterRevoke.outputs).toEqual([])
+  })
+
+  it('does not write storage or lose draft when preview runs before roster exists and checks context first', async () => {
+    const clock = Date.parse('2026-12-24T00:00:00.000Z')
+    const members = makeTenMembers()
+    let source: BroadcastSource = {
+      channelId: 'ch-prev',
+      kind: 'room',
+      label: 'Phòng Preview',
+      editing: {
+        context: { roomId: 'r-prev', gameRef: 'r-prev:r1:1' },
+        roundLabel: null,
+        mode: 'COMPETITIVE',
+        bestOf: 3,
+        gameNumber: 1,
+        teams: { a: { label: 'A', wins: 0 }, b: { label: 'B', wins: 0 } },
+        members,
+        waiting: [],
+        result: null,
+      },
+      matches: [],
+      authorized: true,
+    }
+
+    let setItemCalls = 0
+    const spyStorage: Storage = {
+      get length() {
+        return localStorage.length
+      },
+      clear: () => localStorage.clear(),
+      key: (i) => localStorage.key(i),
+      getItem: (k) => localStorage.getItem(k),
+      removeItem: (k) => localStorage.removeItem(k),
+      setItem: (k, v) => {
+        setItemCalls += 1
+        localStorage.setItem(k, v)
+      },
+    }
+
+    const api = createMockBroadcast({ getSource: () => source, now: () => clock, storage: spyStorage })
+    await api.open({ roomId: 'r-prev' })
+    await api.saveDraft('ch-prev', {
+      gameRef: 'r-prev:r1:1',
+      version: 0,
+      slots: members.map((m) => ({
+        memberId: m.memberId,
+        lane: m.lane ?? null,
+        hero: m.memberId === 'a-0' ? 'Nakroth' : m.hero ?? null,
+      })),
+    })
+
+    // Series created (gameRef changed), but roster is temporarily empty -> must NOT wipe draft
+    source = {
+      ...source,
+      editing: {
+        ...source.editing!,
+        context: { roomId: 'r-prev', gameRef: 'series-1:1' },
+        previousGameRef: 'r-prev:r1:1',
+        members: [],
+      },
+    }
+
+    const callsBefore = setItemCalls
+    // Wrong context must fail with CONTEXT_CHANGED before touching draft
+    await expect(
+      api.preview('ch-prev', {
+        context: { roomId: 'r-prev', gameRef: 'stale-ref' },
+        scene: 'WAITING',
+        swapSides: false,
+        layoutProfile: 'safe-16x9',
+        durationSeconds: null,
+        showCountdown: false,
+      }),
+    ).rejects.toMatchObject({ code: 'CONTEXT_CHANGED' })
+
+    // Preview with new context + roster assigned must compute on copy without writing storage
+    source = {
+      ...source,
+      editing: { ...source.editing!, members },
+    }
+    const prev = await api.preview('ch-prev', {
+      context: { roomId: 'r-prev', gameRef: 'series-1:1' },
+      scene: 'LINEUP',
+      swapSides: false,
+      layoutProfile: 'safe-16x9',
+      durationSeconds: 10,
+      showCountdown: true,
+    })
+    expect(setItemCalls).toBe(callsBefore)
+    expect(prev.content?.scene).toBe('LINEUP')
+    if (prev.content?.scene === 'LINEUP') {
+      expect(prev.content.payload.slots.find((s) => s.name === 'A1')?.hero).toBe('Nakroth')
+    }
+
+    // Now readControl migrates once under lock when roster has members
+    const migrated = await api.readControl('ch-prev', null)
+    expect(migrated.editing?.draft.gameRef).toBe('series-1:1')
+    expect(migrated.editing?.draft.version).toBe(1)
+    expect(migrated.editing?.draft.slots.find((s) => s.memberId === 'a-0')?.hero).toBe('Nakroth')
+  })
 })

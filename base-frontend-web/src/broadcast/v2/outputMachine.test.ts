@@ -410,4 +410,63 @@ describe('outputMachine', () => {
     })
     expect(frameState.visibility).toBe('visible')
   })
+
+  it('suppresses fullscreen presentationId after 9s outage even when PARSE_ERROR cleared presentation earlier', () => {
+    let state = createInitialOutputState(0)
+    const waiting: Presentation = {
+      scene: 'WAITING',
+      presentationId: 'w-parse-sup',
+      startsAt: '2026-12-24T00:00:00.000Z',
+      expiresAt: null,
+      payload: {
+        eventLabel: 'Giải',
+        roundLabel: null,
+        gameNumber: 1,
+        bestOf: 3,
+        blue: { label: 'A', wins: 0, logoKey: null },
+        red: { label: 'B', wins: 0, logoKey: null },
+        mode: 'neutral',
+        capacity: 10,
+        slots: [],
+        reserveCount: 0,
+      },
+    }
+
+    state = reduceOutputState(state, {
+      type: 'ENVELOPE',
+      nowMs: 0,
+      envelope: {
+        status: 'ok',
+        schemaVersion: SCHEMA_VERSION,
+        revision: 4,
+        serverNow: '2026-12-24T00:00:00.000Z',
+        presentation: waiting,
+      },
+    })
+    expect(state.visibility).toBe('visible')
+
+    // PARSE_ERROR clears presentation before 9s outage completes
+    state = reduceOutputState(state, { type: 'PARSE_ERROR', nowMs: 1000 })
+    expect(state.presentation).toBeNull()
+    expect(state.visibility).toBe('error')
+
+    // 9s outage passes -> must record w-parse-sup as suppressed
+    state = reduceOutputState(state, { type: 'REQUEST_ERROR', nowMs: 9000 })
+    expect(state.connection).toBe('lost')
+    expect(state.suppressedPresentationId).toBe('w-parse-sup')
+
+    // Reconnect full sync (-1) brings back w-parse-sup -> must stay suppressed, NOT visible!
+    state = reduceOutputState(state, {
+      type: 'ENVELOPE',
+      nowMs: 10_000,
+      envelope: {
+        status: 'ok',
+        schemaVersion: SCHEMA_VERSION,
+        revision: 4,
+        serverNow: '2026-12-24T00:00:10.000Z',
+        presentation: waiting,
+      },
+    })
+    expect(state.visibility).toBe('suppressed')
+  })
 })

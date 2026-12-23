@@ -29,6 +29,7 @@ export type { BroadcastSource, BroadcastSourceMatch, BroadcastSourceTarget, GetB
 
 const CHANNEL_PREFIX = 'customaov.broadcast.v2.channel.'
 const GRANT_PREFIX = 'customaov.broadcast.v2.grant.'
+const PRESENCE_PREFIX = 'customaov.broadcast.v2.presence.'
 const OUTPUT_TTL_MS = 60_000
 const MAX_OUTPUTS = 8
 const MAX_COMMAND_RECEIPTS = 50
@@ -112,14 +113,14 @@ function buildTeamViews(
   return swapSides ? { blue: bSide, red: aSide } : { blue: aSide, red: bSide }
 }
 
-function migrateDraftInRecord(
+function buildMigratedDraft(
   record: StoredChannel,
   match: BroadcastSourceMatch,
-): boolean {
-  if (record.drafts[match.context.gameRef]) return false
-  if (!match.previousGameRef) return false
+): LineupDraft | null {
+  if (record.drafts[match.context.gameRef]) return null
+  if (!match.previousGameRef || match.members.length === 0) return null
   const prevDraft = record.drafts[match.previousGameRef]
-  if (!prevDraft) return false
+  if (!prevDraft) return null
 
   const prevSlotMap = new Map(prevDraft.slots.map((s) => [s.memberId, s]))
   const migratedSlots: DraftSlot[] = match.members.map((m) => {
@@ -129,12 +130,21 @@ function migrateDraftInRecord(
       : { memberId: m.memberId, lane: null, hero: null }
   })
 
-  record.drafts[match.context.gameRef] = {
+  return {
     gameRef: match.context.gameRef,
     version: prevDraft.version,
     slots: migratedSlots,
     updatedAt: prevDraft.updatedAt,
   }
+}
+
+function migrateDraftInRecord(
+  record: StoredChannel,
+  match: BroadcastSourceMatch,
+): boolean {
+  const migrated = buildMigratedDraft(record, match)
+  if (!migrated || !match.previousGameRef) return false
+  record.drafts[match.context.gameRef] = migrated
   delete record.drafts[match.previousGameRef]
   return true
 }
@@ -473,10 +483,44 @@ export function createMockBroadcast(
     return JSON.parse(raw) as StoredChannel
   }
 
+  function clearPresenceForGrant(grant: string | null): void {
+    if (!grant) return
+    const storage = getStorage()
+    const prefix = `${PRESENCE_PREFIX}${grant}.`
+    const keysToRemove: string[] = []
+    for (let i = 0; i < storage.length; i++) {
+      const k = storage.key(i)
+      if (k && k.startsWith(prefix)) keysToRemove.push(k)
+    }
+    for (const k of keysToRemove) {
+      storage.removeItem(k)
+    }
+  }
+
+  function loadOutputsForGrant(grant: string | null, nowMs: number): OutputPresence[] {
+    if (!grant) return []
+    const storage = getStorage()
+    const prefix = `${PRESENCE_PREFIX}${grant}.`
+    const items: OutputPresence[] = []
+    for (let i = 0; i < storage.length; i++) {
+      const k = storage.key(i)
+      if (!k || !k.startsWith(prefix)) continue
+      const raw = storage.getItem(k)
+      if (!raw) continue
+      try {
+        items.push(JSON.parse(raw) as OutputPresence)
+      } catch {
+        // ignore malformed entry
+      }
+    }
+    return pruneOutputs(items, nowMs)
+  }
+
   function saveChannel(record: StoredChannel, prevGrant: string | null): void {
     const storage = getStorage()
     if (prevGrant && prevGrant !== record.grant) {
       storage.removeItem(`${GRANT_PREFIX}${prevGrant}`)
+      clearPresenceForGrant(prevGrant)
     }
     if (record.grant) {
       storage.setItem(`${GRANT_PREFIX}${record.grant}`, record.id)
@@ -511,7 +555,7 @@ export function createMockBroadcast(
     nowMs: number,
   ): ControlState {
     const serverNow = new Date(nowMs).toISOString()
-    const outputs = pruneOutputs(record.outputs, nowMs)
+    const outputs = loadOutputsForGrant(record.grant, nowMs)
 
     const editing: ControlState['editing'] = editingMatch
       ? {
@@ -641,6 +685,7 @@ export function createMockBroadcast(
       const initialMatch = resolveEditingMatch(initialSource, roomId)
       if (
         initialMatch?.previousGameRef &&
+        initialMatch.members.length > 0 &&
         !initialRecord.drafts[initialMatch.context.gameRef] &&
         initialRecord.drafts[initialMatch.previousGameRef]
       ) {
@@ -659,33 +704,16 @@ export function createMockBroadcast(
     },
 
     async preview(channelId, request) {
-      const initialSource = requireAuthorizedSource({ channelId, roomId: request.context.roomId })
-      const initialRecord = loadChannel(channelId)
-      if (!initialRecord) throw new BroadcastApiError('NOT_FOUND')
-      const initialMatch = resolveEditingMatch(initialSource, request.context.roomId)
-      if (!initialMatch) throw new BroadcastApiError('NOT_FOUND')
-      if (
-        initialMatch.previousGameRef &&
-        !initialRecord.drafts[initialMatch.context.gameRef] &&
-        initialRecord.drafts[initialMatch.previousGameRef]
-      ) {
-        return withLock(channelId, () => {
-          const source = requireAuthorizedSource({ channelId, roomId: request.context.roomId })
-          const record = loadChannel(channelId)
-          if (!record) throw new BroadcastApiError('NOT_FOUND')
-          const match = resolveEditingMatch(source, request.context.roomId)
-          if (!match) throw new BroadcastApiError('NOT_FOUND')
-          if (migrateDraftInRecord(record, match)) {
-            saveChannel(record, record.grant)
-          }
-          checkContextForScene(match, request.scene, request.context)
-          const draft = resolveInitialDraft(match, record.drafts[match.context.gameRef])
-          return buildPreview(source, match, draft, request)
-        })
-      }
-      checkContextForScene(initialMatch, request.scene, request.context)
-      const draft = resolveInitialDraft(initialMatch, initialRecord.drafts[initialMatch.context.gameRef])
-      return buildPreview(initialSource, initialMatch, draft, request)
+      const source = requireAuthorizedSource({ channelId, roomId: request.context.roomId })
+      const record = loadChannel(channelId)
+      if (!record) throw new BroadcastApiError('NOT_FOUND')
+      const match = resolveEditingMatch(source, request.context.roomId)
+      if (!match) throw new BroadcastApiError('NOT_FOUND')
+      checkContextForScene(match, request.scene, request.context)
+      const draft =
+        buildMigratedDraft(record, match) ??
+        resolveInitialDraft(match, record.drafts[match.context.gameRef])
+      return buildPreview(source, match, draft, request)
     },
 
     async saveDraft(channelId, draftInput) {
@@ -967,22 +995,27 @@ export function createMockBroadcast(
           ack.renderedRevision <= record.revision &&
           VALID_OUTPUT_STATES.has(ack.state)
         ) {
-          const existing = record.outputs.find((o) => o.clientId === ack.clientId)
-          if (!existing || ack.renderedRevision >= existing.renderedRevision) {
-            const nextOutputs = pruneOutputs(
-              [
-                ...record.outputs.filter((o) => o.clientId !== ack.clientId),
-                {
-                  clientId: ack.clientId,
-                  lastSeenAt: serverNow,
-                  renderedRevision: ack.renderedRevision,
-                  state: ack.state,
-                },
-              ],
-              nowMs,
-            )
-            record.outputs = nextOutputs
-            saveChannel(record, record.grant)
+          const storage = getStorage()
+          if (storage.getItem(`${GRANT_PREFIX}${grant}`) === channelId) {
+            const presenceKey = `${PRESENCE_PREFIX}${grant}.${ack.clientId}`
+            let existing: OutputPresence | null = null
+            const existingRaw = storage.getItem(presenceKey)
+            if (existingRaw) {
+              try {
+                existing = JSON.parse(existingRaw) as OutputPresence
+              } catch {
+                existing = null
+              }
+            }
+            if (!existing || ack.renderedRevision >= existing.renderedRevision) {
+              const entry: OutputPresence = {
+                clientId: ack.clientId,
+                lastSeenAt: serverNow,
+                renderedRevision: ack.renderedRevision,
+                state: ack.state,
+              }
+              storage.setItem(presenceKey, JSON.stringify(entry))
+            }
           }
         }
 

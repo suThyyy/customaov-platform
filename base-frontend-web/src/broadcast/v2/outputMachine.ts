@@ -22,6 +22,7 @@ export interface OutputMachineState {
   visibility: OutputVisibility
   connection: ConnectionHealth
   suppressedPresentationId: string | null
+  lastFullscreenPresentationId: string | null
   clockSync: ClockSync | null
   lastServerNowMs: number | null
   lastClockMs: number
@@ -57,6 +58,7 @@ export function createInitialOutputState(nowMs: number): OutputMachineState {
     visibility: 'idle',
     connection: 'ok',
     suppressedPresentationId: null,
+    lastFullscreenPresentationId: null,
     clockSync: null,
     lastServerNowMs: null,
     lastClockMs: nowMs,
@@ -168,12 +170,15 @@ function applySignalHealth(state: OutputMachineState, nowMs: number): OutputMach
 
   if (outageMs >= LOST_SIGNAL_MS) {
     const pres = state.presentation
-    if (pres && isFullscreenScene(pres.scene)) {
+    const fullscreenId =
+      (pres && isFullscreenScene(pres.scene) ? pres.presentationId : null) ??
+      state.lastFullscreenPresentationId
+    if (fullscreenId) {
       return {
         ...state,
         connection: 'lost',
-        visibility: 'suppressed',
-        suppressedPresentationId: pres.presentationId,
+        visibility: state.visibility === 'error' ? 'error' : 'suppressed',
+        suppressedPresentationId: fullscreenId,
         committedRevision: null,
         committedPresentationId: null,
       }
@@ -203,6 +208,7 @@ function checkExpiryOnState(state: OutputMachineState, nowMs: number): OutputMac
       presentation: null,
       visibility: 'hidden',
       suppressedPresentationId: null,
+      lastFullscreenPresentationId: null,
       committedRevision: null,
       committedPresentationId: null,
     }
@@ -289,6 +295,8 @@ export function reduceOutputState(state: OutputMachineState, event: OutputEvent)
         ...nextBase,
         presentation: null,
         visibility: nextBase.visibility === 'suppressed' ? 'suppressed' : 'hidden',
+        lastFullscreenPresentationId:
+          nextBase.visibility === 'suppressed' ? nextBase.lastFullscreenPresentationId : null,
         committedRevision: null,
         committedPresentationId: null,
       }
@@ -365,6 +373,7 @@ export function reduceOutputState(state: OutputMachineState, event: OutputEvent)
           visibility: envelope.status,
           connection: 'ok',
           suppressedPresentationId: null,
+          lastFullscreenPresentationId: null,
           lastSuccessAtMs: nowMs,
           consecutiveFailures: 0,
           revokedPollCount: nextCount,
@@ -422,6 +431,7 @@ export function reduceOutputState(state: OutputMachineState, event: OutputEvent)
             presentation: null,
             visibility: 'hidden',
             suppressedPresentationId: null,
+            lastFullscreenPresentationId: null,
             needsFullSync: false,
             committedRevision: null,
             committedPresentationId: null,
@@ -458,6 +468,7 @@ export function reduceOutputState(state: OutputMachineState, event: OutputEvent)
             presentation: null,
             visibility: 'hidden',
             suppressedPresentationId: null,
+            lastFullscreenPresentationId: null,
             errorRevision: null,
             needsFullSync: false,
             committedRevision: null,
@@ -486,6 +497,7 @@ export function reduceOutputState(state: OutputMachineState, event: OutputEvent)
           presentation: null,
           visibility: 'hidden',
           suppressedPresentationId: null,
+          lastFullscreenPresentationId: null,
           committedRevision: null,
           committedPresentationId: null,
         }
@@ -497,14 +509,16 @@ export function reduceOutputState(state: OutputMachineState, event: OutputEvent)
           presentation: null,
           visibility: 'hidden',
           suppressedPresentationId: null,
+          lastFullscreenPresentationId: null,
           committedRevision: null,
           committedPresentationId: null,
         }
       }
 
       // Suppressed fullscreen scene stays suppressed across SKIP_INTRO (same presentationId).
+      const fullscreen = isFullscreenScene(envelope.presentation.scene)
       const staysSuppressed =
-        isFullscreenScene(envelope.presentation.scene) &&
+        fullscreen &&
         nextBase.suppressedPresentationId === envelope.presentation.presentationId
 
       const keepsCommit =
@@ -517,6 +531,7 @@ export function reduceOutputState(state: OutputMachineState, event: OutputEvent)
         presentation: envelope.presentation,
         visibility: staysSuppressed ? 'suppressed' : 'visible',
         suppressedPresentationId: staysSuppressed ? nextBase.suppressedPresentationId : null,
+        lastFullscreenPresentationId: fullscreen ? envelope.presentation.presentationId : null,
         committedRevision: keepsCommit ? nextBase.committedRevision : null,
         committedPresentationId: keepsCommit ? nextBase.committedPresentationId : null,
       }
