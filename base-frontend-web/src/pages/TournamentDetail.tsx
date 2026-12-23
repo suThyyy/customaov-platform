@@ -606,7 +606,7 @@ function MatchBox({ match, final, onPlay }: { match: BracketMatch; final?: boole
       className={cn(
         'w-full rounded-btn border p-3',
         final
-          ? 'border-gold/90 bg-[linear-gradient(180deg,var(--color-gold-tint),var(--color-surface))] shadow-[0_0_24px_-4px_rgb(242_180_99/0.55)]'
+          ? 'border-gold/90 bg-[linear-gradient(180deg,var(--color-gold-tint),var(--color-surface))] shadow-[0_0_24px_-4px_color-mix(in_srgb,var(--color-gold)_55%,transparent)]'
           : 'border-line-strong/70 bg-surface-2/95',
       )}
     >

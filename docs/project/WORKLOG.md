@@ -2,6 +2,15 @@
 
 Mục mới thêm lên đầu.
 
+## 22/12/2026 · Claude (Opus 5.6) · S1–S6 Màn Super Admin
+
+- Backend `customAOV`, nhánh `feat/super-admin-rpc`: `_24` tài khoản, quyền, nhật ký, bảo trì; `_25` cấu hình có phiên bản; `_26` kiểm duyệt, thông báo. Mọi lệnh quản trị đòi Super Admin và xác thực hai bước (`aal2`); khóa tài khoản, bảo trì, công tắc chặn bằng trigger nên áp dụng cho mọi đường ghi. Contract: `docs/PLATFORM_ADMIN_CONTRACT.md`. Chưa apply Supabase.
+- Frontend, nhánh `feat/super-admin`: 8 màn ở `/platform-admin`, trang nhận quyền, nút chuông thật, thanh thông báo và bảo trì, ẩn tính năng khi tắt công tắc. Màu viết cứng chuyển sang token để đổi bộ màu ăn toàn web.
+- Database chưa có RPC mới hoặc mất mạng thì web dùng cấu hình mặc định trong code, trang công khai vẫn chạy.
+- Kiểm tra FE: typecheck PASS; lint 0 lỗi, 2 warning cũ; vitest 64 file, 632 test PASS; build mode mock và supabase PASS. Trình duyệt (mock): `e2e-super-admin` (mới, 21 màn × 390/768/1280/1440), `e2e-roles`, `e2e-auth`, `e2e-invite` PASS. Bốn kịch bản e2e khác FAIL giống hệt ở `origin/dev`, ghi ở Việc phát sinh.
+- Kiểm tra BE trên Postgres local: `test:platform-admin` (506), `npm test`, `test:room-flow`, `test:community`, `test:room-discovery`, `test:release-10-12`, `test:foundation`, `test:admin-correction`, `test:room-modes`, `test:audit`, `test:concurrency`, `test:phase3` PASS.
+- Chưa kiểm: đăng nhập và TOTP trên Supabase thật.
+
 ## 15/12/2026 · Claude (Opus 5.5) + Codex + Antigravity · A1–A3 Trang giới thiệu và đại chiêu
 
 - Codex (A1): spec `docs/product/ULTIMATE_SPLIT_ANIMATION.md`, `src/components/domain/ultimate-split/` (Thần trận · Ilumia, Triệu hồi hắc ám · Evita; `splitOptimal5v5` seed cố định; Bỏ qua, autoplay, giảm chuyển động), khối CSS `ULTIMATE SPLIT (demo)` cuối `index.css`, `scripts/record-ultimate-gif.mjs`, 2 GIF 720px ~185KB.

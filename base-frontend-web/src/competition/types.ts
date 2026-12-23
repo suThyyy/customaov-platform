@@ -119,6 +119,7 @@ export const states = {
   READY: 'Sẵn sàng',
   IN_PROGRESS: 'Đang thi đấu',
   COMPLETED: 'Đã kết thúc',
+  CANCELLED: 'Đã hủy',
 }
 export type Settings = {
   name: string
@@ -148,7 +149,10 @@ export type EventData = Settings & {
   matches: Match[]
   standings: Standing[]
   mock_fixture?: true
+  cancelled_at?: string | null
 }
+/** Completed and cancelled tournaments never change again. */
+export const isOver = (t: Pick<EventData, 'state'>) => t.state === 'COMPLETED' || t.state === 'CANCELLED'
 export type Award = {
   tournament_id: string
   account_id: string

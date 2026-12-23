@@ -4,6 +4,7 @@ import { ButtonLink } from '../components/ui/Button'
 import { Card } from '../components/ui/primitives'
 import UltimateSplitDemo from '../components/domain/ultimate-split/UltimateSplitDemo'
 import { PageHeader } from '../components/layout/PageHeader'
+import { limitOf } from '../platform/store'
 
 const shot = (name: string) => `/about/${name}`
 
@@ -227,7 +228,7 @@ export default function About() {
         >
           <ul className="flex list-disc flex-col gap-2 pl-6">
             <li>Lập bang, xin vào nhóm kín, duyệt thành viên, phân quyền quản trị.</li>
-            <li>Lên lịch kèo, đăng ký theo thứ tự, đủ chỗ thì vào dự bị. Người đầu tiên bấm Vào phòng từ 15 phút trước giờ hẹn sẽ mở phòng.</li>
+            <li>Lên lịch kèo, đăng ký theo thứ tự, đủ chỗ thì vào dự bị. Người đầu tiên bấm Vào phòng từ {limitOf('early')} phút trước giờ hẹn sẽ mở phòng.</li>
             <li>Bảng <strong>Xếp hạng</strong> và mục <strong>Đã đấu</strong> lấy từ các ván đã xác nhận.</li>
           </ul>
         </Feature>

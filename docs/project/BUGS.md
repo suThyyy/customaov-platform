@@ -2,6 +2,20 @@
 
 Mục mới thêm lên đầu. Tìm ở đây trước khi sửa lỗi.
 
+## 22/12/2026 · Trang quản trị tràn ngang ở 390px dù menu đã cuộn riêng
+
+- Triệu chứng: cả trang cuộn ngang thêm 16px trên điện thoại.
+- Nguyên nhân: chữ `sr-only` trong menu có `position: absolute`, vùng cuộn không có `relative` nên chữ này thoát ra ngoài vùng cuộn và đẩy rộng trang.
+- Cách sửa: thêm `relative` vào `nav` có `overflow-x-auto`.
+- Phòng tránh: vùng `overflow-x-auto` nào cũng đi kèm `relative` (đã có trong `AGENTS.md` cho bảng).
+
+## 22/12/2026 · Đổi bộ màu nhưng nhiều chỗ vẫn vàng
+
+- Triệu chứng: đổi màu nhấn ở Giao diện, nút Chia đội, bóng đổ, viền, đường nối nhánh đấu vẫn giữ màu cũ.
+- Nguyên nhân: mã màu viết thẳng trong CSS và component thay vì dùng token.
+- Cách sửa: chuyển sang token hoặc `color-mix` với token.
+- Phòng tránh: không viết mã màu vàng ngoài chỗ định nghĩa token; đổi bộ màu rồi xem lại màn mới làm.
+
 ## 11/12/2026 · Mô tả chiêu của Bright, Edras bị mất chữ
 
 - Triệu chứng: mô tả có chỗ trống, ví dụ "gây thêm X số lần thành sát thương chuẩn".

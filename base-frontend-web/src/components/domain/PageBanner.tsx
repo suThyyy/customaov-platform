@@ -36,7 +36,7 @@ export function PageBanner({
       />
       <div
         aria-hidden
-        className="absolute inset-0 -z-10 bg-[radial-gradient(120%_80%_at_70%_100%,rgb(242_180_99/0.10),transparent_60%)]"
+        className="absolute inset-0 -z-10 bg-[radial-gradient(120%_80%_at_70%_100%,color-mix(in_srgb,var(--color-gold)_10%,transparent),transparent_60%)]"
       />
       {/* < 1024: chữ phủ lên ảnh → phủ thêm lớp tối để chữ phụ đạt AA (Còn tồn #5, đo điểm ảnh ở Phase 5) */}
       <div aria-hidden className="absolute inset-0 -z-10 bg-[rgb(17_19_26/0.8)] lg:hidden" />

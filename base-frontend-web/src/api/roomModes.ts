@@ -5,6 +5,8 @@ import { readRoomModesCapabilities } from './supabase/roomModesFoundation'
 import { readHeroCatalog } from './supabase/series'
 import { changeRoomModesDemo, createEventRoomDemo, createRoomModesDemo, createSampleRoomDemo, emptyRoomModesDemo, invitePreviewDemo, lobbyCodeDemo, participateRoomModesDemo, ROOM_DEMO_HEROES, roomModesHistory, type RoomModesDemo } from '../mocks/roomModes'
 import { findRoom, SAMPLE_ROOM_IDS } from '../mocks/rooms'
+import { platformMessage } from '../platform/errors'
+import { visibleHeroes } from '../platform/store'
 import type { RoomV2Action, RoomV2Actor, RoomV2Config, RoomV2Detail, RoomV2History, RoomV2InvitePreview, RoomV2LobbyCode, RoomV2State } from './roomModesTypes'
 
 const KEY = 'customaov.room-modes-demo.v2'
@@ -21,6 +23,12 @@ function save(store: RoomModesDemo) {
   localStorage.setItem(KEY, JSON.stringify(store))
   window.dispatchEvent(new Event(EVENT))
 }
+/** Mock only: the Super Admin demo works on the same store. */
+export const roomDemoStore = { load, save, loadWithSamples: () => { SAMPLE_ROOM_IDS.forEach(hasDemoRoom); return load() } }
+/** Same checks the server runs before any Room write, with the same Vietnamese messages. */
+async function guard(check: (guards: typeof import('../mocks/platformAdmin')) => void): Promise<void> {
+  try { check(await import('../mocks/platformAdmin')) } catch (e) { throw new Error(platformMessage(e) ?? (e as Error).message) }
+}
 /** Sample rooms are copied into the demo store on first visit. No event: this runs while the route renders. */
 function hasDemoRoom(roomId: string): boolean {
   const store = load(), sample = SAMPLE_ROOM_IDS.has(roomId) ? findRoom(roomId) : undefined
@@ -32,6 +40,8 @@ function hasDemoRoom(roomId: string): boolean {
 async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await getSupabaseClient().rpc(name, args)
   if (error) {
+    const platform=platformMessage(error)
+    if(platform)throw new Error(platform)
     if(error.code==='40001')throw new Error('Phòng vừa thay đổi. Hãy tải lại trạng thái rồi thao tác lại.')
     if(error.code==='42501')throw new Error('Bạn không còn quyền truy cập hoặc điều hành phòng này.')
     const raw=error.message??''
@@ -85,6 +95,7 @@ export function demoRoomSummaries(viewerId:string):import('./types').Room[]{
 }
 export async function participateRoomV2(actor:RoomV2Actor,roomId:string,action:'join'|'leave'|'queue',name=''):Promise<void>{
   if(DATA_SOURCE==='mock'){
+    await guard(g=>g.assertCanWrite(actor.id))
     const apply=()=>save(participateRoomModesDemo(load(),actor,roomId,action,name))
     if(navigator.locks)await navigator.locks.request(KEY,apply);else apply()
     return
@@ -103,8 +114,11 @@ export function localRoomModesEnabled(roomId?:string):boolean|null {
 }
 export async function createRoomV2(actor: RoomV2Actor, config: RoomV2Config, commandId: string, hostName?: string): Promise<string> {
   if (DATA_SOURCE === 'mock') {
-    const apply=()=>save(createRoomModesDemo(load(),actor,config,commandId,hostName))
-    if(navigator.locks)await navigator.locks.request(KEY,apply);else apply()
+    const apply=async()=>{
+      if(!load().rooms[commandId])await guard(g=>g.assertCanCreateRoom(actor.id))
+      save(createRoomModesDemo(load(),actor,config,commandId,hostName))
+    }
+    if(navigator.locks)await navigator.locks.request(KEY,apply);else await apply()
     return commandId
   }
   if (!await roomModesEnabled()) throw new Error('Backend chưa bật hợp đồng phòng v2.')
@@ -123,6 +137,7 @@ export async function commandRoomV2(actor: RoomV2Actor, roomId: string, version:
   if (DATA_SOURCE === 'mock') {
     // Serialize cross-tab read/modify/write when the browser provides Web Locks.
     const apply=async()=>{
+      await guard(g=>g.assertCanWrite(actor.id,action.kind==='confirm'))
       const store=load()
       if(action.kind==='batch' && !store.receipts[roomId+':'+commandId]){
         const { readCommunity }=await import('./community')
@@ -190,7 +205,7 @@ export async function detailGameV2(gameId: string): Promise<RoomV2Detail> {
   if (!state?.series || !game) throw new Error('Không tìm thấy trận.')
   return {game,series:state.series,roster:{game_id:gameId,room_id:state.room.id,source_version:2,snapshot_origin:'game_start_v2',players:state.gamePlayers.filter(p=>p.game_id===gameId)},provenance:'HOST_REPORTED',verification:'UNVERIFIED',revisions:[]}
 }
-export const heroesRoomV2=async():Promise<string[]>=>DATA_SOURCE==='mock' ? ROOM_DEMO_HEROES : readHeroCatalog()
+export const heroesRoomV2=async():Promise<string[]>=>DATA_SOURCE==='mock' ? visibleHeroes(ROOM_DEMO_HEROES) : readHeroCatalog()
 export function subscribeRoomV2(roomId: string, refresh:()=>void,connection?:(status:'connecting'|'connected'|'disconnected')=>void):()=>void {
   const reconnect=()=>refresh()
   window.addEventListener('online',reconnect)

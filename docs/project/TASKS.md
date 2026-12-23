@@ -117,11 +117,11 @@ Làm theo thứ tự V6 → V1 → V2 → V3 → V4 → V5. Vì các nhánh trư
   - File: `ScheduleTab.tsx`, `CommunityDetail.tsx` (Cần xử lý), `communityUi.ts`, `src/api/community.ts`, `src/api/communityTypes.ts`, `src/mocks/communityFlow.ts` và test, `scripts/e2e-community.mjs`.
   - Xong khi: đạt tiêu chí 1–7 của `EVENT_PROPOSAL_FLOW.md` ở mode mock; thẻ `Tham gia kèo` (`HomeGuest.tsx`) đổi mô tả sang câu có "đề xuất kèo" (mục 7 của `PLATFORM_ADMIN_FLOW.md`); khổ 390 và 1280; trình duyệt còn dữ liệu mock cũ vẫn mở được trang.
   - Kiểm tra: kiểm tra FE; `e2e-community.mjs` có thêm đoạn đề xuất, duyệt, từ chối, rút.
-- [ ] **V4 — Cấp quyền Admin: SQL**
+- [x] **V4 — Cấp quyền Admin: SQL** (gộp vào S1, 22/12/2026; migration là `_24`, không phải `_14`)
   - File: `db/migrations/20261211_14_platform_role_admin.sql`, test mới `tests/platform-role-admin.postgres.mjs` và script `test:platform-role-admin`, preflight và postflight trong `db/verification/`.
   - Xong khi: đạt tiêu chí 1–6 của `PLATFORM_ADMIN_FLOW.md`. Không apply.
   - Kiểm tra: `npm test`, `npm run test:platform-role-admin`, `npm run test:room-modes`.
-- [ ] **V5 — Cấp quyền Admin: giao diện và mock** (phụ thuộc V4)
+- [x] **V5 — Cấp quyền Admin: giao diện và mock** (gộp vào S1, 22/12/2026)
   - File: `src/pages/PlatformAdmin.tsx` mới, `src/App.tsx`, `src/api/platformAdmin.ts` mới, `src/mocks/platformAccounts.ts` mới và test, `scripts/e2e-roles.mjs`.
   - Xong khi: đúng mục 5 của `PLATFORM_ADMIN_FLOW.md`, đạt tiêu chí 7.
   - Kiểm tra: kiểm tra FE; `e2e-roles.mjs` có thêm đoạn cấp và thu quyền.
@@ -154,7 +154,7 @@ Làm theo thứ tự V6 → V1 → V2 → V3 → V4 → V5. Vì các nhánh trư
   - File: `src/pages/wiki/`, `scripts/e2e-wiki.mjs`.
   - Xong khi: đạt tiêu chí 4 và 6.
   - Kiểm tra: như G5.
-- [ ] **G7 — Thêm Evita vào danh mục tướng** (SQL, làm lúc nào cũng được)
+- [ ] **G7 — Thêm Evita vào danh mục tướng** (không cần SQL riêng nữa: sau khi apply `_25`, Super Admin thêm ở Danh mục > Tướng)
   - File: migration số kế tiếp trong `customAOV`, test; Owner duyệt apply riêng.
   - Xong khi: Evita chọn được trong phòng; G1 báo khớp 130 tướng.
   - Kiểm tra: `npm test`, `npm run test:room-flow`.
@@ -176,6 +176,20 @@ Owner yêu cầu 15/12/2026: trang kể chuyện dự án cho người ngoài, g
   - Kiểm tra: kiểm tra FE; Playwright 4 khổ ở mode mock.
 - [ ] **A4 — Đưa đại chiêu vào app thật** (sau A1, chờ Owner duyệt spec): Chia đội nhanh, Phòng (`TeamReveal`), Chế độ trình chiếu.
 
+## Giai đoạn 3E — Super Admin
+
+Đặc tả: `SUPER_ADMIN_PROPOSAL.md`, mock `docs/flow-mock/super-admin.html`. Owner duyệt và yêu cầu làm 22/12/2026, trước G2–G4 và V2–V3. FE: nhánh `feat/super-admin`, code ở `src/platform/`, `src/pages/platform-admin/`, `src/api/platformAdmin.ts`, `src/api/platformPublic.ts`, `src/mocks/platformAdmin.ts`. BE: nhánh `feat/super-admin-rpc`, contract `docs/PLATFORM_ADMIN_CONTRACT.md` trong `customAOV`.
+
+- [x] **S1 — Tài khoản và quyền:** cấp, thu quyền Admin; link mời; cấm chat, khóa; xác thực hai bước; nhật ký (`_24`).
+- [x] **S2 — Cài đặt:** công tắc, giới hạn, bảo trì (`_24`, `_25`).
+- [x] **S3 — Danh mục:** điểm rank, mâm, tướng, trang bị, ngọc, phù hiệu, phép (`_25`).
+- [x] **S4 — Giao diện:** bộ màu, logo, chữ, khối trang chủ, ảnh, chân trang; có xem trước và quay lại bản cũ (`_25`).
+- [x] **S5 — Kiểm duyệt:** báo cáo, khóa cộng đồng, đóng phòng, hủy giải, gán lại người phụ trách (`_26`).
+- [x] **S6 — Thông báo:** thông báo hệ thống, hộp thư ở nút chuông (`_26`).
+- [ ] **S7 — Apply `_24`–`_26` lên Supabase** (chờ Owner duyệt riêng)
+  - Trước khi apply: viết preflight, postflight như `release_10_12`; bật TOTP trong Supabase Auth.
+  - Xong khi: postflight PASS; Owner đăng nhập, cài TOTP và mở được `/platform-admin` trên Preview.
+
 ## Giai đoạn 4 — Hoàn thiện
 
 - [ ] **F1 — Rà toàn app:** chữ theo `COPY-STANDARD.md`, responsive 390/768/1280/1440, bàn phím, focus, contrast.
@@ -187,6 +201,12 @@ Owner yêu cầu 15/12/2026: trang kể chuyện dự án cho người ngoài, g
 
 ## Việc phát sinh
 
+- [ ] Bốn kịch bản `e2e-community`, `e2e-quick-team`, `e2e-room-flow`, `e2e-room-modes-v2` FAIL cả ở `origin/dev` (040085a): kịch bản cũ hơn giao diện. Cần viết lại theo màn hiện tại.
+- [ ] User vẫn tạo được giải: `create_tournament` không kiểm tra vai nền tảng (Owner bảo làm sau).
+- [ ] Số liệu người chơi, phòng, giải ở trang chủ là số bịa (`src/mocks/home.ts`): đếm số thật hoặc ẩn.
+- [ ] Đổi chữ Chủ, Quản trị cộng đồng thành Trưởng, Phó cộng đồng ở web (chờ Owner). Chưa chốt Phó có được sửa tên, nội quy, chế độ tham gia không.
+- [ ] Cấp Super Admin cho Huy Hoàng (chạy trong database, chờ Owner).
+- [ ] Trang bị, ngọc, phù hiệu, phép sửa ở Danh mục mới chỉ được lưu; nối vào Bách khoa khi làm G5, G6.
 - [ ] Thêm mục mới của bản 29/09/2026 mà trang học viện Garena chưa có: trang bị Vô ảnh tiễn, Khiên Thánh Quang (chưa rõ giá); phù hiệu Sân nhà, Cứu viện; phép Dịch chuyển. Chỉ số và ảnh ở [thông báo cập nhật](https://lienquan.garena.vn/chi-tiet-ban-cap-nhat-vet-nut-thoi-khong-29-09-2026/). Nên làm trước G6.
 - [x] Sửa header chồng chữ, thông báo che hộp thoại, tab Cộng đồng, phòng mẫu dùng giao diện cũ (11/12/2026).
 - [x] Vai trò theo Huy Hoàng: chỉ Admin tạo phòng, cộng đồng, giải đấu (11/12/2026).

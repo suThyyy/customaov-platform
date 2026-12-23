@@ -5,6 +5,7 @@ import { communityErrorText, openEventRoom } from '../../../api/community'
 import { COMMUNITY_LIMITS, EVENT_PLAYERS, type CommunityAction, type CommunityActor, type CommunityEvent, type CommunityEventFormat, type CommunityEventInput, type CommunitySnapshot } from '../../../api/communityTypes'
 import { useToast } from '../../../context/AppContext'
 import { cn } from '../../../lib/cn'
+import { limitOf } from '../../../platform/store'
 import { Button } from '../../ui/Button'
 import { Modal } from '../../ui/Modal'
 import { Badge } from '../../ui/primitives'
@@ -141,7 +142,7 @@ function EventCard({ snap, ev, uid, hero, expanded, onToggle, busy, onRsvp, onEn
         : open === 'yes' && <Button variant={primary} disabled={busy} onClick={onEnter}>{manage ? 'Mở phòng' : 'Vào phòng'}</Button>}
       {!live && rsvpControls}
       {hero && <Button size="sm" variant="outline" onClick={onShare}>{live ? 'Mời vào phòng' : 'Chia sẻ kèo'}</Button>}
-      {open === 'later' && <span className="text-sm text-fg-muted">Phòng mở từ 15 phút trước giờ hẹn.</span>}
+      {open === 'later' && <span className="text-sm text-fg-muted">Phòng mở từ {limitOf('early')} phút trước giờ hẹn.</span>}
     </div>}
     {changing && !live && st.kind === 'going' && <div className="flex flex-wrap gap-2 rounded-btn bg-surface-2 p-3">
       <Button size="sm" variant="outline" disabled={busy} onClick={() => { setChanging(false); onRsvp('reserve') }}>Chuyển sang dự bị</Button>

@@ -1,0 +1,27 @@
+import art from '../lib/thienQuangArt.json'
+
+const files = import.meta.glob<string>('../../asset/skins/**/*.{jpg,jpeg,png,webp,avif}', { eager: true, query: '?url', import: 'default' })
+/** "01-Dau-an-Viet/01-Lauriel-Lac-Than.jpg" → bundled URL. */
+export const SKINS: Record<string, string> = Object.fromEntries(Object.entries(files).map(([path, url]) => [path.replace('../../asset/skins/', ''), url]))
+
+const NAMES: Record<string, string> = {
+  '01': 'Lauriel Lạc thần', '02': 'Volkath Xung thiên thần tướng', '03': 'Ilumia Thiên nữ áo dài', '04': 'Veres Men Lam Hồn Gốm', '05': 'Bright Kỳ Lân Soái', '06': 'Laville Kim quy thần vương',
+  '07': 'Natalya Mị muốn đi chơi', '08': 'Grakk Màu cờ sắc áo', '09': 'Natalya Nghệ nhân lân', '10': 'Nakroth Lôi Quang Sứ', '11': 'Triệu Vân Minh Chung Long Đế', '12': 'Airi Bích hải thánh nữ',
+  '13': 'Tulen Hoả thần long tộc', '14': 'Yena Trấn Yêu Thần Lộc', '15': "Tel'Annas Thiên Vũ Thần Long", '16': 'Florentino Hỏa diệm Thần Long', '17': 'Violet Thần long tỷ tỷ', '18': 'Liliana Lưu Thủy Thần Long',
+  '19': 'Murad Chí tôn thần kiếm', '20': 'Butterfly Ninh Tần', '21': 'Ilumia Lưỡng Nghi Long Hậu', '22': 'Aoi Lam Hải quận chúa', '23': 'Tulen Chí tôn kiếm tiên', '24': 'Krixi Uyên Ương Mộng Điệp',
+  '25': 'Zata Chí tôn Tà Phượng', '26': 'Violet Vọng nguyệt Long Cơ', '27': 'Murad Thiên Luân Kiếm Thánh', '28': 'Nakroth Quán quân', '29': 'Florentino Quán quân', '30': 'Allain Lân sư Vũ thần',
+  '31': 'Alice bé du xuân', '32': 'Yan Nghệ nhân trung thu', '33': 'Zip Dây tơ hồng', '34': 'Thane Dũng sĩ Diệt Yêu', '35': 'Hayate Tu Di Thánh Đế', '36': 'Ignis Vì sao con khóc',
+}
+const fileOf = (path: string) => path.split('/').pop() ?? ''
+export function skinName(path: unknown): string {
+  if (typeof path !== 'string' || !path) return 'Ảnh mặc định'
+  return NAMES[fileOf(path).slice(0, 2)] ?? fileOf(path).replace(/^\d+-|\.\w+$/g, '').replace(/-/g, ' ')
+}
+export type ArtPlacement = keyof typeof art
+/** Picture and focal points for a placement; a replacement reuses the focal points tuned for the same picture. */
+export function artOf(placement: ArtPlacement, override?: string): { path: string; desktop: string; mobile: string } {
+  const own = art[placement] as [string, number, string, string]
+  if (!override || !SKINS[override] || override === own[0]) return { path: own[0], desktop: own[2], mobile: own[3] }
+  const tuned = (Object.values(art) as [string, number, string, string][]).find(a => a[0] === override)
+  return { path: override, desktop: tuned?.[2] ?? '50% 20%', mobile: tuned?.[3] ?? '50% 20%' }
+}

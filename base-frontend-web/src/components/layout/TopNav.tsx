@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Bell, ChevronDown, Plus, Search } from 'lucide-react'
+import { ChevronDown, Plus, Search } from 'lucide-react'
 import { cn } from '../../lib/cn'
-import { useAuth, useToast } from '../../context/AppContext'
+import { useAuth } from '../../context/AppContext'
+import { useAppConfig } from '../../platform/store'
+import { NotificationBell } from './NotificationBell'
 import { ButtonLink } from '../ui/Button'
 import { Brand } from './Brand'
 import { Container } from './Container'
@@ -23,7 +25,7 @@ const iconBtn =
  */
 export function TopNav() {
   const { loggedIn, canOrganize } = useAuth()
-  const { comingSoon } = useToast()
+  const { settings } = useAppConfig()
   const { pathname, hash } = useLocation()
   const [searchOpen, setSearchOpen] = useState(false)
   const closeSearch = useCallback(() => setSearchOpen(false), [])
@@ -82,19 +84,11 @@ export function TopNav() {
 
           {loggedIn ? (
             <>
+              <NotificationBell className={iconBtn} />
               {/* Bọc wrapper để ẩn ở mobile (tránh xung đột `hidden` với `inline-flex`/`grid` của nút) */}
               <div className="hidden items-center gap-2 md:flex">
-                <button
-                  type="button"
-                  onClick={() => comingSoon('Thông báo')}
-                  aria-label="Thông báo (có thông báo mới)"
-                  className={iconBtn}
-                >
-                  <Bell size={21} aria-hidden strokeWidth={1.8} />
-                  <span aria-hidden className="absolute top-2.5 right-3 size-2 rounded-full bg-notify ring-2 ring-sidebar" />
-                </button>
                 {/* Viền vàng (không đặc) để mỗi màn chỉ còn 1 nút vàng chính nằm trong nội dung trang */}
-                {canOrganize && <ButtonLink
+                {canOrganize && settings.room && <ButtonLink
                   to="/rooms/new"
                   variant="gold-outline"
                   aria-label="Tạo phòng"
@@ -111,11 +105,11 @@ export function TopNav() {
               <ButtonLink to={loginHref('login', pathname === '/' ? undefined : pathname)} variant="ghost" className="h-10">
                 Đăng nhập
               </ButtonLink>
-              <div className="hidden sm:block">
+              {settings.reg && <div className="hidden sm:block">
                 <ButtonLink to={loginHref('register', pathname === '/' ? undefined : pathname)} variant="gold-outline" className="h-10">
                   Đăng ký
                 </ButtonLink>
-              </div>
+              </div>}
             </>
           )}
         </div>

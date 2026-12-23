@@ -19,14 +19,14 @@ try {
       await persona.selectOption(role)
       await page.waitForURL('**/dashboard')
       await page.goto(base + '/rooms/new', { waitUntil: 'networkidle' })
-      if (role === 'user') assert.match(await page.getByRole('alert').innerText(),/không có quyền/)
-      else assert.match(await page.locator('h1').innerText(),/Tạo phòng/)
+      if (role === 'user') assert.match(await page.getByRole('alert').innerText(),/không có quyền/i)
+      else assert.match(await page.locator('h1').innerText(),/Tạo phòng/i)
       checks++
       await page.reload({ waitUntil: 'networkidle' })
       assert.equal(await persona.inputValue(),role); checks++
       await page.goto(base + '/platform-admin', { waitUntil: 'networkidle' })
-      if (role === 'super_admin') assert.match(await page.locator('h1').innerText(),/Quản trị nền tảng/)
-      else assert.match(await page.getByRole('alert').innerText(),/không có quyền/)
+      if (role === 'super_admin') assert.match(await page.locator('h1').innerText(),/Tổng quan/i)
+      else assert.match(await page.getByRole('alert').innerText(),/không có quyền/i)
       checks++
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),false,`${role} ${width}px overflow`); checks++
     }
@@ -45,7 +45,7 @@ try {
     for (const role of ['user','admin','super_admin']) {
       await persona.selectOption(role)
       await page.goto(base + '/quick-team', { waitUntil: 'networkidle' })
-      assert.match(await page.locator('h1').innerText(),/Chia đội nhanh/); checks++
+      assert.match(await page.locator('h1').innerText(),/Chia đội nhanh/i); checks++
     }
     if (width === 1280) {
       // No home card may send a plain user to the missing-permission screen.

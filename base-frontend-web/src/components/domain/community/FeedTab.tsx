@@ -2,10 +2,12 @@ import { useState } from 'react'
 import { Heart, MessageSquare } from 'lucide-react'
 import { COMMUNITY_LIMITS, type CommunityAction, type CommunityActor, type CommunityPost, type CommunitySnapshot } from '../../../api/communityTypes'
 import { cn } from '../../../lib/cn'
+import { useAppConfig } from '../../../platform/store'
 import { Button } from '../../ui/Button'
 import { Modal } from '../../ui/Modal'
 import { Badge } from '../../ui/primitives'
 import { field, panel } from './CommunityList'
+import { useSendReport } from './useSendReport'
 import { ago, isManagerRole, nameOf } from './communityUi'
 
 type Run = (action: CommunityAction, ok?: string) => Promise<boolean>
@@ -14,7 +16,8 @@ type Op = Extract<CommunityAction, { type: 'moderate_post' }>['op']
 export function FeedTab({ snap, actor, run, busy }: { snap: CommunitySnapshot; actor: CommunityActor | null; run: Run; busy: boolean }) {
   const manager = isManagerRole(snap.my_role)
   const [body, setBody] = useState(''), [announce, setAnnounce] = useState(false), [open, setOpen] = useState(false)
-  const [reporting, setReporting] = useState<CommunityPost | null>(null)
+  const [reporting, setReporting] = useState<CommunityPost | null>(null), [comment, setComment] = useState<string | null>(null)
+  const postLimit = useAppConfig().settings.post, sendReport = useSendReport()
   const post = async () => {
     if (!body.trim()) return
     const pending = snap.moderated && !manager
@@ -24,21 +27,25 @@ export function FeedTab({ snap, actor, run, busy }: { snap: CommunitySnapshot; a
     {snap.my_role && <section className={cn(panel, 'space-y-3')} aria-label="Đăng bài">
       {!open ? <button type="button" onClick={() => setOpen(true)} className={cn(field, 'text-left text-fg-muted')}>Chia sẻ điều gì đó với cộng đồng…</button> : <>
         <label className="block"><span className="sr-only">Nội dung bài viết</span>
-          <textarea autoFocus className={field} rows={4} maxLength={COMMUNITY_LIMITS.post} value={body} onChange={e => setBody(e.target.value)} placeholder="Chia sẻ điều gì đó với cộng đồng…" /></label>
+          <textarea autoFocus className={field} rows={4} maxLength={postLimit} value={body} onChange={e => setBody(e.target.value)} placeholder="Chia sẻ điều gì đó với cộng đồng…" /></label>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-sm text-fg-muted">{body.length}/{COMMUNITY_LIMITS.post}{snap.moderated && !manager ? ' · Bài sẽ hiện sau khi được duyệt' : ''}</span>
+          <span className="text-sm text-fg-muted">{body.length}/{postLimit}{snap.moderated && !manager ? ' · Bài sẽ hiện sau khi được duyệt' : ''}</span>
           {manager && <label className="flex gap-2 text-sm"><input type="checkbox" checked={announce} onChange={e => setAnnounce(e.target.checked)} />Đăng là thông báo (tự ghim)</label>}
         </div>
-        <div className="flex justify-end gap-2"><Button variant="ghost" onClick={() => { setOpen(false); setBody('') }}>Hủy</Button><Button variant="outline" disabled={busy || !body.trim()} onClick={() => void post()}>Đăng bài</Button></div>
+        <div className="flex justify-end gap-2"><Button variant="ghost" onClick={() => { setOpen(false); setBody('') }}>Hủy</Button><Button variant="outline" disabled={busy || !body.trim() || body.trim().length > postLimit} onClick={() => void post()}>Đăng bài</Button></div>
       </>}
     </section>}
     {!snap.posts.length ? <div className={cn(panel, 'space-y-2 text-center')}><h2 className="text-lg font-semibold">Chưa có bài viết nào</h2><p className="text-fg-muted">Hãy là người đầu tiên chia sẻ với cộng đồng.</p></div>
-      : snap.posts.map(p => <PostCard key={p.id} snap={snap} post={p} uid={actor?.id} manager={manager} run={run} busy={busy} onReport={() => setReporting(p)} />)}
-    {reporting && <ReportDialog busy={busy} onClose={() => setReporting(null)} onSend={async reason => { if (await run({ type: 'report_post', post_id: reporting.id, reason }, 'Đã gửi báo cáo cho quản trị viên.')) setReporting(null) }} />}
+      : snap.posts.map(p => <PostCard key={p.id} snap={snap} post={p} uid={actor?.id} manager={manager} run={run} busy={busy} onReport={() => setReporting(p)} onReportComment={setComment} />)}
+    {comment && <ReportDialog title="Báo cáo bình luận" hint="Super Admin của CustomAOV sẽ xem báo cáo của bạn." busy={sendReport.busy} onClose={() => setComment(null)}
+      onSend={async reason => { if (await sendReport.send('comment', comment, reason)) setComment(null) }} />}
+    {reporting && <ReportDialog title="Báo cáo bài viết" hint="Chủ và quản trị viên cộng đồng sẽ xem báo cáo của bạn." busy={busy} onClose={() => setReporting(null)} onSend={async reason => { if (await run({ type: 'report_post', post_id: reporting.id, reason }, 'Đã gửi báo cáo cho quản trị viên.')) setReporting(null) }} />}
   </div>
 }
 
-function PostCard({ snap, post: p, uid, manager, run, busy, onReport }: { snap: CommunitySnapshot; post: CommunityPost; uid?: string; manager: boolean; run: Run; busy: boolean; onReport: () => void }) {
+function PostCard({ snap, post: p, uid, manager, run, busy, onReport, onReportComment }: {
+  snap: CommunitySnapshot; post: CommunityPost; uid?: string; manager: boolean; run: Run; busy: boolean; onReport: () => void; onReportComment: (id: string) => void
+}) {
   const [showComments, setShowComments] = useState(false), [comment, setComment] = useState('')
   const mod = (op: Op, ok: string) => void run({ type: 'moderate_post', post_id: p.id, op }, ok)
   const mine = p.author_id === uid, published = p.status === 'published'
@@ -70,8 +77,11 @@ function PostCard({ snap, post: p, uid, manager, run, busy, onReport }: { snap: 
     {showComments && published && <div className="space-y-3 border-t border-line pt-3">
       {p.comments.map(c => <div key={c.id} className="flex min-w-0 items-start justify-between gap-2 rounded-btn bg-surface-2 p-3">
         <p className="min-w-0 text-sm break-words"><strong>{nameOf(snap, c.author_id)}</strong> <span className="text-fg-muted">· {ago(c.created_at)}</span><br />{c.body}</p>
-        {(c.author_id === uid || manager) && <Button size="sm" variant="ghost" className="shrink-0 text-danger" aria-label={`Xóa bình luận của ${nameOf(snap, c.author_id)}`} disabled={busy}
-          onClick={() => void run({ type: 'delete_comment', post_id: p.id, comment_id: c.id }, 'Đã xóa bình luận.')}>Xóa</Button>}
+        <span className="flex shrink-0">
+          {snap.my_role && c.author_id !== uid && <Button size="sm" variant="ghost" aria-label={`Báo cáo bình luận của ${nameOf(snap, c.author_id)}`} onClick={() => onReportComment(c.id)}>Báo cáo</Button>}
+          {(c.author_id === uid || manager) && <Button size="sm" variant="ghost" className="text-danger" aria-label={`Xóa bình luận của ${nameOf(snap, c.author_id)}`} disabled={busy}
+            onClick={() => void run({ type: 'delete_comment', post_id: p.id, comment_id: c.id }, 'Đã xóa bình luận.')}>Xóa</Button>}
+        </span>
       </div>)}
       {snap.my_role && <form className="flex gap-2" onSubmit={async e => { e.preventDefault(); if (comment.trim() && await run({ type: 'comment', post_id: p.id, body: comment.trim() })) setComment('') }}>
         <label className="min-w-0 flex-1"><span className="sr-only">Viết bình luận</span><input className={cn(field, 'h-10 py-0')} maxLength={COMMUNITY_LIMITS.comment} placeholder="Viết bình luận…" value={comment} onChange={e => setComment(e.target.value)} /></label>
@@ -80,13 +90,14 @@ function PostCard({ snap, post: p, uid, manager, run, busy, onReport }: { snap: 
   </article>
 }
 
-function ReportDialog({ busy, onClose, onSend }: { busy: boolean; onClose: () => void; onSend: (reason: string) => void }) {
+
+export function ReportDialog({ title, hint, busy, onClose, onSend }: { title: string; hint: string; busy: boolean; onClose: () => void; onSend: (reason: string) => void }) {
   const reasons = ['Quảng cáo hoặc lừa đảo', 'Ngôn từ xúc phạm', 'Không liên quan đến cộng đồng']
   const [reason, setReason] = useState(reasons[0]), [other, setOther] = useState('')
   const text = reason === 'other' ? other.trim() : reason
-  return <Modal open onClose={onClose} title="Báo cáo bài viết">
+  return <Modal open onClose={onClose} title={title}>
     <form className="space-y-3" onSubmit={e => { e.preventDefault(); if (text) onSend(text) }}>
-      <p className="text-sm text-fg-muted">Chủ và quản trị viên cộng đồng sẽ xem báo cáo của bạn.</p>
+      <p className="text-sm text-fg-muted">{hint}</p>
       {[...reasons, 'other'].map(r => <label key={r} className="flex gap-2"><input type="radio" name="reason" checked={reason === r} onChange={() => setReason(r)} />{r === 'other' ? 'Lý do khác' : r}</label>)}
       {reason === 'other' && <label className="block"><span className="sr-only">Lý do</span><input className={field} maxLength={COMMUNITY_LIMITS.report} value={other} onChange={e => setOther(e.target.value)} placeholder="Nhập lý do" /></label>}
       <div className="flex justify-end gap-2"><Button variant="ghost" onClick={onClose}>Hủy</Button><Button type="submit" variant="outline" disabled={busy || !text}>Gửi báo cáo</Button></div>

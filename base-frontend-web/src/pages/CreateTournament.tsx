@@ -348,7 +348,7 @@ export default function CreateTournament() {
                     className={cn(
                       'flex min-h-11 items-center gap-3 rounded-btn border px-2 text-left text-base whitespace-nowrap transition-colors lg:w-full',
                       active
-                        ? 'border-gold/70 bg-[linear-gradient(90deg,rgb(242_180_99/0.28),rgb(242_180_99/0.08))] font-semibold'
+                        ? 'border-gold/70 bg-[linear-gradient(90deg,color-mix(in_srgb,var(--color-gold)_28%,transparent),color-mix(in_srgb,var(--color-gold)_8%,transparent))] font-semibold'
                         : 'border-transparent enabled:hover:bg-white/[0.04]',
                       locked && 'cursor-not-allowed text-fg-muted',
                     )}
@@ -951,7 +951,7 @@ function OptionCards<T extends string>({
               'relative flex min-h-16 min-w-0 cursor-pointer items-center gap-3 rounded-btn border py-2 pr-8 pl-3 transition-colors',
               'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold',
               on
-                ? 'border-gold/80 bg-[linear-gradient(135deg,rgb(242_180_99/0.16),rgb(242_180_99/0.04))]'
+                ? 'border-gold/80 bg-[linear-gradient(135deg,color-mix(in_srgb,var(--color-gold)_16%,transparent),color-mix(in_srgb,var(--color-gold)_4%,transparent))]'
                 : 'border-line-strong bg-black/20 hover:border-white/30',
             )}
           >

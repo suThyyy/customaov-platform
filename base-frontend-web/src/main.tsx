@@ -4,6 +4,9 @@ import './index.css'
 import './thienQuang.css'
 import './layouts.css'
 import { lazy, Suspense } from 'react'
+import { startAppConfig } from './platform/store'
+
+startAppConfig()
 const App = location.pathname==='/obs'
   ? lazy(()=>import('./broadcast/Broadcast').then(m=>({default:m.Source})))
   : lazy(()=>import('./App'))

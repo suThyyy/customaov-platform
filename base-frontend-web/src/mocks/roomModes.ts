@@ -1,6 +1,7 @@
 import type { RoomV2Action, RoomV2Actor, RoomV2Config, RoomV2Detail, RoomV2History, RoomV2InvitePreview, RoomV2LobbyCode, RoomV2State } from '../api/roomModesTypes'
 import { roomFullTitle } from './rooms'
 import type { Room } from './types'
+import { visibleHeroes } from '../platform/store'
 
 export const ROOM_DEMO_HEROES = ['Heino', 'Krixi', 'Yorn', 'Violet', 'Valhein', 'Alice', 'Thane', 'Mina', 'Zuka', 'Nakroth',
   'Omen', 'Florentino', 'Richter', 'Murad', 'Keera', 'Aoi', 'Liliana', 'Tulen', 'Hayate', 'Elsu', 'Gildur', 'Aya']
@@ -179,12 +180,12 @@ export function changeRoomModesDemo(store: RoomModesDemo, actor: RoomV2Actor, ro
     const roster = s.gamePlayers.filter(p => p.game_id === game.id)
     if (action.kind === 'assign') {
       if (action.mode === 'automatic' && game.auto_generated) throw new Error('Đã tạo tự động cho trận này.')
-      const lanes = ['top','jungle','mid','adc','support'] as const
-      const rows = action.mode === 'automatic' ? (['a','b'] as const).flatMap(team => roster.filter(p => p.team === team).map((p,i) => ({ member_id: p.member_id, hero: ROOM_DEMO_HEROES[i], lane: lanes[i] }))) : action.players ?? []
+      const lanes = ['top','jungle','mid','adc','support'] as const, heroes = visibleHeroes(ROOM_DEMO_HEROES)
+      const rows = action.mode === 'automatic' ? (['a','b'] as const).flatMap(team => roster.filter(p => p.team === team).map((p,i) => ({ member_id: p.member_id, hero: heroes[i], lane: lanes[i] }))) : action.players ?? []
       const seen = new Set<string>(); const members = new Set<string>()
       for (const row of rows) {
         const p = roster.find(p => p.member_id === row.member_id)
-        if (!p || members.has(row.member_id) || row.hero && !ROOM_DEMO_HEROES.includes(row.hero) || row.lane && !lanes.includes(row.lane)) throw new Error('Phân công không hợp lệ.')
+        if (!p || members.has(row.member_id) || row.hero && !heroes.includes(row.hero) || row.lane && !lanes.includes(row.lane)) throw new Error('Phân công không hợp lệ.')
         members.add(row.member_id)
         for (const [field,value] of [['hero',row.hero],['lane',row.lane]]) if (value) {
           const id = `${p.team}:${field}:${value}`

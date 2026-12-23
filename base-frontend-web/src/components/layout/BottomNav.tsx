@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router-dom'
 import { cn } from '../../lib/cn'
 import { useAuth } from '../../context/AppContext'
+import { useAppConfig } from '../../platform/store'
 import { bottomNavItems } from './nav'
 
 /**
@@ -10,6 +11,7 @@ import { bottomNavItems } from './nav'
  */
 export function BottomNav() {
   const { loggedIn, canOrganize } = useAuth()
+  const { settings } = useAppConfig()
   const { pathname, hash } = useLocation()
 
   return (
@@ -18,7 +20,7 @@ export function BottomNav() {
       className="fixed inset-x-0 bottom-0 z-[60] border-t border-line bg-sidebar pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       <ul className="grid h-[var(--bottom-nav-h)] grid-cols-6">
-        {bottomNavItems(loggedIn, canOrganize).map((item) => {
+        {bottomNavItems(loggedIn, canOrganize && settings.room).map((item) => {
           const Icon = item.icon
           const active = item.isActive?.(pathname, hash) ?? false
           return (

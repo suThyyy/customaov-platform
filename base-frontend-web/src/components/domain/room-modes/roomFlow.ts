@@ -1,5 +1,6 @@
-import { DEFAULT_BALANCE_LEVEL, DEFAULT_TIER_SCORES, splitTeams5v5 } from '@customaov/team-core'
-import { RANK_CATALOG, rankLabel } from '../../../features/quick-team/model'
+import { DEFAULT_BALANCE_LEVEL, splitTeams5v5 } from '@customaov/team-core'
+import { rankLabel } from '../../../features/quick-team/model'
+import { rankScore, tierScore } from '../../../platform/store'
 import type { RoomV2State } from '../../../api/roomModesTypes'
 import type { GameLane, Side } from '../../../api/supabase/series'
 
@@ -27,9 +28,7 @@ export const winTarget = (bo: number) => Math.floor(bo / 2) + 1
 /** Declared weight of a tier key ("1"–"5") or rank id; null when not chosen. */
 export function levelScore(mode: SplitTool, value: string | null | undefined): number | null {
   if (!value) return null
-  if (mode === 'tier') return ['1', '2', '3', '4', '5'].includes(value) ? (DEFAULT_TIER_SCORES as Record<string, number>)[value] ?? null : null
-  if (mode === 'rank') return RANK_CATALOG.find(r => r[0] === value)?.[2] ?? null
-  return null
+  return mode === 'tier' ? tierScore(value) : mode === 'rank' ? rankScore(value) : null
 }
 export const levelText = (mode: SplitTool, value: string | null | undefined) =>
   mode === 'tier' ? (levelScore(mode, value) !== null ? `Tier ${value}` : 'Chưa chọn') : rankLabel(value ?? '') || 'Chưa chọn'

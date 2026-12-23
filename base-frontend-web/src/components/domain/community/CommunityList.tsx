@@ -7,6 +7,7 @@ import { COMMUNITY_LIMITS, type CommunityActor, type CommunityJoinMode, type Com
 import { useAuth, useToast } from '../../../context/AppContext'
 import { normalizeVi } from '../../../lib/text'
 import { cn } from '../../../lib/cn'
+import { useAppConfig } from '../../../platform/store'
 import { PageHeader } from '../../layout/PageHeader'
 import { loginHref } from '../../layout/nav'
 import { Button, ButtonLink } from '../../ui/Button'
@@ -46,7 +47,7 @@ export function CommunityNotice({ actor }: { actor: CommunityActor | null }) {
 
 export function CommunityList({ actor }: { actor: CommunityActor | null }) {
   const { list, error, reload } = useCommunityList(actor)
-  const { notify } = useToast(), navigate = useNavigate(), { canOrganize } = useAuth()
+  const { notify } = useToast(), navigate = useNavigate(), { canOrganize } = useAuth(), { settings } = useAppConfig()
   const mine = useMemo(() => (list ?? []).filter(c => c.my_role), [list])
   const covers = useMemo(() => new Map((list ?? []).map(c => [c.id, communityCovers[Array.from(c.id).reduce((n,ch)=>n+ch.charCodeAt(0),0) % communityCovers.length]])), [list])
   const [tab, setTab] = useState<'mine' | 'discover' | null>(null)
@@ -70,7 +71,7 @@ export function CommunityList({ actor }: { actor: CommunityActor | null }) {
 
   return <div className="min-w-0 space-y-6">
     <PageHeader art="communities" title="Cộng đồng" description="Tìm đồng đội, hẹn kèo 5v5 và theo dõi bảng xếp hạng."
-      actions={canOrganize && !owned && <ButtonLink to="/communities/new" variant={mine.length ? 'outline' : 'primary'} leftIcon={<Plus size={16} aria-hidden />}>Tạo cộng đồng</ButtonLink>} />
+      actions={canOrganize && settings.comm && !owned &&<ButtonLink to="/communities/new" variant={mine.length ? 'outline' : 'primary'} leftIcon={<Plus size={16} aria-hidden />}>Tạo cộng đồng</ButtonLink>} />
     <CommunityNotice actor={actor} />
 
     {invites.length > 0 && <section aria-label="Lời mời tham gia cộng đồng" className={cn(panel, 'space-y-3 border-gold/40')}>

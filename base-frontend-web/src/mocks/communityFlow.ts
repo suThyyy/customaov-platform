@@ -372,7 +372,7 @@ export function changeCommunityDemo(store: CommunityDemo, actor: CommunityActor 
 export interface EventRoomPlan { roomId: string; eventId: string; name: string; hostId: string; hostName: string; format: CommunityEvent['format']; players: { user_id: string; name: string }[] }
 
 /** open_event_room: returns the plan when a new room must be created, else the existing room id. */
-export function openEventRoomDemo(store: CommunityDemo, actor: CommunityActor | null, eventId: string, newRoomId: string, now = new Date()): { store: CommunityDemo; roomId: string; plan: EventRoomPlan | null } {
+export function openEventRoomDemo(store: CommunityDemo, actor: CommunityActor | null, eventId: string, newRoomId: string, now = new Date(), openMinutes = EVENT_ROOM_OPEN_MINUTES): { store: CommunityDemo; roomId: string; plan: EventRoomPlan | null } {
   const uid = signedIn(actor)
   const ev = store.events.find(e => e.id === eventId) ?? fail('not_found')
   const c = live(store, ev.community_id)
@@ -382,7 +382,7 @@ export function openEventRoomDemo(store: CommunityDemo, actor: CommunityActor | 
   if (!manager && ev.host_id !== uid && !rsvped) fail('not_allowed')
   if (ev.room_id) return { store, roomId: ev.room_id, plan: null }
   if (ev.status !== 'scheduled') fail('invalid_state')
-  if (!manager && Date.parse(ev.starts_at) - now.getTime() > EVENT_ROOM_OPEN_MINUTES * 60_000) fail('too_early')
+  if (!manager && Date.parse(ev.starts_at) - now.getTime() > openMinutes * 60_000) fail('too_early')
   const s = clone(store), e = s.events.find(x => x.id === eventId)!
   e.room_id = newRoomId
   if (e.recurring) {

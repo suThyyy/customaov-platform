@@ -3,6 +3,7 @@ import { control, readSignal, scenes, type Op, type Scene, type Frame, type Sign
 import { Button } from '../components/ui/Button'
 import { Insignia } from '../components/domain/RoomStage'
 import { ArtBackdrop, type ArtPlacement } from '../components/domain/ArtBackdrop'
+import { useAppConfig } from '../platform/store'
 
 const sceneArt: Partial<Record<Scene, ArtPlacement>> = {
   wait: 'obs-wait',
@@ -81,6 +82,7 @@ function Canvas({frame:f}:{frame:Frame}){
 }
 export function Source(){
   const [frame,set]=useState<Frame|null>(null)
+  const {obs}=useAppConfig().settings
   useEffect(()=>{
     let generation=0,timer=0
     async function poll(version:number){
@@ -96,6 +98,7 @@ export function Source(){
     window.addEventListener('hashchange',switchLink)
     return ()=>{generation++;clearTimeout(timer);window.removeEventListener('hashchange',switchLink)}
   },[])
+  if(!obs)return <main className="obs-source"><section className="tq-signal tq-art-panel wait"><ArtBackdrop placement="obs-wait"/><strong className="signal-title">Tạm dừng phát sóng</strong></section></main>
   return <main className="obs-source">{frame&&<Canvas key={frame.scene} frame={frame}/>}</main>
 }
 export function Studio({input}:{input:Input}){
