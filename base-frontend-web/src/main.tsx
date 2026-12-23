@@ -15,7 +15,18 @@ if (location.pathname === '/overlay') {
 const App = location.pathname === '/obs'
   ? lazy(() => import('./broadcast/Broadcast').then(m => ({ default: m.Source })))
   : location.pathname === '/overlay'
-    ? lazy(() => import('./broadcast/v2/Output').then(m => ({ default: m.Output })))
+    ? lazy(async () => {
+        const [{ Output }, { collectSceneImageUrls, registerScenes }] = await Promise.all([
+          import('./broadcast/v2/Output'),
+          import('./broadcast/v2/scenes/registerScenes'),
+        ])
+        registerScenes()
+        return {
+          default: function OverlayOutput() {
+            return <Output collectImageUrls={collectSceneImageUrls} />
+          },
+        }
+      })
     : lazy(() => import('./App'))
 
 createRoot(document.getElementById('root')!).render(
