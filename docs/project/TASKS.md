@@ -187,7 +187,7 @@ Owner yêu cầu 15/12/2026: trang kể chuyện dự án cho người ngoài, g
 - [x] **S5 — Kiểm duyệt:** báo cáo, khóa cộng đồng, đóng phòng, hủy giải, gán lại người phụ trách (`_26`).
 - [x] **S6 — Thông báo:** thông báo hệ thống, hộp thư ở nút chuông (`_26`).
 - [ ] **S7 — Apply `_24`–`_26` lên Supabase** (chờ Owner duyệt riêng)
-  - Trước khi apply: viết preflight, postflight như `release_10_12`; bật TOTP trong Supabase Auth.
+  - Theo `docs/RELEASE_24_26.md` trong `customAOV` (preflight, postflight đã viết và test local 24/12/2026).
   - Xong khi: postflight PASS; Owner đăng nhập, cài TOTP và mở được `/platform-admin` trên Preview.
 
 ## Giai đoạn 4 — Hoàn thiện

@@ -2,6 +2,12 @@
 
 Mục mới thêm lên đầu.
 
+## 24/12/2026 · Claude (Opus 5.6) · S7 Chuẩn bị apply Supabase
+
+- Backend: `db/verification/release_24_26_preflight.sql`, `release_24_26_postflight.sql`, `tests/release-24-26.postgres.mjs`, hướng dẫn `docs/RELEASE_24_26.md`. Test local PASS (18 lượt, 61 dòng preflight, 221 dòng postflight); `test:platform-admin` 506 và `npm test` 47 PASS.
+- Supabase thật, chỉ đọc bằng khóa công khai: đã có `_14`–`_23`, chưa có `_24`–`_26`. Web nhánh `feat/super-admin` chạy với database này ở vai khách: trang công khai hiện đúng ở 390 và 1440, `/platform-admin` đưa về đăng nhập; console chỉ có lỗi 404 của hai RPC chưa apply.
+- Chưa làm: apply, đăng nhập và TOTP thật.
+
 ## 22/12/2026 · Claude (Opus 5.6) · S1–S6 Màn Super Admin
 
 - Backend `customAOV`, nhánh `feat/super-admin-rpc`: `_24` tài khoản, quyền, nhật ký, bảo trì; `_25` cấu hình có phiên bản; `_26` kiểm duyệt, thông báo. Mọi lệnh quản trị đòi Super Admin và xác thực hai bước (`aal2`); khóa tài khoản, bảo trì, công tắc chặn bằng trigger nên áp dụng cho mọi đường ghi. Contract: `docs/PLATFORM_ADMIN_CONTRACT.md`. Chưa apply Supabase.

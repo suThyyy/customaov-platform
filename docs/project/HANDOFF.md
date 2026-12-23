@@ -1,18 +1,18 @@
 # HANDOFF
 
-Cập nhật: 22/12/2026 · Claude (Opus 5.6)
+Cập nhật: 24/12/2026 · Claude (Opus 5.6)
 
 ## Đang ở đâu
 
-- Màn Super Admin (S1–S6, Giai đoạn 3E) code và kiểm tra xong ở local, **chưa commit, chưa push, chưa apply Supabase**. Chờ Owner xem.
+- Màn Super Admin (S1–S6, Giai đoạn 3E) code và kiểm tra xong ở local, **đã commit local, chưa push, chưa apply Supabase**.
   - FE: worktree `C:/Users/DELL/orca/workspaces/base-workspace/super-admin`, nhánh `feat/super-admin`.
   - BE: worktree `C:/Users/DELL/orca/workspaces/ProjectCustom/super-admin-rpc`, nhánh `feat/super-admin-rpc`. `docs/` của repo này bị `.git/info/exclude` bỏ qua: commit contract bằng `git add -f docs/PLATFORM_ADMIN_CONTRACT.md`.
 
 ## Bước kế tiếp
 
 1. Owner bấm thử ở mock: `npx vite --mode mock --port 5175`, đổi "Vai trò kiểm thử" sang Quản trị nền tảng, mở `/platform-admin`.
-2. Owner duyệt thì commit, push, PR vào `dev` ở cả hai repo. Web lên trước hay database lên trước đều chạy được.
-3. S7: viết preflight, postflight, bật TOTP trong Supabase Auth, rồi apply `_24` → `_25` → `_26` khi Owner duyệt riêng.
+2. Owner duyệt thì push, PR vào `dev` ở cả hai repo. Web lên trước hay database lên trước đều chạy được.
+3. S7: apply theo `docs/RELEASE_24_26.md` của `customAOV` (preflight → `_24` → `_25` → `_26` → postflight), rồi thử đăng nhập và TOTP thật.
 4. Sau đó G2 → G3 → G4 (`GAME_DATA.md`), rồi V2 → V3 (`EVENT_PROPOSAL_FLOW.md`). A4 chờ Owner duyệt `docs/product/ULTIMATE_SPLIT_ANIMATION.md`.
 
 G2: `game-data/images.json` đã có link ảnh gốc. G3: nạp `src/game-data` qua `React.lazy`. V2 viết migration mới, không sửa file đã apply.
