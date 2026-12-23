@@ -1,6 +1,12 @@
 import type { Presentation } from '../contract'
-import { getHeroPortrait, getHeroStage } from '../lineup/heroArt'
+import { getHeroPortrait, getHeroStage, type HeroStage } from '../lineup/heroArt'
 import { SCENE_ART, TEAM_CREST } from './assets'
+
+// Ảnh chân dung nhỏ không được kéo giãn thành ảnh nền, nên trả null để cảnh dùng khung chân dung.
+export function getSceneStage(name: string | null | undefined): HeroStage | null {
+  const stage = getHeroStage(name)
+  return stage && stage.src !== getHeroPortrait(name) ? stage : null
+}
 
 export type ResolvedHeroVisual =
   | { kind: 'stage'; src: string; position: string }
@@ -8,7 +14,7 @@ export type ResolvedHeroVisual =
   | { kind: 'name'; label: string }
 
 export function resolveHeroVisual(name: string | null | undefined): ResolvedHeroVisual {
-  const stage = getHeroStage(name)
+  const stage = getSceneStage(name)
   if (stage) return { kind: 'stage', src: stage.src, position: stage.position }
   const portrait = getHeroPortrait(name)
   if (portrait) return { kind: 'portrait', src: portrait }
@@ -50,7 +56,7 @@ export function collectSceneImageUrls(presentation: Presentation): string[] {
   } else if (scene === 'LINEUP') {
     urls.add(SCENE_ART.lineup.src)
     for (const slot of payload.slots) {
-      const stage = getHeroStage(slot.hero)
+      const stage = getSceneStage(slot.hero)
       if (stage) {
         urls.add(stage.src)
       } else {

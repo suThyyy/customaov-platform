@@ -1,6 +1,6 @@
 import { Fragment, useState, type CSSProperties, type ReactNode } from 'react'
 import type { DisplaySide, Lane, LayoutProfile, TeamView } from '../contract'
-import { getHeroPortrait, getHeroStage } from '../lineup/heroArt'
+import { getHeroPortrait } from '../lineup/heroArt'
 import { SCENE_ART, TEAM_CREST, type SceneArtAsset } from './assets'
 import {
   LANE_META,
@@ -11,6 +11,7 @@ import {
   seriesWinTarget,
   type PayloadHeaderFields,
 } from './format'
+import { getSceneStage } from './heroStage'
 
 export function StageImg({
   src,
@@ -44,7 +45,7 @@ export function HeroArtSlot({
   className?: string
 }) {
   const [failedUrls, setFailedUrls] = useState<string[]>([])
-  const stage = getHeroStage(hero)
+  const stage = getSceneStage(hero)
   const portrait = getHeroPortrait(hero)
 
   const markFailed = (src: string) => {

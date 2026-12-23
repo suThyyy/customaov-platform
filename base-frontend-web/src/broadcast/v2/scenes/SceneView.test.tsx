@@ -11,8 +11,7 @@ import type {
 } from '../contract'
 import { getSceneView, resetSceneView } from '../sceneRegistry'
 import { CUTOUT_HOLES, buildCutoutClipPath } from './cutoutHoles'
-import { getHeroStage } from '../lineup/heroArt'
-import { collectSceneImageUrls } from './heroStage'
+import { collectSceneImageUrls, getSceneStage } from './heroStage'
 import { registerScenes } from './registerScenes'
 import { SceneView } from './SceneView'
 
@@ -359,9 +358,9 @@ describe('SceneView', () => {
   })
 
   it('falls back hero art from splash to portrait to name card, including on image load error', () => {
-    expect(getHeroStage('Florentino')).not.toBeNull()
-    expect(getHeroStage('Capheny')).toBeNull()
-    expect(getHeroStage('Heino')).toBeNull()
+    expect(getSceneStage('Florentino')).not.toBeNull()
+    expect(getSceneStage('Capheny')).toBeNull()
+    expect(getSceneStage('Heino')).toBeNull()
 
     const slots = makeLineupSlots(
       ['Florentino', 'Capheny', 'Heino', 'Violet', 'Zip'],
