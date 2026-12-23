@@ -1,6 +1,6 @@
 # OBS v2 — Contract dùng chung cho mock, frontend và backend
 
-Trạng thái: bản 1, 24/12/2026. Nguồn gốc: `CustomAOV_OBS_Implementation_Plan.md` (Owner giữ). File này thắng plan khi hai bên khác nhau. Kiểu dữ liệu: `base-frontend-web/src/broadcast/v2/contract.ts`; đổi kiểu thì sửa cả hai file, chỉ PM (Opus 5.6) sửa.
+Trạng thái: bản 2, 24/12/2026 (sửa theo review OBS-R1). Nguồn gốc: `CustomAOV_OBS_Implementation_Plan.md` (Owner giữ). File này thắng plan khi hai bên khác nhau. Kiểu dữ liệu: `base-frontend-web/src/broadcast/v2/contract.ts`; đổi kiểu thì sửa cả hai file, chỉ PM (Opus 5.6) sửa.
 
 ## 1. Hiện trạng v1 (giữ nguyên, không sửa)
 
@@ -16,7 +16,7 @@ v1 thiếu: kênh cho cả giải, cảnh Cấm chọn, thời hạn cảnh, ch�
 ## 2. Quyết định
 
 - **D1 Kênh.** Phòng độc lập có một kênh, giải có một kênh. Phòng thuộc giải không có kênh riêng, phải dùng kênh giải.
-- **D2 Quyền.** Kênh phòng: `require_room_organizer(room)` và `host_user_id = auth.uid()`. Kênh giải: `competition_tournaments.btc_id = auth.uid()`. Operator được ủy quyền chưa làm ở bản này.
+- **D2 Quyền.** Kênh phòng: `require_room_organizer(room)` và `host_user_id = auth.uid()`. Kênh giải: `competition_tournaments.btc_id = auth.uid()`. Operator được ủy quyền chưa làm ở bản này. Mọi RPC quản trị kiểm lại chủ hiện tại trước khi làm bất cứ gì, kể cả trước khi trả biên nhận lệnh cũ. `p_room`, `context.roomId`, `gameRef` và từng người trong nháp đều phải thuộc đúng kênh: phòng độc lập của kênh, hoặc phòng có cùng giải, node, cặp đội và phiên bản sơ đồ.
 - **D3 Link.** Như v1: uuid ngẫu nhiên, lưu ở bảng không ai đọc trực tiếp được, chủ kênh xem lại và sao chép lúc nào cũng được. URL là `/overlay#<grant>`. Chỉ đọc; không để vào query, log hay nhật ký lệnh.
 - **D4 Truyền dữ liệu.** Đầu ra đọc lại có phiên bản mỗi 700 ms qua RPC ẩn danh, `fetch` riêng, không dùng phiên đăng nhập. Realtime là bước sau, chỉ làm nếu đo thấy chậm; vì vậy FE tách lớp `Transport`.
 - **D5 Xanh/đỏ.** `side a` = xanh, `side b` = đỏ như code hiện có. `swapSides` chỉ đổi cách bày: tên, tỷ số, logo và người chơi đi cùng đội, không đổi dữ liệu gốc.
@@ -32,6 +32,9 @@ v1 thiếu: kênh cho cả giải, cảnh Cấm chọn, thời hạn cảnh, ch�
 - **DRAFT_FRAME**: tên, logo, tỷ số, ván, vòng. Không vẽ đồng hồ, không suy ra tướng. `wins` là `null` thì ẩn cụm tỷ số, không hiện 0–0.
 - **LINEUP**: đủ 10 ô người, đường, tướng. Nhãn là "Đội hình xuất trận", không gọi là lịch sử cấm chọn.
 - **RESULT_FRAME**: chưa có kết quả thì `result: 'pending'`, chỉ hiện "Kết quả ván N". Có rồi thì `game_won` hoặc `series_won`. Thắng ván 1 của BO3 không phải thắng loạt.
+  - Dùng `editing.result`, không dùng ván đang soạn: đang đấu thì là ván đang chạy (`pending`); giữa hai ván hoặc xong loạt thì là ván đã chốt gần nhất trong loạt.
+  - Từng ván (`NORMAL`): ẩn BO, `wins = null`, kết quả là `game_won`. BO1 chốt xong là `series_won`.
+  - Không suy ra thắng loạt từ `complete`, vì dừng loạt cũng `complete`. Xử thua trong giải: dùng `winner_id` và điểm chính thức, `gameNumber = null`, không dựng ván giả.
 
 ### Nhịp LINEUP (tính từ `startsAt`)
 
@@ -47,12 +50,12 @@ v1 thiếu: kênh cho cả giải, cảnh Cấm chọn, thời hạn cảnh, ch�
 
 ## 4. Lệnh
 
-Mọi lệnh có `commandId` (uuid) và `expectedRevision`. Máy chủ gán `revision` tăng dần theo kênh.
+Mọi lệnh có `commandId` (uuid) và `expectedRevision`. Máy chủ gán `revision` tăng dần theo kênh. Mọi lệnh trừ HIDE so `expectedRevision` khi đã giữ khóa kênh. Khóa nghiệp vụ (nếu cần) lấy trước khóa kênh, khóa kênh trước nháp. Kênh `ended` chỉ nhận REOPEN và HIDE.
 
 | Lệnh | Điều kiện | Tác động |
 |---|---|---|
 | PUBLISH | đúng `expectedRevision`, đúng `context`, `sourceVersion` khớp, dữ liệu đủ | `presentationId` mới, payload đóng băng, `expiresAt` nếu có thời lượng |
-| REPLAY | đang có LINEUP đã phát cùng ván (kể cả vừa hết hạn, chưa bị HIDE) | giữ payload, `presentationId` và hạn mới, `introSkipped=false` |
+| REPLAY | `presentationId` = `replayPresentationId`: LINEUP đã phát cùng ván, kể cả vừa hết hạn, chưa bị HIDE | giữ payload, `presentationId` và hạn mới, `introSkipped=false` |
 | SKIP_INTRO | đúng `presentationId`, chưa hết hạn | `introSkipped=true`, giữ `presentationId` và hạn |
 | HIDE | có quyền | **bỏ qua `expectedRevision`**, luôn tăng revision kể cả khi đã ẩn |
 | ISSUE_LINK | có quyền | tạo link mới, link cũ chết ngay, cảnh về HIDDEN |
@@ -60,11 +63,11 @@ Mọi lệnh có `commandId` (uuid) và `expectedRevision`. Máy chủ gán `rev
 | END | có quyền | HIDDEN, link về null, `status='ended'` |
 | REOPEN | kênh đã đóng | `status='active'`, chưa có link |
 
-- Gửi lại cùng `commandId` cùng nội dung: trả kết quả cũ, không tăng revision. Cùng `commandId` khác nội dung hoặc khác kênh/người: `COMMAND_REUSED`.
+- Gửi lại cùng `commandId` cùng nội dung: không chạy lại, không tăng revision, trả `ControlState` **hiện tại** (không trả bản lưu cũ, tránh lộ link đã thu hồi). Biên nhận và thay đổi ghi trong cùng giao dịch. Cùng `commandId` khác nội dung hoặc khác kênh/người: `COMMAND_REUSED`.
 - Chuyển trận hay ván: context và payload đổi trong cùng một lần ghi. Không bao giờ có tên đội trận B cạnh tỷ số trận A.
-- `sourceVersion` là hash của dữ liệu nghiệp vụ dựng nên payload (roster, tên, tỷ số, kết quả, kèm nháp với LINEUP). Preview trả hash này, PUBLISH gửi lại, lệch thì bị từ chối. Máy chủ luôn tự dựng payload, không nhận payload từ trình duyệt.
-- `gameRef` = `<series_id>:<game_no>`, ổn định qua START. Chưa có ván nào đang chạy thì `game_no` là ván kế tiếp; loạt đã xong thì là ván cuối. Phòng chưa có series: `<room_id>:r<round_no>:1`, vẫn phải giữ nguyên hoặc chuyển được nháp khi series được tạo.
-- Hạn cảnh: khi đọc, `expires_at <= now()` thì trả HIDDEN, cùng revision.
+- `sourceVersion` là hash của đúng bản dữ liệu chuẩn hóa dùng dựng payload, đọc nhất quán trong một lần: context, cảnh, các tùy chọn (`swapSides`, mẫu khung, thời lượng, đếm ngược), thể thức, bên, tên, điểm, kết quả, và với LINEUP là nháp kèm `version` (hoặc đường, tướng của phòng khi version 0). Preview trả hash này, PUBLISH gửi lại, lệch thì bị từ chối. Máy chủ luôn tự dựng payload, không nhận payload từ trình duyệt, và ghi đúng bản vừa kiểm. `stale` tính theo context đã phát, ưu tiên `RESULT`; chỉ sửa Match ID mà đội thắng không đổi thì không báo.
+- `gameRef` = `<series_id>:<game_no>`, ổn định qua START. Chưa có ván nào đang chạy thì `game_no` là `planned_game_no`, không có thì `max(game_no)+1` tính cả ván hủy; loạt đã xong thì là ván cuối. `gameNumber` trên sóng chỉ đếm ván không hủy, nên có thể khác `game_no`. Hủy ván hoặc dừng loạt thì nháp và quyền phát lại của ván đó hết hiệu lực. Phòng chưa có series: `<room_id>:r<round_no>:1`, khi series được tạo thì chuyển nháp sang `gameRef` mới trong một giao dịch, giữ `version`. Phòng giải trước START chỉ có `account_id`, nên `memberId` của phòng giải là `account_id` cả trước lẫn sau START. Người bị thay thì `ROSTER_CHANGED`, không gán tướng cho người mới.
+- Hạn cảnh: khi đọc, `expires_at <= now()` thì trả `status:'ok'`, `presentation: null`, cùng revision. Chỉ LINEUP có hạn. `published.context` và `replayPresentationId` vẫn giữ.
 
 ### Mã lỗi (message của exception; chi tiết là JSON trong `detail`)
 
@@ -83,16 +86,18 @@ Mọi lệnh có `commandId` (uuid) và `expectedRevision`. Máy chủ gán `rev
 
 - Bảng: RLS bật, thu hồi hết quyền trực tiếp. Hàm `security definer`, `search_path=pg_catalog,public`.
 - `read_broadcast_output_v2`: link sai, đã đổi hoặc đã thu hồi đều trả `{status:'revoked'}`; không nói thêm gì. `p_known_revision` trùng và chưa hết hạn thì trả `status:'unchanged'`, không kèm payload.
-- `p_ack` = `{clientId, renderedRevision, state}`; client gửi khi trạng thái đổi và mỗi 3 giây. Mỗi kênh giữ tối đa 8 client, xóa client quá 60 giây. ACK sai kiểu thì bỏ qua, vẫn trả nội dung.
+- `p_ack` = `{clientId, renderedRevision, state}`; client gửi khi trạng thái đổi và mỗi 3 giây. Hiện diện gắn với đúng link đang dùng, xóa sạch khi đổi hoặc thu hồi link; ACK của revision lùi hoặc lớn hơn hiện tại thì bỏ. Mỗi kênh giữ tối đa 8 client, xóa client quá 60 giây. ACK sai kiểu thì bỏ qua, vẫn trả nội dung.
 - Nhật ký lệnh ghi người, lệnh, context, revision, kết quả, thời gian. Không ghi link, không ghi payload.
+- Thu hồi EXECUTE mặc định của PUBLIC trên mọi hàm mới, kể cả hàm phụ, rồi chỉ cấp cho vai trò trong bảng.
+- `slots[].key` công khai suy từ vị trí hiển thị, không suy từ id.
 - Payload công khai chỉ có trường trong `contract.ts`. Không có id tài khoản, id thành viên, mã mời, ID phòng trong game, email.
 
 ## 6. Quy tắc phía đầu ra (`/overlay`)
 
-1. Chỉ áp dụng envelope có `revision` lớn hơn bản đang giữ; cùng revision thì chỉ nhận HIDDEN. Kiểm tra lại revision sau mỗi lần tải ảnh.
+1. Chỉ áp dụng envelope có `revision` lớn hơn bản đang giữ; cùng revision thì chỉ nhận HIDDEN. Sau mọi lần chờ (tải ảnh, đọc mạng) kiểm lại link, revision, `presentationId`, hạn và trạng thái ẩn rồi mới vẽ. Đồng hồ không lùi.
 2. Giờ tính theo `serverNow` cộng thời gian trôi qua của `performance.now()`. Tải lại trang ở giây 7/10 thì chỉ còn 3 giây. Timer gắn với `presentationId`, timer cũ không ẩn được cảnh mới.
 3. Không liên lạc được máy chủ 6 giây: `weak`. 9 giây: ẩn. Nối lại bằng 1/2/4/8/15 giây có nhiễu.
-4. Tự ẩn vì mất tín hiệu rồi nối lại: cảnh phủ kín **cùng `presentationId`** vẫn ẩn (`state:'suppressed'`) tới khi host phát mới. Khung trong suốt thì hiện lại. Tải lại trang không tính là mất tín hiệu.
+4. Tự ẩn vì mất tín hiệu rồi nối lại: cảnh phủ kín **cùng `presentationId`** vẫn ẩn (`state:'suppressed'`) tới khi host phát mới. Chặn theo `presentationId` nên SKIP_INTRO không bật lại được. Khung trong suốt thì hiện lại từ bản giữ trong bộ nhớ khi nhận `unchanged`; không còn bản nào thì gửi `knownRevision = -1` để lấy lại cùng revision. Tải lại trang không tính là mất tín hiệu.
 5. `revoked` hoặc `ended`: xóa nội dung. Hỏi lại mỗi 15 giây, tối đa 10 lần rồi dừng.
 6. Schema lạ, payload sai kiểu, lỗi render: trong suốt và ACK `state:'error'`. Không có chữ báo lỗi, menu, toast, trang 404 trên trang này.
 7. HTML nền trong suốt từ khung hình đầu. HIDE cắt ngay, không chờ hiệu ứng thoát.
@@ -101,7 +106,7 @@ Mọi lệnh có `commandId` (uuid) và `expectedRevision`. Máy chủ gán `rev
 ## 7. Cờ bảng điều khiển
 
 - Chưa có đầu ra (`outputs` rỗng): chặn Phát, vẫn cho Hiện game và xem trước.
-- Trạng thái viết đúng điều đã biết: `Đã lưu`, `Đầu ra đã nhận`, `Chưa có xác nhận`. Không viết "Đang live".
+- Trạng thái viết đúng điều đã biết: `Đã lưu`, `Đầu ra đã nhận`, `Chưa có xác nhận`. Không viết "Đang live". `Đầu ra đã nhận` chỉ khi có đầu ra còn hạn báo `rendered` đúng revision hiện tại; `hidden`, `suppressed`, `error` không tính.
 - `published.stale` khác null: nhắc duyệt lại. `RESULT` đổi thì khuyên ẩn ngay.
 - Luật tướng của mode chưa rõ: trùng tướng hoặc trùng đường chỉ cảnh báo; trùng người, thiếu người thì chặn.
 

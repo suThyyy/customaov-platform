@@ -16,7 +16,8 @@ interface PayloadBase {
   eventLabel: string
   roundLabel: string | null
   gameNumber: number | null
-  bestOf: number
+  /** null khi phòng chơi Từng ván hoặc không xác định được thể thức: ẩn nhãn BO và tỷ số. */
+  bestOf: number | null
   blue: TeamView
   red: TeamView
 }
@@ -60,6 +61,7 @@ export type OutputState = 'rendered' | 'hidden' | 'suppressed' | 'error'
 export interface OutputAck { clientId: string; renderedRevision: number; state: OutputState }
 
 export interface BroadcastContext { roomId: string; gameRef: string }
+/** `memberId` là khóa người, không đổi qua START: phòng thường là room_members.id, phòng giải là account_id. */
 export interface ControlMember { memberId: string; side: SourceSide; slot: number; name: string }
 export interface DraftSlot { memberId: string; lane: Lane | null; hero: string | null }
 export interface LineupDraft { gameRef: string; version: number; slots: DraftSlot[]; updatedAt: string | null }
@@ -81,13 +83,19 @@ export interface ControlState {
   editing: {
     context: BroadcastContext
     roundLabel: string | null
-    bestOf: number
+    mode: 'NORMAL' | 'COMPETITIVE'
+    bestOf: number | null
+    /** Số ván hiện trên sóng, không đếm ván hủy; có thể khác game_no trong gameRef. */
     gameNumber: number
     teams: Record<SourceSide, { label: string; wins: number | null }>
     /** Đội hình ván đang soạn; rỗng khi chưa chia đội. */
     members: ControlMember[]
     waiting: { name: string }[]
-    result: { status: 'pending' } | { status: 'game_won' | 'series_won'; winner: SourceSide }
+    /** Ván dùng cho RESULT_FRAME: ván đang chạy, hoặc ván vừa chốt. null khi chưa có ván nào. */
+    result: ({ context: BroadcastContext; gameNumber: number | null } & (
+      | { status: 'pending' }
+      | { status: 'game_won' | 'series_won'; winner: SourceSide }
+    )) | null
     /** Nháp đã lưu, hoặc điền sẵn từ đường và tướng đã xếp trong phòng (version 0). */
     draft: LineupDraft
   } | null
@@ -95,13 +103,15 @@ export interface ControlState {
   published: {
     context: BroadcastContext
     presentation: Presentation | null
-    lineupReplayable: boolean
+    /** Lượt LINEUP còn phát lại được, kể cả vừa hết hạn; null sau HIDE, đổi ván hoặc hủy ván. */
+    replayPresentationId: string | null
     stale: 'ROSTER' | 'SCORE' | 'RESULT' | null
   } | null
   outputs: OutputPresence[]
 }
 
 export interface PreviewRequest {
+  /** RESULT_FRAME dùng editing.result.context; các cảnh khác dùng editing.context. */
   context: BroadcastContext
   scene: Scene
   swapSides: boolean
@@ -118,8 +128,8 @@ export type PreviewResult = {
 }
 export type Command = { commandId: string; expectedRevision: number } & (
   | ({ action: 'PUBLISH'; sourceVersion: string } & PreviewRequest)
-  | { action: 'SKIP_INTRO'; presentationId: string }
-  | { action: 'REPLAY' | 'HIDE' | 'ISSUE_LINK' | 'REVOKE_LINK' | 'END' | 'REOPEN' }
+  | { action: 'SKIP_INTRO' | 'REPLAY'; presentationId: string }
+  | { action: 'HIDE' | 'ISSUE_LINK' | 'REVOKE_LINK' | 'END' | 'REOPEN' }
 )
 
 export type ErrorCode =

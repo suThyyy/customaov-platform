@@ -25,7 +25,7 @@ Mục tiêu: Phòng chờ, Cấm chọn, Đội hình, Kết quả và Hiện ga
 - [~] **OBS-B1 Backend** (Sol 6): migration 27 và test. Không apply Supabase.
 - [~] **OBS-F1 Nền frontend** (Hydrogen): chưa có giao diện hoàn chỉnh.
 - [~] **OBS-F2 Đội hình và dữ liệu mẫu** (Neon).
-- [~] **OBS-R1 Soi contract** (Astra 6.3).
+- [x] **OBS-R1 Soi contract** (Astra 6.3).
 
 ## Đợt 2 — ghép, không cần chờ duyệt mock
 
