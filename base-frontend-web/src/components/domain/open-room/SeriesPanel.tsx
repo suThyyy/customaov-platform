@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { assignSeriesGame, assignmentError, readHeroCatalog, reportSeriesResult, startSeriesGame, type GameAssignment, type GameLane, type SeriesGame, type Side } from '../../../api/supabase/series'
+import { syncGameHistory } from '../../../api/supabase/matchHistory'
 import { requestOpenRoomRefetch } from '../../../api/supabase/realtime'
 import type { OpenRoomSnapshot } from '../../../api/supabase/types'
 import type { RoomMutationResult } from '../../../api/supabase/roomMutations'
@@ -29,6 +30,7 @@ export function SeriesPanel({ snapshot, isHost, canPrepareNext, onPrepareNext, n
   const [winner, setWinner] = useState<Side>('a')
   const [confirmed, setConfirmed] = useState(false)
   const [pending, setPending] = useState(false)
+  const [syncErrorGameIds, setSyncErrorGameIds] = useState<Record<string, string>>({})
   const busy = useRef(false)
   const mounted = useRef(true)
   useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
@@ -65,6 +67,22 @@ export function SeriesPanel({ snapshot, isHost, canPrepareNext, onPrepareNext, n
     return [...rows.filter(row => row.member_id !== memberId), next].filter(row => row.hero || row.lane)
   })
   const beginReport = (target: SeriesGame) => { setEditing(target); setMatchId(target.match_id ?? ''); setWinner(target.winner ?? 'a'); setConfirmed(false) }
+  const retrySync = (gameId: string) => {
+    if (busy.current) return
+    busy.current = true
+    setPending(true)
+    void syncGameHistory(gameId).then(sync => {
+      if (!mounted.current) return
+      if (sync.ok && (sync.data.status === 'matched' || sync.data.status === 'pending')) {
+        setSyncErrorGameIds(prev => { const next = { ...prev }; delete next[gameId]; return next })
+        notify(sync.data.status === 'matched' ? 'Đã đồng bộ lịch sử trận.' : 'Đã gửi yêu cầu đồng bộ.')
+      } else {
+        const message = sync.ok ? sync.data.status : sync.message
+        setSyncErrorGameIds(prev => ({ ...prev, [gameId]: message }))
+        notify(`Chưa đồng bộ được lịch sử trận: ${message}. Bạn có thể thử lại.`)
+      }
+    }).finally(() => { busy.current = false; if (mounted.current) setPending(false) })
+  }
 
   return <Card className="min-w-0 space-y-4 p-4">
     <h2 className="text-lg font-semibold">Series · BO{snapshot.room.best_of}</h2>
@@ -102,8 +120,44 @@ export function SeriesPanel({ snapshot, isHost, canPrepareNext, onPrepareNext, n
         </Button>
       </div>}
     </>}
-    {editing && editable && <form className="space-y-3 rounded-card border border-line p-4" onSubmit={event => { event.preventDefault(); if (!confirmed || !matchId.trim() || pending) return; void run(() => reportSeriesResult(snapshot.room.id, snapshot.version, editing.id, matchId, winner, confirmed, Boolean(editing.ended_at))) }}>
-      <h3 className="text-base font-semibold">{editing.ended_at ? 'Hiệu chỉnh' : 'Báo cáo'} Game {editing.game_no}</h3>
+    {editing && editable && <form className="space-y-3 rounded-card border border-line p-4" onSubmit={event => {
+      event.preventDefault()
+      if (!confirmed || !matchId.trim() || pending || busy.current) return
+      const gameId = editing.id
+      const correct = Boolean(editing.ended_at)
+      void (async () => {
+        busy.current = true
+        setPending(true)
+        try {
+          const result = await reportSeriesResult(snapshot.room.id, snapshot.version, gameId, matchId, winner, confirmed, correct)
+          if (!result.ok) {
+            notify(`${result.error.message}${result.error.kind === 'version_conflict' ? ' Kiểm tra lại dữ liệu trước khi gửi.' : ''}`)
+            if (result.error.kind === 'version_conflict') await requestOpenRoomRefetch(snapshot.room.id)
+            return
+          }
+          setEditing(null)
+          await requestOpenRoomRefetch(snapshot.room.id)
+          void syncGameHistory(gameId).then(sync => {
+            if (!mounted.current) return
+            if (sync.ok) {
+              setSyncErrorGameIds(prev => { const next = { ...prev }; delete next[gameId]; return next })
+              if (sync.data.status === 'error' || sync.data.status === 'needs_review' || sync.data.status === 'not_found') {
+                setSyncErrorGameIds(prev => ({ ...prev, [gameId]: sync.data.status }))
+                notify(`Đồng bộ lịch sử trận: ${sync.data.status}. Bạn có thể thử lại.`)
+              }
+            } else {
+              setSyncErrorGameIds(prev => ({ ...prev, [gameId]: sync.message }))
+              notify(`Chưa đồng bộ được lịch sử trận: ${sync.message}. Bạn có thể thử lại.`)
+            }
+          })
+        } catch (error) {
+          notify(error instanceof Error ? error.message : String(error))
+        } finally {
+          busy.current = false
+          if (mounted.current) setPending(false)
+        }
+      })()
+    }}>      <h3 className="text-base font-semibold">{editing.ended_at ? 'Hiệu chỉnh' : 'Báo cáo'} Game {editing.game_no}</h3>
       <label className="block text-sm">Match ID<input className={inputClass} required maxLength={128} value={matchId} onChange={event => setMatchId(event.target.value)} /></label>
       <label className="block text-sm">Đội thắng<select className={inputClass} value={winner} onChange={event => setWinner(event.target.value as Side)}><option value="a">A / Xanh</option><option value="b">B / Đỏ</option></select></label>
       <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={confirmed} onChange={event => setConfirmed(event.target.checked)} />Tôi xác nhận Match ID và đội thắng. Kết quả HOST_REPORTED / UNVERIFIED; hiệu chỉnh được ghi lịch sử.</label>
@@ -114,7 +168,10 @@ export function SeriesPanel({ snapshot, isHost, canPrepareNext, onPrepareNext, n
       <h4>Series {series.round_no} · BO{series.best_of} · {series.blue_wins} – {series.red_wins}</h4>
       {state.games.filter(row => row.series_id === series.id).map(row => <div key={row.id} className="min-w-0 rounded-btn border border-line p-3 text-sm">
         <p className="break-all">Game {row.game_no} · Match ID: {row.match_id ?? 'Chưa báo cáo'} · Thắng: {row.winner === 'a' ? 'Xanh' : row.winner === 'b' ? 'Đỏ' : '—'} · Thua: {row.loser === 'a' ? 'Xanh' : row.loser === 'b' ? 'Đỏ' : '—'}</p>
-        {editable && row.ended_at && <Button variant="ghost" disabled={pending} onClick={() => beginReport(row)}>Hiệu chỉnh Game {row.game_no}</Button>}
+        <div className="flex flex-wrap gap-2">
+          {editable && row.ended_at && <Button variant="ghost" disabled={pending} onClick={() => beginReport(row)}>Hiệu chỉnh Game {row.game_no}</Button>}
+          {editable && row.ended_at && syncErrorGameIds[row.id] && <Button variant="outline" disabled={pending} onClick={() => retrySync(row.id)}>Thử lại đồng bộ</Button>}
+        </div>
         <details><summary>Lịch sử báo cáo</summary><ul className="space-y-2">{state.revisions.filter(revision => revision.game_id === row.id).map(revision => <li key={revision.id} className="break-all">{revision.reported_at} · {revision.reporter} · {revision.match_id} · {revision.winner === 'a' ? 'Xanh' : 'Đỏ'} · {revision.provenance} / {revision.verification}</li>)}</ul></details>
       </div>)}
     </section>)}
