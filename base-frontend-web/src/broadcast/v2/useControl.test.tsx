@@ -4,31 +4,36 @@ import type { BroadcastApi, Command, ControlState, PreviewRequest } from './cont
 import { BroadcastApiError, ERROR_MESSAGES } from './errors'
 import { useControl } from './useControl'
 
-function makeControlState(revision: number, grant: string | null = 'g-1'): ControlState {
+function makeControlState(
+  revision: number,
+  grant: string | null = 'g-1',
+  roomId = 'r-1',
+  draftVersion = 0,
+): ControlState {
   return {
     serverNow: '2026-12-24T00:00:00.000Z',
     channel: {
       id: 'ch-1',
-      kind: 'room',
-      label: 'Phòng 1',
+      kind: 'tournament',
+      label: 'Giải 1',
       status: 'active',
       revision,
       grant,
     },
     editing: {
-      context: { roomId: 'r-1', gameRef: 's-1:1' },
+      context: { roomId, gameRef: `${roomId}:s-1:1` },
       roundLabel: 'Vòng 1',
       mode: 'COMPETITIVE',
       bestOf: 3,
       gameNumber: 1,
       teams: {
-        a: { label: 'Xanh', wins: 0 },
-        b: { label: 'Đỏ', wins: 0 },
+        a: { label: `Xanh ${roomId}`, wins: 0 },
+        b: { label: `Đỏ ${roomId}`, wins: 0 },
       },
       members: [],
       waiting: [],
-      result: { context: { roomId: 'r-1', gameRef: 's-1:1' }, gameNumber: 1, status: 'pending' },
-      draft: { gameRef: 's-1:1', version: 0, slots: [], updatedAt: null },
+      result: { context: { roomId, gameRef: `${roomId}:s-1:1` }, gameNumber: 1, status: 'pending' },
+      draft: { gameRef: `${roomId}:s-1:1`, version: draftVersion, slots: [], updatedAt: null },
     },
     matches: [],
     published: null,
@@ -228,5 +233,113 @@ describe('useControl', () => {
     expect(api.readControl).toHaveBeenCalledTimes(1)
 
     unmount()
+  })
+
+  it('does not overwrite editing with room A when late room A response arrives after switching to room B', async () => {
+    let resolvePublishA!: (s: ControlState) => void
+    const api: BroadcastApi = {
+      open: vi.fn(async () => makeControlState(1, 'g-1', 'room-A')),
+      readControl: vi.fn(async (_ch, roomId) =>
+        makeControlState(2, 'g-1', roomId ?? 'room-B'),
+      ),
+      preview: vi.fn(),
+      saveDraft: vi.fn(),
+      command: vi.fn(
+        () =>
+          new Promise<ControlState>((resolve) => {
+            resolvePublishA = resolve
+          }),
+      ),
+    }
+
+    const { result } = renderHook(() =>
+      useControl({ api, target: { tournamentId: 't-1' }, initialRoomId: 'room-A' }),
+    )
+    await flush()
+    expect(result.current.state?.editing?.context.roomId).toBe('room-A')
+
+    // Start publish on room A (slow)
+    let pubPromise!: Promise<ControlState | null>
+    act(() => {
+      pubPromise = result.current.publish({
+        ...samplePublishRequest,
+        context: { roomId: 'room-A', gameRef: 'room-A:s-1:1' },
+      })
+    })
+
+    // Switch to room B before publish A responds
+    await act(async () => {
+      await result.current.selectRoom('room-B')
+    })
+    expect(result.current.state?.editing?.context.roomId).toBe('room-B')
+
+    // Late publish A resolves with higher revision (3) and editing=room-A
+    await act(async () => {
+      const pubAState = makeControlState(3, 'g-1', 'room-A')
+      pubAState.published = {
+        context: { roomId: 'room-A', gameRef: 'room-A:s-1:1' },
+        presentation: null,
+        replayPresentationId: null,
+        stale: null,
+      }
+      resolvePublishA(pubAState)
+      await pubPromise
+    })
+
+    // Channel revision updated to 3, but editing MUST stay room-B!
+    expect(result.current.state?.channel.revision).toBe(3)
+    expect(result.current.state?.published?.context.roomId).toBe('room-A')
+    expect(result.current.state?.editing?.context.roomId).toBe('room-B')
+  })
+
+  it('preserves newer draft version and does not regress appliedSeqRef when older readControl resolves late', async () => {
+    let resolvePoll!: (s: ControlState) => void
+    const api: BroadcastApi = {
+      open: vi.fn(async () => makeControlState(1, 'g-1', 'r-1', 0)),
+      readControl: vi.fn(
+        () =>
+          new Promise<ControlState>((resolve) => {
+            resolvePoll = resolve
+          }),
+      ),
+      preview: vi.fn(),
+      saveDraft: vi.fn(async (_ch, draft) => ({
+        gameRef: draft.gameRef,
+        version: draft.version + 1,
+        slots: draft.slots,
+        updatedAt: '2026-12-24T00:00:01.000Z',
+      })),
+      command: vi.fn(),
+    }
+
+    const { result } = renderHook(() => useControl({ api, target: { roomId: 'r-1' } }))
+    await flush()
+
+    // Save draft starts (seq 1), meanwhile poll starts (seq 2) reading old version 0
+    let savePromise!: Promise<unknown>
+    act(() => {
+      savePromise = result.current.saveDraft({
+        gameRef: 'r-1:s-1:1',
+        version: 0,
+        slots: [{ memberId: 'm1', lane: 'mid', hero: 'Tulen' }],
+      })
+    })
+    let pollPromise!: Promise<unknown>
+    act(() => {
+      pollPromise = result.current.refresh()
+    })
+
+    // saveDraft resolves first -> version 1
+    await act(async () => {
+      await savePromise
+    })
+    expect(result.current.state?.editing?.draft.version).toBe(1)
+
+    // Older poll (seq 2, same revision 1, draft version 0) resolves later -> MUST NOT overwrite version 1
+    await act(async () => {
+      resolvePoll(makeControlState(1, 'g-1', 'r-1', 0))
+      await pollPromise
+    })
+    expect(result.current.state?.editing?.draft.version).toBe(1)
   })
 })

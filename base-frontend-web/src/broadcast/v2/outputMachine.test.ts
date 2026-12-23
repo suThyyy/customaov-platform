@@ -226,7 +226,7 @@ describe('outputMachine', () => {
     })
     expect(state.visibility).toBe('suppressed')
 
-    // Host publishes new presentationId -> visible again
+    // Host publishes new presentationId -> visible again, ACK waits for CONFIRM_RENDERED
     state = reduceOutputState(state, {
       type: 'ENVELOPE',
       nowMs: 12000,
@@ -239,6 +239,12 @@ describe('outputMachine', () => {
       },
     })
     expect(state.visibility).toBe('visible')
+    expect(getOutputAck(state, 'c1')).toBeNull()
+    state = reduceOutputState(state, {
+      type: 'CONFIRM_RENDERED',
+      revision: 3,
+      presentationId: 'p-new',
+    })
     expect(getOutputAck(state, 'c1')?.state).toBe('rendered')
   })
 
@@ -334,5 +340,74 @@ describe('outputMachine', () => {
     })
     expect(state.lastClockMs).toBe(1000)
     expect(state.lastServerNowMs).toBe(Date.parse('2026-12-24T00:00:05.000Z'))
+  })
+
+  it('recovers from PARSE_ERROR on unchanged via needsFullSync (-1) while keeping presentationId suppression', () => {
+    let state = createInitialOutputState(0)
+    const lineup = makeLineup('p-sup', '2026-12-24T00:00:00.000Z', null, false)
+    state = reduceOutputState(state, {
+      type: 'ENVELOPE',
+      nowMs: 0,
+      envelope: {
+        status: 'ok',
+        schemaVersion: SCHEMA_VERSION,
+        revision: 2,
+        serverNow: '2026-12-24T00:00:00.000Z',
+        presentation: lineup,
+      },
+    })
+
+    // 9s outage suppresses p-sup
+    state = reduceOutputState(state, { type: 'REQUEST_ERROR', nowMs: 9000 })
+    expect(state.visibility).toBe('suppressed')
+
+    // Invalid unchanged response triggers PARSE_ERROR -> must set needsFullSync = true
+    state = reduceOutputState(state, { type: 'PARSE_ERROR', nowMs: 9700 })
+    expect(state.visibility).toBe('error')
+    expect(getRequestKnownRevision(state)).toBe(-1)
+
+    // Server returns valid ok at same revision 2 -> recovers from error, keeps p-sup suppressed
+    state = reduceOutputState(state, {
+      type: 'ENVELOPE',
+      nowMs: 10_400,
+      envelope: {
+        status: 'ok',
+        schemaVersion: SCHEMA_VERSION,
+        revision: 2,
+        serverNow: '2026-12-24T00:00:10.400Z',
+        presentation: lineup,
+      },
+    })
+    expect(state.visibility).toBe('suppressed')
+    expect(getRequestKnownRevision(state)).toBe(2)
+
+    // Frame scene recovers to visible after PARSE_ERROR via -1 full sync
+    let frameState = createInitialOutputState(0)
+    const draft = makeDraftFrame('p-df')
+    frameState = reduceOutputState(frameState, {
+      type: 'ENVELOPE',
+      nowMs: 0,
+      envelope: {
+        status: 'ok',
+        schemaVersion: SCHEMA_VERSION,
+        revision: 5,
+        serverNow: '2026-12-24T00:00:00.000Z',
+        presentation: draft,
+      },
+    })
+    frameState = reduceOutputState(frameState, { type: 'PARSE_ERROR', nowMs: 700 })
+    expect(getRequestKnownRevision(frameState)).toBe(-1)
+    frameState = reduceOutputState(frameState, {
+      type: 'ENVELOPE',
+      nowMs: 1400,
+      envelope: {
+        status: 'ok',
+        schemaVersion: SCHEMA_VERSION,
+        revision: 5,
+        serverNow: '2026-12-24T00:00:01.400Z',
+        presentation: draft,
+      },
+    })
+    expect(frameState.visibility).toBe('visible')
   })
 })

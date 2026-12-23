@@ -18,6 +18,8 @@ export interface BroadcastSourceMember {
 
 export interface BroadcastSourceMatch {
   context: BroadcastContext
+  /** gameRef tiền nhiệm trước khi START tạo series, dùng chuyển nháp một lần dưới khóa. */
+  previousGameRef?: string | null
   roundLabel: string | null
   mode: 'NORMAL' | 'COMPETITIVE'
   bestOf: number | null

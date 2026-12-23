@@ -32,10 +32,13 @@ export interface OutputMachineState {
   pollStopped: boolean
   errorRevision: number | null
   needsFullSync: boolean
+  committedRevision: number | null
+  committedPresentationId: string | null
 }
 
 export type OutputEvent =
   | { type: 'ENVELOPE'; envelope: OutputEnvelope; nowMs: number }
+  | { type: 'CONFIRM_RENDERED'; revision: number; presentationId: string }
   | { type: 'REQUEST_ERROR'; nowMs: number }
   | { type: 'PARSE_ERROR'; nowMs: number }
   | { type: 'RENDER_ERROR'; nowMs: number }
@@ -64,6 +67,8 @@ export function createInitialOutputState(nowMs: number): OutputMachineState {
     pollStopped: false,
     errorRevision: null,
     needsFullSync: false,
+    committedRevision: null,
+    committedPresentationId: null,
   }
 }
 
@@ -106,9 +111,15 @@ export function getOutputAck(state: OutputMachineState, clientId: string): Outpu
   if (state.visibility === 'idle') return null
   let ackState: OutputState
   switch (state.visibility) {
-    case 'visible':
+    case 'visible': {
+      const committed =
+        state.committedRevision === state.knownRevision &&
+        state.committedPresentationId !== null &&
+        state.committedPresentationId === state.presentation?.presentationId
+      if (!committed) return null
       ackState = 'rendered'
       break
+    }
     case 'suppressed':
       ackState = 'suppressed'
       break
@@ -163,12 +174,16 @@ function applySignalHealth(state: OutputMachineState, nowMs: number): OutputMach
         connection: 'lost',
         visibility: 'suppressed',
         suppressedPresentationId: pres.presentationId,
+        committedRevision: null,
+        committedPresentationId: null,
       }
     }
     return {
       ...state,
       connection: 'lost',
       visibility: state.visibility === 'error' ? 'error' : 'hidden',
+      committedRevision: null,
+      committedPresentationId: null,
     }
   }
 
@@ -188,6 +203,8 @@ function checkExpiryOnState(state: OutputMachineState, nowMs: number): OutputMac
       presentation: null,
       visibility: 'hidden',
       suppressedPresentationId: null,
+      committedRevision: null,
+      committedPresentationId: null,
     }
   }
   return state
@@ -209,6 +226,27 @@ function computeNextServerClock(
 
 export function reduceOutputState(state: OutputMachineState, event: OutputEvent): OutputMachineState {
   switch (event.type) {
+    case 'CONFIRM_RENDERED': {
+      if (
+        state.visibility !== 'visible' ||
+        state.knownRevision !== event.revision ||
+        state.presentation?.presentationId !== event.presentationId
+      ) {
+        return state
+      }
+      if (
+        state.committedRevision === event.revision &&
+        state.committedPresentationId === event.presentationId
+      ) {
+        return state
+      }
+      return {
+        ...state,
+        committedRevision: event.revision,
+        committedPresentationId: event.presentationId,
+      }
+    }
+
     case 'DROP_MEMORY': {
       if (!state.presentation) return state
       return {
@@ -216,6 +254,8 @@ export function reduceOutputState(state: OutputMachineState, event: OutputEvent)
         presentation: null,
         visibility: state.visibility === 'visible' ? 'hidden' : state.visibility,
         needsFullSync: true,
+        committedRevision: null,
+        committedPresentationId: null,
       }
     }
 
@@ -249,10 +289,27 @@ export function reduceOutputState(state: OutputMachineState, event: OutputEvent)
         ...nextBase,
         presentation: null,
         visibility: nextBase.visibility === 'suppressed' ? 'suppressed' : 'hidden',
+        committedRevision: null,
+        committedPresentationId: null,
       }
     }
 
-    case 'PARSE_ERROR':
+    case 'PARSE_ERROR': {
+      const nowMs = advanceMonotonicNow(state, event.nowMs)
+      return {
+        ...state,
+        lastClockMs: nowMs,
+        lastServerNowMs: estimateServerNowMs(state, nowMs),
+        presentation: null,
+        visibility: 'error',
+        errorRevision: state.knownRevision >= 0 ? state.knownRevision : null,
+        needsFullSync: true,
+        consecutiveFailures: 0,
+        committedRevision: null,
+        committedPresentationId: null,
+      }
+    }
+
     case 'RENDER_ERROR': {
       const nowMs = advanceMonotonicNow(state, event.nowMs)
       return {
@@ -263,6 +320,8 @@ export function reduceOutputState(state: OutputMachineState, event: OutputEvent)
         visibility: 'error',
         errorRevision: state.knownRevision >= 0 ? state.knownRevision : null,
         consecutiveFailures: 0,
+        committedRevision: null,
+        committedPresentationId: null,
       }
     }
 
@@ -311,6 +370,8 @@ export function reduceOutputState(state: OutputMachineState, event: OutputEvent)
           revokedPollCount: nextCount,
           pollStopped: nextCount >= REVOKED_MAX_RETRIES,
           needsFullSync: false,
+          committedRevision: null,
+          committedPresentationId: null,
         }
       }
 
@@ -362,6 +423,8 @@ export function reduceOutputState(state: OutputMachineState, event: OutputEvent)
             visibility: 'hidden',
             suppressedPresentationId: null,
             needsFullSync: false,
+            committedRevision: null,
+            committedPresentationId: null,
           }
         }
 
@@ -378,6 +441,8 @@ export function reduceOutputState(state: OutputMachineState, event: OutputEvent)
           connection: 'ok',
           visibility: isSuppressed ? 'suppressed' : 'visible',
           needsFullSync: false,
+          committedRevision: isSuppressed ? null : baseHealthy.committedRevision,
+          committedPresentationId: isSuppressed ? null : baseHealthy.committedPresentationId,
         }
       }
 
@@ -395,6 +460,8 @@ export function reduceOutputState(state: OutputMachineState, event: OutputEvent)
             suppressedPresentationId: null,
             errorRevision: null,
             needsFullSync: false,
+            committedRevision: null,
+            committedPresentationId: null,
           }
         }
         return {
@@ -419,6 +486,8 @@ export function reduceOutputState(state: OutputMachineState, event: OutputEvent)
           presentation: null,
           visibility: 'hidden',
           suppressedPresentationId: null,
+          committedRevision: null,
+          committedPresentationId: null,
         }
       }
 
@@ -428,6 +497,8 @@ export function reduceOutputState(state: OutputMachineState, event: OutputEvent)
           presentation: null,
           visibility: 'hidden',
           suppressedPresentationId: null,
+          committedRevision: null,
+          committedPresentationId: null,
         }
       }
 
@@ -436,11 +507,18 @@ export function reduceOutputState(state: OutputMachineState, event: OutputEvent)
         isFullscreenScene(envelope.presentation.scene) &&
         nextBase.suppressedPresentationId === envelope.presentation.presentationId
 
+      const keepsCommit =
+        !staysSuppressed &&
+        nextBase.committedRevision === envelope.revision &&
+        nextBase.committedPresentationId === envelope.presentation.presentationId
+
       return {
         ...nextBase,
         presentation: envelope.presentation,
         visibility: staysSuppressed ? 'suppressed' : 'visible',
         suppressedPresentationId: staysSuppressed ? nextBase.suppressedPresentationId : null,
+        committedRevision: keepsCommit ? nextBase.committedRevision : null,
+        committedPresentationId: keepsCommit ? nextBase.committedPresentationId : null,
       }
     }
   }

@@ -53,6 +53,7 @@ export function useControl({
 
   const stateRef = useRef<ControlState | null>(null)
   const selectedRoomIdRef = useRef<string | null>(initialRoomId)
+  const selectionSeqRef = useRef(0)
   const epochRef = useRef(0)
   const seqRef = useRef(0)
   const appliedSeqRef = useRef(0)
@@ -73,23 +74,74 @@ export function useControl({
       seq: number,
       epoch: number,
       capturedHideGen: number,
+      capturedSelectionSeq: number,
+      capturedRoomId: string | null,
       isHide = false,
-    ): boolean => {
-      if (epoch !== epochRef.current) return false
-      if (!isHide && hideGenRef.current !== capturedHideGen) return false
-
-      const current = stateRef.current
-      if (current && current.channel.id === next.channel.id) {
-        if (next.channel.revision < current.channel.revision) return false
-        if (next.channel.revision === current.channel.revision && seq < appliedSeqRef.current) {
-          return false
-        }
+    ): { applied: boolean; needsEditingRefresh: boolean } => {
+      if (epoch !== epochRef.current) return { applied: false, needsEditingRefresh: false }
+      if (!isHide && hideGenRef.current !== capturedHideGen) {
+        return { applied: false, needsEditingRefresh: false }
       }
 
-      appliedSeqRef.current = seq
-      stateRef.current = next
-      setState(next)
-      return true
+      const current = stateRef.current
+      const sameChannel = current && current.channel.id === next.channel.id
+      const selectionMatches =
+        capturedSelectionSeq === selectionSeqRef.current &&
+        (selectedRoomIdRef.current === null
+          ? capturedRoomId === null
+          : next.editing?.context.roomId === selectedRoomIdRef.current)
+
+      const channelIsStale = Boolean(
+        sameChannel &&
+          (next.channel.revision < current.channel.revision ||
+            (next.channel.revision === current.channel.revision && seq < appliedSeqRef.current)),
+      )
+
+      if (channelIsStale && !selectionMatches) {
+        return { applied: false, needsEditingRefresh: false }
+      }
+
+      let nextEditing = current?.editing ?? null
+      if (selectionMatches) {
+        if (
+          current?.editing &&
+          next.editing &&
+          current.editing.context.gameRef === next.editing.context.gameRef &&
+          current.editing.draft.version > next.editing.draft.version
+        ) {
+          nextEditing = { ...next.editing, draft: current.editing.draft }
+        } else {
+          nextEditing = next.editing
+        }
+      } else if (
+        selectedRoomIdRef.current !== null &&
+        nextEditing?.context.roomId !== selectedRoomIdRef.current
+      ) {
+        nextEditing = null
+      }
+
+      const merged: ControlState = channelIsStale && current
+        ? {
+            ...current,
+            editing: nextEditing,
+          }
+        : {
+            ...next,
+            editing: nextEditing,
+          }
+
+      if (!channelIsStale) {
+        appliedSeqRef.current = Math.max(appliedSeqRef.current, seq)
+      }
+      stateRef.current = merged
+      setState(merged)
+
+      const needsEditingRefresh = Boolean(
+        !selectionMatches &&
+          selectedRoomIdRef.current !== null &&
+          merged.editing?.context.roomId !== selectedRoomIdRef.current,
+      )
+      return { applied: true, needsEditingRefresh }
     },
     [],
   )
@@ -100,9 +152,14 @@ export function useControl({
     const epoch = epochRef.current
     const seq = ++seqRef.current
     const hideGen = hideGenRef.current
+    const selectionSeq = selectionSeqRef.current
+    const roomId = selectedRoomIdRef.current
     try {
-      const next = await api.readControl(current.channel.id, selectedRoomIdRef.current)
-      applyState(next, seq, epoch, hideGen)
+      const next = await api.readControl(current.channel.id, roomId)
+      const outcome = applyState(next, seq, epoch, hideGen, selectionSeq, roomId)
+      if (outcome.needsEditingRefresh && epoch === epochRef.current) {
+        void refresh()
+      }
       return next
     } catch (err) {
       if (epoch === epochRef.current) {
@@ -120,6 +177,7 @@ export function useControl({
     const epoch = epochRef.current
     seqRef.current = 0
     appliedSeqRef.current = 0
+    selectionSeqRef.current = 0
     previewSeqRef.current += 1
     pendingRef.current = null
     stateRef.current = null
@@ -146,12 +204,14 @@ export function useControl({
       : { tournamentId: tournamentTargetId! }
     const seq = ++seqRef.current
     const hideGen = hideGenRef.current
+    const selectionSeq = selectionSeqRef.current
+    const roomId = selectedRoomIdRef.current
 
     void api
       .open(openTarget)
       .then((opened) => {
         if (epoch !== epochRef.current) return
-        applyState(opened, seq, epoch, hideGen)
+        applyState(opened, seq, epoch, hideGen, selectionSeq, roomId)
       })
       .catch((err) => {
         if (epoch !== epochRef.current) return
@@ -218,6 +278,7 @@ export function useControl({
 
   const selectRoom = useCallback(
     async (roomId: string | null): Promise<ControlState | null> => {
+      selectionSeqRef.current += 1
       selectedRoomIdRef.current = roomId
       setSelectedRoomId(roomId)
       previewSeqRef.current += 1
@@ -270,7 +331,7 @@ export function useControl({
             latest.editing.context.gameRef === saved.gameRef &&
             saved.version >= latest.editing.draft.version
           ) {
-            appliedSeqRef.current = seq
+            appliedSeqRef.current = Math.max(appliedSeqRef.current, seq)
             const updated: ControlState = {
               ...latest,
               editing: { ...latest.editing, draft: saved },
@@ -298,6 +359,8 @@ export function useControl({
 
       const epoch = epochRef.current
       const capturedHideGen = hideGenRef.current
+      const capturedSelectionSeq = selectionSeqRef.current
+      const capturedRoomId = selectedRoomIdRef.current
       const commandId = uuidRef.current()
       const cmd: Command = {
         ...payload,
@@ -320,8 +383,18 @@ export function useControl({
       try {
         const seq = ++seqRef.current
         const next = await api.command(current.channel.id, cmd)
-        applyState(next, seq, epoch, capturedHideGen)
+        const outcome = applyState(
+          next,
+          seq,
+          epoch,
+          capturedHideGen,
+          capturedSelectionSeq,
+          capturedRoomId,
+        )
         finishPending()
+        if (outcome.needsEditingRefresh && epoch === epochRef.current) {
+          void refresh()
+        }
         return next
       } catch (err) {
         if (epoch !== epochRef.current || hideGenRef.current !== capturedHideGen) {
@@ -342,8 +415,18 @@ export function useControl({
         try {
           const retrySeq = ++seqRef.current
           const next = await api.command(current.channel.id, cmd)
-          applyState(next, retrySeq, epoch, capturedHideGen)
+          const outcome = applyState(
+            next,
+            retrySeq,
+            epoch,
+            capturedHideGen,
+            capturedSelectionSeq,
+            capturedRoomId,
+          )
           finishPending()
+          if (outcome.needsEditingRefresh && epoch === epochRef.current) {
+            void refresh()
+          }
           return next
         } catch (retryErr) {
           if (epoch === epochRef.current && hideGenRef.current === capturedHideGen) {
@@ -365,6 +448,8 @@ export function useControl({
     if (!current) return null
 
     const epoch = epochRef.current
+    const capturedSelectionSeq = selectionSeqRef.current
+    const capturedRoomId = selectedRoomIdRef.current
     hideGenRef.current += 1
     const myHideGen = hideGenRef.current
 
@@ -385,7 +470,7 @@ export function useControl({
     try {
       const seq = ++seqRef.current
       const next = await api.command(current.channel.id, cmd)
-      applyState(next, seq, epoch, myHideGen, true)
+      applyState(next, seq, epoch, myHideGen, capturedSelectionSeq, capturedRoomId, true)
       return next
     } catch (err) {
       if (epoch !== epochRef.current) return null
@@ -397,7 +482,7 @@ export function useControl({
       try {
         const retrySeq = ++seqRef.current
         const next = await api.command(current.channel.id, cmd)
-        applyState(next, retrySeq, epoch, myHideGen, true)
+        applyState(next, retrySeq, epoch, myHideGen, capturedSelectionSeq, capturedRoomId, true)
         return next
       } catch (retryErr) {
         if (epoch === epochRef.current && hideGenRef.current === myHideGen) {

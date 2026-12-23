@@ -84,6 +84,19 @@ class OutputErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySta
   }
 }
 
+interface CommitSignalProps {
+  revision: number
+  presentationId: string
+  onCommit: (revision: number, presentationId: string) => void
+}
+
+function CommitSignal({ revision, presentationId, onCommit }: CommitSignalProps) {
+  useEffect(() => {
+    onCommit(revision, presentationId)
+  }, [revision, presentationId, onCommit])
+  return null
+}
+
 export interface OutputProps {
   grant?: string
   transport?: OutputTransport
@@ -130,7 +143,7 @@ export function Output({
     [transportProp],
   )
 
-  const { state, timing, reportRenderError } = useOutput({
+  const { state, timing, confirmRendered, reportRenderError } = useOutput({
     grant,
     transport,
     now,
@@ -259,12 +272,19 @@ export function Output({
         onError={reportRenderError}
       >
         {displayPresentation ? (
-          <View
-            presentation={displayPresentation}
-            elapsedMs={timing.elapsedMs}
-            remainingMs={timing.remainingMs}
-            signalWeak={state.connection === 'weak'}
-          />
+          <>
+            <View
+              presentation={displayPresentation}
+              elapsedMs={timing.elapsedMs}
+              remainingMs={timing.remainingMs}
+              signalWeak={state.connection === 'weak'}
+            />
+            <CommitSignal
+              revision={committed!.revision}
+              presentationId={displayPresentation.presentationId}
+              onCommit={confirmRendered}
+            />
+          </>
         ) : null}
       </OutputErrorBoundary>
     </main>

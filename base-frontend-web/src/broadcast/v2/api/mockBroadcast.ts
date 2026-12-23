@@ -34,6 +34,7 @@ const MAX_OUTPUTS = 8
 const MAX_COMMAND_RECEIPTS = 50
 const VALID_OUTPUT_STATES = new Set<OutputState>(['rendered', 'hidden', 'suppressed', 'error'])
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const STORAGE_MUTEXES = new WeakMap<Storage, Map<string, Promise<void>>>()
 
 interface SourceSnapshot {
   context: BroadcastContext
@@ -109,6 +110,33 @@ function buildTeamViews(
     logoKey: match.teams.b.logoKey ?? null,
   }
   return swapSides ? { blue: bSide, red: aSide } : { blue: aSide, red: bSide }
+}
+
+function migrateDraftInRecord(
+  record: StoredChannel,
+  match: BroadcastSourceMatch,
+): boolean {
+  if (record.drafts[match.context.gameRef]) return false
+  if (!match.previousGameRef) return false
+  const prevDraft = record.drafts[match.previousGameRef]
+  if (!prevDraft) return false
+
+  const prevSlotMap = new Map(prevDraft.slots.map((s) => [s.memberId, s]))
+  const migratedSlots: DraftSlot[] = match.members.map((m) => {
+    const prev = prevSlotMap.get(m.memberId)
+    return prev
+      ? { memberId: m.memberId, lane: prev.lane, hero: prev.hero }
+      : { memberId: m.memberId, lane: null, hero: null }
+  })
+
+  record.drafts[match.context.gameRef] = {
+    gameRef: match.context.gameRef,
+    version: prevDraft.version,
+    slots: migratedSlots,
+    updatedAt: prevDraft.updatedAt,
+  }
+  delete record.drafts[match.previousGameRef]
+  return true
 }
 
 function resolveInitialDraft(match: BroadcastSourceMatch, stored: LineupDraft | undefined): LineupDraft {
@@ -216,6 +244,11 @@ function buildPreview(
     red,
   }
 
+  const hasTeams = match.members.length > 0
+  const capacity = match.capacity ?? 10
+  const reserveCount = match.reserveCount ?? (hasTeams ? match.waiting.length : 0)
+  const waitingMode = hasTeams ? 'teams' : 'neutral'
+
   const normalizedForHash = {
     context: request.context,
     scene: request.scene,
@@ -224,6 +257,9 @@ function buildPreview(
     durationSeconds: request.durationSeconds,
     showCountdown: request.showCountdown,
     base,
+    waitingMode,
+    capacity,
+    reserveCount,
     members: match.members.map((m) => [m.memberId, m.side, m.slot, m.name]),
     waiting: match.waiting.map((w) => w.name),
     result: match.result,
@@ -232,7 +268,6 @@ function buildPreview(
   const sourceVersion = stableHash(normalizedForHash)
 
   if (request.scene === 'WAITING') {
-    const hasTeams = match.members.length > 0
     const slots: WaitingSlot[] = hasTeams
       ? match.members.map((m, idx) => ({
           key: `slot-${idx}`,
@@ -248,10 +283,10 @@ function buildPreview(
       scene: 'WAITING',
       payload: {
         ...base,
-        mode: hasTeams ? 'teams' : 'neutral',
-        capacity: match.capacity ?? 10,
+        mode: waitingMode,
+        capacity,
         slots,
-        reserveCount: match.reserveCount ?? (hasTeams ? match.waiting.length : 0),
+        reserveCount,
       },
     }
     return { sourceVersion, content, errors: [], warnings: [] }
@@ -408,7 +443,28 @@ export function createMockBroadcast(
     if (locks && typeof locks.request === 'function') {
       return locks.request(`${CHANNEL_PREFIX}${channelId}`, () => fn())
     }
-    return Promise.resolve().then(fn)
+    const storage = getStorage()
+    let map = STORAGE_MUTEXES.get(storage)
+    if (!map) {
+      map = new Map<string, Promise<void>>()
+      STORAGE_MUTEXES.set(storage, map)
+    }
+    const prev = map.get(channelId) ?? Promise.resolve()
+    let release!: () => void
+    const current = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    map.set(channelId, current)
+    return prev.then(() => {
+      try {
+        return fn()
+      } finally {
+        if (map.get(channelId) === current) {
+          map.delete(channelId)
+        }
+        release()
+      }
+    })
   }
 
   function loadChannel(channelId: string): StoredChannel | null {
@@ -426,16 +482,6 @@ export function createMockBroadcast(
       storage.setItem(`${GRANT_PREFIX}${record.grant}`, record.id)
     }
     storage.setItem(`${CHANNEL_PREFIX}${record.id}`, JSON.stringify(record))
-  }
-
-  function resolveChannelByGrant(grant: string): StoredChannel | null {
-    if (!UUID_RE.test(grant)) return null
-    const storage = getStorage()
-    const channelId = storage.getItem(`${GRANT_PREFIX}${grant}`)
-    if (!channelId) return null
-    const ch = loadChannel(channelId)
-    if (!ch || ch.grant !== grant) return null
-    return ch
   }
 
   function requireAuthorizedSource(
@@ -550,13 +596,18 @@ export function createMockBroadcast(
 
   return {
     async open(target) {
-      const source = requireAuthorizedSource(target)
-      if ('roomId' in target && source.tournamentId) {
-        throw new BroadcastApiError('ROOM_IN_TOURNAMENT', { tournamentId: source.tournamentId })
+      const initialSource = requireAuthorizedSource(target)
+      if ('roomId' in target && initialSource.tournamentId) {
+        throw new BroadcastApiError('ROOM_IN_TOURNAMENT', { tournamentId: initialSource.tournamentId })
       }
-      return withLock(source.channelId, () => {
+      return withLock(initialSource.channelId, () => {
+        const source = requireAuthorizedSource(target)
+        if ('roomId' in target && source.tournamentId) {
+          throw new BroadcastApiError('ROOM_IN_TOURNAMENT', { tournamentId: source.tournamentId })
+        }
         const nowMs = now()
         let record = loadChannel(source.channelId)
+        let dirty = false
         if (!record) {
           record = {
             id: source.channelId,
@@ -571,6 +622,12 @@ export function createMockBroadcast(
             commandOrder: [],
             outputs: [],
           }
+          dirty = true
+        }
+        if (source.editing && migrateDraftInRecord(record, source.editing)) {
+          dirty = true
+        }
+        if (dirty) {
           saveChannel(record, null)
         }
         return buildControlState(record, source, source.editing, nowMs)
@@ -578,27 +635,63 @@ export function createMockBroadcast(
     },
 
     async readControl(channelId, roomId) {
-      const source = requireAuthorizedSource({ channelId, roomId })
-      const record = loadChannel(channelId)
-      if (!record) throw new BroadcastApiError('NOT_FOUND')
-      const match = resolveEditingMatch(source, roomId)
-      return buildControlState(record, source, match, now())
+      const initialSource = requireAuthorizedSource({ channelId, roomId })
+      const initialRecord = loadChannel(channelId)
+      if (!initialRecord) throw new BroadcastApiError('NOT_FOUND')
+      const initialMatch = resolveEditingMatch(initialSource, roomId)
+      if (
+        initialMatch?.previousGameRef &&
+        !initialRecord.drafts[initialMatch.context.gameRef] &&
+        initialRecord.drafts[initialMatch.previousGameRef]
+      ) {
+        return withLock(channelId, () => {
+          const source = requireAuthorizedSource({ channelId, roomId })
+          const record = loadChannel(channelId)
+          if (!record) throw new BroadcastApiError('NOT_FOUND')
+          const match = resolveEditingMatch(source, roomId)
+          if (match && migrateDraftInRecord(record, match)) {
+            saveChannel(record, record.grant)
+          }
+          return buildControlState(record, source, match, now())
+        })
+      }
+      return buildControlState(initialRecord, initialSource, initialMatch, now())
     },
 
     async preview(channelId, request) {
-      const source = requireAuthorizedSource({ channelId, roomId: request.context.roomId })
-      const record = loadChannel(channelId)
-      if (!record) throw new BroadcastApiError('NOT_FOUND')
-      const match = resolveEditingMatch(source, request.context.roomId)
-      if (!match) throw new BroadcastApiError('NOT_FOUND')
-      checkContextForScene(match, request.scene, request.context)
-      const draft = resolveInitialDraft(match, record.drafts[match.context.gameRef])
-      return buildPreview(source, match, draft, request)
+      const initialSource = requireAuthorizedSource({ channelId, roomId: request.context.roomId })
+      const initialRecord = loadChannel(channelId)
+      if (!initialRecord) throw new BroadcastApiError('NOT_FOUND')
+      const initialMatch = resolveEditingMatch(initialSource, request.context.roomId)
+      if (!initialMatch) throw new BroadcastApiError('NOT_FOUND')
+      if (
+        initialMatch.previousGameRef &&
+        !initialRecord.drafts[initialMatch.context.gameRef] &&
+        initialRecord.drafts[initialMatch.previousGameRef]
+      ) {
+        return withLock(channelId, () => {
+          const source = requireAuthorizedSource({ channelId, roomId: request.context.roomId })
+          const record = loadChannel(channelId)
+          if (!record) throw new BroadcastApiError('NOT_FOUND')
+          const match = resolveEditingMatch(source, request.context.roomId)
+          if (!match) throw new BroadcastApiError('NOT_FOUND')
+          if (migrateDraftInRecord(record, match)) {
+            saveChannel(record, record.grant)
+          }
+          checkContextForScene(match, request.scene, request.context)
+          const draft = resolveInitialDraft(match, record.drafts[match.context.gameRef])
+          return buildPreview(source, match, draft, request)
+        })
+      }
+      checkContextForScene(initialMatch, request.scene, request.context)
+      const draft = resolveInitialDraft(initialMatch, initialRecord.drafts[initialMatch.context.gameRef])
+      return buildPreview(initialSource, initialMatch, draft, request)
     },
 
     async saveDraft(channelId, draftInput) {
-      const source = requireAuthorizedSource({ channelId })
+      requireAuthorizedSource({ channelId })
       return withLock(channelId, () => {
+        const source = requireAuthorizedSource({ channelId })
         const nowMs = now()
         const record = loadChannel(channelId)
         if (!record) throw new BroadcastApiError('NOT_FOUND')
@@ -609,6 +702,8 @@ export function createMockBroadcast(
                 (m) => m.context.gameRef === draftInput.gameRef,
               ) ?? null
         if (!match) throw new BroadcastApiError('CONTEXT_CHANGED')
+
+        migrateDraftInRecord(record, match)
 
         const validMembers = new Set(match.members.map((m) => m.memberId))
         const seen = new Set<string>()
@@ -645,32 +740,41 @@ export function createMockBroadcast(
 
     async command(channelId, cmd) {
       const roomId = cmd.action === 'PUBLISH' ? cmd.context.roomId : undefined
-      const source = requireAuthorizedSource({ channelId, roomId })
+      requireAuthorizedSource({ channelId, roomId })
       return withLock(channelId, () => {
+        const source = requireAuthorizedSource({ channelId, roomId })
         const nowMs = now()
         const record = loadChannel(channelId)
         if (!record) throw new BroadcastApiError('NOT_FOUND')
+
+        let match = resolveEditingMatch(source, roomId ?? null)
+        let migrated = false
+        if (match) {
+          migrated = migrateDraftInRecord(record, match)
+        }
 
         const fingerprint = commandFingerprint(cmd)
         const existingReceipt = record.commands[cmd.commandId]
         if (existingReceipt) {
           if (existingReceipt.fingerprint !== fingerprint) {
+            if (migrated) saveChannel(record, record.grant)
             throw new BroadcastApiError('COMMAND_REUSED')
           }
-          const match = resolveEditingMatch(source, roomId ?? null)
+          if (migrated) saveChannel(record, record.grant)
           return buildControlState(record, source, match, nowMs)
         }
 
         if (record.status === 'ended' && cmd.action !== 'REOPEN' && cmd.action !== 'HIDE') {
+          if (migrated) saveChannel(record, record.grant)
           throw new BroadcastApiError('CHANNEL_ENDED')
         }
 
         if (cmd.action !== 'HIDE' && cmd.expectedRevision !== record.revision) {
+          if (migrated) saveChannel(record, record.grant)
           throw new BroadcastApiError('REVISION_CONFLICT', { revision: record.revision })
         }
 
         const prevGrant = record.grant
-        let match = resolveEditingMatch(source, roomId ?? null)
 
         switch (cmd.action) {
           case 'HIDE': {
@@ -724,6 +828,7 @@ export function createMockBroadcast(
           case 'PUBLISH': {
             match = resolveEditingMatch(source, cmd.context.roomId)
             if (!match) throw new BroadcastApiError('NOT_FOUND')
+            migrateDraftInRecord(record, match)
             checkContextForScene(match, cmd.scene, cmd.context)
             const draft = resolveInitialDraft(match, record.drafts[match.context.gameRef])
             const previewResult = buildPreview(source, match, draft, cmd)
@@ -830,65 +935,78 @@ export function createMockBroadcast(
       if (signal.aborted) {
         throw new DOMException('Aborted', 'AbortError')
       }
-      const record = resolveChannelByGrant(grant)
-      if (!record) {
+      if (!UUID_RE.test(grant)) {
         return { status: 'revoked' }
       }
-      if (record.status === 'ended') {
-        return { status: 'ended' }
+      const channelId = getStorage().getItem(`${GRANT_PREFIX}${grant}`)
+      if (!channelId) {
+        return { status: 'revoked' }
       }
 
-      const nowMs = now()
-      const serverNow = new Date(nowMs).toISOString()
-
-      if (
-        ack &&
-        typeof ack.clientId === 'string' &&
-        ack.clientId.length > 0 &&
-        Number.isInteger(ack.renderedRevision) &&
-        ack.renderedRevision >= 0 &&
-        ack.renderedRevision <= record.revision &&
-        VALID_OUTPUT_STATES.has(ack.state)
-      ) {
-        const existing = record.outputs.find((o) => o.clientId === ack.clientId)
-        if (!existing || ack.renderedRevision >= existing.renderedRevision) {
-          const nextOutputs = pruneOutputs(
-            [
-              ...record.outputs.filter((o) => o.clientId !== ack.clientId),
-              {
-                clientId: ack.clientId,
-                lastSeenAt: serverNow,
-                renderedRevision: ack.renderedRevision,
-                state: ack.state,
-              },
-            ],
-            nowMs,
-          )
-          record.outputs = nextOutputs
-          saveChannel(record, record.grant)
+      return withLock(channelId, () => {
+        if (signal.aborted) {
+          throw new DOMException('Aborted', 'AbortError')
         }
-      }
+        const record = loadChannel(channelId)
+        if (!record || record.grant !== grant) {
+          return { status: 'revoked' }
+        }
+        if (record.status === 'ended') {
+          return { status: 'ended' }
+        }
 
-      const rawPres = record.published?.presentation ?? null
-      const expired = isExpired(rawPres, nowMs)
-      const effectivePres = expired ? null : rawPres
+        const nowMs = now()
+        const serverNow = new Date(nowMs).toISOString()
 
-      if (knownRevision === record.revision && !expired) {
+        if (
+          ack &&
+          typeof ack.clientId === 'string' &&
+          ack.clientId.length > 0 &&
+          Number.isInteger(ack.renderedRevision) &&
+          ack.renderedRevision >= 0 &&
+          ack.renderedRevision <= record.revision &&
+          VALID_OUTPUT_STATES.has(ack.state)
+        ) {
+          const existing = record.outputs.find((o) => o.clientId === ack.clientId)
+          if (!existing || ack.renderedRevision >= existing.renderedRevision) {
+            const nextOutputs = pruneOutputs(
+              [
+                ...record.outputs.filter((o) => o.clientId !== ack.clientId),
+                {
+                  clientId: ack.clientId,
+                  lastSeenAt: serverNow,
+                  renderedRevision: ack.renderedRevision,
+                  state: ack.state,
+                },
+              ],
+              nowMs,
+            )
+            record.outputs = nextOutputs
+            saveChannel(record, record.grant)
+          }
+        }
+
+        const rawPres = record.published?.presentation ?? null
+        const expired = isExpired(rawPres, nowMs)
+        const effectivePres = expired ? null : rawPres
+
+        if (knownRevision === record.revision && !expired) {
+          return {
+            status: 'unchanged',
+            schemaVersion: SCHEMA_VERSION,
+            revision: record.revision,
+            serverNow,
+          }
+        }
+
         return {
-          status: 'unchanged',
+          status: 'ok',
           schemaVersion: SCHEMA_VERSION,
           revision: record.revision,
           serverNow,
+          presentation: effectivePres,
         }
-      }
-
-      return {
-        status: 'ok',
-        schemaVersion: SCHEMA_VERSION,
-        revision: record.revision,
-        serverNow,
-        presentation: effectivePres,
-      }
+      })
     },
   }
 }

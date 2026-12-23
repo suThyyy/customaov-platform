@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { BroadcastApiError } from '../errors'
 import { createMockBroadcast, type BroadcastSource } from './mockBroadcast'
 import type { BroadcastSourceMember } from './source'
@@ -204,5 +204,299 @@ describe('mockBroadcast', () => {
     })
     expect(reopened.channel.status).toBe('active')
     expect(reopened.channel.grant).toBeNull()
+  })
+
+  it('does not revive hidden scene or revoked grant when read ACK interleaves with HIDE/REVOKE_LINK', async () => {
+    const clock = Date.parse('2026-12-24T00:00:00.000Z')
+    const source: BroadcastSource = {
+      channelId: 'ch-race',
+      kind: 'room',
+      label: 'Phòng Race',
+      editing: {
+        context: { roomId: 'r-race', gameRef: 'r-race:r1:1' },
+        roundLabel: null,
+        mode: 'NORMAL',
+        bestOf: null,
+        gameNumber: 1,
+        teams: { a: { label: 'A', wins: null }, b: { label: 'B', wins: null } },
+        members: makeTenMembers(),
+        waiting: [],
+        result: null,
+      },
+      matches: [],
+      authorized: true,
+    }
+
+    let uuidSeq = 0
+    const uuid = () => `10000000-0000-4000-8000-${String(++uuidSeq).padStart(12, '0')}`
+    const tabHost = createMockBroadcast({ getSource: () => source, now: () => clock, uuid })
+    const opened = await tabHost.open({ roomId: 'r-race' })
+    const linked = await tabHost.command('ch-race', {
+      action: 'ISSUE_LINK',
+      commandId: uuid(),
+      expectedRevision: opened.channel.revision,
+    })
+    const grant = linked.channel.grant!
+    const prev = await tabHost.preview('ch-race', {
+      context: { roomId: 'r-race', gameRef: 'r-race:r1:1' },
+      scene: 'WAITING',
+      swapSides: false,
+      layoutProfile: 'safe-16x9',
+      durationSeconds: null,
+      showCountdown: false,
+    })
+    const pub = await tabHost.command('ch-race', {
+      action: 'PUBLISH',
+      commandId: uuid(),
+      expectedRevision: linked.channel.revision,
+      context: { roomId: 'r-race', gameRef: 'r-race:r1:1' },
+      scene: 'WAITING',
+      swapSides: false,
+      layoutProfile: 'safe-16x9',
+      durationSeconds: null,
+      showCountdown: false,
+      sourceVersion: prev.sourceVersion,
+    })
+
+    // Interleave: trigger HIDE at the moment output tab reads GRANT_PREFIX before locking channel
+    let pendingHide: Promise<unknown> | null = null
+    let injectHide = true
+    const instrumentedStorage: Storage = {
+      get length() {
+        return localStorage.length
+      },
+      clear: () => localStorage.clear(),
+      key: (i) => localStorage.key(i),
+      removeItem: (k) => localStorage.removeItem(k),
+      setItem: (k, v) => localStorage.setItem(k, v),
+      getItem: (k) => {
+        if (injectHide && k === `customaov.broadcast.v2.grant.${grant}`) {
+          injectHide = false
+          pendingHide = tabHost.command('ch-race', {
+            action: 'HIDE',
+            commandId: uuid(),
+            expectedRevision: 0,
+          })
+        }
+        return localStorage.getItem(k)
+      },
+    }
+
+    const tabOutput = createMockBroadcast({
+      getSource: () => null,
+      now: () => clock,
+      uuid,
+      storage: instrumentedStorage,
+    })
+
+    const envAfterHide = await tabOutput.read(
+      grant,
+      -1,
+      { clientId: 'obs-race', renderedRevision: pub.channel.revision, state: 'rendered' },
+      new AbortController().signal,
+    )
+    await pendingHide
+    expect(envAfterHide).toMatchObject({ status: 'ok', presentation: null })
+    const stateAfterHide = await tabHost.readControl('ch-race', null)
+    expect(stateAfterHide.published?.presentation).toBeNull()
+
+    // Same interleaving with REVOKE_LINK: ACK must see revoked and never revive grant
+    let pendingRevoke: Promise<unknown> | null = null
+    let injectRevoke = true
+    const instrumentedRevokeStorage: Storage = {
+      ...instrumentedStorage,
+      getItem: (k) => {
+        if (injectRevoke && k === `customaov.broadcast.v2.grant.${grant}`) {
+          injectRevoke = false
+          pendingRevoke = tabHost.command('ch-race', {
+            action: 'REVOKE_LINK',
+            commandId: uuid(),
+            expectedRevision: stateAfterHide.channel.revision,
+          })
+        }
+        return localStorage.getItem(k)
+      },
+    }
+    const tabOutput2 = createMockBroadcast({
+      getSource: () => null,
+      now: () => clock,
+      uuid,
+      storage: instrumentedRevokeStorage,
+    })
+    const envAfterRevoke = await tabOutput2.read(
+      grant,
+      -1,
+      { clientId: 'obs-race', renderedRevision: pub.channel.revision, state: 'rendered' },
+      new AbortController().signal,
+    )
+    await pendingRevoke
+    expect(envAfterRevoke).toEqual({ status: 'revoked' })
+    const stateAfterRevoke = await tabHost.readControl('ch-race', null)
+    expect(stateAfterRevoke.channel.grant).toBeNull()
+  })
+
+  it('migrates draft once under lock across START previousGameRef keeping version and matching memberId', async () => {
+    const clock = Date.parse('2026-12-24T00:00:00.000Z')
+    const membersBefore = makeTenMembers()
+    let matchState: BroadcastSource = {
+      channelId: 'ch-start',
+      kind: 'room',
+      label: 'Phòng START',
+      editing: {
+        context: { roomId: 'r-start', gameRef: 'r-start:r1:1' },
+        roundLabel: 'Vòng 1',
+        mode: 'COMPETITIVE',
+        bestOf: 3,
+        gameNumber: 1,
+        teams: { a: { label: 'A', wins: 0 }, b: { label: 'B', wins: 0 } },
+        members: membersBefore,
+        waiting: [],
+        result: null,
+      },
+      matches: [],
+      authorized: true,
+    }
+
+    const api = createMockBroadcast({ getSource: () => matchState, now: () => clock })
+    await api.open({ roomId: 'r-start' })
+
+    const v1 = await api.saveDraft('ch-start', {
+      gameRef: 'r-start:r1:1',
+      version: 0,
+      slots: membersBefore.map((m) => ({
+        memberId: m.memberId,
+        lane: m.lane ?? null,
+        hero: m.memberId === 'a-0' ? 'Florentino' : m.hero ?? null,
+      })),
+    })
+    expect(v1.version).toBe(1)
+
+    // START creates series and replaces one player (b-4 -> b-new)
+    const membersAfter = membersBefore.map((m) =>
+      m.memberId === 'b-4' ? { ...m, memberId: 'b-new', name: 'NewSup', lane: null, hero: null } : m,
+    )
+    matchState = {
+      ...matchState,
+      editing: {
+        ...matchState.editing!,
+        context: { roomId: 'r-start', gameRef: 'series-99:1' },
+        previousGameRef: 'r-start:r1:1',
+        members: membersAfter,
+      },
+    }
+
+    const afterStart = await api.readControl('ch-start', null)
+    expect(afterStart.editing?.draft.gameRef).toBe('series-99:1')
+    expect(afterStart.editing?.draft.version).toBe(1)
+    expect(afterStart.editing?.draft.slots.find((s) => s.memberId === 'a-0')?.hero).toBe('Florentino')
+    // Replaced member must not inherit old player's hero/lane
+    expect(afterStart.editing?.draft.slots.find((s) => s.memberId === 'b-new')).toEqual({
+      memberId: 'b-new',
+      lane: null,
+      hero: null,
+    })
+  })
+
+  it('re-reads source and authorization inside lock before PUBLISH and hashes reserveCount and capacity in sourceVersion', async () => {
+    const clock = Date.parse('2026-12-24T00:00:00.000Z')
+    let source: BroadcastSource = {
+      channelId: 'ch-hash',
+      kind: 'room',
+      label: 'Phòng Hash',
+      editing: {
+        context: { roomId: 'r-hash', gameRef: 'r-hash:r1:1' },
+        roundLabel: null,
+        mode: 'NORMAL',
+        bestOf: null,
+        gameNumber: 1,
+        teams: { a: { label: 'A', wins: null }, b: { label: 'B', wins: null } },
+        members: makeTenMembers(),
+        waiting: [],
+        reserveCount: 1,
+        capacity: 10,
+        result: null,
+      },
+      matches: [],
+      authorized: true,
+    }
+
+    const api = createMockBroadcast({ getSource: () => source, now: () => clock })
+    const opened = await api.open({ roomId: 'r-hash' })
+
+    const prev1 = await api.preview('ch-hash', {
+      context: { roomId: 'r-hash', gameRef: 'r-hash:r1:1' },
+      scene: 'WAITING',
+      swapSides: false,
+      layoutProfile: 'safe-16x9',
+      durationSeconds: null,
+      showCountdown: false,
+    })
+
+    // Changing reserveCount or capacity must change sourceVersion -> SOURCE_CHANGED on PUBLISH
+    source = {
+      ...source,
+      editing: { ...source.editing!, reserveCount: 3, capacity: 12 },
+    }
+    const prev2 = await api.preview('ch-hash', {
+      context: { roomId: 'r-hash', gameRef: 'r-hash:r1:1' },
+      scene: 'WAITING',
+      swapSides: false,
+      layoutProfile: 'safe-16x9',
+      durationSeconds: null,
+      showCountdown: false,
+    })
+    expect(prev2.sourceVersion).not.toBe(prev1.sourceVersion)
+
+    await expect(
+      api.command('ch-hash', {
+        action: 'PUBLISH',
+        commandId: 'pub-stale-reserve',
+        expectedRevision: opened.channel.revision,
+        context: { roomId: 'r-hash', gameRef: 'r-hash:r1:1' },
+        scene: 'WAITING',
+        swapSides: false,
+        layoutProfile: 'safe-16x9',
+        durationSeconds: null,
+        showCountdown: false,
+        sourceVersion: prev1.sourceVersion,
+      }),
+    ).rejects.toMatchObject({ code: 'SOURCE_CHANGED' })
+
+    // If authorization changes while waiting for lock, PUBLISH inside lock rejects FORBIDDEN
+    let lockRelease!: () => void
+    const heldLock = new Promise<void>((r) => {
+      lockRelease = r
+    })
+    let callIdx = 0
+    vi.stubGlobal('navigator', {
+      locks: {
+        request: async (_name: string, fn: () => unknown) => {
+          callIdx += 1
+          if (callIdx === 1) {
+            await heldLock
+          }
+          return fn()
+        },
+      },
+    })
+    try {
+      const pubPromise = api.command('ch-hash', {
+        action: 'PUBLISH',
+        commandId: 'pub-auth-race',
+        expectedRevision: opened.channel.revision,
+        context: { roomId: 'r-hash', gameRef: 'r-hash:r1:1' },
+        scene: 'WAITING',
+        swapSides: false,
+        layoutProfile: 'safe-16x9',
+        durationSeconds: null,
+        showCountdown: false,
+        sourceVersion: prev2.sourceVersion,
+      })
+      source = { ...source, authorized: false }
+      lockRelease()
+      await expect(pubPromise).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

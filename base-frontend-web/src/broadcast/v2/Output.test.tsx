@@ -1,7 +1,19 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SCHEMA_VERSION, type OutputAck, type OutputEnvelope, type OutputTransport, type Presentation } from './contract'
 import { Output } from './Output'
+
+function makeLineupSlots() {
+  return Array.from({ length: 10 }, (_, idx) => ({
+    key: `slot-${idx}`,
+    side: idx < 5 ? ('blue' as const) : ('red' as const),
+    name: `Player ${idx + 1}`,
+    lane: (['top', 'jungle', 'mid', 'adc', 'support'] as const)[idx % 5],
+    hero: `Hero ${idx + 1}`,
+  }))
+}
 
 function makeWaiting(id: string): Presentation {
   return {
@@ -102,7 +114,7 @@ describe('Output', () => {
   })
 
   it('re-checks presentation expiry after image wait', async () => {
-    const startsAt = new Date().toISOString()
+    const startsAt = new Date(Date.now() - 9000).toISOString()
     const expiresAt = new Date(Date.now() + 1000).toISOString()
     const lineup: Presentation = {
       scene: 'LINEUP',
@@ -116,7 +128,7 @@ describe('Output', () => {
         bestOf: 3,
         blue: { label: 'A', wins: 0, logoKey: null },
         red: { label: 'B', wins: 0, logoKey: null },
-        slots: [],
+        slots: makeLineupSlots(),
         durationSeconds: 10,
         showCountdown: true,
         introSkipped: false,
@@ -252,5 +264,126 @@ describe('Output', () => {
       await Promise.resolve()
     })
     expect(seenGrants).toContain('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')
+  })
+
+  it('does not send rendered ACK while images are still loading until View commits', async () => {
+    const acks: (OutputAck | null)[] = []
+    const transport: OutputTransport = {
+      async read(_g, knownRevision, ack) {
+        acks.push(ack)
+        if (knownRevision < 1) {
+          return {
+            status: 'ok',
+            schemaVersion: SCHEMA_VERSION,
+            revision: 1,
+            serverNow: new Date().toISOString(),
+            presentation: makeWaiting('w-img'),
+          }
+        }
+        return {
+          status: 'unchanged',
+          schemaVersion: SCHEMA_VERSION,
+          revision: 1,
+          serverNow: new Date().toISOString(),
+        }
+      },
+    }
+
+    let resolveImage!: () => void
+    render(
+      <Output
+        grant="44444444-4444-4444-8444-444444444444"
+        transport={transport}
+        collectImageUrls={() => ['/hero/a.png']}
+        preloadImage={() => new Promise<void>((r) => { resolveImage = r })}
+        imageTimeoutMs={5000}
+        now={() => Date.now()}
+      />,
+    )
+
+    await flushMicrotasks()
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1400)
+    })
+    // Still loading images: rendered ACK MUST NOT have been sent
+    expect(acks.some((a) => a?.state === 'rendered')).toBe(false)
+
+    resolveImage()
+    await flushMicrotasks()
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(700)
+    })
+    expect(acks.some((a) => a?.state === 'rendered' && a.renderedRevision === 1)).toBe(true)
+  })
+
+  it('sends error ACK when LINEUP payload violates 5+5 slots or expiry contract', async () => {
+    const acks: (OutputAck | null)[] = []
+    const invalidLineup = {
+      scene: 'LINEUP',
+      presentationId: 'l-bad',
+      startsAt: new Date().toISOString(),
+      expiresAt: null,
+      payload: {
+        eventLabel: 'Giải',
+        roundLabel: null,
+        gameNumber: 1,
+        bestOf: 3,
+        blue: { label: 'A', wins: 0, logoKey: null },
+        red: { label: 'B', wins: 0, logoKey: null },
+        slots: [],
+        durationSeconds: 10,
+        showCountdown: true,
+        introSkipped: false,
+      },
+    }
+    const transport: OutputTransport = {
+      async read(_g, _k, ack) {
+        acks.push(ack)
+        return {
+          status: 'ok',
+          schemaVersion: SCHEMA_VERSION,
+          revision: 1,
+          serverNow: new Date().toISOString(),
+          presentation: invalidLineup,
+        } as unknown as OutputEnvelope
+      },
+    }
+
+    const { container } = render(
+      <Output
+        grant="55555555-5555-4555-8555-555555555555"
+        transport={transport}
+        now={() => Date.now()}
+      />,
+    )
+    await flushMicrotasks()
+    expect(container.textContent).toBe('')
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(700)
+    })
+    expect(acks.some((a) => a?.state === 'error')).toBe(true)
+  })
+
+  it('applies transparent background rule in index.html head only for /overlay', () => {
+    const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8')
+    expect(html).toContain("location.pathname === '/overlay'")
+    expect(html).toContain('data-obs-overlay')
+    expect(html).toContain('background: transparent !important')
+
+    // Verify normal route does not match the /overlay head selector
+    document.documentElement.removeAttribute('data-obs-overlay')
+    const styleMatch = html.match(/<style>([\s\S]*?)<\/style>/)
+    expect(styleMatch).not.toBeNull()
+    const styleEl = document.createElement('style')
+    styleEl.textContent = styleMatch![1]
+    document.head.appendChild(styleEl)
+    try {
+      expect(document.documentElement.matches('html[data-obs-overlay="1"]')).toBe(false)
+      document.documentElement.dataset.obsOverlay = '1'
+      expect(document.documentElement.matches('html[data-obs-overlay="1"]')).toBe(true)
+    } finally {
+      styleEl.remove()
+      document.documentElement.removeAttribute('data-obs-overlay')
+    }
   })
 })

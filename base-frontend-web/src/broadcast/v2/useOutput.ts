@@ -25,6 +25,7 @@ export interface UseOutputOptions {
 export interface UseOutputResult {
   state: OutputMachineState
   timing: { elapsedMs: number; remainingMs: number | null }
+  confirmRendered: (revision: number, presentationId: string) => void
   reportRenderError: () => void
   dropMemory: () => void
 }
@@ -45,6 +46,7 @@ export function useOutput({
       : `client-${Math.random().toString(36).slice(2)}`,
   )
   const [state, setState] = useState<OutputMachineState>(() => createInitialOutputState(now()))
+  const [displayNowMs, setDisplayNowMs] = useState<number>(() => now())
   const machineRef = useRef<OutputMachineState>(state)
 
   const sessionRef = useRef(0)
@@ -224,6 +226,48 @@ export function useOutput({
     }
   }, [grant, transport, clearAllTimers, dispatch, syncAuxiliaryTimers])
 
+  const isLineupActive =
+    state.visibility === 'visible' && state.presentation?.scene === 'LINEUP'
+  const activeLineupId = isLineupActive ? state.presentation?.presentationId ?? null : null
+
+  useEffect(() => {
+    if (!isLineupActive) return
+    let rafId: number | null = null
+    let timeoutId: number | null = null
+    let active = true
+
+    const step = () => {
+      if (!active) return
+      setDisplayNowMs(nowRef.current())
+      if (typeof window.requestAnimationFrame === 'function') {
+        rafId = window.requestAnimationFrame(step)
+      } else {
+        timeoutId = window.setTimeout(step, 50)
+      }
+    }
+
+    setDisplayNowMs(nowRef.current())
+    if (typeof window.requestAnimationFrame === 'function') {
+      rafId = window.requestAnimationFrame(step)
+    } else {
+      timeoutId = window.setTimeout(step, 50)
+    }
+
+    return () => {
+      active = false
+      if (rafId !== null) window.cancelAnimationFrame(rafId)
+      if (timeoutId !== null) window.clearTimeout(timeoutId)
+    }
+  }, [isLineupActive, activeLineupId])
+
+  const confirmRendered = useCallback(
+    (revision: number, presentationId: string) => {
+      const after = dispatch({ type: 'CONFIRM_RENDERED', revision, presentationId })
+      syncAuxiliaryTimers(after, sessionRef.current)
+    },
+    [dispatch, syncAuxiliaryTimers],
+  )
+
   const reportRenderError = useCallback(() => {
     const after = dispatch({ type: 'RENDER_ERROR', nowMs: nowRef.current() })
     syncAuxiliaryTimers(after, sessionRef.current)
@@ -234,7 +278,10 @@ export function useOutput({
     syncAuxiliaryTimers(after, sessionRef.current)
   }, [dispatch, syncAuxiliaryTimers])
 
-  const timing = getPresentationTiming(state, nowRef.current())
+  const timing = getPresentationTiming(
+    state,
+    isLineupActive ? displayNowMs : nowRef.current(),
+  )
 
-  return { state, timing, reportRenderError, dropMemory }
+  return { state, timing, confirmRendered, reportRenderError, dropMemory }
 }

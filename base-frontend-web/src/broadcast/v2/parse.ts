@@ -211,17 +211,34 @@ function parseLineupPayload(raw: unknown, path: string): LineupPayload {
   const obj = asRecord(raw, path)
   const base = parsePayloadBase(obj, path)
   const slotsRaw = asArray(obj.slots, `${path}.slots`, PARSE_LIMITS.maxLineupSlots)
+  if (slotsRaw.length !== PARSE_LIMITS.maxLineupSlots) {
+    fail('INVALID_TYPE', `${path}.slots`, `expected ${PARSE_LIMITS.maxLineupSlots} lineup slots`)
+  }
+  const seenKeys = new Set<string>()
+  let blueCount = 0
+  let redCount = 0
   const slots: LineupSlot[] = slotsRaw.map((item, idx) => {
     const slotPath = `${path}.slots[${idx}]`
     const s = asRecord(item, slotPath)
+    const key = asString(s.key, `${slotPath}.key`, PARSE_LIMITS.maxIdLength, false)
+    if (seenKeys.has(key)) {
+      fail('INVALID_TYPE', `${slotPath}.key`, 'duplicate slot key')
+    }
+    seenKeys.add(key)
+    const side = asEnum(s.side, `${slotPath}.side`, DISPLAY_SIDES)
+    if (side === 'blue') blueCount += 1
+    else redCount += 1
     return {
-      key: asString(s.key, `${slotPath}.key`, PARSE_LIMITS.maxIdLength, false),
-      side: asEnum(s.side, `${slotPath}.side`, DISPLAY_SIDES),
+      key,
+      side,
       name: asString(s.name, `${slotPath}.name`, PARSE_LIMITS.maxTextLength, false),
       lane: asEnum(s.lane, `${slotPath}.lane`, LANES),
       hero: asString(s.hero, `${slotPath}.hero`, PARSE_LIMITS.maxTextLength, false),
     }
   })
+  if (blueCount !== 5 || redCount !== 5) {
+    fail('INVALID_TYPE', `${path}.slots`, 'expected 5 blue and 5 red slots')
+  }
   return {
     ...base,
     slots,
@@ -270,11 +287,33 @@ export function parseScenePayload(raw: unknown, path = 'scenePayload'): ScenePay
 function parsePresentation(raw: unknown, path: string): Presentation {
   const obj = asRecord(raw, path)
   const scenePayload = parseScenePayload(obj, path)
+  const startsAt = asIsoDate(obj.startsAt, `${path}.startsAt`)
+  const expiresAt = asNullableIsoDate(obj.expiresAt, `${path}.expiresAt`)
+
+  if (scenePayload.scene === 'LINEUP') {
+    const duration = scenePayload.payload.durationSeconds
+    if (duration === null) {
+      if (expiresAt !== null) {
+        fail('INVALID_TYPE', `${path}.expiresAt`, 'expected null expiresAt when durationSeconds is null')
+      }
+    } else {
+      if (expiresAt === null) {
+        fail('INVALID_TYPE', `${path}.expiresAt`, 'expected non-null expiresAt when durationSeconds is set')
+      }
+      const diffMs = Date.parse(expiresAt) - Date.parse(startsAt)
+      if (Math.abs(diffMs - duration * 1000) > 5) {
+        fail('INVALID_TYPE', `${path}.expiresAt`, 'expiresAt does not match durationSeconds')
+      }
+    }
+  } else if (expiresAt !== null) {
+    fail('INVALID_TYPE', `${path}.expiresAt`, 'only LINEUP presentations may have expiresAt')
+  }
+
   return {
     ...scenePayload,
     presentationId: asString(obj.presentationId, `${path}.presentationId`, PARSE_LIMITS.maxIdLength, false),
-    startsAt: asIsoDate(obj.startsAt, `${path}.startsAt`),
-    expiresAt: asNullableIsoDate(obj.expiresAt, `${path}.expiresAt`),
+    startsAt,
+    expiresAt,
   }
 }
 

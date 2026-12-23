@@ -141,6 +141,73 @@ describe('parseOutputEnvelope', () => {
       expect((err as BroadcastParseError).code).toBe('LIMIT_EXCEEDED')
     }
   })
+
+  it('rejects LINEUP with wrong slot count, duplicate keys, wrong side split, or mismatched expiresAt', () => {
+    // Missing slot (9 slots instead of 5+5)
+    const missingSlot = validLineupPresentation()
+    missingSlot.payload.slots.pop()
+    expect(() =>
+      parseOutputEnvelope({
+        status: 'ok',
+        schemaVersion: SCHEMA_VERSION,
+        revision: 1,
+        serverNow: '2026-12-24T00:00:00.000Z',
+        presentation: missingSlot,
+      }),
+    ).toThrowError(BroadcastParseError)
+
+    // Duplicate key
+    const dupKey = validLineupPresentation()
+    dupKey.payload.slots[1].key = dupKey.payload.slots[0].key
+    expect(() =>
+      parseOutputEnvelope({
+        status: 'ok',
+        schemaVersion: SCHEMA_VERSION,
+        revision: 1,
+        serverNow: '2026-12-24T00:00:00.000Z',
+        presentation: dupKey,
+      }),
+    ).toThrowError(BroadcastParseError)
+
+    // Wrong side split (6 blue + 4 red)
+    const wrongSides = validLineupPresentation()
+    wrongSides.payload.slots[5].side = 'blue'
+    expect(() =>
+      parseOutputEnvelope({
+        status: 'ok',
+        schemaVersion: SCHEMA_VERSION,
+        revision: 1,
+        serverNow: '2026-12-24T00:00:00.000Z',
+        presentation: wrongSides,
+      }),
+    ).toThrowError(BroadcastParseError)
+
+    // Mismatched expiresAt vs durationSeconds
+    const badExpiry = validLineupPresentation()
+    badExpiry.expiresAt = '2026-12-24T00:00:20.000Z'
+    expect(() =>
+      parseOutputEnvelope({
+        status: 'ok',
+        schemaVersion: SCHEMA_VERSION,
+        revision: 1,
+        serverNow: '2026-12-24T00:00:00.000Z',
+        presentation: badExpiry,
+      }),
+    ).toThrowError(BroadcastParseError)
+
+    // durationSeconds: null must have expiresAt: null
+    const nullDurWithExp = validLineupPresentation()
+    nullDurWithExp.payload.durationSeconds = null as unknown as 10
+    expect(() =>
+      parseOutputEnvelope({
+        status: 'ok',
+        schemaVersion: SCHEMA_VERSION,
+        revision: 1,
+        serverNow: '2026-12-24T00:00:00.000Z',
+        presentation: nullDurWithExp,
+      }),
+    ).toThrowError(BroadcastParseError)
+  })
 })
 
 describe('parseControlState', () => {
