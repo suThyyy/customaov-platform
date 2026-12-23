@@ -1,5 +1,7 @@
 # Database (customAOV)
 
+> **Cập nhật 2026-12-23 (HUY-65/66):** từ thời điểm này, migration/schema DB vận hành production được quản lý tại repo **`D:\DH\LIQI\customAOV`** (`db/migrations/`). Thư mục `database/migrations/` trong repo này chỉ giữ lịch sử đã có (ví dụ `0003_game-match-history-v1.sql` đã apply prod 2026-12-22); **không thêm migration mới ở đây**. Backend/FE/contracts tiếp tục ở repo `customaov-platform`.
+
 Tầng lưu trữ PostgreSQL dùng **Drizzle ORM**, chạy trên **PGlite** (dev/test không cần cài DB ngoài) hoặc **PostgreSQL 17** (tuỳ chọn qua `docker-compose.yml`).
 
 ## Cấu trúc
