@@ -105,6 +105,78 @@ describe('lineupDraft', () => {
     expect(result.draft.slots.find(s => s.memberId === 'r3-b-1')).toEqual(FIXTURE_R3.draft.slots[5])
   })
 
+  it('RECONCILE chiếu history qua roster mới, không tạo bước undo và UNDO không đưa người đã rời quay lại', () => {
+    let state = createLineupDraftState(FIXTURE_R3.draft)
+    state = lineupDraftReducer(state, {
+      type: 'ASSIGN_HERO',
+      memberId: 'r3-a-1',
+      hero: 'Airi',
+    })
+    expect(state.history).toHaveLength(1)
+
+    const afterReconcile = lineupDraftReducer(state, {
+      type: 'RECONCILE',
+      members: FIXTURE_R4.members,
+    })
+    // Không thêm bước undo cho RECONCILE.
+    expect(afterReconcile.history).toHaveLength(1)
+    expect(afterReconcile.draft.slots.map(s => s.memberId)).not.toContain('r3-b-5')
+    expect(afterReconcile.draft.slots.find(s => s.memberId === 'r4-b-5-sub')).toEqual({
+      memberId: 'r4-b-5-sub',
+      lane: null,
+      hero: null,
+    })
+
+    // UNDO khôi phục thao tác ASSIGN_HERO nhưng giữ roster mới (không đưa r3-b-5 quay lại).
+    const afterUndo = lineupDraftReducer(afterReconcile, { type: 'UNDO' })
+    expect(afterUndo.draft.slots.find(s => s.memberId === 'r3-a-1')?.hero).toBe('Florentino')
+    expect(afterUndo.draft.slots.map(s => s.memberId)).not.toContain('r3-b-5')
+    expect(afterUndo.draft.slots.find(s => s.memberId === 'r4-b-5-sub')).toEqual({
+      memberId: 'r4-b-5-sub',
+      lane: null,
+      hero: null,
+    })
+  })
+
+  it('RECONCILE lặp lại giữ nguyên tham chiếu state; replacedMemberIds cộng dồn và chỉ hết khi đủ ô, rời đội hoặc RESET', () => {
+    let state = createLineupDraftState(FIXTURE_R3.draft)
+    state = lineupDraftReducer(state, { type: 'RECONCILE', members: FIXTURE_R4.members })
+    expect(state.replacedMemberIds).toEqual(['r4-b-5-sub'])
+
+    // Chạy lại RECONCILE với cùng đội hình: trả đúng tham chiếu cũ, không mất cảnh báo.
+    const repeated = lineupDraftReducer(state, { type: 'RECONCILE', members: FIXTURE_R4.members })
+    expect(repeated).toBe(state)
+    expect(repeated.replacedMemberIds).toEqual(['r4-b-5-sub'])
+
+    // Lần thay thứ 2: cộng dồn cảnh báo.
+    const membersSecondSwap: ControlMember[] = [
+      { memberId: 'r5-a-1-sub', side: 'a', slot: 1, name: 'Người Thay 2' },
+      ...FIXTURE_R4.members.slice(1),
+    ]
+    state = lineupDraftReducer(state, { type: 'RECONCILE', members: membersSecondSwap })
+    expect(state.replacedMemberIds).toEqual(['r4-b-5-sub', 'r5-a-1-sub'])
+
+    // Chỉ gán tướng (chưa có đường) vẫn giữ cảnh báo.
+    state = lineupDraftReducer(state, { type: 'ASSIGN_HERO', memberId: 'r4-b-5-sub', hero: 'Thane' })
+    expect(state.replacedMemberIds).toEqual(['r4-b-5-sub', 'r5-a-1-sub'])
+
+    // Đủ cả đường và tướng -> hết cảnh báo cho ô đó, giữ ô còn lại.
+    state = lineupDraftReducer(state, { type: 'ASSIGN_LANE', memberId: 'r4-b-5-sub', lane: 'support' })
+    expect(state.replacedMemberIds).toEqual(['r5-a-1-sub'])
+
+    // Người đang có cảnh báo rời đội -> cảnh báo tự xóa.
+    const membersLeft: ControlMember[] = [
+      { memberId: 'r6-a-1-sub', side: 'a', slot: 1, name: 'Người Thay 3' },
+      ...FIXTURE_R4.members.slice(1),
+    ]
+    state = lineupDraftReducer(state, { type: 'RECONCILE', members: membersLeft })
+    expect(state.replacedMemberIds).toEqual(['r6-a-1-sub'])
+
+    // RESET xóa hết cảnh báo.
+    state = lineupDraftReducer(state, { type: 'RESET', draft: FIXTURE_R3.draft })
+    expect(state.replacedMemberIds).toEqual([])
+  })
+
   it('đếm còn thiếu theo đội, báo lỗi thiếu/trùng người và cảnh báo trùng tướng/trùng đường', () => {
     const incompleteDraft: LineupDraft = {
       ...FIXTURE_R3.draft,

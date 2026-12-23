@@ -55,6 +55,43 @@ function cloneSlots(slots: readonly DraftSlot[]): DraftSlot[] {
   return slots.map(slot => ({ memberId: slot.memberId, lane: slot.lane, hero: slot.hero }))
 }
 
+function projectSlotsToMembers(
+  slots: readonly DraftSlot[],
+  members: readonly ControlMember[],
+): DraftSlot[] {
+  const existingByMember = new Map<string, DraftSlot>()
+  for (const slot of slots) {
+    if (!existingByMember.has(slot.memberId)) {
+      existingByMember.set(slot.memberId, slot)
+    }
+  }
+  const seen = new Set<string>()
+  const projected: DraftSlot[] = []
+  for (const member of members) {
+    if (seen.has(member.memberId)) continue
+    seen.add(member.memberId)
+    const previous = existingByMember.get(member.memberId)
+    projected.push(
+      previous
+        ? { memberId: member.memberId, lane: previous.lane, hero: previous.hero }
+        : { memberId: member.memberId, lane: null, hero: null },
+    )
+  }
+  return projected
+}
+
+function pruneCompletedReplaced(
+  replacedMemberIds: readonly string[],
+  slots: readonly DraftSlot[],
+): string[] {
+  if (replacedMemberIds.length === 0) return []
+  const slotByMember = new Map(slots.map(s => [s.memberId, s]))
+  return replacedMemberIds.filter(id => {
+    const slot = slotByMember.get(id)
+    return Boolean(slot && (!slot.lane || !slot.hero))
+  })
+}
+
 function pushHistory(history: readonly DraftSlot[][], snapshot: readonly DraftSlot[]): DraftSlot[][] {
   const next = [...history, cloneSlots(snapshot)]
   return next.length > MAX_HISTORY ? next.slice(next.length - MAX_HISTORY) : next
@@ -146,6 +183,7 @@ export function lineupDraftReducer(
         ...state,
         draft: { ...state.draft, slots: nextSlots },
         history: pushHistory(state.history, state.draft.slots),
+        replacedMemberIds: pruneCompletedReplaced(state.replacedMemberIds, nextSlots),
       }
     }
 
@@ -161,6 +199,7 @@ export function lineupDraftReducer(
         ...state,
         draft: { ...state.draft, slots: nextSlots },
         history: pushHistory(state.history, state.draft.slots),
+        replacedMemberIds: pruneCompletedReplaced(state.replacedMemberIds, nextSlots),
       }
     }
 
@@ -183,6 +222,7 @@ export function lineupDraftReducer(
         ...state,
         draft: { ...state.draft, slots: nextSlots },
         history: pushHistory(state.history, state.draft.slots),
+        replacedMemberIds: pruneCompletedReplaced(state.replacedMemberIds, nextSlots),
       }
     }
 
@@ -232,25 +272,38 @@ export function lineupDraftReducer(
         ...state,
         draft: { ...state.draft, slots: nextSlots },
         history: pushHistory(state.history, state.draft.slots),
+        replacedMemberIds: pruneCompletedReplaced(state.replacedMemberIds, nextSlots),
       }
     }
 
     case 'UNDO': {
       if (state.history.length === 0) return state
-      const previousSlots = state.history[state.history.length - 1]
+      const previousSlots = cloneSlots(state.history[state.history.length - 1])
       return {
         ...state,
-        draft: { ...state.draft, slots: cloneSlots(previousSlots) },
+        draft: { ...state.draft, slots: previousSlots },
         history: state.history.slice(0, -1),
+        replacedMemberIds: pruneCompletedReplaced(state.replacedMemberIds, previousSlots),
       }
     }
 
     case 'RECONCILE': {
       const result = reconcile(state.draft, action.members)
+      const sameOrder =
+        state.draft.slots.length === result.draft.slots.length &&
+        state.draft.slots.every((s, i) => s.memberId === result.draft.slots[i].memberId)
+      if (!result.hasChanges && sameOrder) return state
+
+      const nextHistory = state.history.map(snapshot =>
+        projectSlotsToMembers(snapshot, action.members),
+      )
+      const mergedReplaced = Array.from(
+        new Set([...state.replacedMemberIds, ...result.addedMemberIds]),
+      )
       return {
         draft: result.draft,
-        history: result.hasChanges ? pushHistory(state.history, state.draft.slots) : state.history,
-        replacedMemberIds: result.addedMemberIds,
+        history: nextHistory,
+        replacedMemberIds: pruneCompletedReplaced(mergedReplaced, result.draft.slots),
       }
     }
   }
