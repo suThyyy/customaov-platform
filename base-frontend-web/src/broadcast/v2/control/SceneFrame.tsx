@@ -78,7 +78,7 @@ export function SceneFrame({
 
   const View = getSceneView()
   const timing = presentation
-    ? live
+    ? isLiveLineup
       ? computeTiming(presentation, nowMs)
       : computeStillTiming(presentation)
     : { elapsedMs: 0, remainingMs: null }

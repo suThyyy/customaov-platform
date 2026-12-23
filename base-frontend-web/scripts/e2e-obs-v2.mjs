@@ -333,6 +333,8 @@ async function shootOverlay(overlayPage, fileName) {
 }
 
 async function shootPanel(panelPage, fileName) {
+  // Chờ hết hiệu ứng vào cảnh rồi mới chụp.
+  await panelPage.waitForTimeout(1500)
   await panelPage.setViewportSize({ width: 1440, height: 1500 })
   const panel = panelPage.getByRole('region', { name: 'Điều khiển trình chiếu OBS' })
   await panel.scrollIntoViewIfNeeded()
