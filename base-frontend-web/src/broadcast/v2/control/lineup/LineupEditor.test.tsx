@@ -1,8 +1,9 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as roomModesApi from '../../../../api/roomModes'
 import type { ControlState, LineupDraft } from '../../contract'
 import { BroadcastApiError } from '../../errors'
-import { FIXTURE_R3, FIXTURE_R4 } from '../../fixtures'
+import { FIXTURE_R3, FIXTURE_R4, FIXTURE_T2 } from '../../fixtures'
 import { LineupEditor } from './LineupEditor'
 
 type Editing = NonNullable<ControlState['editing']>
@@ -51,9 +52,11 @@ describe('LineupEditor & HeroPicker', () => {
 
     expect(screen.getByText('Còn thiếu 2 ô')).toBeTruthy()
 
-    // Mở ô đầu tiên đang thiếu tướng (slot 0).
     const slot0 = screen.getByRole('button', { name: /Chiến Thần Đường Giữa Không Ngại Giao Tranh/i })
     fireEvent.click(slot0)
+    await act(async () => {
+      await Promise.resolve()
+    })
     expect(screen.getByRole('region', { name: /Chọn tướng/i })).toBeTruthy()
 
     // Chọn tướng Krixi -> tự nhảy sang ô thiếu kế tiếp (slot 2: <script>alert(1)</script>).
@@ -147,6 +150,9 @@ describe('LineupEditor & HeroPicker', () => {
     )
 
     // Sửa ô 1 sang Krixi -> lần lưu 1 lỗi mạng.
+    await act(async () => {
+      await Promise.resolve()
+    })
     fireEvent.click(screen.getByRole('button', { name: /Chiến Thần Đường Giữa Không Ngại Giao Tranh/i }))
     fireEvent.click(
       within(screen.getByRole('region', { name: /Chọn tướng/i })).getByRole('button', { name: /Krixi/i }),
@@ -263,6 +269,9 @@ describe('LineupEditor & HeroPicker', () => {
 
     const slot0 = screen.getByRole('button', { name: /Chiến Thần Đường Giữa Không Ngại Giao Tranh/i })
     fireEvent.click(slot0)
+    await act(async () => {
+      await Promise.resolve()
+    })
 
     const searchInput = screen.getByLabelText('Tìm tướng')
     fireEvent.change(searchInput, { target: { value: 'florent' } })
@@ -285,5 +294,153 @@ describe('LineupEditor & HeroPicker', () => {
       await Promise.resolve()
     })
     expect(document.activeElement).toBe(slot2)
+  })
+
+  it('danh mục tướng lỗi không rơi về Mock, báo lỗi kèm Thử lại và vẫn giữ tướng có trong nháp', async () => {
+    const spy = vi
+      .spyOn(roomModesApi, 'heroesRoomV2')
+      .mockRejectedValueOnce(new Error('Supabase unavailable'))
+      .mockResolvedValueOnce(['Zuka', 'Omen'])
+
+    try {
+      render(
+        <LineupEditor
+          editing={FIXTURE_R3}
+          swapSides={false}
+          saving={false}
+          onSave={vi.fn()}
+          onDirtyChange={vi.fn()}
+        />,
+      )
+
+      fireEvent.click(screen.getByRole('button', { name: /Chiến Thần Đường Giữa Không Ngại Giao Tranh/i }))
+      await act(async () => {
+        await Promise.resolve()
+      })
+
+      const picker = screen.getByRole('region', { name: /Chọn tướng/i })
+      expect(within(picker).getByText('Chưa tải được danh sách tướng')).toBeTruthy()
+      // Tướng đã có trong nháp (Florentino) vẫn hiện, nhưng tướng chỉ có ở ROOM_DEMO_HEROES (Richter) không tự rơi về.
+      expect(within(picker).getByRole('button', { name: /Florentino/i })).toBeTruthy()
+      expect(within(picker).queryByRole('button', { name: /Richter/i })).toBeNull()
+
+      fireEvent.click(within(picker).getByRole('button', { name: 'Thử lại' }))
+      await act(async () => {
+        await Promise.resolve()
+      })
+
+      expect(within(picker).queryByText('Chưa tải được danh sách tướng')).toBeNull()
+      expect(within(picker).getByRole('button', { name: /Zuka/i })).toBeTruthy()
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('chọn đường đã có đồng đội giữ thì đổi đường cho nhau và số thứ tự đội b là 01-05 (Ô 1-5)', async () => {
+    const editingWithSixToTen: Editing = {
+      ...FIXTURE_R3,
+      members: FIXTURE_R3.members.map((m, idx) => ({ ...m, slot: idx + 1 })),
+    }
+
+    render(
+      <LineupEditor
+        editing={editingWithSixToTen}
+        swapSides={false}
+        saving={false}
+        onSave={vi.fn(async d => ({ ...d, version: d.version + 1, updatedAt: '2026-12-24T12:05:00.000Z' }))}
+        onDirtyChange={vi.fn()}
+      />,
+    )
+
+    // Đội Đỏ (side b, member.slot 6..10) phải hiện 01..05.
+    const redTeam = screen.getByRole('region', { name: 'Đội Đỏ' })
+    const redNumbers = Array.from(redTeam.querySelectorAll('.obsl-no')).map(el => el.textContent)
+    expect(redNumbers).toEqual(['01', '02', '03', '04', '05'])
+
+    // Mở ô đầu tiên của Đội Đỏ (slot gốc = 6) -> bảng chọn phải hiện "Ô 1".
+    fireEvent.click(within(redTeam).getByRole('button', { name: /Kiếm Khách 06/i }))
+    await act(async () => {
+      await Promise.resolve()
+    })
+    const picker = screen.getByRole('region', { name: /Chọn tướng/i })
+    expect(within(picker).getByText(/Ô 1/)).toBeTruthy()
+
+    // Kiếm Khách 06 (Caesar) chọn Đường giữa (đang thuộc <b>Đội Đỏ</b> & "Test") -> đổi đường cho nhau.
+    fireEvent.click(within(picker).getByRole('button', { name: 'Đường giữa' }))
+    expect(screen.getByRole('button', { name: /Kiếm Khách 06, đường Giữa/i })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /<b>Đội Đỏ<\/b> & "Test", đường Caesar/i })).toBeTruthy()
+
+    // Một lần Hoàn tác khôi phục cả hai người.
+    fireEvent.click(screen.getByRole('button', { name: /Hoàn tác/i }))
+    expect(screen.getByRole('button', { name: /Kiếm Khách 06, đường Caesar/i })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /<b>Đội Đỏ<\/b> & "Test", đường Giữa/i })).toBeTruthy()
+  })
+
+  it('đổi ván giữa lúc đang gửi lưu thì xóa pendingResave, không gửi thừa cho ván mới', async () => {
+    let resolveFirstSave!: (value: LineupDraft) => void
+    const onSave = vi.fn(
+      () =>
+        new Promise<LineupDraft>(resolve => {
+          resolveFirstSave = resolve
+        }),
+    )
+
+    const { rerender } = render(
+      <LineupEditor
+        editing={FIXTURE_R3}
+        swapSides={false}
+        saving={false}
+        onSave={onSave}
+        onDirtyChange={vi.fn()}
+      />,
+    )
+
+    await act(async () => {
+      await Promise.resolve()
+    })
+
+    // Sửa lần 1 -> bắn lưu đang in-flight.
+    fireEvent.click(screen.getByRole('button', { name: /Chiến Thần Đường Giữa Không Ngại Giao Tranh/i }))
+    fireEvent.click(
+      within(screen.getByRole('region', { name: /Chọn tướng/i })).getByRole('button', { name: /Krixi/i }),
+    )
+    await act(async () => {
+      vi.advanceTimersByTime(350)
+      await Promise.resolve()
+    })
+    expect(onSave).toHaveBeenCalledTimes(1)
+
+    // Sửa lần 2 trong lúc lần 1 chưa xong -> đặt pendingResave.
+    fireEvent.click(screen.getByRole('button', { name: /Chiến Thần Đường Giữa Không Ngại Giao Tranh/i }))
+    fireEvent.click(
+      within(screen.getByRole('region', { name: /Chọn tướng/i })).getByRole('button', { name: /Alice/i }),
+    )
+    await act(async () => {
+      vi.advanceTimersByTime(350)
+      await Promise.resolve()
+    })
+
+    // Đổi sang ván khác (FIXTURE_T2) trước khi lần lưu 1 trả về.
+    rerender(
+      <LineupEditor
+        editing={FIXTURE_T2}
+        swapSides={false}
+        saving={false}
+        onSave={onSave}
+        onDirtyChange={vi.fn()}
+      />,
+    )
+
+    // Lần lưu 1 hoàn thành muộn -> KHÔNG được gọi thêm onSave cho ván mới.
+    await act(async () => {
+      resolveFirstSave({
+        ...FIXTURE_R3.draft,
+        version: FIXTURE_R3.draft.version + 1,
+        updatedAt: '2026-12-24T12:06:00.000Z',
+      })
+      await Promise.resolve()
+    })
+
+    expect(onSave).toHaveBeenCalledTimes(1)
   })
 })

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { HeroRole } from '../../../../game-data'
 import type { ControlMember, DisplaySide, DraftSlot, Lane } from '../../contract'
-import { getHeroSkinName, getHeroStage } from '../../lineup/heroArt'
+import { getHeroPortrait, getHeroSkinName, getHeroStage } from '../../lineup/heroArt'
 import { normalizeHeroKey, searchHeroes } from '../../lineup/heroSearch'
 import { LANE_BY_KEY, LANES } from './lanes'
 
@@ -14,14 +14,39 @@ export function LaneIcon({ lane }: { lane: Lane }) {
 }
 
 export function HeroFace({ hero, tile = false }: { hero: string | null; tile?: boolean }) {
-  const stage = getHeroStage(hero)
   const tileClass = tile ? ' obsl-face--tile' : ''
-  if (stage) {
-    return (
-      <span className={`obsl-face${tileClass}`}>
-        <img src={stage.src} alt="" style={{ objectPosition: stage.position }} />
-      </span>
-    )
+  if (tile) {
+    const portrait = getHeroPortrait(hero)
+    if (portrait) {
+      return (
+        <span className={`obsl-face${tileClass}`}>
+          <img src={portrait} alt="" loading="lazy" decoding="async" />
+        </span>
+      )
+    }
+    const stage = getHeroStage(hero)
+    if (stage) {
+      return (
+        <span className={`obsl-face${tileClass}`}>
+          <img
+            src={stage.src}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            style={{ objectPosition: stage.position }}
+          />
+        </span>
+      )
+    }
+  } else {
+    const stage = getHeroStage(hero)
+    if (stage) {
+      return (
+        <span className={`obsl-face${tileClass}`}>
+          <img src={stage.src} alt="" style={{ objectPosition: stage.position }} />
+        </span>
+      )
+    }
   }
   if (hero) {
     const initials = hero
@@ -41,11 +66,14 @@ export function HeroFace({ hero, tile = false }: { hero: string | null; tile?: b
 
 export interface HeroPickerProps {
   member: ControlMember
+  teamSlotNumber: number
   slot: DraftSlot
   teamLabel: string
   displaySide: DisplaySide
   gameNumber: number
   catalog: readonly string[]
+  catalogStatus: 'loading' | 'ready' | 'error'
+  onRetryCatalog(): void
   roleMap?: ReadonlyMap<string, HeroRole>
   usedHeroes: ReadonlyMap<string, string>
   onSelectLane(lane: Lane): void
@@ -55,11 +83,14 @@ export interface HeroPickerProps {
 
 export function HeroPicker({
   member,
+  teamSlotNumber,
   slot,
   teamLabel,
   displaySide,
   gameNumber,
   catalog,
+  catalogStatus,
+  onRetryCatalog,
   roleMap,
   usedHeroes,
   onSelectLane,
@@ -112,7 +143,7 @@ export function HeroPicker({
           <p>
             {teamLabel}
             <i className="obsl-sep">/</i>Ván {gameNumber}
-            <i className="obsl-sep">/</i>Ô {member.slot}
+            <i className="obsl-sep">/</i>Ô {teamSlotNumber}
           </p>
         </div>
         <button
@@ -143,6 +174,9 @@ export function HeroPicker({
               </button>
             ))}
           </div>
+          <p className="obsl-help">
+            Chọn đường đã có người trong đội thì hai người đổi đường cho nhau.
+          </p>
 
           <div className="obsl-pk-search">
             <svg className="obsl-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -175,8 +209,30 @@ export function HeroPicker({
             Nhấn Enter để chọn tướng đầu tiên trong danh sách.
           </p>
 
-          {results.length === 0 ? (
-            <p className="obsl-empty">Không có tướng tên &ldquo;{query}&rdquo;. Thử gõ ít chữ hơn.</p>
+          {catalogStatus === 'error' && (
+            <div className="obsl-banner obsl-banner--bad" role="alert">
+              <div className="obsl-banner-text">
+                <b>Chưa tải được danh sách tướng</b>
+                <p>Các tướng đã có trong nháp vẫn hiển thị bên dưới.</p>
+              </div>
+              <div className="obsl-banner-actions">
+                <button type="button" className="obsl-btn" onClick={onRetryCatalog}>
+                  Thử lại
+                </button>
+              </div>
+            </div>
+          )}
+
+          {catalogStatus === 'loading' && results.length === 0 ? (
+            <p className="obsl-empty" role="status">
+              Đang tải danh sách tướng…
+            </p>
+          ) : results.length === 0 ? (
+            <p className="obsl-empty">
+              {query.trim()
+                ? `Không có tướng tên "${query}". Thử gõ ít chữ hơn.`
+                : 'Chưa có tướng nào trong danh mục.'}
+            </p>
           ) : (
             <ul className="obsl-hero-grid" aria-label="Tướng">
               {results.map(item => {

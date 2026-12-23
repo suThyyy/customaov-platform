@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { heroesRoomV2 } from '../../../../api/roomModes'
+import { Insignia } from '../../../../components/domain/RoomStage'
 import type { HeroRole } from '../../../../game-data'
-import { ROOM_DEMO_HEROES } from '../../../../mocks/roomModes'
 import type {
   ControlMember,
   ControlState,
@@ -45,32 +45,6 @@ function isRevisionConflict(err: unknown): boolean {
   return err instanceof Error && err.message.includes('REVISION_CONFLICT')
 }
 
-function TeamInsignia({ red }: { red: boolean }) {
-  return (
-    <svg className="obsl-insignia" viewBox="0 0 28 28" aria-hidden="true">
-      {red ? (
-        <path
-          d="M4 7l10-3 10 3-4 13-6 5-6-5L4 7zm5 4l5 9 5-9h-10z"
-          fill="currentColor"
-          fillOpacity=".22"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinejoin="round"
-        />
-      ) : (
-        <path
-          d="M14 3l10 4v7c0 5.4-4 9.5-10 11-6-1.5-10-5.6-10-11V7l10-4zm0 5l-5 6 5 5 5-5-5-6z"
-          fill="currentColor"
-          fillOpacity=".22"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinejoin="round"
-        />
-      )}
-    </svg>
-  )
-}
-
 export function LineupEditor({
   editing,
   swapSides,
@@ -83,10 +57,12 @@ export function LineupEditor({
   const [swapMode, setSwapMode] = useState(false)
   const [swapFirstId, setSwapFirstId] = useState<string | null>(null)
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved')
-  const [catalog, setCatalog] = useState<readonly string[]>(ROOM_DEMO_HEROES)
+  const [catalog, setCatalog] = useState<readonly string[]>([])
+  const [catalogStatus, setCatalogStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [roleMap, setRoleMap] = useState<Map<string, HeroRole> | undefined>(undefined)
 
   const slotButtonRefs = useRef<Map<string, HTMLButtonElement>>(new Map())
+  const catalogReqRef = useRef(0)
   const draftRef = useRef<LineupDraft>(state.draft)
   const serverVersionRef = useRef<number>(editing.draft.version)
   const dirtyRef = useRef(false)
@@ -118,14 +94,26 @@ export function LineupEditor({
     }
   }, [])
 
-  // Nạp danh mục tướng của phòng và bản đồ vai gợi ý (tách khỏi bundle chính).
-  useEffect(() => {
-    let active = true
+  // Nạp danh mục tướng của phòng (không rơi về Mock khi lỗi) và bản đồ vai gợi ý.
+  const loadCatalog = useCallback(() => {
+    const reqId = ++catalogReqRef.current
+    setCatalogStatus('loading')
     void heroesRoomV2()
       .then(list => {
-        if (active && list.length > 0) setCatalog(list)
+        if (!mountedRef.current || reqId !== catalogReqRef.current) return
+        setCatalog(list)
+        setCatalogStatus('ready')
       })
-      .catch(() => undefined)
+      .catch(() => {
+        if (!mountedRef.current || reqId !== catalogReqRef.current) return
+        setCatalog([])
+        setCatalogStatus('error')
+      })
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    loadCatalog()
     void import('../../../../game-data')
       .then(mod => {
         if (active) setRoleMap(buildHeroRoleMap(mod.HEROES))
@@ -134,7 +122,7 @@ export function LineupEditor({
     return () => {
       active = false
     }
-  }, [])
+  }, [loadCatalog])
 
   const setDirty = useCallback((nextDirty: boolean) => {
     if (dirtyRef.current === nextDirty) return
@@ -166,7 +154,10 @@ export function LineupEditor({
       if (!mountedRef.current) return
       saveInFlightRef.current = false
 
-      if (draftRef.current.gameRef !== currentDraft.gameRef) return
+      if (draftRef.current.gameRef !== currentDraft.gameRef) {
+        pendingResaveRef.current = false
+        return
+      }
       serverVersionRef.current = saved.version
 
       if (changeSeqRef.current > seqAtStart || pendingResaveRef.current) {
@@ -203,6 +194,7 @@ export function LineupEditor({
         clearTimeout(saveTimerRef.current)
         saveTimerRef.current = null
       }
+      pendingResaveRef.current = false
       dispatch({ type: 'RESET', draft: editing.draft })
       serverVersionRef.current = editing.draft.version
       setActiveMemberId(null)
@@ -350,9 +342,32 @@ export function LineupEditor({
     }
   }
 
+  const teamMembersBySide = useMemo<Record<SourceSide, ControlMember[]>>(
+    () => ({
+      a: editing.members.filter(m => m.side === 'a').sort((x, y) => x.slot - y.slot),
+      b: editing.members.filter(m => m.side === 'b').sort((x, y) => x.slot - y.slot),
+    }),
+    [editing.members],
+  )
+
+  const teamSlotNumberByMemberId = useMemo(() => {
+    const map = new Map<string, number>()
+    for (const side of ['a', 'b'] as const) {
+      teamMembersBySide[side].forEach((member, idx) => {
+        map.set(member.memberId, idx + 1)
+      })
+    }
+    return map
+  }, [teamMembersBySide])
+
   const handleSelectLane = (lane: Lane) => {
     if (!resolvedActiveMemberId) return
-    dispatch({ type: 'ASSIGN_LANE', memberId: resolvedActiveMemberId, lane })
+    dispatch({
+      type: 'ASSIGN_LANE',
+      memberId: resolvedActiveMemberId,
+      lane,
+      members: editing.members,
+    })
     scheduleAutoSave()
   }
 
@@ -514,7 +529,7 @@ export function LineupEditor({
           {orderedSides.map(sourceSide => {
             const displaySide = displaySideOf(sourceSide)
             const teamInfo = editing.teams[sourceSide]
-            const teamMembers = editing.members.filter(m => m.side === sourceSide)
+            const teamMembers = teamMembersBySide[sourceSide]
             const doneCount = teamMembers.length - missingByTeam[sourceSide].incompleteSlots
             return (
               <section
@@ -523,7 +538,7 @@ export function LineupEditor({
                 aria-label={teamInfo.label}
               >
                 <h3 className="obsl-team-head">
-                  <TeamInsignia red={displaySide === 'red'} />
+                  <Insignia red={displaySide === 'red'} />
                   <span className="obsl-tname">{teamInfo.label}</span>
                   <small className="obsl-tside">
                     {displaySide === 'blue' ? 'Bên xanh' : 'Bên đỏ'}
@@ -535,7 +550,7 @@ export function LineupEditor({
                   </b>
                 </h3>
                 <ol className="obsl-rows">
-                  {teamMembers.map(member => {
+                  {teamMembers.map((member, index) => {
                     const slot = slotByMemberId.get(member.memberId)
                     const hero = slot?.hero ?? null
                     const lane = slot?.lane ?? null
@@ -560,7 +575,7 @@ export function LineupEditor({
                           onClick={() => handleSlotClick(member.memberId)}
                         >
                           <span className="obsl-no">
-                            {String(member.slot).padStart(2, '0')}
+                            {String(index + 1).padStart(2, '0')}
                           </span>
                           <HeroFace hero={hero} />
                           <span className="obsl-who">
@@ -598,11 +613,14 @@ export function LineupEditor({
       {activeMember && activeSlot && (
         <HeroPicker
           member={activeMember}
+          teamSlotNumber={teamSlotNumberByMemberId.get(activeMember.memberId) ?? 1}
           slot={activeSlot}
           teamLabel={editing.teams[activeMember.side].label}
           displaySide={displaySideOf(activeMember.side)}
           gameNumber={editing.gameNumber}
           catalog={effectiveCatalog}
+          catalogStatus={catalogStatus}
+          onRetryCatalog={loadCatalog}
           roleMap={roleMap}
           usedHeroes={usedHeroes}
           onSelectLane={handleSelectLane}

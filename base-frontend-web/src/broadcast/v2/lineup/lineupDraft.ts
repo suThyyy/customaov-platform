@@ -20,7 +20,7 @@ export interface LineupDraftState {
 export type LineupDraftAction =
   | { type: 'RESET'; draft: LineupDraft }
   | { type: 'ASSIGN_HERO'; memberId: string; hero: string | null }
-  | { type: 'ASSIGN_LANE'; memberId: string; lane: Lane | null }
+  | { type: 'ASSIGN_LANE'; memberId: string; lane: Lane | null; members?: readonly ControlMember[] }
   | { type: 'ASSIGN_SLOT'; memberId: string; lane?: Lane | null; hero?: string | null }
   | { type: 'CLEAR_SLOT'; memberId: string }
   | { type: 'CLEAR_ALL' }
@@ -194,6 +194,22 @@ export function lineupDraftReducer(
       if (current.lane === action.lane) return state
 
       const nextSlots = cloneSlots(state.draft.slots)
+      if (action.lane !== null && action.members) {
+        const activeMember = action.members.find(m => m.memberId === action.memberId)
+        if (activeMember) {
+          const sameTeamIds = new Set(
+            action.members
+              .filter(m => m.side === activeMember.side && m.memberId !== action.memberId)
+              .map(m => m.memberId),
+          )
+          const mateIndex = nextSlots.findIndex(
+            s => sameTeamIds.has(s.memberId) && s.lane === action.lane,
+          )
+          if (mateIndex >= 0) {
+            nextSlots[mateIndex] = { ...nextSlots[mateIndex], lane: current.lane }
+          }
+        }
+      }
       nextSlots[index] = { ...current, lane: action.lane }
       return {
         ...state,

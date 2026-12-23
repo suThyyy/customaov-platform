@@ -54,6 +54,26 @@ describe('lineupDraft', () => {
     expect(undo2.history).toHaveLength(0)
   })
 
+  it('ASSIGN_LANE đổi đường với đồng đội đang giữ đường đó trong một bước Hoàn tác duy nhất', () => {
+    const initial = createLineupDraftState(FIXTURE_R3.draft)
+    // r3-a-1 đang ở top, r3-a-3 đang ở mid.
+    const afterAssign = lineupDraftReducer(initial, {
+      type: 'ASSIGN_LANE',
+      memberId: 'r3-a-1',
+      lane: 'mid',
+      members: FIXTURE_R3.members,
+    })
+
+    expect(afterAssign.history).toHaveLength(1)
+    expect(afterAssign.draft.slots.find(s => s.memberId === 'r3-a-1')?.lane).toBe('mid')
+    expect(afterAssign.draft.slots.find(s => s.memberId === 'r3-a-3')?.lane).toBe('top')
+
+    const afterUndo = lineupDraftReducer(afterAssign, { type: 'UNDO' })
+    expect(afterUndo.draft.slots.find(s => s.memberId === 'r3-a-1')?.lane).toBe('top')
+    expect(afterUndo.draft.slots.find(s => s.memberId === 'r3-a-3')?.lane).toBe('mid')
+    expect(afterUndo.history).toHaveLength(0)
+  })
+
   it('nextEmptySlot quay vòng qua cuối danh sách và trả về null khi đủ', () => {
     const slots: LineupDraft['slots'] = [
       { memberId: 'm1', lane: 'top', hero: 'Florentino' },
