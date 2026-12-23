@@ -378,4 +378,18 @@ describe('ControlPanel', () => {
     await screen.findByTestId('obs-link-field')
     expect(screen.getByRole('heading', { name: 'Đổi link' })).toBeTruthy()
   })
+
+  it('marks preview as "Giống cảnh đang phát" immediately after publishing non-LINEUP scenes', async () => {
+    const source = makeSourceFromFixture('ch-same', FIXTURE_R3)
+    const { api } = await setupConnectedChannel(source)
+
+    render(<ControlPanel target={{ roomId: FIXTURE_R3.context.roomId }} api={api} defaultExpanded />)
+
+    fireEvent.click(await screen.findByRole('radio', { name: /Cấm chọn/ }))
+    const pubBtn = screen.getByRole('button', { name: /Phát Cấm chọn/ }) as HTMLButtonElement
+    await waitFor(() => expect(pubBtn.disabled).toBe(false))
+    fireEvent.click(pubBtn)
+
+    await waitFor(() => expect(screen.getByText('Giống cảnh đang phát')).toBeTruthy())
+  })
 })

@@ -171,7 +171,7 @@ function stripPresentationMeta(payload: ScenePayload): string {
     const rest = { ...payload.payload, introSkipped: false }
     return JSON.stringify({ scene: payload.scene, payload: rest })
   }
-  return JSON.stringify(payload)
+  return JSON.stringify({ scene: payload.scene, payload: payload.payload })
 }
 
 function buildThumbnailPresentation(

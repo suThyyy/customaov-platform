@@ -88,7 +88,19 @@ export function buildRoomBroadcastSource(input: RoomSourceInput): BroadcastSourc
     }
   })
 
-  const waiting = queueIds.map((id) => ({ name: nameOf(id) }))
+  // Phòng chưa chia (gather): RoomModesConsole truyền queueIds = waiting.slice(10) nên đọc đủ từ state.queue.
+  const waitingIds =
+    !split && Array.isArray(state.queue) && state.queue.length > 0
+      ? [...state.queue]
+          .filter(
+            (q) =>
+              q.status === 'waiting' &&
+              state.members.some((m) => m.id === q.member_id && m.status === 'active'),
+          )
+          .sort((a, b) => a.queue_seq - b.queue_seq)
+          .map((q) => q.member_id)
+      : queueIds
+  const waiting = waitingIds.map((id) => ({ name: nameOf(id) }))
 
   const lastPlayedRef =
     lastPlayed && series ? `${series.id}:${lastPlayed.game_no}` : tempGameRef

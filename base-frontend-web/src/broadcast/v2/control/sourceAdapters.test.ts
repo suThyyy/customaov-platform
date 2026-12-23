@@ -216,4 +216,47 @@ describe('buildRoomBroadcastSource', () => {
       ['Hieukm', 1],
     ])
   })
+
+  it('giữ đủ người trong phòng chưa chia (gather) kể cả khi queueIds chỉ chứa người từ suất 11 trở đi', () => {
+    const state = {
+      room: { id: 'room-gather', room_name: 'Phòng Chờ', current_round_no: 1, phase_v2: 'OPEN' },
+      series: null,
+      members: [
+        { id: 'm1', display_name: 'Chủ phòng', status: 'active' },
+        { id: 'm2', display_name: 'Người 1', status: 'active' },
+        { id: 'm3', display_name: 'Người 2', status: 'active' },
+        { id: 'm4', display_name: 'Đã rời', status: 'left' },
+      ],
+      queue: [
+        { member_id: 'm3', status: 'waiting', queue_seq: 3 },
+        { member_id: 'm1', status: 'waiting', queue_seq: 1 },
+        { member_id: 'm2', status: 'waiting', queue_seq: 2 },
+        { member_id: 'm4', status: 'waiting', queue_seq: 4 },
+      ],
+    } as unknown as RoomV2State
+
+    const src = buildRoomBroadcastSource({
+      state,
+      gameNo: 1,
+      isBo: false,
+      bo: null,
+      stage: 'gather',
+      preparing: false,
+      midway: false,
+      queueIds: [],
+      prepTeams: [],
+      roster: [],
+      assigns: [],
+      live: undefined,
+      lastPlayed: undefined,
+      teamLabel: s => (s === 'a' ? 'Đội Xanh' : 'Đội Đỏ'),
+    })
+
+    expect(src.editing!.members).toEqual([])
+    expect(src.editing!.waiting).toEqual([
+      { name: 'Chủ phòng' },
+      { name: 'Người 1' },
+      { name: 'Người 2' },
+    ])
+  })
 })

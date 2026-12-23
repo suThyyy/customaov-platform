@@ -333,11 +333,12 @@ async function shootOverlay(overlayPage, fileName) {
 }
 
 async function shootPanel(panelPage, fileName) {
-  await panelPage.setViewportSize({ width: 1440, height: 960 })
+  await panelPage.setViewportSize({ width: 1440, height: 1500 })
   const panel = panelPage.getByRole('region', { name: 'Điều khiển trình chiếu OBS' })
   await panel.scrollIntoViewIfNeeded()
   const path = resolve(SHOTS_DIR, fileName)
   await panel.screenshot({ path })
+  await panelPage.setViewportSize({ width: 1440, height: 960 })
   return path
 }
 
