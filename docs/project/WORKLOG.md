@@ -8,7 +8,7 @@ Mục mới thêm lên đầu.
 - Supabase thật, chỉ đọc bằng khóa công khai: đã có `_14`–`_23`, chưa có `_24`–`_26`. Web nhánh `feat/super-admin` chạy với database này ở vai khách: trang công khai hiện đúng ở 390 và 1440, `/platform-admin` đưa về đăng nhập; console chỉ có lỗi 404 của hai RPC chưa apply.
 - Apply theo yêu cầu của Owner qua SQL Editor: preflight READY 61/61, postflight DONE 221/221, số liệu cũ không đổi. Cài Supabase MCP chỉ đọc cho dự án.
 - Có một chủ phòng đang mở 8 phòng, trên giới hạn mặc định 5: phòng cũ giữ nguyên, không mở thêm được cho tới khi đóng bớt hoặc nâng giới hạn ở Cài đặt.
-- Chưa làm: đăng nhập và TOTP thật.
+- Owner đăng nhập, cài TOTP (`aal2`) và đổi tiêu đề trang chủ trên Supabase thật: database lên bản 2, nhật ký đúng, bản chạy ở máy hiện chữ mới không cần build. Các màn khác chưa thử trên dữ liệu thật.
 
 ## 22/12/2026 · Claude (Opus 5.6) · S1–S6 Màn Super Admin
 

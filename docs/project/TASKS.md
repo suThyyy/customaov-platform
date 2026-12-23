@@ -186,7 +186,7 @@ Owner yêu cầu 15/12/2026: trang kể chuyện dự án cho người ngoài, g
 - [x] **S4 — Giao diện:** bộ màu, logo, chữ, khối trang chủ, ảnh, chân trang; có xem trước và quay lại bản cũ (`_25`).
 - [x] **S5 — Kiểm duyệt:** báo cáo, khóa cộng đồng, đóng phòng, hủy giải, gán lại người phụ trách (`_26`).
 - [x] **S6 — Thông báo:** thông báo hệ thống, hộp thư ở nút chuông (`_26`).
-- [~] **S7 — Apply `_24`–`_26` lên Supabase** (đã apply 24/12/2026, postflight 221/221; còn đăng nhập và TOTP thật)
+- [~] **S7 — Apply `_24`–`_26` lên Supabase** (đã apply 24/12/2026, postflight 221/221; đăng nhập, TOTP, sửa Giao diện đã chạy thật; tạm dừng, còn thử các màn khác và Preview)
   - Theo `docs/RELEASE_24_26.md` trong `customAOV` (preflight, postflight đã viết và test local 24/12/2026).
   - Xong khi: postflight PASS; Owner đăng nhập, cài TOTP và mở được `/platform-admin` trên Preview.
 
