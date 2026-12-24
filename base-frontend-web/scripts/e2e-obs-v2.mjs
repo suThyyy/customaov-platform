@@ -19,9 +19,9 @@ const URL_V2 = `http://127.0.0.1:${PORT_V2}`
 const URL_V1 = `http://127.0.0.1:${PORT_V1}`
 
 const CUTOUT_HOLES = [
-  { id: 'ban-blue', x: 44, y: 96, w: 396, h: 86 },
-  { id: 'ban-red', x: 1480, y: 96, w: 396, h: 86 },
-  { id: 'clock', x: 690, y: 84, w: 540, h: 128 },
+  { id: 'ban-blue', x: 44, y: 100, w: 296, h: 82 },
+  { id: 'ban-red', x: 1580, y: 100, w: 296, h: 82 },
+  { id: 'clock', x: 690, y: 100, w: 540, h: 112 },
   ...[
     [220, 334],
     [339, 453],
@@ -452,7 +452,7 @@ async function flowBCD(browser) {
       await publishCurrentScene(panel)
       await waitOverlayScene(overlay, 'DRAFT_FRAME')
       await overlay.waitForFunction(() => document.querySelector('[data-layout]')?.getAttribute('data-layout') === 'cutout-16x9')
-      await overlay.waitForTimeout(800)
+      await overlay.waitForTimeout(1600)
       const cutoutShot = await shootOverlay(overlay, 'overlay-draft-cutout.png')
       await shootPanel(page, 'panel-draft-cutout-1440.png')
       const cutoutPng = readPngAlpha(cutoutShot)

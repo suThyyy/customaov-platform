@@ -81,6 +81,7 @@ describe('ControlPanel', () => {
     const draftGroup = await screen.findByRole('radiogroup', { name: 'Mẫu khung Cấm chọn' })
     const cutoutRadio = within(draftGroup).getByRole('radio', { name: /Khung thi đấu/ })
     expect(cutoutRadio.getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByText(/kéo nguồn game rộng đúng 1920, giữ nguyên tỷ lệ/)).toBeTruthy()
     expect(within(draftGroup).getAllByRole('radio')).toHaveLength(3)
 
     // Chuyển sang Đội hình -> chặn Phát, hiện hướng dẫn + nút Xếp đội hình mở ô còn thiếu đầu tiên.

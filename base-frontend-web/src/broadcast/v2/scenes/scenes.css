@@ -997,10 +997,10 @@
 .obss-stage .obss-cx-plate {
   position: absolute;
   top: 84px;
-  width: 470px;
+  width: 370px;
   height: 740px;
   background: linear-gradient(180deg, rgb(7 19 36 / .86), rgb(7 19 36 / .62));
-  clip-path: polygon(0 0, 458px 0, 100% 12px, 100% 94px, 458px 106px, 68px 106px, 68px 728px, 56px 100%, 0 100%);
+  clip-path: polygon(0 0, 358px 0, 100% 12px, 100% 94px, 358px 106px, 68px 106px, 68px 728px, 56px 100%, 0 100%);
 }
 
 .obss-stage .obss-cx-plate--blue {

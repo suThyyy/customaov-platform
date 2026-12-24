@@ -46,7 +46,7 @@ Test `team-core` và `contracts` xóa `dist`: đừng chạy cùng lúc với ts
 
 ## Chưa kiểm
 
-- OBS Studio thật, Supabase thật, ảnh game thật. Vị trí 13 lỗ của Khung thi đấu đo từ một ảnh Owner gửi.
+- OBS Studio thật, Supabase thật, ảnh game thật. Vị trí 13 lỗ của Khung thi đấu đo từ hai ảnh Owner gửi (stream khán giả và máy người chơi, đều 19.5:9). Chưa thử màn tỷ lệ khác (16:9, iPad).
 - 84/130 tướng chưa có ảnh nên hiện thẻ tên; 17 tướng chỉ có chân dung nhỏ. `game-data/images.json` có link ảnh Garena, chưa tải về.
 
 ## Cần Owner

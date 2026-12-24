@@ -391,6 +391,13 @@ describe('SceneView', () => {
 
   it('uses single-source CUTOUT_HOLES and collects preload URLs per scene', () => {
     expect(CUTOUT_HOLES).toHaveLength(13)
+    // Tâm ô cấm đo từ ảnh game: 4 ô đấu giải nằm trong lỗ, ô thứ 5 của đấu rank nằm ngoài.
+    const banCenters = { blue: [89, 158, 227, 295, 363], red: [1830, 1762, 1692, 1624, 1556] } as const
+    for (const side of ['blue', 'red'] as const) {
+      const ban = CUTOUT_HOLES.find((h) => h.id === `ban-${side}`)!
+      const inside = banCenters[side].map((c) => c - 26 >= ban.x && c + 26 <= ban.x + ban.w)
+      expect(inside).toEqual([true, true, true, true, false])
+    }
     const clip = buildCutoutClipPath(CUTOUT_HOLES)
     expect(clip.startsWith("path(evenodd,'M0 0H1920V1080H0Z")).toBe(true)
 

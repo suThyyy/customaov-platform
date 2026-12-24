@@ -46,6 +46,9 @@ function profileObsHint(profile: LayoutProfile): string {
   if (profile === 'safe-16x9') {
     return 'Trong OBS, thu nguồn game vào vùng trống giữa hai dải: rộng 1564, cao 880, cách trên 112.'
   }
+  if (profile === 'cutout-16x9') {
+    return 'Trong OBS, kéo nguồn game rộng đúng 1920, giữ nguyên tỷ lệ rồi đặt giữa khung. Đừng kéo giãn cho kín chiều cao.'
+  }
   return 'Để nguồn game đủ khung 1920 × 1080 trong OBS.'
 }
 
@@ -127,7 +130,7 @@ const PROFILE_LABEL: Record<LayoutProfile, string> = {
 }
 
 const PROFILE_DESC: Record<LayoutProfile, string> = {
-  'cutout-16x9': 'Game đủ khung, lớp phủ chừa đúng chỗ tên, tướng, lượt cấm và giờ.',
+  'cutout-16x9': 'Che kín màn hình, chỉ chừa tên, tướng, 4 lượt cấm mỗi đội và giờ.',
   'safe-16x9': 'Game thu nhỏ, tên đội ở dải trên và dưới.',
   'direct-16x9': 'Game giữ nguyên, chỉ hai bảng tên nhỏ ở góc trên.',
 }
