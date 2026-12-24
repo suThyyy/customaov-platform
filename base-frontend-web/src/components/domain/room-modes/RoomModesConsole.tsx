@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { currentUser } from '../../../api'
@@ -30,6 +30,12 @@ type Sheet =
 import { turnPreview } from './roomFlow'
 import { BatchAdd } from './BatchAdd'
 import { Studio } from '../../../broadcast/Broadcast'
+import { BROADCAST_V2_ENABLED } from '../../../broadcast/v2/flags'
+import { buildRoomBroadcastSource } from '../../../broadcast/v2/control/sourceAdapters'
+
+const ControlPanelV2 = lazy(() =>
+  import('../../../broadcast/v2/control/ControlPanel').then((m) => ({ default: m.ControlPanel })),
+)
 const levelsKey = (roomId: string) => `customaov.room-levels.${roomId}`
 function readLevels(roomId: string): Record<'tier' | 'rank', Record<string, string>> {
   try { const v = JSON.parse(localStorage.getItem(levelsKey(roomId)) ?? '') as Record<'tier' | 'rank', Record<string, string>>; return { tier: v.tier ?? {}, rank: v.rank ?? {} } }
@@ -615,9 +621,41 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
     {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-btn border border-danger/40 bg-danger-bg px-3 py-2 text-sm text-danger">
       <span className="min-w-0">{error}</span><Button variant="ghost" size="sm" onClick={() => { setError(''); void refresh() }}>Tải lại trạng thái</Button></div>}
     {youCard}
-    {host&&<Studio key={roomId} input={{room:roomId,title:s.room.room_name,game:gameNo,bo:bo??1,
-      blue:preparing&&!midway?0:series?.blue_wins??0,red:preparing&&!midway?0:series?.red_wins??0,
-      playing:!!live,winner:stage==='result'?lastPlayed?.winner:null,a:stageTeam('a'),b:stageTeam('b')}}/>}
+    {host && (
+      BROADCAST_V2_ENABLED ? (
+        <Suspense fallback={null}>
+          <ControlPanelV2
+            key={roomId}
+            target={{ roomId }}
+            mockSource={
+              roomModesIsDemo
+                ? buildRoomBroadcastSource({
+                    state: s,
+                    gameNo,
+                    isBo,
+                    bo,
+                    stage,
+                    preparing,
+                    midway,
+                    queueIds,
+                    prepTeams,
+                    roster,
+                    assigns,
+                    live,
+                    lastPlayed,
+                    teamLabel: (side) => stageTeam(side).name,
+                    authorized: host,
+                  })
+                : undefined
+            }
+          />
+        </Suspense>
+      ) : (
+        <Studio key={roomId} input={{room:roomId,title:s.room.room_name,game:gameNo,bo:bo??1,
+          blue:preparing&&!midway?0:series?.blue_wins??0,red:preparing&&!midway?0:series?.red_wins??0,
+          playing:!!live,winner:stage==='result'?lastPlayed?.winner:null,a:stageTeam('a'),b:stageTeam('b')}}/>
+      )
+    )}
     <div className={cn('grid min-w-0 items-start gap-4', stage === 'split' || stage === 'ingame' || stage === 'result' ? 'grid-cols-1' : 'lg:grid-cols-[minmax(0,1fr)_360px]')}>
       <div className="grid min-w-0 gap-4">{main}{actionBar}</div>
       <aside aria-label="Thông tin phòng và hàng chờ" className="grid min-w-0 gap-4">
