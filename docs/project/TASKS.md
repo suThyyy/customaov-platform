@@ -205,6 +205,8 @@ Trạng thái, quyết định và task QP1–QP9: `QUICK_PICK_TASKS.md`. Owner 
 
 ## Việc phát sinh
 
+- [~] Làm gọn header và thanh dưới (HUY-98, nhánh `feat/video-backgrounds`): đã mở PR vào `dev`, chờ merge.
+- [~] Nền các trang chạy video (HUY-97, nhánh `feat/video-backgrounds`): đã mở PR vào `dev`, chờ merge.
 - [~] Công tắc "Phát sóng OBS" tắt được OBS v2: migration `_28` và phần web đã code, test local PASS (24/12/2026, nhánh `fix/obs-v2-toggle` ở cả hai repo). Còn lại: apply `_28` trước khi bật `VITE_BROADCAST_V2`.
 - [x] Migration `_27` (OBS, PR `customAOV` #27) gọi `install_platform_write_guards()` (24/12/2026, commit `8cd8a6f`, đã apply Supabase). Danh sách migration trong hai bộ test đã đủ `_24`–`_28`.
 - [ ] Bốn kịch bản `e2e-community`, `e2e-quick-team`, `e2e-room-flow`, `e2e-room-modes-v2` FAIL cả ở `origin/dev` (040085a): kịch bản cũ hơn giao diện. Cần viết lại theo màn hiện tại.

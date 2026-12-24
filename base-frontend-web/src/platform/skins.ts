@@ -4,6 +4,10 @@ const files = import.meta.glob<string>('../../asset/skins/**/*.{jpg,jpeg,png,web
 /** "01-Dau-an-Viet/01-Lauriel-Lac-Than.jpg" → bundled URL. */
 export const SKINS: Record<string, string> = Object.fromEntries(Object.entries(files).map(([path, url]) => [path.replace('../../asset/skins/', ''), url]))
 
+const clips = import.meta.glob<string>('../../asset/skins/**/*.mp4', { eager: true, query: '?url', import: 'default' })
+/** Picture path → its animated version. The picture is the first frame of the clip. */
+export const SKIN_VIDEOS: Record<string, string> = Object.fromEntries(Object.entries(clips).map(([path, url]) => [path.replace('../../asset/skins/', '').replace(/\.mp4$/, '.webp'), url]))
+
 const NAMES: Record<string, string> = {
   '01': 'Lauriel Lạc thần', '02': 'Volkath Xung thiên thần tướng', '03': 'Ilumia Thiên nữ áo dài', '04': 'Veres Men Lam Hồn Gốm', '05': 'Bright Kỳ Lân Soái', '06': 'Laville Kim quy thần vương',
   '07': 'Natalya Mị muốn đi chơi', '08': 'Grakk Màu cờ sắc áo', '09': 'Natalya Nghệ nhân lân', '10': 'Nakroth Lôi Quang Sứ', '11': 'Triệu Vân Minh Chung Long Đế', '12': 'Airi Bích hải thánh nữ',
@@ -11,10 +15,12 @@ const NAMES: Record<string, string> = {
   '19': 'Murad Chí tôn thần kiếm', '20': 'Butterfly Ninh Tần', '21': 'Ilumia Lưỡng Nghi Long Hậu', '22': 'Aoi Lam Hải quận chúa', '23': 'Tulen Chí tôn kiếm tiên', '24': 'Krixi Uyên Ương Mộng Điệp',
   '25': 'Zata Chí tôn Tà Phượng', '26': 'Violet Vọng nguyệt Long Cơ', '27': 'Murad Thiên Luân Kiếm Thánh', '28': 'Nakroth Quán quân', '29': 'Florentino Quán quân', '30': 'Allain Lân sư Vũ thần',
   '31': 'Alice bé du xuân', '32': 'Yan Nghệ nhân trung thu', '33': 'Zip Dây tơ hồng', '34': 'Thane Dũng sĩ Diệt Yêu', '35': 'Hayate Tu Di Thánh Đế', '36': 'Ignis Vì sao con khóc',
+  '37': 'Violet Thần long tỷ tỷ (động)', '38': 'Nakroth Thứ nguyên vệ thần (động)', '39': 'Veres Kimono (động)', '40': 'Hayate Tử thần vũ trụ (động)',
+  '41': "Tel'Annas Lân quang thánh điệu (động)", '42': 'Lauriel Thứ nguyên vệ thần (động)', '43': "Tel'Annas Tân niên vệ thần (động)", '44': 'Điêu Thuyền Nhật nguyệt thánh linh (động)',
 }
 const fileOf = (path: string) => path.split('/').pop() ?? ''
 export function skinName(path: unknown): string {
-  if (typeof path !== 'string' || !path) return 'Ảnh mặc định'
+  if (typeof path !== 'string' || !path) return 'Nền mặc định'
   return NAMES[fileOf(path).slice(0, 2)] ?? fileOf(path).replace(/^\d+-|\.\w+$/g, '').replace(/-/g, ' ')
 }
 export type ArtPlacement = keyof typeof art

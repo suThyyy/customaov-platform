@@ -2,6 +2,21 @@
 
 Mục mới thêm lên đầu.
 
+## 25/12/2026 · Claude (Opus 5.6) · HUY-98 Làm gọn header và thanh dưới
+
+- Cùng nhánh `feat/video-backgrounds`, PR vào `dev`. Header còn 4 mục phẳng: Chia đội, Phòng, Giải đấu, Cộng đồng. Bỏ ô tìm kiếm (`SearchDialog`), menu "Thêm", mục Trang chủ và Bảng xếp hạng (chưa làm). Thanh dưới cùng 4 mục, Admin có thêm nút Tạo phòng ở giữa; Trang chủ vào bằng logo, Hồ sơ vào bằng avatar.
+- Header trong suốt ở đầu trang, nền đặc khi cuộn. Giữ `searchAdapter` trong `src/api`, hiện không nơi nào dùng.
+- Kiểm tra (Mock, Chrome): typecheck PASS; lint 0 lỗi, 2 warning cũ; vitest 862 PASS; build mock PASS; 4 vai × 23 cỡ từ 320 đến 1440 không chồng chữ, không tràn; chữ header thấp nhất 6.0:1 trên 8 video; `shot-video-backgrounds.mjs` PASS; build mode supabase (cấu hình giả) PASS. Chưa thử Safari iPhone.
+
+## 25/12/2026 · Claude (Opus 5.6) · HUY-97 Nền các trang chạy video
+
+- Nhánh `feat/video-backgrounds` từ `origin/dev` 5d5ba9b, PR vào `dev`. 8 video của Owner ở `asset/skins/05-Tranh-dong/`, mỗi video kèm ảnh khung đầu `.webp`. Theo góp ý của Owner: mỗi trang một video phủ kín màn hình, đứng yên sau nội dung (`PageArt.tsx`, `MotionArt.tsx`), bỏ banner nửa trang. Phòng, phòng giải, Chia đội nhanh lấy nền theo route ở `AppShell`. Thẻ trong danh sách, OBS và trang Super Admin không có video.
+- Giảm chuyển động hoặc tiết kiệm dữ liệu: không tải video. Video lỗi: về ảnh tĩnh.
+- Lớp tối 72% ở vùng nội dung để chữ phụ đạt 4.5:1 trên cả 8 video; cuộn xuống thì nền tối thêm (trình duyệt có `animation-timeline`).
+- Đổi quy tắc cũ "mỗi vị trí một ảnh riêng" trong `PageHeader.test.tsx`: 8 video cho 19 vị trí nên có lặp, chỉ các trang chính là không lặp.
+- Kiểm tra (Mock, Chrome): typecheck PASS; lint 0 lỗi, 2 warning cũ; vitest 862 PASS; build mock PASS; `scripts/shot-video-backgrounds.mjs` 15 trang ở 390/768/1280/1440 PASS. Chưa thử Safari iPhone.
+- Super Admin → Giao diện → Nền từng trang: tách nhóm Video động và Ảnh tĩnh, khung xem trước chạy video. Không đổi SQL. Thử ở Mock: đổi nền trang Phòng, áp dụng, mở trang Phòng thấy video mới.
+
 ## 24/12/2026 · Claude + worker Opus 5.6, Neon · Quick Pick QP2–QP6
 
 - Khai tướng và đường ngay trong phòng thường và phòng giải, tự lưu; OBS đọc thẳng từ phòng, có `Phát đội hình`, `Xem đội hình`, `Hiện game`, tự đổi cảnh theo thao tác của chủ phòng. Nhánh `feat/quick-pick`, PR #44 vào `dev`.

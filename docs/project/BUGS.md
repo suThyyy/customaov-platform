@@ -2,6 +2,13 @@
 
 Mục mới thêm lên đầu. Tìm ở đây trước khi sửa lỗi.
 
+## 25/12/2026 · Nền video che mất thanh thông báo trên cùng
+
+- Triệu chứng: thanh demo và thanh thông báo biến mất sau khi thêm nền phủ màn hình.
+- Nguyên nhân: khung trang có `isolate`, nên lớp nền `fixed` bên trong được vẽ đè lên các phần tử tĩnh đứng trước nó.
+- Cách sửa: các thanh ngoài khung trang có `relative z-10`.
+- Phòng tránh: `scripts/shot-video-backgrounds.mjs` kiểm tra điều này; thêm thanh mới ngoài khung trang thì đặt `relative z-10`.
+
 ## 24/12/2026 · Bấm `Bỏ qua phần mở` làm live nháy
 
 - Triệu chứng: cảnh Đội hình biến mất một hai khung hình, lộ game.

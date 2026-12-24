@@ -30,8 +30,8 @@ export default function App() {
   if (DATA_SOURCE === 'invalid') return <main className="p-8"><h1 className="text-2xl">Chưa cấu hình nguồn dữ liệu</h1><p>Đặt VITE_DATA_SOURCE thành supabase hoặc mock rồi khởi động lại ứng dụng. Chế độ API cũ đã ngừng hỗ trợ.</p></main>
   return (
     <AppProviders>
-      {DATA_SOURCE === 'mock' && <div role="status" className="bg-surface-2 p-2 text-center text-sm">Chế độ demo · Dữ liệu mẫu, không lưu lên máy chủ</div>}
-      {DATA_SOURCE === 'supabase' && <div role="status" className="bg-surface-2 p-2 text-center text-sm">Giải đấu, hoạt động, tìm kiếm và chat đang là dữ liệu mẫu.</div>}
+      {DATA_SOURCE === 'mock' && <div role="status" className="relative z-10 bg-surface-2 p-2 text-center text-sm">Chế độ demo · Dữ liệu mẫu, không lưu lên máy chủ</div>}
+      {DATA_SOURCE === 'supabase' && <div role="status" className="relative z-10 bg-surface-2 p-2 text-center text-sm">Giải đấu, hoạt động và chat đang là dữ liệu mẫu.</div>}
       <BrowserRouter>
         <MockPersonaSelector />
         <SystemBars />

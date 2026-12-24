@@ -34,7 +34,7 @@ export function describeChange({ path, from, to }: Change): Row[] {
   if (path === 'logo') return [['Logo', from ? 'Ảnh đang dùng' : 'Logo mặc định', to ? 'Ảnh mới tải lên' : 'Logo mặc định']]
   if (path === 'blocks') { const names = (v: unknown) => list<HomeBlock>(v).map(b => HOME_BLOCKS[b]).join(', '); return [['Thứ tự khối trang chủ', names(from), names(to)]] }
   if (path === 'hide') return membership(list(from), list(to), b => HOME_BLOCKS[b as HomeBlock] ?? b, 'Ẩn', 'Hiện')
-  if (head === 'art' && key) return [[`Ảnh ${ART_PAGES.find(p => p[0] === key)?.[1] ?? key}`, skinName(from), skinName(to)]]
+  if (head === 'art' && key) return [[`Nền ${ART_PAGES.find(p => p[0] === key)?.[1] ?? key}`, skinName(from), skinName(to)]]
   if (path === 'evOn') return [['Giao diện sự kiện Tết', from ? 'Bật' : 'Tắt', to ? 'Bật' : 'Tắt']]
   if (path === 'evFrom' || path === 'evTo') return [[path === 'evFrom' ? 'Sự kiện từ ngày' : 'Sự kiện đến hết ngày', day(from), day(to)]]
   return [[UI_TEXT[path] ?? path, show(from), show(to)]]

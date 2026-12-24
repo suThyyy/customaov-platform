@@ -33,7 +33,7 @@ body:has([data-tq]),.obs-source{
   border-radius: inherit;
   background: radial-gradient(ellipse at 85% 14%, var(--color-surface-3), transparent 60%), var(--color-bg);
 }
-.tq-art img {
+.tq-art :is(img,video) {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -41,6 +41,7 @@ body:has([data-tq]),.obs-source{
   object-fit: cover;
   object-position: var(--art-desktop, center);
 }
+.tq-art :is(video:not([data-motion]), img[data-motion]) { opacity: 0; }
 .tq-art::after {
   content: "";
   position: absolute;
@@ -48,9 +49,19 @@ body:has([data-tq]),.obs-source{
   background: linear-gradient(90deg, var(--color-bg) 0%, var(--color-bg) 21%, color-mix(in srgb,var(--color-bg) 86%,transparent) 34%, color-mix(in srgb,var(--color-bg) 33%,transparent) 50%, transparent 68%),
     linear-gradient(0deg, color-mix(in srgb,var(--color-bg) 69%,transparent), transparent 38%);
 }
-.tq-viewport .tq-art-bleed > .tq-art {
-  inset-inline: calc(50% - 50cqw);
-  border-radius: 0;
+.top-nav { border-block-end: 1px solid transparent; background: border-box linear-gradient(180deg, color-mix(in srgb,var(--color-bg) 82%,transparent), color-mix(in srgb,var(--color-bg) 68%,transparent) 65%, transparent); }
+.top-nav[data-scrolled] { border-color: var(--color-line); background: var(--color-sidebar); }
+/* One moving background per page, behind everything in the shell; bars above the shell need `relative z-10`.
+   72% is the lightest scrim that keeps muted text at 4.5:1 over all eight clips. */
+.page-art { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+.page-art > .tq-art { background: var(--color-bg); }
+.page-art > .tq-art::after {
+  background: linear-gradient(90deg, color-mix(in srgb,var(--color-bg) 72%,transparent), transparent 68%),
+    linear-gradient(180deg, color-mix(in srgb,var(--color-bg) 15%,transparent) 20%, color-mix(in srgb,var(--color-bg) 72%,transparent) 60%);
+}
+@supports (animation-timeline: scroll()) {
+  .page-art::after { content: ""; position: absolute; inset: 0; background: color-mix(in srgb,var(--color-bg) 67%,transparent); opacity: 0; animation: page-art-dim linear both; animation-timeline: scroll(root); animation-range: 0 20rem; }
+  @keyframes page-art-dim { to { opacity: 1; } }
 }
 .tq-page-header {
   --banner-size: clamp(21rem, 31cqw, 32rem);
@@ -59,32 +70,6 @@ body:has([data-tq]),.obs-source{
   align-content: center;
   min-block-size: var(--banner-size);
   padding-block: 1.5rem;
-}
-.tq-page-header > .tq-art {
-  block-size: var(--banner-size);
-  background: var(--color-bg);
-}
-/* Nền phủ tràn hai bên. Ảnh chính giữ đủ khung gốc, chỉ hòa viền vào nền. */
-.tq-page-header > .tq-art::before {
-  content: "";
-  position: absolute;
-  inset: -12%;
-  background: var(--banner-art, radial-gradient(ellipse at 76% 35%, #487fb2, transparent 70%)) center 32% / cover;
-  filter: blur(2rem);
-  opacity: .55;
-}
-.tq-page-header > .tq-art img {
-  inset: 0 auto auto min(65%, calc(50% + 15rem));
-  transform: translateX(-50%);
-  width: min(70%, calc(var(--banner-size) * 1.7));
-  height: 100%;
-  object-fit: contain;
-  object-position: center top;
-  mask-image: linear-gradient(90deg, transparent 3%, black 20%, black 80%, transparent 97%);
-}
-.tq-page-header > .tq-art::after {
-  background: linear-gradient(90deg, color-mix(in srgb,var(--color-bg) 87%,transparent), color-mix(in srgb,var(--color-bg) 62%,transparent) 26%, transparent 56%),
-    linear-gradient(0deg, var(--color-bg), color-mix(in srgb,var(--color-bg) 50%,transparent) 10%, transparent 31%);
 }
 .tq-heading {
   display: grid;
@@ -219,7 +204,7 @@ body:has([data-tq]),.obs-source{
   [data-tq] .arena-preview .arena-center span{letter-spacing:0;overflow-wrap:anywhere}
   .room-desk>ol{gap:.25rem}
   .room-desk>ol li{flex-direction:column;text-align:center;padding:.3rem}
-  .tq-art img { object-position: var(--art-mobile, center); }
+  .tq-art :is(img,video) { object-position: var(--art-mobile, center); }
   .tq-art::after {
     background: linear-gradient(90deg, color-mix(in srgb,var(--color-bg) 85%,transparent), color-mix(in srgb,var(--color-bg) 45%,transparent) 62%, color-mix(in srgb,var(--color-bg) 9%,transparent)),
       linear-gradient(0deg, color-mix(in srgb,var(--color-bg) 62%,transparent), transparent 45%);
@@ -230,16 +215,8 @@ body:has([data-tq]),.obs-source{
   }
   .tq-heading > * { max-width: min(100%, 30rem); }
   [data-tq] .tq-heading h1 { font-size: clamp(2.25rem, 8cqw, 3rem); }
-  .tq-page-header > .tq-art img {
-    inset-inline-start: 0;
-    transform: none;
-    width: 100%;
-    height: min(100%, 61.5cqw);
-    object-position: center top;
-    mask-image: linear-gradient(180deg, black 62%, transparent 95%);
-  }
-  .tq-page-header > .tq-art::after {
-    background: linear-gradient(180deg, transparent 26%, color-mix(in srgb,var(--color-bg) 60%,transparent) 51%, color-mix(in srgb,var(--color-bg) 90%,transparent) 80%, var(--color-bg));
+  .page-art > .tq-art::after {
+    background: linear-gradient(180deg, color-mix(in srgb,var(--color-bg) 50%,transparent) 20%, color-mix(in srgb,var(--color-bg) 72%,transparent) 45%);
   }
   .room-desk [aria-label="Cách chia đội"]{grid-template-columns:repeat(3,1fr)}
   .room-desk [aria-label="Cách chia đội"] button{padding:.25rem;text-align:center}

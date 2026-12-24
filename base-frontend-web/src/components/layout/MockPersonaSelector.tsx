@@ -8,7 +8,7 @@ export function MockPersonaSelector() {
   const { role, login, logout, setMockRole } = useAuth()
   const navigate = useNavigate()
   if (DATA_SOURCE !== 'mock') return null
-  return <div className="flex flex-wrap items-center justify-center gap-3 border-b border-line bg-surface-2 p-2 text-sm">
+  return <div className="relative z-10 flex flex-wrap items-center justify-center gap-3 border-b border-line bg-surface-2 p-2 text-sm">
     <label htmlFor="mock-persona">MOCK / DEVELOPMENT · Vai trò kiểm thử</label>
     <select id="mock-persona" className="rounded-btn border border-line bg-surface-3 p-2" value={role ?? 'user'} onChange={e => {
       const selected = e.target.value as PlatformRole

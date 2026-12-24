@@ -1,9 +1,11 @@
 # HANDOFF
 
-Cập nhật: 24/12/2026 · Claude (Opus 5.6)
+Cập nhật: 25/12/2026 · Claude (Opus 5.6)
 
 ## Đang ở đâu
 
+- **Nền video (HUY-97):** đã mở PR vào `dev` từ nhánh `feat/video-backgrounds`, chờ merge. Dấu ngôi sao ở góc video: Owner bảo chưa cần bỏ. Super Admin chọn được nền cho 10 trang; thêm trang khác cần migration mới.
+- **Header và thanh dưới (HUY-98):** chung PR với HUY-97.
 - **Quick Pick (HUY-88):** vào `dev` qua PR `customaov-platform` #44 (24/12, Owner duyệt), chưa lên `main`. Còn: Huy Hoàng thử OBS Studio cùng HUY-85 và thử với Supabase thật. Trước khi lên `main`: kiểm `broadcast_v2_drafts` vẫn trống. Chi tiết: `QUICK_PICK_TASKS.md`.
 - Màn Super Admin (S1–S6, Giai đoạn 3E) code và kiểm tra xong ở local, **đã apply Supabase (24/12, postflight 221/221), đã merge vào `dev` (FE `customaov-platform` #42, BE `customAOV` #28), cùng OBS v2 (#41, #27)**. Chưa đưa lên `main`.
   - FE: worktree `C:/Users/DELL/orca/workspaces/base-workspace/super-admin`, nhánh `feat/super-admin`.

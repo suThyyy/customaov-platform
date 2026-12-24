@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
 import { setCommunityPersona } from '../../api/community'
 import art from '../../lib/thienQuangArt.json'
-import { bottomNavItems, GUEST_NAV, USER_NAV } from './nav'
+import { bottomNavItems, MAIN_NAV } from './nav'
 
 beforeEach(() => {
   vi.stubGlobal('scrollTo', vi.fn())
@@ -52,7 +52,7 @@ describe('Banner điều hướng', () => {
     ['/profile', 'profile'],
     ['/activities', 'activities'],
     ['/gioi-thieu', 'about'],
-  ])('%s dùng một banner ngay đầu trang', async (url, placement) => {
+  ])('%s dùng một nền toàn màn hình và tiêu đề ngay đầu trang', async (url, placement) => {
     if (url !== '/') {
       localStorage.setItem('customaov.mockLoggedIn', '1')
       sessionStorage.setItem('customaov.mockRole', 'admin')
@@ -65,17 +65,16 @@ describe('Banner điều hướng', () => {
     expect(main.querySelector('h1')?.closest('header')).toBe(header)
     expect(main.querySelectorAll('h1')).toHaveLength(1)
     expect(header.querySelector('.tq-intro')?.textContent).toBeTruthy()
-    expect(header.querySelector('.tq-art')?.getAttribute('data-art')).toBe(placement)
+    expect([...document.querySelectorAll('.page-art > .tq-art')].map(node => node.getAttribute('data-art'))).toEqual([placement])
     for (let node: Element | null = header; node && node !== main; node = node.parentElement) {
       expect(node.previousElementSibling).toBeNull()
     }
   })
 
-  it('dùng ảnh riêng cho mỗi vị trí, giữ Lauriel ở trang chủ và Natalya ở phòng', () => {
-    const files = Object.values(art).map(([file]) => file)
-    expect(new Set(files).size).toBe(files.length)
-    expect(art.landing[0]).toContain('Lauriel-Lac-Than')
-    expect(art.rooms[0]).toContain('Natalya-Nghe-Nhan-Lan')
+  it('giữ Lauriel ở trang chủ và không lặp tranh giữa các trang chính', () => {
+    const main = [art.landing, art.rooms, art.tournaments, art.communities, art.profile, art['quick-team']].map(([file]) => file)
+    expect(new Set(main).size).toBe(main.length)
+    expect(art.landing[0]).toContain('Lauriel')
   })
 
   it('keeps all ten neutral preview positions and the selected rank after resize', async () => {
@@ -91,9 +90,9 @@ describe('Banner điều hướng', () => {
   })
 
   it('điều hướng Phòng tách khỏi Trang chủ trên cả hai thanh menu', () => {
-    for (const menu of [USER_NAV, GUEST_NAV, bottomNavItems(true), bottomNavItems(false)]) {
+    for (const menu of [MAIN_NAV, bottomNavItems(true), bottomNavItems(false)]) {
       expect(menu.find(item => item.label === 'Phòng')?.to).toBe('/rooms')
-      expect(menu.filter(item => item.isActive?.('/rooms', '')).map(item => item.label)).toEqual(['Phòng'])
+      expect(menu.filter(item => item.isActive('/rooms')).map(item => item.label)).toEqual(['Phòng'])
     }
   })
 
