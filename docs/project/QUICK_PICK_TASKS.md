@@ -4,19 +4,19 @@ Cập nhật: 24/12/2026 · Owner duyệt 24/12/2026 · Nhánh `feat/quick-pick`
 
 ## Trạng thái (xem ở đây trước)
 
-Mỗi task đi đủ bốn bước: ghi task → làm → review → cập nhật bảng này. Chỉ ghi `Xong` khi review đạt và đã commit.
+Issue cha trên Linear: HUY-88. Mỗi task đi đủ bốn bước: ghi task → làm → review → cập nhật bảng này và Linear. Chỉ ghi `Xong` khi review đạt và đã commit.
 
-| Task | Trạng thái | Người làm | Review | Commit |
-|---|---|---|---|---|
-| QP1 Ảnh 130 tướng | Owner làm ở agent khác | — | — | — |
-| QP2 Màn khai báo | **Đang làm** | Neon | Claude | — |
-| QP3 Gắn vào phòng | Chưa làm, chờ QP2 và QP4 | Neon | Claude | — |
-| QP4 OBS đọc từ phòng, nút Phát, tự đổi cảnh | **Đang làm** | Neon | Claude | — |
-| QP5 Gắn vào phòng giải | Chưa làm, chờ QP2 và QP4 | Neon | Claude | — |
-| QP6 Ghép, E2E, nghiệm thu | Chưa làm, chờ QP3 và QP5 | Claude | Owner, Huy Hoàng | — |
-| QP7 Bảng `hero_id` | Xong 59/130, còn 71 tướng chờ API thật | Claude | Test đạt | 9b045b5 |
-| QP8 Case 1 | Chưa làm, chờ API thật | Hòa Bĩnh | — | — |
-| QP9 Bảng chỉ số trên live | Để sau QP8 | — | — | — |
+| Task | Linear | Trạng thái | Người làm | Review | Commit |
+|---|---|---|---|---|---|
+| QP1 Ảnh 130 tướng | HUY-86 | Owner làm ở agent khác | — | — | — |
+| QP2 Màn khai báo | HUY-89 | **Đang làm** | Neon | Claude | — |
+| QP3 Gắn vào phòng | HUY-92 | Chưa làm, chờ QP2 và QP4 | Neon | Claude | — |
+| QP4 OBS đọc từ phòng, nút Phát, tự đổi cảnh | HUY-90 | **Đang làm** | Neon | Claude | — |
+| QP5 Gắn vào phòng giải | HUY-93 | Chưa làm, chờ QP2 và QP4 | Neon | Claude | — |
+| QP6 Ghép, E2E, nghiệm thu | HUY-94 | Chưa làm, chờ QP3 và QP5 | Claude | Owner, Huy Hoàng | — |
+| QP7 Bảng `hero_id` | HUY-91 | Xong 59/130, còn 71 tướng chờ API thật | Claude | Test đạt | 9b045b5 |
+| QP8 Case 1 | HUY-74 | Chưa làm, chờ API thật | Hòa Bĩnh | — | — |
+| QP9 Bảng chỉ số trên live | HUY-95 | Để sau QP8 | — | — | — |
 
 ## 1. Mục tiêu
 
