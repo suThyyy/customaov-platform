@@ -190,6 +190,10 @@ Owner yêu cầu 15/12/2026: trang kể chuyện dự án cho người ngoài, g
   - Theo `docs/RELEASE_24_26.md` trong `customAOV` (preflight, postflight đã viết và test local 24/12/2026).
   - Xong khi: postflight PASS; Owner đăng nhập, cài TOTP và mở được `/platform-admin` trên Preview.
 
+## Giai đoạn 3F — Khai báo đội hình nhanh (Quick Pick)
+
+Trạng thái, quyết định và task QP1–QP9: `QUICK_PICK_TASKS.md`. Owner duyệt 24/12/2026. Thay G3 và phần "đang đấu" của G4.
+
 ## Giai đoạn 4 — Hoàn thiện
 
 - [ ] **F1 — Rà toàn app:** chữ theo `COPY-STANDARD.md`, responsive 390/768/1280/1440, bàn phím, focus, contrast.
