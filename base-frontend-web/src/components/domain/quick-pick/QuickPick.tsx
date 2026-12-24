@@ -1,0 +1,753 @@
+import { useEffect, useId, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
+import type { GameLane } from '../../../api/supabase/series'
+import { LANE_BY_KEY, LANES } from '../../../broadcast/v2/control/lineup/lanes'
+import { getHeroPortrait, getHeroStage } from '../../../broadcast/v2/lineup/heroArt'
+import { buildHeroRoleMap, normalizeHeroKey } from '../../../broadcast/v2/lineup/heroSearch'
+import { lineupDraftReducer } from '../../../broadcast/v2/lineup/lineupDraft'
+import type { HeroRole } from '../../../game-data'
+import {
+  applyClearSlot,
+  applyPickHero,
+  applyPickLane,
+  applyUndo,
+  completeCount,
+  createDraftFromRows,
+  filterQuickPickHeroes,
+  initialActivePlayerId,
+  rowsSignature,
+  slotsToQuickPickRows,
+  sortQuickPickPlayers,
+  teammateLaneHolders,
+  teammateUsedHeroMap,
+  toControlMembers,
+  type QuickPickPlayer,
+  type QuickPickRow,
+} from './quickPickLogic'
+import './quickPick.css'
+
+export type { QuickPickPlayer, QuickPickRow }
+
+export interface QuickPickProps {
+  players: QuickPickPlayer[]
+  value: QuickPickRow[]
+  heroes: string[]
+  previousLanes?: Record<string, GameLane>
+  sideLabels?: { a: string; b: string }
+  readOnly?: boolean
+  saveState?: 'saved' | 'saving' | 'error'
+  onRetry?: () => void
+  onChange?: (rows: QuickPickRow[]) => void
+  resetKey: string
+  actions?: ReactNode
+}
+
+function LaneSvg({ lane }: { lane: GameLane }) {
+  return (
+    <svg className="qp-lane-svg" viewBox="0 0 24 24" aria-hidden="true">
+      <path d={LANE_BY_KEY[lane].path} />
+    </svg>
+  )
+}
+
+function PlusSvg() {
+  return (
+    <svg className="qp-plus-svg" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  )
+}
+
+function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return '?'
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase()
+}
+
+let cachedRoleMap: Map<string, HeroRole> | undefined
+
+function isEditableElement(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  const tag = target.tagName
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable
+}
+
+export function QuickPick({
+  players,
+  value,
+  heroes,
+  previousLanes,
+  sideLabels,
+  readOnly = false,
+  saveState = 'saved',
+  onRetry,
+  onChange,
+  resetKey,
+  actions,
+}: QuickPickProps) {
+  const searchId = useId()
+  const autoId = useId()
+
+  const orderedPlayers = useMemo(() => sortQuickPickPlayers(players), [players])
+  const bluePlayers = useMemo(() => orderedPlayers.filter(p => p.side === 'a'), [orderedPlayers])
+  const redPlayers = useMemo(() => orderedPlayers.filter(p => p.side === 'b'), [orderedPlayers])
+  const teamLabels = useMemo(
+    () => ({
+      a: sideLabels?.a ?? 'Đội Xanh',
+      b: sideLabels?.b ?? 'Đội Đỏ',
+    }),
+    [sideLabels?.a, sideLabels?.b],
+  )
+
+  const [state, dispatch] = useReducer(
+    lineupDraftReducer,
+    { players: orderedPlayers, value, resetKey },
+    init => createDraftFromRows(init.players, init.value, init.resetKey),
+  )
+
+  const [activeId, setActiveId] = useState<string | null>(() =>
+    initialActivePlayerId(state.draft.slots, orderedPlayers),
+  )
+  const [activeHistory, setActiveHistory] = useState<(string | null)[]>([])
+  const [autoAdvance, setAutoAdvance] = useState(true)
+  const [query, setQuery] = useState('')
+  const [showAll, setShowAll] = useState(false)
+  const [roleMap, setRoleMap] = useState<Map<string, HeroRole> | undefined>(() => cachedRoleMap)
+  const [announcement, setAnnouncement] = useState('')
+  const [failedAvatars, setFailedAvatars] = useState<Record<string, boolean>>({})
+
+  const searchInputRef = useRef<HTMLInputElement | null>(null)
+  const heroGridRef = useRef<HTMLDivElement | null>(null)
+  const resetKeyRef = useRef(resetKey)
+  const adoptedValueSigRef = useRef<string>(rowsSignature(value))
+  const lastEmittedSigRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (cachedRoleMap) return
+    let active = true
+    void import('../../../game-data')
+      .then(mod => {
+        const built = buildHeroRoleMap(mod.HEROES)
+        cachedRoleMap = built
+        if (active) setRoleMap(built)
+      })
+      .catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [])
+
+  // Reset local draft, active selection, and undo history when resetKey changes;
+  // otherwise adopt incoming server value only when saved and distinct from last emitted draft.
+  useEffect(() => {
+    const incomingSig = rowsSignature(value)
+    if (resetKeyRef.current !== resetKey) {
+      resetKeyRef.current = resetKey
+      adoptedValueSigRef.current = incomingSig
+      lastEmittedSigRef.current = null
+      const fresh = createDraftFromRows(orderedPlayers, value, resetKey)
+      dispatch({ type: 'RESET', draft: fresh.draft })
+      setActiveId(initialActivePlayerId(fresh.draft.slots, orderedPlayers))
+      setActiveHistory([])
+      setQuery('')
+      setShowAll(false)
+      setAnnouncement('')
+      return
+    }
+
+    if (saveState !== 'saved') return
+
+    if (lastEmittedSigRef.current !== null && incomingSig === lastEmittedSigRef.current) {
+      adoptedValueSigRef.current = incomingSig
+      return
+    }
+
+    if (incomingSig !== adoptedValueSigRef.current) {
+      adoptedValueSigRef.current = incomingSig
+      lastEmittedSigRef.current = null
+      const fresh = createDraftFromRows(orderedPlayers, value, resetKey)
+      dispatch({ type: 'RESET', draft: fresh.draft })
+      setActiveHistory([])
+    }
+  }, [resetKey, value, saveState, orderedPlayers])
+
+  useEffect(() => {
+    dispatch({ type: 'RECONCILE', members: toControlMembers(orderedPlayers) })
+  }, [orderedPlayers])
+
+  useEffect(() => {
+    if (readOnly) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return
+      if (isEditableElement(event.target)) return
+      event.preventDefault()
+      searchInputRef.current?.focus()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [readOnly])
+
+  const slotById = useMemo(
+    () => new Map(state.draft.slots.map(slot => [slot.memberId, slot])),
+    [state.draft.slots],
+  )
+
+  const resolvedActiveId = useMemo(() => {
+    if (activeId && orderedPlayers.some(p => p.id === activeId)) return activeId
+    return initialActivePlayerId(state.draft.slots, orderedPlayers)
+  }, [activeId, orderedPlayers, state.draft.slots])
+
+  const activePlayer = useMemo(
+    () => orderedPlayers.find(p => p.id === resolvedActiveId) ?? null,
+    [orderedPlayers, resolvedActiveId],
+  )
+
+  const activeSlot = resolvedActiveId
+    ? slotById.get(resolvedActiveId) ?? { memberId: resolvedActiveId, lane: null, hero: null }
+    : null
+
+  const activeTeamIndex = useMemo(() => {
+    if (!activePlayer) return 1
+    const team = activePlayer.side === 'a' ? bluePlayers : redPlayers
+    const idx = team.findIndex(p => p.id === activePlayer.id)
+    return idx >= 0 ? idx + 1 : 1
+  }, [activePlayer, bluePlayers, redPlayers])
+
+  const teammateUsedHeroes = useMemo(
+    () => teammateUsedHeroMap(state.draft.slots, orderedPlayers, resolvedActiveId),
+    [state.draft.slots, orderedPlayers, resolvedActiveId],
+  )
+
+  const laneHolders = useMemo(
+    () => teammateLaneHolders(state.draft.slots, orderedPlayers, resolvedActiveId),
+    [state.draft.slots, orderedPlayers, resolvedActiveId],
+  )
+
+  const filtered = useMemo(
+    () =>
+      filterQuickPickHeroes({
+        catalog: heroes,
+        query,
+        lane: activeSlot?.lane ?? null,
+        showAll,
+        roleMap,
+      }),
+    [heroes, query, activeSlot?.lane, showAll, roleMap],
+  )
+
+  const currentRows = useMemo(
+    () => slotsToQuickPickRows(state.draft.slots, orderedPlayers),
+    [state.draft.slots, orderedPlayers],
+  )
+  const doneCount = useMemo(
+    () => completeCount(orderedPlayers, currentRows),
+    [orderedPlayers, currentRows],
+  )
+  const blueDone = useMemo(
+    () => completeCount(bluePlayers, currentRows),
+    [bluePlayers, currentRows],
+  )
+  const redDone = useMemo(
+    () => completeCount(redPlayers, currentRows),
+    [redPlayers, currentRows],
+  )
+
+  const emitSlots = (nextSlots: typeof state.draft.slots) => {
+    const rows = slotsToQuickPickRows(nextSlots, orderedPlayers)
+    lastEmittedSigRef.current = rowsSignature(rows)
+    onChange?.(rows)
+  }
+
+  const resetPickerFilter = () => {
+    setQuery('')
+    setShowAll(false)
+    if (heroGridRef.current) heroGridRef.current.scrollTop = 0
+  }
+
+  const handleSelectPlayer = (playerId: string) => {
+    if (readOnly) return
+    setActiveId(playerId)
+    resetPickerFilter()
+    const target = orderedPlayers.find(p => p.id === playerId)
+    if (target) setAnnouncement(`Đang chọn cho ${target.name}`)
+  }
+
+  const handlePickLane = (lane: GameLane) => {
+    if (readOnly || !resolvedActiveId || !activePlayer) return
+    const result = applyPickLane({
+      state,
+      memberId: resolvedActiveId,
+      lane,
+      players: orderedPlayers,
+    })
+    if (!result.changed) return
+    dispatch({
+      type: 'ASSIGN_LANE',
+      memberId: resolvedActiveId,
+      lane,
+      members: toControlMembers(orderedPlayers),
+    })
+    setActiveHistory(prev => [...prev.slice(-49), resolvedActiveId])
+    emitSlots(result.state.draft.slots)
+    resetPickerFilter()
+    const swappedWith = laneHolders.get(lane)
+    setAnnouncement(
+      swappedWith
+        ? `Đổi đường ${LANE_BY_KEY[lane].short} giữa ${activePlayer.name} và ${swappedWith}`
+        : `${activePlayer.name} · ${LANE_BY_KEY[lane].short}`,
+    )
+  }
+
+  const handlePickHero = (heroName: string) => {
+    if (readOnly || !resolvedActiveId || !activePlayer) return
+    const result = applyPickHero({
+      state,
+      memberId: resolvedActiveId,
+      hero: heroName,
+      players: orderedPlayers,
+      previousLanes,
+      roleMap,
+      autoAdvance,
+    })
+    if (!result.changed) return
+    dispatch({
+      type: 'ASSIGN_SLOT',
+      memberId: resolvedActiveId,
+      hero: heroName,
+      lane: result.assignedLane,
+    })
+    setActiveHistory(prev => [...prev.slice(-49), resolvedActiveId])
+    emitSlots(result.state.draft.slots)
+    if (result.nextActiveId && result.nextActiveId !== resolvedActiveId) {
+      setActiveId(result.nextActiveId)
+    }
+    resetPickerFilter()
+    const laneText = result.assignedLane ? ` · ${LANE_BY_KEY[result.assignedLane].short}` : ''
+    setAnnouncement(`${activePlayer.name} · ${heroName}${laneText}`)
+  }
+
+  const handleClearActive = () => {
+    if (readOnly || !resolvedActiveId || !activePlayer) return
+    const result = applyClearSlot(state, resolvedActiveId)
+    if (!result.changed) return
+    dispatch({ type: 'CLEAR_SLOT', memberId: resolvedActiveId })
+    setActiveHistory(prev => [...prev.slice(-49), resolvedActiveId])
+    emitSlots(result.state.draft.slots)
+    resetPickerFilter()
+    setAnnouncement(`Đã bỏ chọn cho ${activePlayer.name}`)
+  }
+
+  const handleUndo = () => {
+    if (readOnly || state.history.length === 0) return
+    const result = applyUndo(state)
+    if (!result.changed) return
+    dispatch({ type: 'UNDO' })
+    const previousActive = activeHistory[activeHistory.length - 1]
+    setActiveHistory(prev => prev.slice(0, -1))
+    if (previousActive && orderedPlayers.some(p => p.id === previousActive)) {
+      setActiveId(previousActive)
+    }
+    emitSlots(result.state.draft.slots)
+    resetPickerFilter()
+    setAnnouncement('Đã hoàn tác')
+  }
+
+  const renderTeamColumn = (side: 'a' | 'b', teamPlayers: QuickPickPlayer[]) => {
+    const label = teamLabels[side]
+    const teamDone = side === 'a' ? blueDone : redDone
+    return (
+      <section className={`qp-team qp-team--${side}`} aria-label={label}>
+        <div className="qp-team-head">
+          <h3 className="qp-team-title">{label}</h3>
+          <span className="qp-team-count">
+            {teamDone}/{teamPlayers.length}
+          </span>
+        </div>
+        <ol className="qp-team-list">
+          {teamPlayers.map((player, index) => {
+            const slot = slotById.get(player.id)
+            const hero = slot?.hero ?? null
+            const lane = slot?.lane ?? null
+            const laneMeta = lane ? LANE_BY_KEY[lane] : null
+            const stage = hero ? getHeroStage(hero) : null
+            const isActive = !readOnly && resolvedActiveId === player.id
+            const slotNumber = String(index + 1).padStart(2, '0')
+            const heroText = hero ?? (isActive ? 'Chọn tướng' : 'Chưa xếp')
+            const cardAriaLabel = `${player.name}, ${label}, ${laneMeta ? laneMeta.short : 'chưa chọn đường'}, ${hero ?? 'chưa chọn tướng'}`
+
+            const inner = (
+              <>
+                {stage ? (
+                  <>
+                    <img
+                      className="qp-card-art"
+                      src={stage.src}
+                      alt=""
+                      style={{ objectPosition: stage.position }}
+                    />
+                    <span className="qp-card-scrim" aria-hidden="true" />
+                  </>
+                ) : (
+                  <span className="qp-card-ghost" aria-hidden="true">
+                    {slotNumber}
+                  </span>
+                )}
+                <div className="qp-card-desc">
+                  <strong className="qp-card-name" title={player.name}>
+                    {player.name}
+                  </strong>
+                  <span
+                    className={`qp-card-hero${!hero && !isActive ? ' qp-card-hero--empty' : ''}`}
+                    title={hero && laneMeta ? `${hero} · ${laneMeta.short}` : hero ?? undefined}
+                  >
+                    {heroText}
+                    {laneMeta && <span className="qp-card-lane-name"> · {laneMeta.short}</span>}
+                  </span>
+                </div>
+                <span
+                  className="qp-card-lane"
+                  title={laneMeta ? laneMeta.short : 'Chưa chọn đường'}
+                  aria-hidden="true"
+                >
+                  {laneMeta ? <LaneSvg lane={laneMeta.key} /> : <PlusSvg />}
+                </span>
+              </>
+            )
+
+            return (
+              <li key={player.id} className="qp-team-item">
+                {readOnly ? (
+                  <div className="qp-card" role="group" aria-label={cardAriaLabel}>
+                    {inner}
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className={`qp-card${isActive ? ' qp-card--active' : ''}`}
+                    aria-pressed={isActive}
+                    aria-label={cardAriaLabel}
+                    onClick={() => handleSelectPlayer(player.id)}
+                  >
+                    {inner}
+                  </button>
+                )}
+              </li>
+            )
+          })}
+        </ol>
+      </section>
+    )
+  }
+
+  const activeHasAssignment = Boolean(activeSlot?.hero || activeSlot?.lane)
+  const activeLaneMeta = activeSlot?.lane ? LANE_BY_KEY[activeSlot.lane] : null
+  const stripLabel = filtered.isSearching
+    ? `Kết quả tìm kiếm (${filtered.heroes.length})`
+    : filtered.isSuggestedView && activeLaneMeta
+      ? `Gợi ý · ${activeLaneMeta.short}`
+      : `Tất cả tướng (${filtered.totalCount})`
+
+  const statusText =
+    saveState === 'saving'
+      ? 'Đang lưu…'
+      : saveState === 'error'
+        ? 'Chưa lưu được'
+        : announcement ||
+          (doneCount === orderedPlayers.length && orderedPlayers.length > 0
+            ? 'Đã xếp đủ đội hình'
+            : activePlayer && !readOnly
+              ? `Chọn tướng cho ${activePlayer.name}`
+              : '')
+
+  const statusTone =
+    saveState === 'saving'
+      ? ' qp-status--saving'
+      : saveState === 'error'
+        ? ' qp-status--error'
+        : doneCount === orderedPlayers.length && orderedPlayers.length > 0 && !readOnly
+          ? ' qp-status--ok'
+          : ''
+
+  return (
+    <div className={`qp${readOnly ? ' qp--readonly' : ''}`}>
+      <div className="qp-board">
+        {renderTeamColumn('a', bluePlayers)}
+
+        {!readOnly && activePlayer && (
+          <nav className="qp-mobile-strip" aria-label="Chuyển nhanh người chơi">
+            {([['a', bluePlayers], ['b', redPlayers]] as const).map(([side, list]) => (
+              <div key={side} className={`qp-strip-row qp-strip-row--${side}`}>
+                {list.map(player => {
+                  const slot = slotById.get(player.id)
+                  const done = Boolean(slot?.hero && slot?.lane)
+                  const active = resolvedActiveId === player.id
+                  return (
+                    <button
+                      key={player.id}
+                      type="button"
+                      className={`qp-strip-btn${done ? ' qp-strip-btn--done' : ''}`}
+                      aria-pressed={active}
+                      aria-label={`Chọn nhanh ${player.name}${done ? ', đã xếp' : ''}`}
+                      title={player.name}
+                      onClick={() => handleSelectPlayer(player.id)}
+                    >
+                      <span className="qp-strip-name">{player.name}</span>
+                      <span className="qp-strip-dot" aria-hidden="true" />
+                    </button>
+                  )
+                })}
+              </div>
+            ))}
+          </nav>
+        )}
+
+        {!readOnly && activePlayer && (
+          <section className="qp-picker" aria-label={`Chọn tướng cho ${activePlayer.name}`}>
+            <div className="qp-picker-head">
+              <div className="qp-who">
+                <span className="qp-avatar" aria-hidden="true">
+                  {activePlayer.avatar && !failedAvatars[activePlayer.id] ? (
+                    <img
+                      src={activePlayer.avatar}
+                      alt=""
+                      onError={() =>
+                        setFailedAvatars(prev => ({ ...prev, [activePlayer.id]: true }))
+                      }
+                    />
+                  ) : (
+                    initialsOf(activePlayer.name)
+                  )}
+                </span>
+                <div className="qp-who-meta">
+                  <div className="qp-eyebrow">
+                    {teamLabels[activePlayer.side]} / {String(activeTeamIndex).padStart(2, '0')}
+                  </div>
+                  <p className="qp-who-name" title={activePlayer.name}>
+                    {activePlayer.name}
+                  </p>
+                </div>
+              </div>
+
+              <label className="qp-auto" htmlFor={autoId}>
+                <input
+                  id={autoId}
+                  type="checkbox"
+                  checked={autoAdvance}
+                  onChange={event => setAutoAdvance(event.target.checked)}
+                />
+                <span>Tự chuyển</span>
+              </label>
+            </div>
+
+            <div className="qp-lanes" role="group" aria-label={`Chọn đường cho ${activePlayer.name}`}>
+              {LANES.map(lane => {
+                const holder = laneHolders.get(lane.key)
+                const isSelected = activeSlot?.lane === lane.key
+                return (
+                  <button
+                    key={lane.key}
+                    type="button"
+                    className="qp-lane-btn"
+                    aria-pressed={isSelected}
+                    title={holder ? `Đổi đường với ${holder}` : lane.long}
+                    onClick={() => handlePickLane(lane.key)}
+                  >
+                    <LaneSvg lane={lane.key} />
+                    <span>{lane.short}</span>
+                  </button>
+                )
+              })}
+            </div>
+
+            <div className="qp-search">
+              <svg className="qp-search-ic" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-4-4" />
+              </svg>
+              <label className="qp-sr-only" htmlFor={searchId}>
+                Tìm tướng
+              </label>
+              <input
+                ref={searchInputRef}
+                id={searchId}
+                type="search"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="Tìm tướng…"
+                value={query}
+                onChange={event => setQuery(event.target.value)}
+                onKeyDown={event => {
+                  if (event.key === 'Escape') {
+                    if (query) {
+                      event.preventDefault()
+                      setQuery('')
+                    }
+                    return
+                  }
+                  if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                    const firstEnabled = filtered.heroes.find(
+                      heroName => !teammateUsedHeroes.has(normalizeHeroKey(heroName)),
+                    )
+                    if (firstEnabled) {
+                      event.preventDefault()
+                      handlePickHero(firstEnabled)
+                    }
+                  }
+                }}
+              />
+              {query ? (
+                <button
+                  type="button"
+                  className="qp-search-clear"
+                  aria-label="Xóa tìm kiếm"
+                  onClick={() => {
+                    setQuery('')
+                    searchInputRef.current?.focus()
+                  }}
+                >
+                  ✕
+                </button>
+              ) : (
+                <kbd className="qp-search-kbd" aria-hidden="true">
+                  /
+                </kbd>
+              )}
+            </div>
+
+            <div className="qp-strip">
+              <span className="qp-strip-label">{stripLabel}</span>
+              {!filtered.isSearching && filtered.hasSuggestionsForLane && (
+                <button
+                  type="button"
+                  className="qp-strip-toggle"
+                  aria-pressed={showAll}
+                  onClick={() => setShowAll(prev => !prev)}
+                >
+                  {showAll ? 'Gợi ý' : `Tất cả (${filtered.totalCount})`}
+                </button>
+              )}
+            </div>
+
+            <div
+              ref={heroGridRef}
+              className="qp-grid"
+              role="group"
+              aria-label="Danh sách tướng"
+            >
+              {filtered.heroes.length === 0 ? (
+                <div className="qp-empty">
+                  <span>Không tìm thấy tướng phù hợp.</span>
+                  {query && (
+                    <button
+                      type="button"
+                      className="qp-strip-toggle"
+                      onClick={() => {
+                        setQuery('')
+                        searchInputRef.current?.focus()
+                      }}
+                    >
+                      Xóa tìm kiếm
+                    </button>
+                  )}
+                </div>
+              ) : (
+                filtered.heroes.map(heroName => {
+                  const key = normalizeHeroKey(heroName)
+                  const heldBy = teammateUsedHeroes.get(key)
+                  const isSelected = Boolean(
+                    activeSlot?.hero && normalizeHeroKey(activeSlot.hero) === key,
+                  )
+                  const portrait = getHeroPortrait(heroName)
+                  const stage = portrait ? null : getHeroStage(heroName)
+                  const imgSrc = portrait ?? stage?.src ?? null
+                  const role = roleMap?.get(heroName) ?? roleMap?.get(key) ?? null
+                  return (
+                    <button
+                      key={heroName}
+                      type="button"
+                      className={`qp-hero${!imgSrc ? ' qp-hero--text' : ''}`}
+                      disabled={Boolean(heldBy)}
+                      aria-pressed={isSelected}
+                      aria-label={heldBy ? `${heroName}, ${heldBy} đã chọn` : heroName}
+                      title={heldBy ? `${heroName} · ${heldBy} đã chọn` : heroName}
+                      onClick={() => handlePickHero(heroName)}
+                    >
+                      {imgSrc && (
+                        <img
+                          src={imgSrc}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          style={stage ? { objectPosition: stage.position } : undefined}
+                        />
+                      )}
+                      {heldBy && <span className="qp-hero-holder">{heldBy}</span>}
+                      <span className="qp-hero-name">{heroName}</span>
+                      {!imgSrc && role && <span className="qp-hero-role">{role}</span>}
+                    </button>
+                  )
+                })
+              )}
+            </div>
+
+            <div className="qp-sub">
+              <button
+                type="button"
+                className="qp-sub-btn"
+                disabled={!activeHasAssignment}
+                onClick={handleClearActive}
+              >
+                Bỏ chọn
+              </button>
+              <button
+                type="button"
+                className="qp-sub-btn"
+                disabled={state.history.length === 0}
+                onClick={handleUndo}
+              >
+                <svg className="qp-undo-ic" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M9 14 4 9l5-5" />
+                  <path d="M4 9h11a5 5 0 0 1 0 10h-3" />
+                </svg>
+                <span>Hoàn tác</span>
+              </button>
+            </div>
+          </section>
+        )}
+
+        {renderTeamColumn('b', redPlayers)}
+      </div>
+
+      <footer className="qp-footer">
+        <div className="qp-progress">
+          <strong className="qp-count">
+            {doneCount}/{orderedPlayers.length} đã xếp
+          </strong>
+          <div className="qp-ticks" aria-hidden="true">
+            {orderedPlayers.map(player => {
+              const slot = slotById.get(player.id)
+              const done = Boolean(slot?.hero && slot?.lane)
+              return (
+                <span
+                  key={player.id}
+                  className={`qp-tick${done ? ` qp-tick--${player.side}` : ''}`}
+                />
+              )
+            })}
+          </div>
+        </div>
+
+        <div className={`qp-status${statusTone}`} role="status" aria-live="polite">
+          {statusText && <span>{statusText}</span>}
+          {!readOnly && saveState === 'error' && onRetry && (
+            <button type="button" className="qp-retry-btn" onClick={onRetry}>
+              Thử lại
+            </button>
+          )}
+        </div>
+
+        {actions && <div className="qp-actions">{actions}</div>}
+      </footer>
+    </div>
+  )
+}
