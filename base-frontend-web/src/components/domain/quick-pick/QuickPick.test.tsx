@@ -286,6 +286,11 @@ describe('QuickPick component', () => {
 
     const emitted = onChange.mock.calls.at(-1)?.[0] as QuickPickRow[]
     expect(emitted.find(r => r.member_id === 'a2')?.hero).toBe('Tướng Không Ảnh')
+
+    const calls = onChange.mock.calls.length
+    fireEvent.keyDown(searchInput, { key: 'Enter', repeat: true })
+    fireEvent.keyDown(searchInput, { key: 'Enter' })
+    expect(onChange).toHaveBeenCalledTimes(calls)
   })
 
   it('renders readOnly with two columns, no centre panel, and no buttons', () => {

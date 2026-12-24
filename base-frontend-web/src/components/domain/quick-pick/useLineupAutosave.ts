@@ -1,40 +1,43 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { QuickPickRow } from './QuickPick'
+import { lineupKey, mergeLineup, type LineupPlayer } from './mergeLineup'
+import type { QuickPickRow } from './quickPickLogic'
 
-export type LineupSaveResult = 'ok' | 'conflict' | 'error'
+export { lineupKey }
+
+/** conflict: khai báo của ván này đọc lại từ máy chủ sau khi lệch phiên bản. */
+export type LineupSaveResult = 'ok' | 'error' | { conflict: QuickPickRow[] }
 export type LineupSaveState = 'saved' | 'saving' | 'error'
 
 export interface LineupAutosaveOptions {
   gameId: string
+  players: readonly LineupPlayer[]
   serverRows: QuickPickRow[]
-  /** Trả 'conflict' sau khi đã tải lại phiên bản mới; hook sẽ gửi lại đúng một lần. */
   save: (gameId: string, rows: QuickPickRow[]) => Promise<LineupSaveResult>
   delayMs?: number
 }
 
-export const lineupKey = (rows: readonly QuickPickRow[]) =>
-  rows
-    .filter(row => row.hero || row.lane)
-    .map(row => `${row.member_id}|${row.hero ?? ''}|${row.lane ?? ''}`)
-    .sort()
-    .join('\n')
-
-export function useLineupAutosave({ gameId, serverRows, save, delayMs = 400 }: LineupAutosaveOptions) {
+export function useLineupAutosave({ gameId, players, serverRows, save, delayMs = 400 }: LineupAutosaveOptions) {
   const [local, setLocal] = useState<{ gameId: string; rows: QuickPickRow[] } | null>(null)
   const [saveState, setSaveState] = useState<LineupSaveState>('saved')
   const saveRef = useRef(save)
+  const playersRef = useRef(players)
+  const serverRowsRef = useRef(serverRows)
   const gameRef = useRef(gameId)
+  const localRef = useRef<QuickPickRow[] | null>(null)
+  /** Bản mà màn khai đang hiện; chậm hơn localRef từ lúc ghép với máy khác tới khi lưu xong. */
+  const shownRef = useRef<QuickPickRow[] | null>(null)
+  const baseRef = useRef<QuickPickRow[]>(serverRows)
   const pendingRef = useRef<QuickPickRow[] | null>(null)
   const runningRef = useRef<Promise<boolean> | null>(null)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const staleKeysRef = useRef(new Set<string>())
   const mountedRef = useRef(true)
   const serverKey = lineupKey(serverRows)
-  const serverKeyRef = useRef(serverKey)
 
   useEffect(() => {
     saveRef.current = save
-    serverKeyRef.current = serverKey
+    playersRef.current = players
+    serverRowsRef.current = serverRows
   })
 
   const clearTimer = () => {
@@ -48,18 +51,29 @@ export function useLineupAutosave({ gameId, serverRows, save, delayMs = 400 }: L
     if (!pendingRef.current) return Promise.resolve(true)
     const forGame = gameRef.current
     const current = () => gameRef.current === forGame
+    const absorb = (mine: QuickPickRow[], fresh: QuickPickRow[]) => {
+      const merged = mergeLineup(baseRef.current, mine, fresh, playersRef.current)
+      staleKeysRef.current.add(lineupKey(fresh))
+      baseRef.current = fresh
+      pendingRef.current = null
+      localRef.current = merged
+      if (mountedRef.current) setLocal({ gameId: forGame, rows: merged })
+      return merged
+    }
     const run = async () => {
       while (pendingRef.current && current()) {
         let rows = pendingRef.current
         pendingRef.current = null
-        staleKeysRef.current.add(serverKeyRef.current)
+        const serverNow = serverRowsRef.current
+        if (lineupKey(serverNow) !== lineupKey(baseRef.current) && !staleKeysRef.current.has(lineupKey(serverNow))) {
+          rows = absorb(rows, serverNow)
+        }
+        staleKeysRef.current.add(lineupKey(serverNow))
         let result: LineupSaveResult = 'error'
         try {
           result = await saveRef.current(forGame, rows)
-          if (result === 'conflict' && current()) {
-            staleKeysRef.current.add(serverKeyRef.current)
-            rows = pendingRef.current ?? rows
-            pendingRef.current = null
+          if (typeof result === 'object' && current()) {
+            rows = absorb(pendingRef.current ?? rows, result.conflict)
             result = await saveRef.current(forGame, rows)
           }
         } catch {
@@ -71,10 +85,13 @@ export function useLineupAutosave({ gameId, serverRows, save, delayMs = 400 }: L
           if (mountedRef.current) setSaveState('error')
           return false
         }
+        baseRef.current = rows
         staleKeysRef.current.add(lineupKey(rows))
       }
-      if (current() && mountedRef.current) setSaveState('saved')
-      return current()
+      if (!current()) return false
+      shownRef.current = localRef.current
+      if (mountedRef.current) setSaveState('saved')
+      return true
     }
     const running = run().finally(() => {
       if (runningRef.current === running) runningRef.current = null
@@ -83,7 +100,13 @@ export function useLineupAutosave({ gameId, serverRows, save, delayMs = 400 }: L
     return running
   }, [])
 
-  const onChange = useCallback((rows: QuickPickRow[]) => {
+  const onChange = useCallback((edited: QuickPickRow[]) => {
+    if (!localRef.current) baseRef.current = serverRowsRef.current
+    const latest = localRef.current ?? serverRowsRef.current
+    const shown = shownRef.current ?? latest
+    const rows = lineupKey(shown) === lineupKey(latest) ? edited : mergeLineup(shown, edited, latest, playersRef.current)
+    shownRef.current = edited
+    localRef.current = rows
     pendingRef.current = rows
     setLocal({ gameId: gameRef.current, rows })
     setSaveState('saving')
@@ -97,14 +120,20 @@ export function useLineupAutosave({ gameId, serverRows, save, delayMs = 400 }: L
     void flush()
   }, [flush])
 
+  const dropLocal = () => {
+    staleKeysRef.current.clear()
+    localRef.current = null
+    shownRef.current = null
+    setLocal(null)
+  }
+
   useEffect(() => {
     if (gameRef.current === gameId) return
     gameRef.current = gameId
     clearTimer()
     pendingRef.current = null
     runningRef.current = null
-    staleKeysRef.current.clear()
-    setLocal(null)
+    dropLocal()
     setSaveState('saved')
   }, [gameId])
 
@@ -112,13 +141,19 @@ export function useLineupAutosave({ gameId, serverRows, save, delayMs = 400 }: L
   useEffect(() => {
     if (!local || saveState !== 'saved') return
     if (serverKey !== lineupKey(local.rows) && staleKeysRef.current.has(serverKey)) return
-    staleKeysRef.current.clear()
-    setLocal(null)
+    dropLocal()
   }, [local, saveState, serverKey])
 
   useEffect(() => {
     mountedRef.current = true
+    // React không dọn dẹp khi tải lại hoặc đóng tab.
+    const onHide = () => { if (document.visibilityState === 'hidden') void flush() }
+    const onPageHide = () => void flush()
+    document.addEventListener('visibilitychange', onHide)
+    window.addEventListener('pagehide', onPageHide)
     return () => {
+      document.removeEventListener('visibilitychange', onHide)
+      window.removeEventListener('pagehide', onPageHide)
       mountedRef.current = false
       void flush()
     }

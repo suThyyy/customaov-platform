@@ -923,6 +923,11 @@ button.qp-card.qp-card--active:hover {
 
 /* ---------- Phone (< 768px, incl. 390px) ---------- */
 @media (max-width: 767px) {
+  /* iOS tự phóng to trang khi ô nhập có chữ dưới 16px. */
+  .qp-search input {
+    font-size: var(--text-base, 1rem);
+  }
+
   .qp {
     gap: 8px;
   }

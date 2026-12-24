@@ -72,6 +72,10 @@ function resolveRole(name: string, key: string, roles?: HeroSearchOptions['roles
   return record[name] ?? record[key] ?? null
 }
 
+// Bộ gõ Telex nuốt phím dấu trong tên tướng: "krixi" thành "krĩi", "murad" thành "mủad".
+const withoutTelexTones = (key: string) => key.slice(0, 1) + key.slice(1).replace(/[sfrxjwz]/g, '')
+const hasVietnameseMarks = (value: string) => /[\u0300-\u036fđĐ]/.test(value.normalize('NFD'))
+
 function matchRank(name: string, queryKey: string, queryWords: readonly string[]): number {
   const key = normalizeHeroKey(name)
   if (!key) return -1
@@ -130,6 +134,16 @@ export function searchHeroes(
     if (rank >= 0) {
       scored.push({ result: { name, role, roleSuggested }, rank, index })
     }
+  }
+
+  if (queryKey && scored.length === 0 && hasVietnameseMarks(query)) {
+    const telexKey = withoutTelexTones(queryKey)
+    uniqueNames.forEach((name, index) => {
+      const key = normalizeHeroKey(name)
+      if (!withoutTelexTones(key).startsWith(telexKey)) return
+      const role = resolveRole(name, key, options?.roles)
+      scored.push({ result: { name, role, roleSuggested: Boolean(wantedRole && role === wantedRole) }, rank: 5, index })
+    })
   }
 
   scored.sort((a, b) => {

@@ -66,4 +66,13 @@ describe('heroSearch', () => {
     expect(results[2].roleSuggested).toBe(false)
     expect(results[3].role).toBeNull()
   })
+
+  it('vẫn tìm ra tướng khi bộ gõ Telex biến phím dấu thành dấu', () => {
+    const catalog = ['Krixi', 'Murad', 'Airi', 'Tulen']
+    const names = (query: string) => searchHeroes(catalog, query).map(r => r.name)
+    expect(names('krĩi')).toEqual(['Krixi'])
+    expect(names('mủad')).toEqual(['Murad'])
+    expect(names('ải')).toEqual(['Airi'])
+    expect(names('xyz')).toEqual([])
+  })
 })

@@ -1,13 +1,16 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useLineupAutosave, type LineupSaveResult } from './useLineupAutosave'
+import { mergeLineup } from './mergeLineup'
 import type { QuickPickRow } from './QuickPick'
+
+const PLAYERS = [{ id: '1', side: 'a' as const }, { id: '2', side: 'a' as const }, { id: '3', side: 'b' as const }]
 
 const row = (id: string, hero: string): QuickPickRow => ({ member_id: id, hero, lane: 'mid' })
 type Save = (gameId: string, rows: QuickPickRow[]) => Promise<LineupSaveResult>
 
 const setup = (save: Save, serverRows: QuickPickRow[] = []) =>
-  renderHook((props: { gameId: string; serverRows: QuickPickRow[] }) => useLineupAutosave({ ...props, save }), {
+  renderHook((props: { gameId: string; serverRows: QuickPickRow[] }) => useLineupAutosave({ ...props, players: PLAYERS, save }), {
     initialProps: { gameId: 'g1', serverRows },
   })
 const wait = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
@@ -42,7 +45,7 @@ describe('useLineupAutosave', () => {
   })
 
   it('xung đột thì gửi lại một lần, vẫn lỗi thì giữ bản đang soạn và thử lại được', async () => {
-    const save = vi.fn<Save>().mockResolvedValue('conflict')
+    const save = vi.fn<Save>().mockResolvedValue({ conflict: [] })
     const { result } = setup(save)
     act(() => result.current.onChange([row('1', 'Airi')]))
     await wait(400)
@@ -80,6 +83,57 @@ describe('useLineupAutosave', () => {
     rerender({ gameId: 'g1', serverRows: second })
     rerender({ gameId: 'g1', serverRows: [row('1', 'Violet')] })
     expect(result.current.value).toEqual([row('1', 'Violet')])
+  })
+
+  it('hai máy cùng khai thì ghép, không xóa phần của máy kia', async () => {
+    const theirs = [{ ...row('3', 'Murad'), lane: 'jungle' as const }]
+    const save = vi.fn<Save>().mockResolvedValueOnce({ conflict: theirs }).mockResolvedValue('ok')
+    const { result } = setup(save)
+    act(() => result.current.onChange([row('1', 'Airi')]))
+    await wait(400)
+    expect(save).toHaveBeenLastCalledWith('g1', [row('1', 'Airi'), theirs[0]])
+    expect(result.current.value).toEqual([row('1', 'Airi'), theirs[0]])
+    expect(result.current.saveState).toBe('saved')
+  })
+
+  it('chọn tiếp trong lúc đang ghép vẫn giữ phần của máy kia', async () => {
+    let done!: (value: LineupSaveResult) => void
+    const theirs = [row('3', 'Murad')]
+    const save = vi.fn<Save>().mockResolvedValueOnce({ conflict: theirs })
+      .mockImplementationOnce(() => new Promise(resolve => { done = resolve })).mockResolvedValue('ok')
+    const { result } = setup(save)
+    act(() => result.current.onChange([row('1', 'Airi')]))
+    await wait(400)
+    const second = { ...row('2', 'Tulen'), lane: 'top' as const }
+    act(() => result.current.onChange([row('1', 'Airi'), second]))
+    await act(async () => done('ok'))
+    expect(save).toHaveBeenLastCalledWith('g1', [row('1', 'Airi'), second, theirs[0]])
+  })
+
+  it('máy kia vừa khai và phòng đã cập nhật thì lần lưu sau cũng ghép', async () => {
+    const save = vi.fn<Save>().mockResolvedValue('ok')
+    const { result, rerender } = setup(save)
+    act(() => result.current.onChange([row('1', 'Airi')]))
+    rerender({ gameId: 'g1', serverRows: [row('3', 'Murad')] })
+    await wait(400)
+    expect(save).toHaveBeenCalledExactlyOnceWith('g1', [row('1', 'Airi'), row('3', 'Murad')])
+  })
+
+  it('ghép không tạo trùng tướng hoặc đường trong một đội, đổi và xóa vẫn được giữ', () => {
+    const top = (id: string, hero: string): QuickPickRow => ({ member_id: id, hero, lane: 'top' })
+    expect(mergeLineup([], [top('1', 'Airi')], [top('2', 'Airi')], PLAYERS)).toEqual([top('2', 'Airi')])
+    expect(mergeLineup([], [top('1', 'Airi')], [top('3', 'Airi')], PLAYERS)).toEqual([top('1', 'Airi'), top('3', 'Airi')])
+    const base = [row('1', 'Airi'), top('2', 'Tulen')]
+    expect(mergeLineup(base, [top('1', 'Airi'), row('2', 'Tulen')], base, PLAYERS)).toEqual([top('1', 'Airi'), row('2', 'Tulen')])
+    expect(mergeLineup(base, [row('1', 'Airi')], base, PLAYERS)).toEqual([row('1', 'Airi')])
+  })
+
+  it('đóng hoặc tải lại trang thì gửi ngay bản chưa lưu', async () => {
+    const save = vi.fn<Save>().mockResolvedValue('ok')
+    const { result } = setup(save)
+    act(() => result.current.onChange([row('1', 'Airi')]))
+    await act(async () => { window.dispatchEvent(new Event('pagehide')) })
+    expect(save).toHaveBeenCalledTimes(1)
   })
 
   it('flush lưu ngay và báo kết quả', async () => {

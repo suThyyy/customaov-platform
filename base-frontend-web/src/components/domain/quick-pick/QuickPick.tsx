@@ -585,6 +585,8 @@ export function QuickPick({
                     return
                   }
                   if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                    // Giữ phím hoặc bấm đúp Enter không được chọn luôn cho người kế tiếp.
+                    if (event.repeat || !query.trim()) return
                     const firstEnabled = filtered.heroes.find(
                       heroName => !teammateUsedHeroes.has(normalizeHeroKey(heroName)),
                     )
@@ -670,7 +672,11 @@ export function QuickPick({
                       aria-pressed={isSelected}
                       aria-label={heldBy ? `${heroName}, ${heldBy} đã chọn` : heroName}
                       title={heldBy ? `${heroName} · ${heldBy} đã chọn` : heroName}
-                      onClick={() => handlePickHero(heroName)}
+                      onClick={event => {
+                        handlePickHero(heroName)
+                        // Bấm bằng phím: tướng vừa chọn sẽ mờ với đồng đội kế tiếp nên mất focus.
+                        if (event.detail === 0) searchInputRef.current?.focus()
+                      }}
                     >
                       {imgSrc && (
                         <img
