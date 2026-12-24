@@ -1,4 +1,6 @@
 import { useState, type DragEvent, type ReactNode } from 'react'
+import { Insignia } from '../RoomStage'
+import { RankIcon } from '../../../features/quick-team/Portrait'
 import { MoreVertical } from 'lucide-react'
 import { RankName } from '../RankName'
 import { chibi } from '../../../presentation/model'
@@ -41,21 +43,15 @@ export function StylePicker({ value, onChange }: { value: 'fun' | 'tryhard' | un
   </div>
 }
 
-export function SeriesPill({ blue, red, label }: { blue: number; red: number; label: string }) {
-  return <span className="inline-flex flex-wrap items-center gap-2 rounded-full border border-line-strong bg-surface-2 px-3 py-1 text-sm">
-    <strong className="text-team-blue-fg">Xanh {blue}</strong><span aria-hidden>—</span><strong className="text-team-red-fg">{red} Đỏ</strong><span className="text-fg-muted">· {label}</span>
-  </span>
-}
-
 export interface Row { id: string; avatar?: string; name: string; tags?: string[]; right?: ReactNode; me?: boolean; warn?: boolean; onOpen?: () => void; action?: ReactNode; menu?: ReactNode; position?: number }
 export function PlayerRow({ row, slot, draggable, onDragStart, onDragOver, onDrop, dropTarget }: { row: Row; slot?: number; draggable?: boolean; onDragStart?: (event: DragEvent<HTMLElement>) => void; onDragOver?: (event: DragEvent<HTMLLIElement>) => void; onDrop?: (event: DragEvent<HTMLLIElement>) => void; dropTarget?: boolean }) {
   const body = <>
     {slot !== undefined && <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-btn bg-surface-3 text-xs font-bold text-fg-muted tabular-nums">{slot.toString().padStart(2, '0')}</span>}
-    <Avatar alt="" src={row.avatar || chibi(row.id)} name={row.name} size={32} />
+    <Avatar alt="" src={row.avatar || chibi(row.id)} name={row.name} size={40} />
     <span className="min-w-0 flex-1 truncate text-sm font-semibold text-fg" title={row.name}>{row.name}</span>
     {row.tags?.map(t => <Badge key={t} tone={t === 'Bạn' || t === 'Chủ' ? 'gold-outline' : 'neutral'} className="shrink-0">{t}</Badge>)}
   </>
-  return <li onDragOver={onDragOver} onDrop={onDrop} className={cn('group flex min-h-14 min-w-0 items-center gap-2 border-b border-line px-3 py-2 last:border-b-0', row.me && 'bg-gold-tint/60', row.warn && 'border-l-2 border-l-warning bg-warning-bg/30', dropTarget && 'bg-gold-tint/40 ring-2 ring-inset ring-gold')}>
+  return <li data-seat={slot} data-player={row.id} onDragOver={onDragOver} onDrop={onDrop} className={cn('group flex min-h-14 min-w-0 items-center gap-2 border-b border-line px-3 py-2 last:border-b-0', row.me && 'bg-gold-tint/60', row.warn && 'border-l-2 border-l-warning bg-warning-bg/30', dropTarget && 'bg-gold-tint/40 ring-2 ring-inset ring-gold')}>
     {row.onOpen ? <button type="button" draggable={draggable} onDragStart={event => { event.dataTransfer.setData('text/plain', row.id); event.dataTransfer.effectAllowed = 'move'; onDragStart?.(event) }} className="flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-btn text-left focus-visible:outline-offset-2" onClick={row.onOpen}>{body}</button> : <div draggable={draggable} onDragStart={event => { event.dataTransfer.setData('text/plain', row.id); event.dataTransfer.effectAllowed = 'move'; onDragStart?.(event) }} className="flex min-w-0 flex-1 items-center gap-2">{body}</div>}
     {row.right && <span className={cn('shrink-0 rounded-btn border px-2 py-1 text-xs font-semibold whitespace-nowrap', row.warn ? 'border-warning/40 bg-warning-bg text-warning' : 'border-line bg-surface-2 text-fg-muted')}>{row.right}</span>}
     {row.action}
@@ -65,18 +61,23 @@ export function PlayerRow({ row, slot, draggable, onDragStart, onDragOver, onDro
 
 export function RosterBoard({ rows, capacity = 10, onAdd }: { rows: Row[]; capacity?: number; onAdd?: () => void }) {
   const remaining = Math.max(0, capacity - rows.length)
-  return <div className="overflow-hidden rounded-card border border-line-strong bg-surface">
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-2 px-4 py-3">
-      <div><h2 className="text-base font-semibold">Danh sách ván này ({rows.length}/{capacity})</h2><p className="text-xs text-fg-muted">Đội hình trung lập · chưa gán đội</p></div>
+  return <div className="rv-roster">
+    <div className="rv-count">
+      <h2>Danh sách ván này ({rows.length}/{capacity})</h2>
+      <div role="progressbar" aria-label="Số người đã tham gia" aria-valuemin={0} aria-valuemax={capacity} aria-valuenow={rows.length}>
+        {Array.from({length:capacity}, (_,i) => <i key={i} data-filled={i < rows.length}/>)}
+      </div>
     </div>
-    {rows.length === 0
-      ? <div className="grid min-h-32 place-items-center p-6 text-center"><div><span aria-hidden className="mx-auto mb-2 grid size-9 place-items-center rounded-full bg-surface-3 text-fg-muted">＋</span><p className="text-sm font-semibold">Chưa có người chơi</p><p className="text-xs text-fg-muted">Mời người chơi hoặc thêm tên từ khu vực Hàng chờ.</p></div></div>
-      : <ol aria-label="Danh sách người chơi trung lập" className="grid sm:grid-cols-2">{rows.map((row, i) => <PlayerRow key={row.id} slot={i + 1} row={row} />)}</ol>}
-    {remaining > 0 && <div className="empty-seats" aria-label={`${remaining} vị trí còn trống`}>
-      {Array.from({ length: remaining }, (_, i) => onAdd ?
-        <button type="button" key={i} className="min-w-11 rounded-btn border border-dashed border-line-strong text-team-blue-fg" aria-label={'Thêm người · suất ' + (rows.length+i+1)} onClick={onAdd}>{String(rows.length+i+1).padStart(2,'0')} · + Thêm người</button>
-        : <span key={i}>{rows.length+i+1}</span>)}
-    </div>}
+    <ol aria-label="Danh sách người chơi trung lập">
+      {rows.map((row,i) => <PlayerRow key={row.id} slot={i+1} row={row}/>)}
+      {Array.from({length:remaining}, (_,i) => {
+        const slot = rows.length + i + 1
+        return <li className="rv-vacant" key={'empty-'+slot}>
+          {onAdd ? <button type="button" aria-label={'Thêm người · suất '+slot} onClick={onAdd}>
+            <b>{String(slot).padStart(2,'0')}</b> ＋ Thêm người</button> : <span>{slot} · Chờ người chơi</span>}
+        </li>
+      })}
+    </ol>
   </div>
 }
 
@@ -93,18 +94,10 @@ export function PlayerActions({ onRequeue, onKick }: { onRequeue?: () => void; o
   </div>
 }
 
-export function TeamColumn({ side, rows, note, onDragStart, onDragOver, onDrop, onAddSlot, draggable = false, dropTargetId }: { side: Side; rows: Row[]; note?: string; onDragStart?: (id: string) => void; onDragOver?: (event: DragEvent<HTMLLIElement>, targetId: string) => void; onDrop?: (targetId: string) => void; onAddSlot?: (slot: number) => void; draggable?: boolean; dropTargetId?: string }) {
+export function TeamColumn({ side, rows, onDragStart, onDragOver, onDrop, onAddSlot, draggable = false, dropTargetId }: { side: Side; rows: Row[]; onDragStart?: (id: string) => void; onDragOver?: (event: DragEvent<HTMLLIElement>, targetId: string) => void; onDrop?: (targetId: string) => void; onAddSlot?: (slot: number) => void; draggable?: boolean; dropTargetId?: string }) {
   const blue = side === 'a', title = blue ? 'Đội Xanh' : 'Đội Đỏ'
-  return <section aria-label={title} className={cn('relative min-w-0 overflow-hidden rounded-card border', blue ? 'border-team-blue/40 bg-team-blue-body' : 'border-team-red/40 bg-team-red-body')}>
-    <div className={cn('flex min-h-16 items-center justify-between gap-3 border-b border-line px-4 py-3', blue ? 'bg-team-blue-bg' : 'bg-team-red-bg')}>
-      <div className="flex min-w-0 items-center gap-3">
-        <span aria-hidden className={cn('grid size-9 shrink-0 place-items-center rounded-btn border text-xs font-black tracking-wide', blue ? 'border-team-blue/50 bg-team-blue/10 text-team-blue-fg' : 'border-team-red/50 bg-team-red/10 text-team-red-fg')}>{blue ? 'BLU' : 'RED'}</span>
-        <div className="min-w-0"><span className="block text-xs font-semibold uppercase tracking-wider text-fg-muted">{blue ? 'Blue team' : 'Red team'}</span>
-          <h3 className={cn('font-display text-lg font-bold', blue ? 'text-team-blue-fg' : 'text-team-red-fg')}>{title}</h3></div>
-      </div>
-      <div className="shrink-0 text-right"><span className={cn('block font-display text-lg font-bold tabular-nums', blue ? 'text-team-blue-fg' : 'text-team-red-fg')}>{rows.length}<span className="text-sm font-medium text-fg-muted">/5</span></span>
-        {note && <span className="block text-xs text-fg-muted">{note}</span>}</div>
-    </div>
+  return <section aria-label={title} className="rv-squad" data-side={side}>
+    <h3><Insignia red={!blue}/>{title}<small>{rows.length}/5</small></h3>
     <ul>{rows.map((r, i) => <PlayerRow key={r.id} row={r} slot={r.position ?? i + 1} draggable={draggable} onDragStart={() => onDragStart?.(r.id)} onDragOver={event => onDragOver?.(event, r.id)} onDrop={() => onDrop?.(r.id)} dropTarget={dropTargetId === r.id} />)}</ul>
     {rows.length < 5 && <div className="grid gap-2 border-t border-line p-3 sm:grid-cols-2">{Array.from({ length: 5 }, (_, i) => i + 1).filter(slot => !rows.some(r => (r.position ?? 0) === slot)).map(slot => onAddSlot
       ? <button key={slot} type="button" onClick={() => onAddSlot(slot)} className="flex min-h-12 items-center gap-2 rounded-btn border border-dashed border-line-strong px-3 text-left text-xs text-fg-subtle hover:border-gold hover:bg-gold-tint hover:text-gold"><span aria-hidden className="grid size-7 place-items-center rounded-btn bg-surface-3 text-base">+</span><span><strong className="block text-fg-muted">Vị trí {slot.toString().padStart(2, '0')}</strong><span>Thêm người chơi</span></span></button>
@@ -114,20 +107,12 @@ export function TeamColumn({ side, rows, note, onDragStart, onDragOver, onDrop, 
 
 export function BalanceStrip({ blue, red, mode }: { blue: number; red: number; mode: Extract<SplitTool, 'tier' | 'rank'> }) {
   const gap = Math.round(Math.abs(blue - red) * 10) / 10
-  return <div aria-label={`Điểm quy đổi theo ${mode === 'tier' ? 'Tier' : 'rank'}`} className="grid gap-3 rounded-card border border-line-strong bg-surface-2 p-4 sm:grid-cols-[1fr_auto_1fr] sm:items-center">
-    <div className="flex items-center justify-between gap-3 rounded-btn border border-team-blue/30 bg-team-blue-bg px-3 py-2 sm:justify-start"><span className="text-xs font-semibold text-team-blue-fg">XANH</span><strong className="font-display text-lg tabular-nums text-team-blue-fg">{blue}<span className="ml-1 text-xs font-medium">điểm</span></strong></div>
-    <div className="flex items-center justify-center gap-2 sm:flex-col sm:gap-1"><span className="text-xs font-semibold uppercase tracking-wider text-fg-muted">Chênh lệch</span><Badge tone={gap === 0 ? 'success' : 'neutral'}>{gap} điểm</Badge></div>
-    <div className="flex items-center justify-between gap-3 rounded-btn border border-team-red/30 bg-team-red-bg px-3 py-2 sm:justify-end"><strong className="font-display text-lg tabular-nums text-team-red-fg">{red}<span className="ml-1 text-xs font-medium">điểm</span></strong><span className="text-xs font-semibold text-team-red-fg">ĐỎ</span></div>
-    <p className="text-xs text-fg-muted sm:col-span-3">Điểm quy đổi theo {mode === 'tier' ? 'Tier' : 'rank'} đã chọn · dùng để so sánh cách chia, không phải MMR trong game.</p>
-  </div>
-}
-
-export function MatchupDivider({ method }: { method: string }) {
-  return <div className="flex items-center justify-center gap-2 py-1 md:flex-col md:px-1" aria-label="Đối đầu hai đội">
-    <span aria-hidden className="h-px min-w-6 flex-1 bg-line-strong md:h-8 md:min-w-0 md:flex-none md:w-px" />
-    <span className="grid size-11 shrink-0 place-items-center rounded-full border border-gold/50 bg-gold-tint font-display text-sm font-bold tracking-wider text-gold">VS</span>
-    <Badge>{method}</Badge>
-    <span aria-hidden className="h-px min-w-6 flex-1 bg-line-strong md:h-8 md:min-w-0 md:flex-none md:w-px" />
+  return <div className="rv-balance" aria-label={`Điểm quy đổi theo ${mode === 'tier' ? 'Tier' : 'rank'}`}>
+    <strong>{blue} điểm</strong>
+    <div>Chênh lệch {gap} điểm
+      <div className="rv-meter"><i style={{width: (blue + red ? 100 * blue / (blue + red) : 50) + '%'}}/></div>
+    </div>
+    <strong>{red} điểm</strong>
   </div>
 }
 
@@ -136,7 +121,7 @@ export function LevelControl({ mode, name, value, onPick, onOpen }: { mode: Spli
   const missing = levelScore(mode, value) === null
   const chip = <button type="button" aria-label={`Chọn ${mode === 'tier' ? 'Tier' : 'rank'} cho ${name}`} onClick={onOpen}
     className={cn('inline-flex min-h-8 max-w-32 shrink-0 items-center justify-center truncate rounded-btn border px-3 text-xs font-semibold whitespace-nowrap', mode === 'tier' && 'md:hidden',
-      missing ? 'border-warning bg-warning-bg text-warning' : 'border-gold/40 bg-gold-tint text-gold')}>{missing ? (mode === 'tier' ? 'Chọn Tier' : 'Chọn rank') : levelText(mode, value)}</button>
+      missing ? 'border-warning bg-warning-bg text-warning' : 'border-gold/40 bg-gold-tint text-gold')}>{mode === 'rank' && value && <RankIcon id={value}/>}{missing ? (mode === 'tier' ? 'Chọn Tier' : 'Chọn rank') : levelText(mode, value)}</button>
   if (mode !== 'tier') return chip
   return <>
     <div role="radiogroup" aria-label={`Tier cho ${name}`} className={cn('flex shrink-0 overflow-hidden rounded-btn border bg-surface-2 max-md:hidden', missing ? 'border-warning' : 'border-line-strong')}>

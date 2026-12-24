@@ -61,13 +61,14 @@ export function RoomStage({ presentation, title, phase, score, live, blue, red, 
       </div>)}
       <div className="arena-center"><span data-live={live}>{phase}</span><b key={score}>{score ?? 'VS'}</b>
         {seriesLabel && <small>{seriesLabel}</small>}
+        {!expanded && presentation}
       </div>
     </div>
   }
   return <>
     <div className="room-arena arena-preview" data-playing={live}>
       {duel(false)}
-      {presentation === undefined ? <button type="button" onClick={show} aria-label="Trình chiếu tại chỗ" title="Trình chiếu tại chỗ"><MonitorPlay size={16}/></button> : presentation}
+      {presentation === undefined ? <button type="button" onClick={show} aria-label="Trình chiếu tại chỗ" title="Trình chiếu tại chỗ"><MonitorPlay size={16}/></button> : null}
     </div>
     {presentation === undefined && <dialog ref={dialog} aria-label="Trình chiếu đội hình" className="room-arena arena-screen"
       onClose={() => { if (document.fullscreenElement === dialog.current) void document.exitFullscreen() }}>

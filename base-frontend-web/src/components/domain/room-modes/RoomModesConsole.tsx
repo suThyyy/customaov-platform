@@ -1,4 +1,4 @@
-import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Eye, EyeOff, Settings } from 'lucide-react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { currentUser } from '../../../api'
@@ -10,7 +10,10 @@ import type { GameAssignment, Side } from '../../../api/supabase/series'
 import { Presentation } from '../../../presentation/Presentation'
 import { Advanced } from '../../../presentation/Advanced'
 import { useStreamer } from '../../../presentation/Privacy'
-import { roomFeed, chibi } from '../../../presentation/model'
+import { roomFeed } from '../../../presentation/model'
+import { RoomResultBoard } from './RoomResultBoard'
+import { useRoomReveal } from './useRoomReveal'
+import './roomV4.css'
 import { Bench } from './Bench'
 import { RoomStage } from '../RoomStage'
 import { loginHref } from '../../layout/nav'
@@ -18,8 +21,8 @@ import { Button, ButtonLink } from '../../ui/Button'
 import { Modal } from '../../ui/Modal'
 import { Avatar, Badge } from '../../ui/primitives'
 import { cn } from '../../../lib/cn'
-import { buildLineup, fillTeams, formatLabel, formatOf, LANES, laneLabel, levelScore, levelText, missingDeclarations, missingLevels, openGameHref, previousLanesOf, roomStepOf, seriesGameNumber, splitRoster, SPLIT_TOOLS, stageOf, usedAssignments, winTarget, type Format, type SplitTool } from './roomFlow'
-import { BalanceStrip, card, ChoiceList, FormatPicker, LevelControl, LevelSheet, MatchupDivider, PlayerActions, RosterBoard, SeriesPill, StepBar, stickyBar, StylePicker, TeamColumn, type Row } from './RoomFlowParts'
+import { buildLineup, fillTeams, formatLabel, formatOf, LANES, laneLabel, levelScore, levelText, missingDeclarations, missingLevels, openGameHref, previousLanesOf, roomStepOf, seriesGameNumber, splitRoster, SPLIT_TOOLS, stageOf, usedAssignments, type Format, type SplitTool } from './roomFlow'
+import { BalanceStrip, card, ChoiceList, FormatPicker, LevelControl, LevelSheet, PlayerActions, RosterBoard, StepBar, stickyBar, StylePicker, TeamColumn, type Row } from './RoomFlowParts'
 
 type Send = (action: RoomV2Action) => Promise<RoomV2State>
 type Work = (send: Send, current: RoomV2State) => Promise<unknown>
@@ -128,6 +131,7 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
   const [levels, setLevels] = useState(() => readLevels(roomId))
   const [params, setParams] = useSearchParams(), detailId = params.get('game')
 
+  const reveal = useRoomReveal(state, online && connection === 'connected')
   const request=useRef(0)
   const retry=useRef({body:'',id:''})
   const assignRetry=useRef({body:'',id:''}), [saveError, setSaveError] = useState('')
@@ -308,9 +312,9 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
   const waiting = waitingIds(s)
   const gatherIds = s.room.phase_v2 === 'OPEN' ? waiting.slice(0, 10) : s.currentPlayers.map(p => p.member_id)
   const queueIds = s.room.phase_v2 === 'OPEN' ? waiting.slice(10) : waiting
-  const prepTeams = fillTeams(s.currentPlayers), teamOf = (side: Side) => prepTeams.filter(p => p.team === side).map(p => p.member_id)
+  const prepTeams = fillTeams([...s.currentPlayers].sort((a,b) => a.slot - b.slot)), teamOf = (side: Side) => prepTeams.filter(p => p.team === side).map(p => p.member_id)
   const game = s.games.at(-1), live = stage === 'ingame' ? game : undefined
-  const lastPlayed = [...s.games].reverse().find(g => g.ended_at && !g.cancelled_at)
+  const lastPlayed = [...s.games].reverse().find(g => g.ended_at && !g.cancelled_at && (!series || g.series_id === series.id))
   const roster = live ? s.gamePlayers.filter(p => p.game_id === live.id) : []
   const assigns = autosave.value, assignOf = (id: string) => assigns.find(a => a.member_id === id)
   const declared = usedAssignments(assigns).length > 0
@@ -333,12 +337,16 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
   const autoSplit = async (send: Send, st: RoomV2State) => {
     const ids = st.currentPlayers.map(p => p.member_id)
     if (st.room.phase_v2 !== 'PREPARING' || ids.length !== 10 || st.currentPlayers.some(p => p.team) || missingLevels(ids, tool, lv).length) return
-    await saveLineup(send, st, splitRoster(ids, tool, lv))
+    reveal.requested.current = 'again'
+    try { await saveLineup(send, st, splitRoster(ids, tool, lv)) }
+    catch (error) { reveal.requested.current = null; throw error }
   }
   const splitNow = () => perform(async (send, st) => {
     splitRoster(gatherIds, tool, lv) // Validates the ten players before any command.
     if (st.room.phase_v2 !== 'PREPARING') st = await send({ kind: 'prepare' })
-    await saveLineup(send, st, splitRoster(st.currentPlayers.map(p => p.member_id), st.room.allocation_mode, lv))
+    reveal.requested.current = stage === 'split' ? 'again' : 'split'
+    try { await saveLineup(send, st, splitRoster(st.currentPlayers.map(p => p.member_id), st.room.allocation_mode, lv)) }
+    catch (error) { reveal.requested.current = null; throw error }
   }, 'Đã chia đội.')
   const startGame = () => perform(async (send, st) => {
     st = await saveLineup(send, st, Object.fromEntries(fillTeams(st.currentPlayers).map(p => [p.member_id, p.team])))
@@ -348,7 +356,11 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
     text: 'Người chơi bị xóa sẽ không vào lại được bằng link mời. Nếu đã xếp đội, vị trí sẽ để trống.',
     done: `Đã xóa ${nameOf(id)} khỏi phòng.`,
     work: send => send({ kind: 'kick', memberId: id }) })
-  const swap = (first: string, second: string) => perform(send => send({ kind: 'swap', preparationId: s.preparation!.id, first, second }), `Đã đổi chỗ ${nameOf(first)} và ${nameOf(second)}.`)
+  const swap = (first: string, second: string) => {
+    reveal.captureSwap(first, second)
+    return perform(send => send({ kind: 'swap', preparationId: s.preparation!.id, first, second }),
+      `Đã đổi chỗ ${nameOf(first)} và ${nameOf(second)}.`).then(saved => { if (!saved) reveal.clearSwap() })
+  }
   const requeue = (id: string) => perform(send => send({ kind: 'requeue', memberId: id }), `Đã chuyển ${nameOf(id)} xuống hàng chờ.`)
   const kickWithoutFill = (id: string) => setSheet({ kind: 'confirm', title: `Xóa ${nameOf(id)} khỏi phòng?`, label: 'Kick', danger: true,
     text: 'Người chơi sẽ bị xóa khỏi phòng và vị trí hiện tại sẽ để trống.', work: send => send({ kind: 'kick', memberId: id }), done: `Đã xóa ${nameOf(id)} khỏi phòng.` })
@@ -468,10 +480,11 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
 
   const toolPanel = host && open && !midway ? <section aria-label="Công cụ chia đội" className="grid gap-3 rounded-card border border-line-strong bg-surface-2 p-4">
     <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-base font-semibold">Phương pháp chia đội</h2><p className="text-xs text-fg-muted">Chọn cách lập hai đội 5v5 cho ván này.</p></div>
-      {stage === 'split' ? <Button variant="outline" size="sm" disabled={disabled || missing.length > 0 || gatherIds.length !== 10} onClick={() => void splitNow()}>Chia lại</Button>
+      {stage === 'split' ? <Button variant="outline" size="sm" disabled={!reveal.motion && (disabled || missing.length > 0 || gatherIds.length !== 10)}
+        onClick={reveal.motion ? reveal.skip : () => void splitNow()}>{reveal.motion ? 'Bỏ qua' : 'Chia lại'}</Button>
         : null}
     </div>
-    <div role="radiogroup" aria-label="Cách chia đội" className="grid gap-2 lg:grid-cols-3">
+    <div role="radiogroup" aria-label="Cách chia đội" className="grid grid-cols-3 gap-2">
       {SPLIT_TOOLS.map(t => <button key={t.key} type="button" role="radio" aria-checked={tool === t.key} disabled={disabled}
         onClick={() => { if (tool !== t.key) void perform(send => send({ kind: 'configure', playStyle: s.room.play_style, splitTool: t.key }), `Cách chia đội: ${t.label}.`) }}
         className={cn('grid min-w-0 gap-1 rounded-card border p-4 text-left transition-colors focus-visible:outline-offset-2', tool === t.key ? 'border-gold bg-gold-tint shadow-card' : 'border-line-strong bg-surface hover:border-gold/40 hover:bg-surface-3')}>
@@ -483,7 +496,7 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
   const missingStrip = host && tool !== 'random' && missing.length > 0 && <p role="status" className="rounded-btn border border-warning/40 bg-warning-bg px-3 py-2 text-sm text-warning">Còn {missing.length} người chưa chọn {levelWord}. Điền đủ rồi bấm {stage === 'split' ? 'Chia lại' : 'Chia đội'}.</p>
 
   const need = Math.max(0, 10 - gatherIds.length)
-  const gatherCard = <section aria-label="Chờ đủ người" className={cn(card, 'grid gap-4 border-line-strong')}>
+  const gatherCard = <section aria-label="Chờ đủ người" className="rv-setup">
     {toolPanel}
     {missingStrip}
     <RosterBoard rows={gatherIds.map(id => rowFor(id))} onAdd={host && open ? () => {
@@ -508,7 +521,6 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
         menu: editable ? <PlayerActions onRequeue={() => void requeue(id)}
           onKick={isHostMember(id) ? undefined : () => kickWithoutFill(id)} /> : undefined,
       }))}
-      note={tool !== 'random' && !missing.length ? `${sum(ids)} điểm quy đổi` : undefined}
       draggable={editable} onDragStart={setDraggedPlayer}
       onDragOver={(event, target) => {
         if (!draggedPlayer) return
@@ -519,27 +531,17 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
       onAddSlot={editable ? slot => setSheet({kind:'add', slot}) : undefined}
     />
   }
-  const splitCard = <section aria-label="Đội hình đã chia" className={cn(card, 'grid gap-4')}>
+  const splitCard = <section aria-label="Đội hình đã chia" className="rv-setup">
     {toolPanel}
     {isBo && host && midway && <Button variant="ghost" className="text-danger justify-self-end" disabled={disabled} onClick={abortSeries}>Dừng loạt</Button>}
     {tool !== 'random' && missing.length === 0 && gatherIds.length === 10 && <BalanceStrip blue={sum(blueIds)} red={sum(redIds)} mode={tool} />}
     {missingStrip}
     {s.currentPlayers.length < 10 && <p role="status" className="rounded-btn border border-warning/40 bg-warning-bg px-3 py-2 text-sm text-warning">Còn thiếu {10 - s.currentPlayers.length} người trong đội hình. Chọn người ở Hàng chờ để thay vào.</p>}
-    <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:items-stretch">
+    {reveal.motion && (!host || midway) && <Button variant="outline" size="sm" className="justify-self-end" onClick={reveal.skip}>Bỏ qua</Button>}
+    <div ref={reveal.board} className="rv-teams" onPointerDownCapture={reveal.skip} onKeyDownCapture={reveal.skip}>
       {splitSide('a', blueIds)}
-      <MatchupDivider method={tool === 'random' ? 'Chia ngẫu nhiên' : `Cân theo ${tool === 'tier' ? 'Tier' : 'rank'}`} />
       {splitSide('b', redIds)}
     </div>
-    <nav aria-label="Thứ tự vào sân" className="bench-strip">
-      <a href="#queue-title">Hàng chờ · {queueIds.length}</a>
-      {queueIds.map(id => host && open
-        ? <button type="button" key={id} onClick={() => setSheet({kind:'player', id})}>
-            <Avatar alt="" name={nameOf(id)} src={chibi(id)} size={28} />{nameOf(id)}
-          </button>
-        : <span key={id}>{nameOf(id)}</span>)}
-      {host && open && <a href="#queue-title">+ Thêm người</a>}
-    </nav>
-    {host && <p className="rounded-btn border border-line bg-surface-2 px-3 py-2 text-xs text-fg-muted">Chọn người chơi để đổi chỗ, thay bằng người đang chờ hoặc quản lý thành viên. Bắt đầu trận sẽ khóa đội hình.</p>}
   </section>
 
   const lobbyBlock = !streamer && live && (host || inLineup) ? host && (!lobby?.code || codeEditing)
@@ -576,26 +578,9 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
   </section>
 
   const resultRoster = lastPlayed ? s.gamePlayers.filter(p => p.game_id === lastPlayed.id) : []
-  const aborted = Boolean(series?.aborted), clinched = Boolean(series?.complete) && !aborted
-  const bannerSide: Side = isBo && clinched && series ? (series.blue_wins >= winTarget(series.best_of) ? 'a' : 'b') : lastPlayed?.winner ?? 'a'
-  const headline = isBo && aborted && series ? `Loạt ${formatLabel(bo)} đã dừng (${series.blue_wins}–${series.red_wins})`
-    : isBo && clinched ? `${sideName(bannerSide)} thắng chung cuộc` : lastPlayed ? `${sideName(lastPlayed.winner)} thắng${isBo ? ` ván ${gameNo}` : ''}` : 'Chưa có ván nào hoàn tất'
-  const resultCard = <section aria-label="Kết quả ván đấu" className={cn(card, 'grid gap-4 border-line-strong')}>
-    <div className={cn('grid gap-3 rounded-card border p-5', bannerSide === 'a' ? 'border-team-blue/40 bg-team-blue-bg' : 'border-team-red/40 bg-team-red-bg')}>
-      <div className="flex flex-wrap items-center justify-between gap-2"><Badge tone="gold-outline">HOST_REPORTED · UNVERIFIED</Badge><span className="text-xs text-fg-muted">{streamer ? 'Mã trận đã ẩn' : lastPlayed?.match_id ? `Mã trận ${lastPlayed.match_id}` : 'Không có mã trận'}</span></div>
-      {isBo && series && <div className="flex flex-wrap items-center justify-between gap-2">
-        <SeriesPill blue={series.blue_wins} red={series.red_wins} label={`${formatLabel(bo)}${aborted ? ' · Đã dừng' : clinched ? ' · Xong loạt' : ` · Thắng ${winTarget(series.best_of)} ván`}`} />
-        {host && open && seriesRunning && <Button variant="ghost" className="text-danger" disabled={disabled} onClick={abortSeries}>Dừng loạt</Button>}
-      </div>}
-      <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="font-display text-2xl font-bold">{headline}</h2>
-        {lastPlayed && <span className="text-sm text-fg-muted">Ván {lastPlayed.game_no}{isBo && series ? ` · Loạt ${series.blue_wins}–${series.red_wins}` : ''}</span>}</div>
-      <p className="text-sm text-fg-muted">Kết quả do chủ phòng báo cáo, chưa xác minh từ dữ liệu trong game.{aborted ? ' Các ván đã đấu vẫn được giữ trong lịch sử.' : ''}</p>
-    </div>
-    {resultRoster.length > 0 && <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:items-stretch">{(['a', 'b'] as const).map((side, i) => <Fragment key={side}>{i === 1 && <MatchupDivider method="Tóm tắt ván đã lưu" />}<TeamColumn side={side} note={side === bannerSide ? 'Đội thắng' : 'Đối thủ'} rows={resultRoster.filter(p => p.team === side).map(p => {
-      const a = lastPlayed?.assignments.find(x => x.member_id === p.member_id)
-      return { id: p.member_id, name: p.display_name, me: !host && me?.id === p.member_id, tags: !host && me?.id === p.member_id ? ['Bạn'] : [], right: [laneLabel(a?.lane), a?.hero].filter(Boolean).join(' · ') || 'Chưa phân công' }
-    })} /></Fragment>)}</div>}
-  </section>
+  const aborted = Boolean(series?.aborted)
+  const resultCard = <RoomResultBoard state={s} streamer={streamer} self={me?.id} avatar={user?.avatarUrl ?? undefined}
+    actions={host && open && boRunning && <Button variant="ghost" className="text-danger" disabled={disabled} onClick={abortSeries}>Dừng loạt</Button>} />
 
   const closedCard = <section aria-label="Phòng đã đóng" className={cn(card, 'grid gap-3')}>
     <h2 className="text-lg font-semibold">Phòng đã đóng</h2>
@@ -721,7 +706,7 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
     assigns: live?.assignments ?? [], live, lastPlayed, teamLabel: side => stageTeam(side).name, authorized: host }) : undefined
 
   const page = <>
-    <div className="room-desk min-w-0 pb-6" data-stage={stage}
+    <div className="room-desk min-w-0 pb-6" data-stage={stage} data-reveal={reveal.motion?.type}
       onDragEnd={()=>{setDraggedPlayer(null); setDropTarget(null)}}>
     <header className="v3-top">
       <div className="flex min-w-0 items-center gap-2">
