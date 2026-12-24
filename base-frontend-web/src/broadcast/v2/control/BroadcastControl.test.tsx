@@ -410,6 +410,7 @@ describe('BroadcastControlProvider, LineupAirButton, LineupPreviewButton & Auto 
     fireEvent.click(previewBtn)
 
     const dialog = screen.getByRole('dialog', { name: 'Xem trước đội hình' })
+    await act(async () => { await vi.dynamicImportSettled() })
     expect(dialog.querySelector('[data-scene="LINEUP"]')).toBeTruthy()
     expect(dialog.textContent).toContain('Florentino')
     expect(dialog.textContent).toContain('Đội Xanh')

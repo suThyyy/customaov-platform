@@ -259,4 +259,32 @@ describe('buildRoomBroadcastSource', () => {
       { name: 'Người 2' },
     ])
   })
+
+  it.each([
+    { isBo: false, bo: null, status: 'game_won' },
+    { isBo: true, bo: 1, status: 'series_won' },
+    { isBo: true, bo: 3, status: 'series_won' },
+  ])('ván chốt loạt (bo=$bo) lên sóng là $status', ({ isBo, bo, status }) => {
+    const src = buildRoomBroadcastSource({
+      state: {
+        room: { id: 'room-1', room_name: 'Phòng Test', current_round_no: 1 },
+        series: { id: 's1', complete: true, aborted: false, blue_wins: 1, red_wins: 0 },
+        members: [],
+      } as unknown as RoomV2State,
+      gameNo: 1,
+      isBo,
+      bo,
+      stage: 'result',
+      preparing: false,
+      midway: false,
+      queueIds: [],
+      prepTeams: [],
+      roster: [],
+      assigns: [],
+      live: undefined,
+      lastPlayed: { game_no: 1, winner: 'a' } as never,
+      teamLabel: s => (s === 'a' ? 'Đội Xanh' : 'Đội Đỏ'),
+    })
+    expect(src.editing!.result).toMatchObject({ status, winner: 'a' })
+  })
 })

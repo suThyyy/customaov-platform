@@ -1,10 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Eye, X } from 'lucide-react'
 import type { DisplaySide, Lane, LineupSlot, Presentation, TeamView } from '../contract'
-import { SceneFrame } from './SceneFrame'
 import { mapDisplaySide, useOptionalBroadcastControl } from './broadcastControlContext'
 import './control.css'
+
+const SceneFrame = lazy(() =>
+  import('./SceneFrame').then(
+    (m) => ({ default: m.SceneFrame }),
+    () => ({ default: () => <p role="alert">Không tải được cảnh đội hình. Tải lại trang để thử lại.</p> }),
+  ),
+)
 
 const PREVIEW_DURATION_SECONDS = 30 as const
 const PREVIEW_DURATION_MS = PREVIEW_DURATION_SECONDS * 1000
@@ -272,7 +278,9 @@ export function LineupPreviewButton({
               </button>
             </div>
             <div className="obs-fs-viewport">
-              <SceneFrame presentation={presentation} live className="obs-fs-stage" />
+              <Suspense fallback={null}>
+                <SceneFrame presentation={presentation} live className="obs-fs-stage" />
+              </Suspense>
             </div>
           </div>,
           document.body,

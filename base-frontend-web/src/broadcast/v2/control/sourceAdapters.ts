@@ -109,7 +109,7 @@ export function buildRoomBroadcastSource(input: RoomSourceInput): BroadcastSourc
     result = {
       context: { roomId, gameRef: lastPlayedRef },
       gameNumber: lastPlayed.game_no,
-      status: series?.complete && !series.aborted ? 'series_won' : 'game_won',
+      status: isBo && series?.complete && !series.aborted ? 'series_won' : 'game_won',
       winner: lastPlayed.winner,
     }
   } else if (live) {

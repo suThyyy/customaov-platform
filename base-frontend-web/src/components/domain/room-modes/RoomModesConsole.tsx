@@ -230,15 +230,15 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
   const lastLanes = useMemo(() => state && liveGameId ? previousLanesOf(state, liveGameId) : undefined, [state, liveGameId])
   const broadcastTarget = useMemo(() => ({ roomId }), [roomId])
   const pickerRef = useRef<HTMLDivElement>(null)
-  const focusPicker = useCallback(() => {
-    setSheet(null)
-    // The closing Modal restores focus to its opener first.
-    window.setTimeout(() => {
-      const picker = pickerRef.current
-      picker?.scrollIntoView?.({ block: 'start' })
-      ;(picker?.querySelector<HTMLElement>('button[aria-pressed="true"]') ?? picker)?.focus({ preventScroll: true })
-    }, 0)
-  }, [])
+  const [pickerFocus, setPickerFocus] = useState(0)
+  const focusPicker = useCallback(() => { setSheet(null); setPickerFocus(n => n + 1) }, [])
+  // An effect, not a timer: the closing Modal gives focus back to its opener in its own effect cleanup, which runs first.
+  useEffect(() => {
+    if (!pickerFocus) return
+    const picker = pickerRef.current
+    picker?.scrollIntoView?.({ block: 'start' })
+    ;(picker?.querySelector<HTMLElement>('button[aria-pressed="true"]') ?? picker)?.focus({ preventScroll: true })
+  }, [pickerFocus])
 
   const perform = async (work: Work, done?: string, options: { before?: () => Promise<void>; onError?: (message: string) => void } = {}) => {
     if (!state || busy) return

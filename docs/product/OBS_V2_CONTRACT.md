@@ -96,7 +96,7 @@ Mọi lệnh có `commandId` (uuid) và `expectedRevision`. Máy chủ gán `rev
 
 ## 6. Quy tắc phía đầu ra (`/overlay`)
 
-1. Chỉ áp dụng envelope có `revision` lớn hơn bản đang giữ; cùng revision thì chỉ nhận HIDDEN. Sau mọi lần chờ (tải ảnh, đọc mạng) kiểm lại link, revision, `presentationId`, hạn và trạng thái ẩn rồi mới vẽ. Đồng hồ không lùi.
+1. Chỉ áp dụng envelope có `revision` lớn hơn bản đang giữ; cùng revision thì chỉ nhận HIDDEN. Sau mọi lần chờ (tải ảnh, đọc mạng) kiểm lại link, revision, `presentationId`, hạn và trạng thái ẩn rồi mới vẽ. Đồng hồ không lùi. Revision mới mà vẫn cùng `presentationId` (SKIP_INTRO) thì giữ cảnh đang vẽ tới khi bản mới sẵn sàng, không để trống.
 2. Giờ tính theo `serverNow` cộng thời gian trôi qua của `performance.now()`. Tải lại trang ở giây 7/10 thì chỉ còn 3 giây. Timer gắn với `presentationId`, timer cũ không ẩn được cảnh mới.
 3. Không liên lạc được máy chủ 6 giây: `weak`. 9 giây: ẩn. Nối lại bằng 1/2/4/8/15 giây có nhiễu.
 4. Tự ẩn vì mất tín hiệu rồi nối lại: cảnh phủ kín **cùng `presentationId`** vẫn ẩn (`state:'suppressed'`) tới khi host phát mới. Chặn theo `presentationId` nên SKIP_INTRO không bật lại được. Khung trong suốt thì hiện lại từ bản giữ trong bộ nhớ khi nhận `unchanged`; không còn bản nào thì gửi `knownRevision = -1` để lấy lại cùng revision. Tải lại trang không tính là mất tín hiệu.
