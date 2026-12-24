@@ -1,7 +1,5 @@
 import {useRef,useState,useLayoutEffect} from 'react'
 import {Volume2,VolumeX} from 'lucide-react'
-import butterfly from '../../../asset/skins/03-Anh-trang/20-Butterfly-Ninh-Tan.jpg'
-import tulen from '../../../asset/skins/03-Anh-trang/23-Tulen-Chi-Ton-Kiem-Tien.jpg'
 import {animateArena} from './timeline'
 
 const DEFAULT_ANIMATION_SPEED = 0.5
@@ -63,10 +61,6 @@ export function useReveal(){
     }
   },[running,speed])
   return {root,running,start,
-    art:<div className="wall" aria-hidden>
-      <img alt="" src={butterfly}/>
-      <img alt="" src={tulen}/>
-    </div>,
     settings:<div className="pace">
       <select aria-label="Tốc độ công bố" value={speed} onChange={e=>setSpeed(e.target.value)}>
         <option value="0.5">0.5×</option><option value="1">1×</option><option value="0">Tức thì</option>

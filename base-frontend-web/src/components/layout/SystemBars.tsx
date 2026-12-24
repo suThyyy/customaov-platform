@@ -47,7 +47,7 @@ export function SystemBars() {
   const bar = inbox && pick(inbox, dismissed, clock, 'bar'), modal = inbox && pick(inbox, dismissed, clock, 'modal')
   const close = (id: string) => dismissAnnouncement(id, loggedIn)
   return (
-    <div>
+    <div className="relative z-10">
       {inbox?.restriction && <p role="status" className="bg-danger-bg px-4 py-3 text-center text-sm font-semibold break-words text-danger">{restrictionText(inbox.restriction)}</p>}
       {inbox?.maintenance
         ? <p role="status" className="bg-gold px-4 py-3 text-center text-sm font-semibold text-gold-ink">{maintenanceText(inbox.maintenance, clock)}. {Date.parse(inbox.maintenance.starts_at) > clock ? 'Hãy hoàn tất việc đang làm.'

@@ -5,24 +5,24 @@ import { useAppConfig } from '../../platform/store'
 import { bottomNavItems } from './nav'
 
 /**
- * Điều hướng đáy màn hình cho < 768px: Trang chủ · Phòng · Tạo (+) · Giải đấu · Hồ sơ.
+ * Điều hướng đáy màn hình cho < 768px: Chia đội · Phòng · Tạo (+) · Giải đấu · Cộng đồng. Nút Tạo chỉ có với Admin.
  * Mỗi mục có vùng chạm ≥ 44×44px; chừa safe-area cho iPhone (env(safe-area-inset-bottom)).
  * Trang dùng BottomNav phải chừa khoảng trống đáy bằng class `pb-bottom-nav` (xem index.css).
  */
 export function BottomNav() {
-  const { loggedIn, canOrganize } = useAuth()
+  const { canOrganize } = useAuth()
   const { settings } = useAppConfig()
-  const { pathname, hash } = useLocation()
+  const { pathname } = useLocation()
 
   return (
     <nav
       aria-label="Điều hướng nhanh"
       className="fixed inset-x-0 bottom-0 z-[60] border-t border-line bg-sidebar pb-[env(safe-area-inset-bottom)] md:hidden"
     >
-      <ul className="grid h-[var(--bottom-nav-h)] grid-cols-6">
-        {bottomNavItems(loggedIn, canOrganize && settings.room).map((item) => {
+      <ul className="grid h-[var(--bottom-nav-h)] auto-cols-fr grid-flow-col">
+        {bottomNavItems(canOrganize && settings.room).map((item) => {
           const Icon = item.icon
-          const active = item.isActive?.(pathname, hash) ?? false
+          const active = item.isActive(pathname)
           return (
             <li key={item.label} className="flex">
               <Link

@@ -21,6 +21,7 @@ import { SkipLink } from '../components/layout/AppShell'
 import { BottomNav } from '../components/layout/BottomNav'
 import { Container } from '../components/layout/Container'
 import { Footer } from '../components/layout/Footer'
+import { PageArtHost } from '../components/layout/PageArt'
 import { TopNav } from '../components/layout/TopNav'
 import { loginHref } from '../components/layout/nav'
 import { useRouteScroll } from '../components/layout/hooks'
@@ -128,6 +129,7 @@ export default function HomeGuest() {
 
   return (
     <div data-tq="landing" className="pb-bottom-nav relative isolate flex min-h-dvh flex-col overflow-x-clip bg-bg">
+      <PageArtHost>
       <div
         aria-hidden
         className="absolute inset-0 -z-20 bg-[radial-gradient(60%_50%_at_0%_100%,color-mix(in_srgb,var(--color-gold)_12%,transparent),transparent_70%),radial-gradient(40%_40%_at_100%_100%,color-mix(in_srgb,var(--color-gold)_6%,transparent),transparent_70%)]"
@@ -189,6 +191,7 @@ export default function HomeGuest() {
       <Footer />
       <BottomNav />
       <LoginModal intent={intent} redirectTo={next} onClose={closeModal} />
+      </PageArtHost>
     </div>
   )
 }
