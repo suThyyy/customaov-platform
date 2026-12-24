@@ -5,7 +5,7 @@
 //   npx vite preview --outDir <tmp> --port 5196 --strictPort --host 127.0.0.1
 //   PW_CHANNEL=chrome node scripts/e2e-entry.mjs http://127.0.0.1:5196 [authUrl]
 //
-// Form "Quên mật khẩu" chỉ có trong luồng Supabase, Mock không có. authUrl là bản build thứ hai trỏ tới
+// Quên / đặt lại mật khẩu và Google chỉ có trong luồng Supabase, Mock không có. authUrl là bản build thứ hai trỏ tới
 // backend giả http://127.0.0.1:59999 (script tự trả lời trong trình duyệt, không có server nào ở đó):
 //   VITE_DATA_SOURCE=supabase VITE_SUPABASE_URL=http://127.0.0.1:59999 VITE_SUPABASE_ANON_KEY=local-fixture
 //   npx vite build --mode e2e-fixture --outDir <tmp2>
@@ -83,7 +83,7 @@ async function runCase(name, width, body) {
   const evil = []
   const contexts = []
 
-  async function open({ role, store, path, origin = base, backend }) {
+  async function open({ role, store, path, origin = base, backend, session, watch }) {
     const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce', locale: 'vi-VN' })
     contexts.push(context)
     context.setDefaultTimeout(8000)
@@ -94,6 +94,18 @@ async function runCase(name, width, body) {
       if (role) { localStorage.setItem('customaov.mockLoggedIn', '1'); sessionStorage.setItem('customaov.mockRole', role) }
       if (store) localStorage.setItem(key, store)
     }, { role, store, key: ROOM_KEY })
+    if (session) await context.addInitScript(([key, value]) => {
+      if (!sessionStorage.getItem('e2e-session')) { sessionStorage.setItem('e2e-session', '1'); localStorage.setItem(key, value) }
+    }, [SESSION_KEY, JSON.stringify(session)])
+    // Ghi lại mọi câu khớp `watch` từng hiện ra, kể cả chỉ trong một khung hình.
+    if (watch) await context.addInitScript((source) => {
+      const pattern = new RegExp(source, 'i')
+      window.e2eSeen = []
+      new MutationObserver(() => {
+        const text = document.querySelector('[role=dialog]')?.textContent ?? ''
+        if (pattern.test(text) && window.e2eSeen.at(-1) !== text) window.e2eSeen.push(text)
+      }).observe(document, { childList: true, subtree: true, characterData: true })
+    }, watch.source)
     if (backend) await context.route(`${FAKE_BACKEND}/**`, backend)
     await context.route((url) => url.hostname === 'evil.example', (route) => { evil.push(route.request().url()); return route.abort() })
     await context.route((url) => /(^|\.)supabase\.(co|in)$/.test(url.hostname), (route) => {
@@ -288,43 +300,244 @@ const cases = {
   },
 }
 
-if (authBase) cases['forgot-password Form Quên mật khẩu (backend giả)'] = async ({ check, open, shot }) => {
-  const recover = []
-  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }
-  const backend = (route) => {
+// ---- Luồng Supabase với backend giả ----
+// Token chỉ là dữ liệu mẫu, không ký (alg none), không dùng được ở đâu khác.
+const SESSION_KEY = 'sb-127-auth-token'
+const LINK = '/join/E2E-CODE?ref=mail'
+const RESET_PATH = `/?login=reset&next=${encodeURIComponent(LINK)}`
+const NEW_PASSWORD = 'fixture-new-password'
+const EXPIRED = /hết hạn|không hợp lệ|không đúng/
+const TOTP = { id: '00000000-0000-4000-8000-0000000000f1', factor_type: 'totp', status: 'verified', friendly_name: 'fixture', created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z' }
+const b64 = (value) => Buffer.from(JSON.stringify(value)).toString('base64url')
+const fakeUser = (factors = []) => ({
+  id: '00000000-0000-4000-8000-00000000e2e1', aud: 'authenticated', role: 'authenticated', email: 'nguoi.choi@example.test',
+  app_metadata: { provider: 'email' }, user_metadata: {}, identities: [], factors, created_at: '2026-12-01T00:00:00Z',
+})
+function fakeSession(user, aal = 'aal1') {
+  const now = Math.floor(Date.now() / 1000)
+  const claims = { sub: user.id, aud: 'authenticated', role: 'authenticated', aal, amr: [{ method: 'otp', timestamp: now }], session_id: 'fixture-session', iat: now, exp: now + 3600 }
+  return { access_token: `${b64({ alg: 'none', typ: 'JWT' })}.${b64(claims)}.fixture-not-signed`, refresh_token: 'fixture-refresh', token_type: 'bearer', expires_in: 3600, expires_at: now + 3600, user }
+}
+const recoveryHash = (session) => `#${new URLSearchParams({
+  access_token: session.access_token, expires_in: '3600', expires_at: String(session.expires_at), refresh_token: session.refresh_token, token_type: 'bearer', type: 'recovery',
+})}`
+
+/** Trả lời mọi request tới backend giả ngay trong trình duyệt và ghi lại các lần gọi Auth theo thứ tự. */
+function fakeAuth({ google = false, userDelay = 0, factors = [] } = {}) {
+  const user = fakeUser(factors)
+  const calls = []
+  const handler = async (route) => {
     const request = route.request()
-    const path = new URL(request.url()).pathname
+    const url = new URL(request.url())
+    const cors = {
+      'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
+      'access-control-allow-headers': request.headers()['access-control-request-headers'] ?? '*',
+    }
     const json = (status, value) => route.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(value) })
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
-    if (path === '/auth/v1/settings') return json(200, { external: { google: false } })
-    if (path === '/auth/v1/recover') { recover.push(request.postDataJSON()); return json(200, {}) }
-    return json(404, { code: 'PGRST202', message: 'not in fixture' })
+    const name = `${request.method()} ${url.pathname.replace('/auth/v1', '')}`
+    if (url.pathname.startsWith('/auth/v1/')) calls.push({ name, query: url.searchParams, body: request.postData() ? request.postDataJSON() : null })
+    switch (name) {
+      case 'GET /settings': return json(200, { external: { google } })
+      case 'GET /user':
+        if (userDelay) await new Promise((resolve) => setTimeout(resolve, userDelay))
+        return json(200, user)
+      case 'PUT /user': return json(200, user)
+      case 'POST /recover': return json(200, {})
+      case 'POST /logout': return route.fulfill({ status: 204, headers: cors })
+      case 'POST /token': return json(200, fakeSession(user))
+      case `POST /factors/${TOTP.id}/challenge`: return json(200, { id: 'fixture-challenge', type: 'totp', expires_at: Math.floor(Date.now() / 1000) + 300 })
+      case `POST /factors/${TOTP.id}/verify`: return json(200, fakeSession(user, 'aal2'))
+      case 'GET /authorize': return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: '<!doctype html><title>Google giả</title><h1>Google giả</h1>' })
+      case 'GET /rest/v1/profiles': return json(200, { id: user.id, role: 'user', display_name: 'Người Chơi Mẫu', avatar_url: null, bio: null, created_at: user.created_at })
+      case 'POST /rest/v1/rpc/read_my_platform_role': return json(200, 'user')
+      default: return json(404, { code: 'PGRST202', message: 'not in fixture' })
+    }
   }
-  const page = await open({ origin: authBase, path: '/?login=login', backend })
-  const box = dialog(page)
-  await box.getByRole('button', { name: 'Quên mật khẩu?' }).click()
-  await box.getByRole('heading', { name: 'Quên mật khẩu' }).waitFor()
-  check(true, 'mở được form Quên mật khẩu')
-  await box.getByLabel('Email').fill('khong-phai-email')
-  await box.getByRole('button', { name: 'Gửi thư đặt lại' }).click()
-  check(await box.getByRole('alert').innerText() === 'Hãy nhập địa chỉ email hợp lệ.', 'email sai bị báo lỗi')
-  check(recover.length === 0, 'email sai thì không gửi yêu cầu')
-  await shot(page, 'forgot-invalid')
-  await box.getByRole('button', { name: 'Quay lại đăng nhập' }).click()
-  await box.getByLabel('Mật khẩu', { exact: true }).waitFor()
-  check(await box.getByRole('alert').count() === 0, 'quay lại form đăng nhập, không còn lỗi cũ')
-  await box.getByRole('button', { name: 'Quên mật khẩu?' }).click()
-  await box.getByLabel('Email').fill('nguoi.choi@example.test')
-  await box.getByRole('button', { name: 'Gửi thư đặt lại' }).click()
-  await box.getByRole('status').waitFor()
-  check((await box.getByRole('status').innerText()).startsWith('Nếu email này có tài khoản'), 'gửi xong báo câu trung tính, không lộ email có tài khoản hay không')
-  check(recover.length === 1 && recover[0].email === 'nguoi.choi@example.test', `gửi đúng một yêu cầu (${recover.length})`)
-  await shot(page, 'forgot-sent')
-  const reset = await open({ origin: authBase, path: '/?login=reset', backend })
-  await dialog(reset).getByRole('alert').waitFor()
-  check((await dialog(reset).getByRole('alert').innerText()).includes('không hợp lệ hoặc đã hết hạn'), 'mở /?login=reset không có liên kết hợp lệ thì báo hết hạn')
-  await shot(reset, 'reset-invalid')
+  return { user, calls, handler, named: (name) => calls.filter((c) => c.name === name) }
 }
+
+const authCases = {
+  async 'forgot-password Form Quên mật khẩu, focus và link quay lại'({ check, open, shot }) {
+    const auth = fakeAuth()
+    const page = await open({ origin: authBase, path: `/?login=login&next=${encodeURIComponent(LINK)}`, backend: auth.handler })
+    const box = dialog(page)
+    /** Đi hết vòng Tab: focus phải luôn ở trong hộp thoại. */
+    const focusStays = async (label) => {
+      const outside = () => page.evaluate(() => {
+        const el = document.activeElement
+        return el?.closest('[role=dialog]') ? '' : `${el?.tagName} "${(el?.getAttribute('aria-label') ?? el?.textContent ?? '').trim().slice(0, 40)}"`
+      })
+      const first = await outside()
+      check(!first, `${label}: focus nằm trong hộp thoại ngay khi đổi màn${first ? ` (đang ở ${first})` : ''}`)
+      const escaped = []
+      for (const [i, key] of ['Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Shift+Tab', 'Shift+Tab'].entries()) {
+        await page.keyboard.press(key)
+        const place = await outside()
+        if (place) escaped.push(`lần ${i + 1} ${key}: ${place}`)
+      }
+      check(escaped.length === 0, `${label}: bấm Tab nhiều lần vẫn trong hộp thoại${escaped.length ? ` (${escaped.join('; ')})` : ''}`)
+    }
+    const forgot = box.getByRole('button', { name: 'Quên mật khẩu?' })
+    await forgot.focus()
+    await page.keyboard.press('Enter')
+    await box.getByRole('heading', { name: 'Quên mật khẩu' }).waitFor()
+    await focusStays('form Quên mật khẩu')
+    await box.getByLabel('Email').fill('khong-phai-email')
+    await box.getByRole('button', { name: 'Gửi thư đặt lại' }).click()
+    check(await box.getByRole('alert').innerText() === 'Hãy nhập địa chỉ email hợp lệ.', 'email sai bị báo lỗi')
+    check(auth.named('POST /recover').length === 0, 'email sai thì không gửi yêu cầu')
+    await shot(page, 'forgot-invalid')
+    await box.getByRole('button', { name: 'Quay lại đăng nhập' }).click()
+    await box.getByLabel('Mật khẩu', { exact: true }).waitFor()
+    check(await box.getByRole('alert').count() === 0, 'quay lại form đăng nhập, không còn lỗi cũ')
+    await forgot.click()
+    await box.getByLabel('Email').fill('nguoi.choi@example.test')
+    await page.keyboard.press('Enter')
+    const sent = box.getByText(/^Nếu email này có tài khoản/)
+    await sent.waitFor()
+    check(true, 'gửi xong báo câu trung tính, không lộ email có tài khoản hay không')
+    await focusStays('màn đã gửi thư')
+    const recover = auth.named('POST /recover')
+    check(recover.length === 1 && recover[0].body.email === 'nguoi.choi@example.test', `gửi đúng một yêu cầu (${recover.length})`)
+    const back = new URL(recover[0]?.query.get('redirect_to') ?? 'about:blank')
+    check(back.origin === authBase && back.searchParams.get('login') === 'reset' && back.searchParams.get('next') === LINK, `redirect_to mang theo next (${back.href})`)
+    await shot(page, 'forgot-sent')
+  },
+  async 'recovery-link Link đặt lại mật khẩu, máy chủ trả lời ngay và chậm 1,5 giây'({ check, open, shot }) {
+    for (const userDelay of [0, 1500]) {
+      const label = userDelay ? 'máy chủ chậm' : 'máy chủ nhanh'
+      const auth = fakeAuth({ userDelay })
+      const page = await open({ origin: authBase, path: RESET_PATH + recoveryHash(fakeSession(auth.user)), backend: auth.handler, watch: EXPIRED })
+      await dialog(page).getByLabel('Mật khẩu mới', { exact: true }).waitFor()
+      check(auth.named('GET /user').length > 0, `${label}: link được máy chủ kiểm tra`)
+      check(true, `${label}: hiện form mật khẩu mới`)
+      const seen = await page.evaluate(() => window.e2eSeen)
+      check(seen.length === 0, `${label}: không chớp thông báo hết hạn${seen.length ? ` (${seen.join(' | ')})` : ''}`)
+      await page.waitForTimeout(600)
+      check(await dialog(page).getByLabel('Mật khẩu mới', { exact: true }).isVisible(), `${label}: form không tự biến mất`)
+      check(!page.url().includes('access_token'), `${label}: token không còn trên thanh địa chỉ`)
+      if (userDelay) await shot(page, 'recovery-form')
+    }
+  },
+  async 'recovery-save Tải lại giữa chừng rồi lưu mật khẩu'({ check, open, shot }) {
+    const auth = fakeAuth()
+    const page = await open({ origin: authBase, path: RESET_PATH + recoveryHash(fakeSession(auth.user)), backend: auth.handler, watch: EXPIRED })
+    const field = dialog(page).getByLabel('Mật khẩu mới', { exact: true })
+    await field.waitFor()
+    await page.reload({ waitUntil: 'load' })
+    await field.waitFor()
+    check(true, 'tải lại trang vẫn còn form')
+    check((await page.evaluate(() => window.e2eSeen)).length === 0, 'tải lại không chớp thông báo hết hạn')
+    await shot(page, 'recovery-reload')
+    await field.fill(NEW_PASSWORD)
+    await dialog(page).getByLabel('Nhập lại mật khẩu mới').fill(NEW_PASSWORD)
+    await dialog(page).getByRole('button', { name: 'Cập nhật mật khẩu' }).click()
+    await page.waitForURL((url) => url.pathname + url.search === LINK)
+    check(true, 'lưu xong tới đúng next')
+    const puts = auth.named('PUT /user')
+    check(puts.length === 1 && puts[0].body.password === NEW_PASSWORD, `gọi PUT /auth/v1/user đúng một lần với mật khẩu mới (${puts.length})`)
+    await shot(page, 'recovery-saved')
+  },
+  async 'recovery-close Đóng form, và phiên thường mở /?login=reset'({ check, open, shot }) {
+    const auth = fakeAuth()
+    const page = await open({ origin: authBase, path: RESET_PATH + recoveryHash(fakeSession(auth.user)), backend: auth.handler })
+    await dialog(page).getByLabel('Mật khẩu mới', { exact: true }).waitFor()
+    await page.mouse.click(4, 4)
+    check(await dialog(page).getByLabel('Mật khẩu mới', { exact: true }).isVisible(), 'bấm nhầm ra nền không làm mất form')
+    await dialog(page).getByRole('button', { name: 'Đóng', exact: true }).click()
+    const notice = page.getByText(/mật khẩu.*(chưa|không).*đổi|(chưa|không).*đổi.*mật khẩu/i).first()
+    await notice.waitFor().catch(() => {})
+    check(await notice.isVisible(), 'đóng form thì báo mật khẩu chưa đổi')
+    check(auth.named('PUT /user').length === 0, 'đóng form thì không gọi đổi mật khẩu')
+    await shot(page, 'recovery-closed')
+
+    const plain = fakeAuth()
+    const user = await open({ origin: authBase, path: '/?login=reset', backend: plain.handler, session: fakeSession(plain.user), watch: /Nhập lại mật khẩu mới/ })
+    await user.getByRole('button', { name: /^Tài khoản/ }).first().waitFor()
+    await user.waitForTimeout(600)
+    check(await user.getByLabel('Mật khẩu mới', { exact: true }).count() === 0, 'phiên đăng nhập thường không được form đổi mật khẩu')
+    check((await user.evaluate(() => window.e2eSeen)).length === 0, 'form đó cũng không chớp lên')
+    await shot(user, 'reset-plain-session')
+  },
+  async 'recovery-expired Link đã hết hạn'({ check, open, shot }) {
+    const auth = fakeAuth()
+    const hash = '#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired'
+    const page = await open({ origin: authBase, path: RESET_PATH + hash, backend: auth.handler })
+    const box = dialog(page)
+    await box.getByText(/hết hạn/).first().waitFor()
+    check(true, 'báo link đã hết hạn')
+    check(await box.getByLabel('Mật khẩu mới', { exact: true }).count() === 0, 'không cho nhập mật khẩu mới')
+    await shot(page, 'recovery-expired')
+    await box.getByRole('button', { name: /gửi lại|gửi thư/i }).click()
+    await box.getByLabel('Email').fill('nguoi.choi@example.test')
+    await box.getByRole('button', { name: 'Gửi thư đặt lại' }).click()
+    await box.getByText(/^Nếu email này có tài khoản/).waitFor()
+    const back = new URL(auth.named('POST /recover')[0]?.query.get('redirect_to') ?? 'about:blank')
+    check(back.searchParams.get('next') === LINK, `xin thư mới được và vẫn giữ next (${back.href})`)
+    const guest = await open({ origin: authBase, path: '/?login=reset', backend: fakeAuth().handler })
+    await dialog(guest).getByRole('alert').waitFor()
+    check((await dialog(guest).getByRole('alert').innerText()).includes('không hợp lệ hoặc đã hết hạn'), 'khách mở /?login=reset không có link thì báo hết hạn')
+    check(await dialog(guest).getByLabel('Mật khẩu mới', { exact: true }).count() === 0, 'khách không có link thì không được form đổi mật khẩu')
+    await shot(guest, 'reset-invalid')
+  },
+  async 'google Nút Google, đường đi và đường về khi lỗi'({ check, open, shot }) {
+    const path = `/?login=login&next=${encodeURIComponent(LINK)}`
+    const off = fakeAuth({ google: false })
+    const offPage = await open({ origin: authBase, backend: off.handler })
+    const answered = offPage.waitForResponse((r) => r.url().endsWith('/auth/v1/settings'))
+    await offPage.goto(authBase + path)
+    await answered
+    await offPage.waitForTimeout(400)
+    check(await dialog(offPage).isVisible() && await dialog(offPage).getByRole('button', { name: /Google/ }).count() === 0, 'máy chủ tắt Google thì ẩn nút')
+    const on = fakeAuth({ google: true })
+    const page = await open({ origin: authBase, path, backend: on.handler })
+    const button = dialog(page).getByRole('button', { name: /Google/ })
+    await button.waitFor()
+    check(true, 'máy chủ bật Google thì hiện nút')
+    await shot(page, 'google-button')
+    await button.click()
+    await page.getByRole('heading', { name: 'Google giả' }).waitFor()
+    const [authorize] = on.named('GET /authorize')
+    check(authorize?.query.get('provider') === 'google', 'bấm nút thì tới /auth/v1/authorize của Google')
+    const back = new URL(authorize?.query.get('redirect_to') ?? 'about:blank')
+    check(back.origin === authBase && back.searchParams.get('next') === LINK, `redirect_to mang theo next (${back.href})`)
+    // Supabase gắn lỗi vào cả query lẫn hash của chính redirect_to.
+    const error = { error: 'access_denied', error_description: 'The user denied the request' }
+    for (const [key, value] of Object.entries(error)) back.searchParams.set(key, value)
+    back.hash = new URLSearchParams(error).toString()
+    await page.goto(back.href)
+    await dialog(page).getByRole('alert').waitFor()
+    const text = await dialog(page).getByRole('alert').innerText()
+    check(text.length > 0 && !/denied|access_/.test(text), `quay về có lỗi thì báo trong hộp đăng nhập ("${text}")`)
+    await shot(page, 'google-error')
+    await dialog(page).getByLabel('Email').fill('nguoi.choi@example.test')
+    await dialog(page).getByLabel('Mật khẩu', { exact: true }).fill('fixture-password')
+    await dialog(page).getByRole('button', { name: 'Đăng nhập', exact: true }).click()
+    await page.waitForURL((url) => url.pathname + url.search === LINK)
+    check(true, 'sau lỗi, đăng nhập bằng email vẫn tới đúng next')
+  },
+  async 'recovery-mfa Tài khoản có xác thực hai lớp'({ check, open, shot }) {
+    const auth = fakeAuth({ factors: [TOTP] })
+    const page = await open({ origin: authBase, path: RESET_PATH + recoveryHash(fakeSession(auth.user, 'aal1')), backend: auth.handler })
+    const box = dialog(page)
+    await box.getByLabel('Mật khẩu mới', { exact: true }).fill(NEW_PASSWORD)
+    await box.getByLabel('Nhập lại mật khẩu mới').fill(NEW_PASSWORD)
+    await box.getByRole('button', { name: 'Cập nhật mật khẩu' }).click()
+    const code = box.getByRole('textbox', { name: /mã/i })
+    await code.waitFor()
+    check(auth.named('PUT /user').length === 0, 'hỏi mã trước khi lưu mật khẩu')
+    await shot(page, 'recovery-mfa')
+    await code.fill('123456')
+    await box.locator('button[type=submit]').click()
+    await page.waitForURL((url) => url.pathname + url.search === LINK)
+    const order = auth.calls.map((c) => c.name).filter((n) => /\/factors\/|^PUT/.test(n)).map((n) => n.split('/').at(-1))
+    check(order.join(' → ') === 'challenge → verify → user', `thứ tự gọi: ${order.join(' → ')}`)
+    check(auth.named(`POST /factors/${TOTP.id}/verify`)[0]?.body.code === '123456', 'gửi đúng mã đã nhập')
+    check(auth.named('PUT /user')[0]?.body.password === NEW_PASSWORD, 'lưu đúng mật khẩu mới')
+  },
+}
+if (authBase) Object.assign(cases, authCases)
 
 const started = Date.now()
 const jobs = Object.entries(cases).flatMap(([name, body]) => WIDTHS.map((width) => () => runCase(name, width, body)))
@@ -333,6 +546,6 @@ await browser.close()
 
 if (supabaseRequests.length) failures++
 console.log(`${supabaseRequests.length ? 'FAIL' : 'ok  '} ${supabaseRequests.length} request tới Supabase${supabaseRequests.length ? `: ${supabaseRequests.join(', ')}` : ''}`)
-if (!authBase) console.log('NOT RUN: form Quên mật khẩu (thiếu authUrl, xem đầu file)')
+if (!authBase) console.log('NOT RUN: quên / đặt lại mật khẩu và Google (thiếu authUrl, xem đầu file)')
 console.log(`\n${passed} đạt, ${failures} FAIL, ${Math.round((Date.now() - started) / 1000)} giây`)
 process.exit(failures ? 1 : 0)
