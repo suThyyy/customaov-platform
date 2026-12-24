@@ -68,6 +68,68 @@ export function writeAutoSceneSetting(key: string | null, enabled: boolean): voi
   }
 }
 
+function siblingKey(target: ControlTarget, name: string): string | null {
+  return getAutoSceneStorageKey(target)?.replace('.auto-scene.', `.${name}.`) ?? null
+}
+
+function readStored(key: string | null): string | null {
+  if (!key || typeof window === 'undefined') return null
+  try {
+    return window.localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+function writeStored(key: string | null, value: string): void {
+  if (!key || typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(key, value)
+  } catch {
+    // Ignore storage errors in restricted contexts.
+  }
+}
+
+export interface SwapSidesSetting {
+  swapSides: boolean
+  /** Cảnh cuối cùng đã đối chiếu bên, để tải lại trang không đè lựa chọn mới hơn của chủ phòng. */
+  seenPresentationId: string | null
+}
+
+export function readSwapSides(target: ControlTarget): SwapSidesSetting {
+  const [swap, seen] = (readStored(siblingKey(target, 'swap-sides')) ?? '').split('|')
+  return { swapSides: swap === '1', seenPresentationId: seen || null }
+}
+
+export function writeSwapSides(target: ControlTarget, setting: SwapSidesSetting): void {
+  writeStored(
+    siblingKey(target, 'swap-sides'),
+    `${setting.swapSides ? '1' : '0'}|${setting.seenPresentationId ?? ''}`,
+  )
+}
+
+export function readResultProfile(target: ControlTarget): ResultProfile {
+  return readStored(siblingKey(target, 'result-profile')) === 'direct-16x9' ? 'direct-16x9' : 'safe-16x9'
+}
+
+export function writeResultProfile(target: ControlTarget, profile: ResultProfile): void {
+  writeStored(siblingKey(target, 'result-profile'), profile)
+}
+
+/** Bên của cảnh đang phát, suy từ tên đội; null khi trạng thái không đủ để biết chắc. */
+export function onAirSwapSides(state: ControlState): boolean | null {
+  const { published, editing } = state
+  if (!published?.presentation || !editing) return null
+  if (published.context.roomId !== editing.context.roomId) return null
+  const a = editing.teams.a.label
+  const b = editing.teams.b.label
+  const { blue, red } = published.presentation.payload
+  if (a === b) return null
+  if (blue.label === a && red.label === b) return false
+  if (blue.label === b && red.label === a) return true
+  return null
+}
+
 export function mapDisplaySide(side: SourceSide, swapSides: boolean): DisplaySide {
   if (!swapSides) return side === 'a' ? 'blue' : 'red'
   return side === 'a' ? 'red' : 'blue'

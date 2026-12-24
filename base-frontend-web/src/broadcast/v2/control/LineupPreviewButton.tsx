@@ -40,9 +40,8 @@ export interface LineupPreviewButtonProps {
   disabled?: boolean
 }
 
-function normalizeDisplaySide(side: LineupPreviewPlayer['side']): DisplaySide {
-  if (side === 'blue' || side === 'a') return 'blue'
-  return 'red'
+function toDisplaySide(side: LineupPreviewPlayer['side'], swapSides: boolean): DisplaySide {
+  return side === 'a' || side === 'b' ? mapDisplaySide(side, swapSides) : side
 }
 
 export function LineupPreviewButton({
@@ -81,7 +80,7 @@ export function LineupPreviewButton({
         .map((p, idx): LineupSlot | null => {
           const hero = p.hero?.trim()
           if (!p.lane || !hero) return null
-          const side = normalizeDisplaySide(p.side)
+          const side = toDisplaySide(p.side, swapSides)
           return {
             key: `${side}-${idx}`,
             side,
@@ -120,8 +119,8 @@ export function LineupPreviewButton({
     const blueSourceTeam = editing ? editing.teams[swapSides ? 'b' : 'a'] : null
     const redSourceTeam = editing ? editing.teams[swapSides ? 'a' : 'b'] : null
 
-    const blueFromTeams = teams ? ('blue' in teams ? teams.blue : teams.a) : undefined
-    const redFromTeams = teams ? ('red' in teams ? teams.red : teams.b) : undefined
+    const blueFromTeams = teams ? ('blue' in teams ? teams.blue : swapSides ? teams.b : teams.a) : undefined
+    const redFromTeams = teams ? ('red' in teams ? teams.red : swapSides ? teams.a : teams.b) : undefined
 
     const blue: TeamView = {
       label: blueLabel ?? blueFromTeams?.label ?? blueSourceTeam?.label ?? 'Đội Xanh',

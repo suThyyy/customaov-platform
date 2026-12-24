@@ -1,8 +1,18 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMockBroadcast, type BroadcastSource } from '../api/mockBroadcast'
-import type { BroadcastApi, Command, ControlState, PreviewRequest } from '../contract'
-import { BroadcastApiError } from '../errors'
+import type {
+  BroadcastApi,
+  Command,
+  ControlState,
+  LineupPayload,
+  OutputTransport,
+  Presentation,
+  PreviewRequest,
+  Scene,
+} from '../contract'
+import { BroadcastApiError, ERROR_MESSAGES } from '../errors'
 import { FIXTURE_R3 } from '../fixtures'
 import {
   BroadcastControlProvider,
@@ -13,6 +23,18 @@ import {
 } from './BroadcastControl'
 import { useBroadcastControl, type BroadcastControlContextValue } from './broadcastControlContext'
 import { ControlPanel } from './ControlPanel'
+
+const sceneProps: Presentation[] = []
+vi.mock('./SceneFrame', async (load) => {
+  const real = await load<typeof import('./SceneFrame')>()
+  return {
+    ...real,
+    SceneFrame: (props: Parameters<typeof real.SceneFrame>[0]) => {
+      if (props.presentation) sceneProps.push(props.presentation)
+      return <real.SceneFrame {...props} />
+    },
+  }
+})
 
 function makeSource(
   channelId: string,
@@ -72,6 +94,14 @@ function makeSource(
     matches: [],
     authorized: true,
   }
+}
+
+/** Chủ phòng luôn vừa thao tác trên chính trang này. */
+const JUST_ACTED = {
+  get current() {
+    return Date.now()
+  },
+  set current(_value: number) {},
 }
 
 async function setupChannel(
@@ -424,6 +454,7 @@ describe('BroadcastControlProvider, LineupAirButton, LineupPreviewButton & Auto 
         target={{ roomId: FIXTURE_R3.context.roomId }}
         api={api}
         step="waiting"
+        hostActionRef={JUST_ACTED}
         enabled
       >
         <ControlPanel target={{ roomId: FIXTURE_R3.context.roomId }} defaultExpanded />
@@ -445,6 +476,7 @@ describe('BroadcastControlProvider, LineupAirButton, LineupPreviewButton & Auto 
         target={{ roomId: FIXTURE_R3.context.roomId }}
         api={api}
         step="playing"
+        hostActionRef={JUST_ACTED}
         enabled
       >
         <ControlPanel target={{ roomId: FIXTURE_R3.context.roomId }} defaultExpanded />
@@ -468,6 +500,7 @@ describe('BroadcastControlProvider, LineupAirButton, LineupPreviewButton & Auto 
         target={{ roomId: FIXTURE_R3.context.roomId }}
         api={api}
         step="entering-result"
+        hostActionRef={JUST_ACTED}
         enabled
       >
         <ControlPanel target={{ roomId: FIXTURE_R3.context.roomId }} defaultExpanded />
@@ -489,6 +522,7 @@ describe('BroadcastControlProvider, LineupAirButton, LineupPreviewButton & Auto 
         target={{ roomId: FIXTURE_R3.context.roomId }}
         api={api}
         step="playing"
+        hostActionRef={JUST_ACTED}
         enabled
       >
         <ControlPanel target={{ roomId: FIXTURE_R3.context.roomId }} defaultExpanded />
@@ -536,6 +570,7 @@ describe('BroadcastControlProvider, LineupAirButton, LineupPreviewButton & Auto 
         target={{ roomId: FIXTURE_R3.context.roomId }}
         api={api}
         step="result-saved"
+        hostActionRef={JUST_ACTED}
         enabled
       >
         <ControlPanel target={{ roomId: FIXTURE_R3.context.roomId }} defaultExpanded />
@@ -558,6 +593,7 @@ describe('BroadcastControlProvider, LineupAirButton, LineupPreviewButton & Auto 
         target={{ roomId: FIXTURE_R3.context.roomId }}
         api={api}
         step="waiting"
+        hostActionRef={JUST_ACTED}
         enabled
       >
         <ControlPanel target={{ roomId: FIXTURE_R3.context.roomId }} defaultExpanded />
@@ -591,6 +627,7 @@ describe('BroadcastControlProvider, LineupAirButton, LineupPreviewButton & Auto 
         target={{ roomId: FIXTURE_R3.context.roomId }}
         api={api}
         step="entering-result"
+        hostActionRef={JUST_ACTED}
         enabled
       >
         <ControlPanel target={{ roomId: FIXTURE_R3.context.roomId }} defaultExpanded />
@@ -610,6 +647,7 @@ describe('BroadcastControlProvider, LineupAirButton, LineupPreviewButton & Auto 
         target={{ roomId: FIXTURE_R3.context.roomId }}
         api={api}
         step="playing"
+        hostActionRef={JUST_ACTED}
         enabled
       >
         <ControlPanel target={{ roomId: FIXTURE_R3.context.roomId }} defaultExpanded />
@@ -634,6 +672,7 @@ describe('BroadcastControlProvider, LineupAirButton, LineupPreviewButton & Auto 
         target={{ roomId: FIXTURE_R3.context.roomId }}
         api={api}
         step="waiting"
+        hostActionRef={JUST_ACTED}
         enabled
       >
         <ControlPanel target={{ roomId: FIXTURE_R3.context.roomId }} defaultExpanded />
@@ -651,6 +690,7 @@ describe('BroadcastControlProvider, LineupAirButton, LineupPreviewButton & Auto 
         target={{ roomId: FIXTURE_R3.context.roomId }}
         api={api}
         step="playing"
+        hostActionRef={JUST_ACTED}
         enabled
       >
         <ControlPanel target={{ roomId: FIXTURE_R3.context.roomId }} defaultExpanded />
@@ -669,6 +709,7 @@ describe('BroadcastControlProvider, LineupAirButton, LineupPreviewButton & Auto 
         target={{ roomId: FIXTURE_R3.context.roomId }}
         api={api}
         step="waiting"
+        hostActionRef={JUST_ACTED}
         enabled
       >
         <ControlPanel target={{ roomId: FIXTURE_R3.context.roomId }} defaultExpanded />
@@ -749,6 +790,7 @@ describe('BroadcastControlProvider, LineupAirButton, LineupPreviewButton & Auto 
         target={{ roomId: FIXTURE_R3.context.roomId }}
         api={api}
         step="waiting"
+        hostActionRef={JUST_ACTED}
         enabled
       >
         <ControlPanel target={{ roomId: FIXTURE_R3.context.roomId }} defaultExpanded />
@@ -761,6 +803,7 @@ describe('BroadcastControlProvider, LineupAirButton, LineupPreviewButton & Auto 
         target={{ roomId: FIXTURE_R3.context.roomId }}
         api={api}
         step="playing"
+        hostActionRef={JUST_ACTED}
         enabled
       >
         <ControlPanel target={{ roomId: FIXTURE_R3.context.roomId }} defaultExpanded />
@@ -778,6 +821,7 @@ describe('BroadcastControlProvider, LineupAirButton, LineupPreviewButton & Auto 
         target={{ roomId: FIXTURE_R3.context.roomId }}
         api={api}
         step="entering-result"
+        hostActionRef={JUST_ACTED}
         enabled
       >
         <ControlPanel target={{ roomId: FIXTURE_R3.context.roomId }} defaultExpanded />
@@ -855,6 +899,7 @@ describe('BroadcastControlProvider, LineupAirButton, LineupPreviewButton & Auto 
         target={{ roomId: FIXTURE_R3.context.roomId }}
         api={api}
         step={step}
+        hostActionRef={JUST_ACTED}
         enabled
       >
         <div />
@@ -889,6 +934,7 @@ describe('BroadcastControlProvider, LineupAirButton, LineupPreviewButton & Auto 
         target={{ roomId: FIXTURE_R3.context.roomId }}
         api={apiNoOut}
         step="waiting"
+        hostActionRef={JUST_ACTED}
         enabled
       >
         <div />
@@ -900,6 +946,7 @@ describe('BroadcastControlProvider, LineupAirButton, LineupPreviewButton & Auto 
         target={{ roomId: FIXTURE_R3.context.roomId }}
         api={apiNoOut}
         step="playing"
+        hostActionRef={JUST_ACTED}
         enabled
       >
         <div />
@@ -923,6 +970,7 @@ describe('BroadcastControlProvider, LineupAirButton, LineupPreviewButton & Auto 
         mockSource={gameSrc}
         api={apiGame}
         step="playing"
+        hostActionRef={JUST_ACTED}
         enabled
       >
         <div />
@@ -941,6 +989,7 @@ describe('BroadcastControlProvider, LineupAirButton, LineupPreviewButton & Auto 
         mockSource={gameSrc}
         api={apiGame}
         step="playing"
+        hostActionRef={JUST_ACTED}
         enabled
       >
         <div />
@@ -979,7 +1028,7 @@ describe('BroadcastControlProvider, LineupAirButton, LineupPreviewButton & Auto 
       return null
     }
     const page = (api: BroadcastApi, roomId: string, step: RoomStep) => (
-      <BroadcastControlProvider target={{ tournamentId: 'ch-cup' }} initialRoomId={roomId} api={api} step={step} enabled>
+      <BroadcastControlProvider target={{ tournamentId: 'ch-cup' }} initialRoomId={roomId} api={api} step={step} hostActionRef={JUST_ACTED} enabled>
         <Probe />
         <LineupAirButton />
       </BroadcastControlProvider>
@@ -1065,6 +1114,55 @@ describe('BroadcastControlProvider, LineupAirButton, LineupPreviewButton & Auto 
       await settle()
       expect(command).not.toHaveBeenCalled()
     })
+
+    it('mở lại khung kết quả ngay sau khi hủy vẫn lên sóng và nút phát không báo thiếu người', async () => {
+      const { api } = await setupCup()
+      const command = vi.spyOn(api, 'command')
+      const { rerender } = render(page(api, A, 'playing'))
+      await waitFor(() => expect(control?.state?.editing?.context.roomId).toBe(A))
+      rerender(page(api, A, 'entering-result'))
+      await settle()
+      rerender(page(api, A, 'playing'))
+      await settle()
+      expect(screen.queryByText(/Còn 10 người/)).toBeNull()
+      rerender(page(api, A, 'entering-result'))
+      await settle()
+      expect(command.mock.calls.map(([, cmd]) => cmd.action)).toEqual(['PUBLISH', 'HIDE', 'PUBLISH'])
+    })
+
+    it('đội hình trận khác hết hạn thì mở lại nút phát', async () => {
+      vi.useFakeTimers()
+      const { api, channelId } = await setupCup()
+      render(page(api, B, 'playing'))
+      await act(async () => { await vi.advanceTimersByTimeAsync(3100) })
+      await publish(api, channelId, A)
+      await act(async () => { await vi.advanceTimersByTimeAsync(4000) })
+      expect(screen.getByText('Kênh đang phát trận khác')).toBeTruthy()
+      await act(async () => { await vi.advanceTimersByTimeAsync(31_000) })
+      expect(screen.queryByText('Kênh đang phát trận khác')).toBeNull()
+      expect((screen.getByRole('button', { name: 'Phát đội hình' }) as HTMLButtonElement).disabled).toBe(false)
+    })
+
+    it('OBS nối lần đầu không đẩy Phòng chờ khi trận khác đã giữ kênh', async () => {
+      const api = createMockBroadcast({ getSource: () => cup })
+      const opened = await api.open({ tournamentId: 'ch-cup' })
+      const linked = await api.command(opened.channel.id, {
+        action: 'ISSUE_LINK', commandId: crypto.randomUUID(), expectedRevision: opened.channel.revision,
+      })
+      const command = vi.spyOn(api, 'command')
+      render(page(api, B, 'waiting'))
+      await settle()
+      await publish(api, opened.channel.id, A)
+      command.mockClear()
+      await api.read(
+        linked.channel.grant!, -1,
+        { clientId: 'obs-1', renderedRevision: 2, state: 'hidden' },
+        new AbortController().signal,
+      )
+      await act(async () => { await control!.refresh() })
+      await settle()
+      expect(command).not.toHaveBeenCalled()
+    })
   })
 
   it('đang lưu khai báo thì chỉ chặn nút phát', async () => {
@@ -1077,5 +1175,282 @@ describe('BroadcastControlProvider, LineupAirButton, LineupPreviewButton & Auto 
     )
     expect(await screen.findByText('Đang lưu khai báo')).toBeTruthy()
     expect((screen.getByRole('button', { name: 'Phát đội hình' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  describe('sửa sau review: nhiều thiết bị, tải lại trang, lỗi khi phát', () => {
+    const ROOM = FIXTURE_R3.context.roomId
+    let ctx!: BroadcastControlContextValue
+    function Probe() {
+      ctx = useBroadcastControl()
+      return null
+    }
+    const page = (
+      api: BroadcastApi,
+      step: RoomStep,
+      hostActionRef?: { current: number },
+      children: ReactNode = <LineupAirButton />,
+    ) => (
+      <BroadcastControlProvider target={{ roomId: ROOM }} api={api} step={step} hostActionRef={hostActionRef} enabled>
+        <Probe />
+        {children}
+      </BroadcastControlProvider>
+    )
+    const settle = (ms = 60) => act(async () => { await new Promise(resolve => setTimeout(resolve, ms)) })
+    const air = async (api: BroadcastApi, channelId: string, scene: Scene, swapSides = false, roomId: string | null = null) => {
+      const state = await api.readControl(channelId, roomId)
+      const request: PreviewRequest = {
+        context: scene === 'RESULT_FRAME' ? state.editing!.result!.context : state.editing!.context,
+        scene,
+        swapSides,
+        layoutProfile: 'safe-16x9',
+        durationSeconds: scene === 'LINEUP' ? 30 : null,
+        showCountdown: scene === 'LINEUP',
+      }
+      const preview = await api.preview(channelId, request)
+      return api.command(channelId, {
+        action: 'PUBLISH',
+        ...request,
+        sourceVersion: preview.sourceVersion!,
+        commandId: crypto.randomUUID(),
+        expectedRevision: state.channel.revision,
+      })
+    }
+    const sent = (spy: { mock: { calls: [string, Command][] } }) =>
+      spy.mock.calls.map(([, cmd]) => (cmd.action === 'PUBLISH' ? cmd.scene : cmd.action))
+    const won = (gameRef: string) => ({
+      context: { roomId: ROOM, gameRef },
+      gameNumber: 1,
+      status: 'game_won' as const,
+      winner: 'a' as const,
+    })
+
+    it.each([
+      ['không truyền ref', undefined],
+      ['chưa từng thao tác', { current: 0 }],
+      ['thao tác quá 15 giây trước', { current: Date.now() - 60_000 }],
+    ])('thiết bị chỉ theo dõi không tự đổi cảnh: %s', async (_name, ref) => {
+      const source = makeSource('ch-late')
+      const { api } = await setupChannel(() => source)
+      await air(api, 'ch-late', 'IN_GAME')
+      const command = vi.spyOn(api, 'command')
+      const { rerender } = render(page(api, 'waiting', ref))
+      await settle()
+      rerender(page(api, 'playing', ref))
+      await settle()
+      expect(command).not.toHaveBeenCalled()
+    })
+
+    it('kết quả đang trên sóng thì không phát lại lần hai, đổi đội thắng thì phát', async () => {
+      let source = makeSource('ch-twice', { gameRef: 's:1', result: won('s:1') })
+      const { api } = await setupChannel(() => source)
+      await air(api, 'ch-twice', 'RESULT_FRAME')
+      const command = vi.spyOn(api, 'command')
+      const { rerender } = render(page(api, 'playing', JUST_ACTED))
+      await settle()
+      rerender(page(api, 'result-saved', JUST_ACTED))
+      await settle()
+      expect(sent(command)).toEqual([])
+      source = makeSource('ch-twice', { gameRef: 's:1', result: { ...won('s:1'), winner: 'b' } })
+      rerender(page(api, 'entering-result', JUST_ACTED))
+      await waitFor(() => expect(sent(command)).toEqual(['RESULT_FRAME']))
+    })
+
+    it('Phòng chờ đang trên sóng thì không phát lại', async () => {
+      const { api } = await setupChannel(() => makeSource('ch-wait-twice'))
+      await air(api, 'ch-wait-twice', 'WAITING')
+      const command = vi.spyOn(api, 'command')
+      const { rerender } = render(page(api, 'result-saved', JUST_ACTED))
+      await settle()
+      rerender(page(api, 'waiting', JUST_ACTED))
+      await settle()
+      expect(sent(command)).toEqual([])
+    })
+
+    it('nhớ Đổi bên và kiểu khung kết quả sau khi tải lại trang', async () => {
+      const { api } = await setupChannel(() => makeSource('ch-keep'))
+      const command = vi.spyOn(api, 'command')
+      const first = render(page(api, 'playing', JUST_ACTED))
+      await settle()
+      act(() => {
+        ctx.setSwapSides(true)
+        ctx.setResultProfile('direct-16x9')
+      })
+      first.unmount()
+      const { rerender } = render(page(api, 'playing', JUST_ACTED))
+      await settle()
+      rerender(page(api, 'entering-result', JUST_ACTED))
+      await waitFor(() =>
+        expect(command).toHaveBeenCalledWith(
+          'ch-keep',
+          expect.objectContaining({ scene: 'RESULT_FRAME', swapSides: true, layoutProfile: 'direct-16x9' }),
+        ),
+      )
+    })
+
+    it('lấy bên theo cảnh thiết bị khác đang phát, nhưng không đè lựa chọn mới hơn khi tải lại', async () => {
+      const { api } = await setupChannel(() => makeSource('ch-sides'))
+      await air(api, 'ch-sides', 'LINEUP', true)
+      const first = render(page(api, 'playing', JUST_ACTED))
+      await screen.findByRole('button', { name: 'Hiện game' })
+      await waitFor(() => expect(ctx.swapSides).toBe(true))
+      expect(screen.queryByRole('button', { name: 'Phát lại' })).toBeNull()
+      act(() => ctx.setSwapSides(false))
+      first.unmount()
+      render(page(api, 'playing', JUST_ACTED))
+      await settle()
+      expect(ctx.swapSides).toBe(false)
+    })
+
+    it('Hiện game bỏ cảnh tự động đang chờ phát', async () => {
+      const { api } = await setupChannel(() => makeSource('ch-hide'))
+      const realPreview = api.preview
+      vi.spyOn(api, 'preview').mockImplementation(async (id, req) => {
+        await new Promise(resolve => setTimeout(resolve, 80))
+        return realPreview(id, req)
+      })
+      const command = vi.spyOn(api, 'command')
+      const { rerender } = render(page(api, 'waiting', JUST_ACTED))
+      await settle()
+      rerender(page(api, 'playing', JUST_ACTED))
+      await settle(20)
+      await act(async () => { await ctx.control.hide() })
+      await settle(200)
+      expect(sent(command)).toEqual(['HIDE'])
+    })
+
+    it.each([
+      ['mất mạng', new Error('net'), 'Chưa phát được đội hình. Kiểm tra mạng rồi bấm lại.'],
+      ['dữ liệu vừa đổi', new BroadcastApiError('SOURCE_CHANGED'), ERROR_MESSAGES.SOURCE_CHANGED],
+    ])('phát đội hình hỏng thì báo ngay cạnh nút: %s', async (_name, error, message) => {
+      const { api } = await setupChannel(() => makeSource('ch-fail'))
+      vi.spyOn(api, 'command').mockRejectedValue(error)
+      render(page(api, 'playing'))
+      await settle()
+      fireEvent.click(screen.getByRole('button', { name: 'Phát đội hình' }))
+      expect((await screen.findByRole('alert')).textContent).toBe(message)
+    })
+
+    it('bảng OBS đang thu gọn vẫn báo khi tự đổi cảnh hỏng', async () => {
+      const { api } = await setupChannel(() => makeSource('ch-notice'))
+      vi.spyOn(api, 'command').mockRejectedValue(new Error('net'))
+      const panel = <ControlPanel target={{ roomId: ROOM }} />
+      const { rerender } = render(page(api, 'waiting', JUST_ACTED, panel))
+      await settle()
+      rerender(page(api, 'playing', JUST_ACTED, panel))
+      expect(await screen.findByText('Chưa tự đổi được cảnh')).toBeTruthy()
+    })
+
+    it('đếm ngược không nằm trong vùng đọc tự động', async () => {
+      const { api } = await setupChannel(() => makeSource('ch-live'))
+      await air(api, 'ch-live', 'LINEUP')
+      render(page(api, 'playing'))
+      const countdown = await screen.findByText(/Đang phát · \d+ giây/)
+      expect(countdown.getAttribute('aria-hidden')).toBe('true')
+      expect(countdown.closest('[role="status"], [aria-live]')).toBeNull()
+      expect(screen.getByRole('status').textContent).toBe('Đội hình đang lên sóng')
+    })
+
+    it('Xem đội hình đổi bên giống cảnh phát', async () => {
+      const { api } = await setupChannel(() => makeSource('ch-preview'))
+      const players = makeDirectPlayers().map(p => ({ ...p, side: p.side === 'blue' ? ('a' as const) : ('b' as const) }))
+      render(
+        page(api, 'playing', undefined, (
+          <LineupPreviewButton
+            players={players}
+            teams={{ a: { label: 'Rồng Lửa' }, b: { label: 'Hổ Bạc' } }}
+            blueWins={null}
+            redWins={null}
+          />
+        )),
+      )
+      await settle()
+      act(() => ctx.setSwapSides(true))
+      fireEvent.click(screen.getByRole('button', { name: 'Xem đội hình' }))
+      expect(sceneProps.at(-1)?.payload).toMatchObject({ blue: { label: 'Hổ Bạc' }, red: { label: 'Rồng Lửa' } })
+      expect((sceneProps.at(-1)?.payload as LineupPayload).slots.find(p => p.name === 'Xanh 1')?.side).toBe('red')
+    })
+
+    describe('OBS nối lần đầu khi đang gom người', () => {
+      const connect = async (api: OutputTransport, grant: string) => {
+        await api.read(
+          grant,
+          -1,
+          { clientId: 'obs-1', renderedRevision: 1, state: 'hidden' },
+          new AbortController().signal,
+        )
+      }
+      const open = async (id: string, connectOutput = false) => {
+        const { api, grant } = await setupChannel(() => makeSource(id), { connectOutput })
+        return { api, grant: grant!, command: vi.spyOn(api, 'command') }
+      }
+
+      it('phát Phòng chờ đúng một lần, không cần thao tác', async () => {
+        const { api, grant, command } = await open('ch-first')
+        render(page(api, 'waiting'))
+        await settle()
+        await connect(api, grant)
+        await act(async () => { await ctx.control.refresh() })
+        await waitFor(() => expect(sent(command)).toEqual(['WAITING']))
+        await act(async () => { await ctx.control.refresh() })
+        await settle()
+        expect(sent(command)).toEqual(['WAITING'])
+      })
+
+      it('tải trang khi OBS đã nối thì không phát', async () => {
+        const { api, command } = await open('ch-first-on', true)
+        render(page(api, 'waiting', JUST_ACTED))
+        await settle()
+        await act(async () => { await ctx.control.refresh() })
+        await settle()
+        expect(command).not.toHaveBeenCalled()
+      })
+
+      it.each(['đang đấu', 'tắt công tắc', 'đã từng phát'])('không phát khi %s', async (why) => {
+        const { api, grant, command } = await open('ch-first-no')
+        if (why === 'tắt công tắc') localStorage.setItem(`customaov.obs-v2.auto-scene.room:${ROOM}`, '0')
+        if (why === 'đã từng phát') {
+          await air(api, 'ch-first-no', 'WAITING')
+          await api.command('ch-first-no', { action: 'HIDE', commandId: crypto.randomUUID(), expectedRevision: 2 })
+          command.mockClear()
+        }
+        render(page(api, why === 'đang đấu' ? 'playing' : 'waiting'))
+        await settle()
+        await connect(api, grant)
+        await act(async () => { await ctx.control.refresh() })
+        await settle()
+        expect(ctx.control.state?.outputs).toHaveLength(1)
+        expect(command).not.toHaveBeenCalled()
+      })
+    })
+  })
+
+  it('Khung thi đấu đang phát thì có nút Hiện game cạnh nút phát, kể cả khi chưa khai đủ', async () => {
+    const source = makeSource('ch-frame', { missingCount: 10 })
+    const { api } = await setupChannel(() => source)
+    const state = await api.readControl('ch-frame', FIXTURE_R3.context.roomId)
+    const request: PreviewRequest = {
+      context: state.editing!.context,
+      scene: 'DRAFT_FRAME',
+      swapSides: false,
+      layoutProfile: 'cutout-16x9',
+      durationSeconds: null,
+      showCountdown: false,
+    }
+    const preview = await api.preview('ch-frame', request)
+    await api.command('ch-frame', {
+      action: 'PUBLISH',
+      ...request,
+      sourceVersion: preview.sourceVersion!,
+      commandId: crypto.randomUUID(),
+      expectedRevision: state.channel.revision,
+    })
+    render(
+      <BroadcastControlProvider target={{ roomId: FIXTURE_R3.context.roomId }} api={api} step="playing" enabled>
+        <LineupAirButton />
+      </BroadcastControlProvider>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Hiện game' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Hiện game' })).toBeNull())
+    expect(screen.getByText('Còn 10 người')).toBeTruthy()
   })
 })

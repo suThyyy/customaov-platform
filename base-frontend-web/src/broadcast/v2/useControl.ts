@@ -79,6 +79,7 @@ export function useControl({
       capturedSelectionSeq: number,
       capturedRoomId: string | null,
       isHide = false,
+      isCommandReply = false,
     ): { applied: boolean; needsEditingRefresh: boolean } => {
       if (epoch !== epochRef.current) return { applied: false, needsEditingRefresh: false }
       if (!isHide && hideGenRef.current !== capturedHideGen) {
@@ -99,7 +100,11 @@ export function useControl({
             (next.channel.revision === current.channel.revision && seq < appliedSeqRef.current)),
       )
 
-      const editingIsStale = !selectionMatches || seq < appliedEditingSeqRef.current
+      // Kênh giải: open và mọi lệnh trừ PUBLISH trả editing null dù trang vẫn đang chọn trận.
+      const editingMissing =
+        isCommandReply && next.editing === null && selectedRoomIdRef.current !== null
+      const editingIsStale =
+        editingMissing || !selectionMatches || seq < appliedEditingSeqRef.current
 
       if (channelIsStale && editingIsStale) {
         return { applied: false, needsEditingRefresh: false }
@@ -151,7 +156,7 @@ export function useControl({
       if (needsEditingRefresh) {
         catchupIssuedForSelectionRef.current = true
       }
-      return { applied: true, needsEditingRefresh }
+      return { applied: true, needsEditingRefresh: needsEditingRefresh || editingMissing }
     },
     [],
   )
@@ -229,7 +234,8 @@ export function useControl({
       .open(openTarget)
       .then((opened) => {
         if (epoch !== epochRef.current) return
-        applyState(opened, seq, epoch, hideGen, selectionSeq, roomId)
+        const outcome = applyState(opened, seq, epoch, hideGen, selectionSeq, roomId, false, true)
+        if (outcome.needsEditingRefresh) void refreshQuiet()
       })
       .catch((err) => {
         if (epoch !== epochRef.current) return
@@ -244,7 +250,7 @@ export function useControl({
     return () => {
       epochRef.current += 1
     }
-  }, [api, roomTargetId, tournamentTargetId, initialRoomId, applyState, setErrorFromUnknown])
+  }, [api, roomTargetId, tournamentTargetId, initialRoomId, applyState, refreshQuiet, setErrorFromUnknown])
 
   const channelId = state?.channel.id ?? null
 
@@ -411,6 +417,8 @@ export function useControl({
           capturedHideGen,
           capturedSelectionSeq,
           capturedRoomId,
+          false,
+          true,
         )
         finishPending()
         if (outcome.needsEditingRefresh && epoch === epochRef.current) {
@@ -443,6 +451,8 @@ export function useControl({
             capturedHideGen,
             capturedSelectionSeq,
             capturedRoomId,
+            false,
+            true,
           )
           finishPending()
           if (outcome.needsEditingRefresh && epoch === epochRef.current) {
@@ -491,7 +501,8 @@ export function useControl({
     try {
       const seq = ++seqRef.current
       const next = await api.command(current.channel.id, cmd)
-      applyState(next, seq, epoch, myHideGen, capturedSelectionSeq, capturedRoomId, true)
+      const outcome = applyState(next, seq, epoch, myHideGen, capturedSelectionSeq, capturedRoomId, true, true)
+      if (outcome.needsEditingRefresh) void refreshQuiet()
       return next
     } catch (err) {
       if (epoch !== epochRef.current) return null
@@ -503,7 +514,8 @@ export function useControl({
       try {
         const retrySeq = ++seqRef.current
         const next = await api.command(current.channel.id, cmd)
-        applyState(next, retrySeq, epoch, myHideGen, capturedSelectionSeq, capturedRoomId, true)
+        const outcome = applyState(next, retrySeq, epoch, myHideGen, capturedSelectionSeq, capturedRoomId, true, true)
+        if (outcome.needsEditingRefresh) void refreshQuiet()
         return next
       } catch (retryErr) {
         if (epoch === epochRef.current && hideGenRef.current === myHideGen) {
@@ -517,7 +529,7 @@ export function useControl({
         setHiding(false)
       }
     }
-  }, [api, applyState, refresh, setErrorFromUnknown])
+  }, [api, applyState, refresh, refreshQuiet, setErrorFromUnknown])
 
   const publish = useCallback(
     (request: PreviewRequest & { sourceVersion: string }) =>
@@ -576,7 +588,7 @@ export function useControl({
   const publishQuiet = useCallback(
     async (
       request: PreviewRequest & { sourceVersion: string },
-    ): Promise<{ state: ControlState | null; errorCode: ErrorCode | null; busy?: boolean }> => {
+    ): Promise<{ state: ControlState | null; errorCode: ErrorCode | null; busy?: boolean; cancelled?: boolean }> => {
       const current = stateRef.current
       if (!current) return { state: null, errorCode: null }
       if (pendingRef.current !== null) return { state: null, errorCode: null, busy: true }
@@ -613,6 +625,8 @@ export function useControl({
           capturedHideGen,
           capturedSelectionSeq,
           capturedRoomId,
+          false,
+          true,
         )
         finishPending()
         if (outcome.needsEditingRefresh && epoch === epochRef.current) {
@@ -622,7 +636,7 @@ export function useControl({
       } catch (err) {
         if (epoch !== epochRef.current || hideGenRef.current !== capturedHideGen) {
           finishPending()
-          return { state: null, errorCode: null }
+          return { state: null, errorCode: null, cancelled: true }
         }
 
         if (isDomainError(err)) {
@@ -640,6 +654,8 @@ export function useControl({
             capturedHideGen,
             capturedSelectionSeq,
             capturedRoomId,
+            false,
+            true,
           )
           finishPending()
           if (outcome.needsEditingRefresh && epoch === epochRef.current) {
@@ -648,6 +664,9 @@ export function useControl({
           return { state: next, errorCode: null }
         } catch (retryErr) {
           finishPending()
+          if (epoch !== epochRef.current || hideGenRef.current !== capturedHideGen) {
+            return { state: null, errorCode: null, cancelled: true }
+          }
           return { state: null, errorCode: isDomainError(retryErr) ? retryErr.code : null }
         }
       }

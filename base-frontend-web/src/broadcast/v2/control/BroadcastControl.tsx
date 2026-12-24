@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useAppConfig } from '../../../platform/store'
 import { createMockBroadcast, type BroadcastSource } from '../api/mockBroadcast'
 import { createSupabaseBroadcast } from '../api/supabaseBroadcast'
@@ -9,8 +9,14 @@ import {
   BroadcastControlContext,
   computeLineupSignatureFromSlots,
   getAutoSceneStorageKey,
+  mapDisplaySide,
+  onAirSwapSides,
   readAutoSceneSetting,
+  readResultProfile,
+  readSwapSides,
   writeAutoSceneSetting,
+  writeResultProfile,
+  writeSwapSides,
   type BroadcastControlContextValue,
   type ResultProfile,
   type RoomStep,
@@ -38,6 +44,11 @@ export interface BroadcastControlProviderProps {
   step?: RoomStep
   /** Đổi giá trị sau khi phòng lưu khai báo để đọc lại kênh ngay, không chờ nhịp kế tiếp. */
   refreshKey?: string
+  /**
+   * Phòng ghi Date.now() ngay trước khi gửi lệnh đổi bước hoặc đổi ván, và khi mở hay hủy khung kết quả.
+   * Cảnh chỉ tự đổi trên thiết bị vừa thao tác; không truyền thì không tự đổi theo bước.
+   */
+  hostActionRef?: RefObject<number>
   enabled?: boolean
   children: ReactNode
 }
@@ -45,8 +56,10 @@ export interface BroadcastControlProviderProps {
 type AutoSceneTarget = 'WAITING' | 'DRAFT_FRAME' | 'RESULT_FRAME'
 
 type AutoIntent =
-  | { kind: 'publish'; step: RoomStep; scene: AutoSceneTarget; gen: number }
+  | { kind: 'publish'; step: RoomStep; scene: AutoSceneTarget; gen: number; firstOnly?: boolean }
   | { kind: 'hide-auto-result'; gen: number }
+
+const HOST_ACTION_WINDOW_MS = 15_000
 
 const RETRYABLE_AUTO_ERRORS = new Set<ErrorCode>([
   'CONTEXT_CHANGED',
@@ -115,6 +128,24 @@ function lineupOrDraftOnAir(state: ControlState): boolean {
   return scene === 'LINEUP' && (!expiresAt || Date.parse(expiresAt) > Date.parse(state.serverNow))
 }
 
+/** Thiết bị khác đã phát đúng cảnh này thì không phát lại, kẻo hiệu ứng chạy hai lần. */
+function sameSceneOnAir(state: ControlState, scene: AutoSceneTarget, swapSides: boolean): boolean {
+  const { published, editing } = state
+  const onAir = published?.presentation
+  if (!published || !onAir || !editing || onAir.scene !== scene) return false
+  const context = scene === 'RESULT_FRAME' ? editing.result?.context : editing.context
+  if (
+    published.context.roomId !== context?.roomId ||
+    published.context.gameRef !== context.gameRef
+  ) return false
+  if (onAir.scene !== 'RESULT_FRAME') return true
+  const shown = onAir.payload.result
+  const wanted = editing.result
+  if (!wanted || shown.status !== wanted.status) return false
+  if (shown.status === 'pending' || wanted.status === 'pending') return true
+  return shown.winner === mapDisplaySide(wanted.winner, swapSides)
+}
+
 function mockSourceFingerprint(source: BroadcastSource | null | undefined): string | null {
   if (!source?.editing) return null
   const e = source.editing
@@ -138,6 +169,7 @@ export function BroadcastControlProvider({
   api: apiProp,
   step,
   refreshKey = '',
+  hostActionRef,
   enabled = BROADCAST_V2_ENABLED,
   children,
 }: BroadcastControlProviderProps) {
@@ -163,15 +195,19 @@ export function BroadcastControlProvider({
   const tournamentPageRoomIdRef = useRef(tournamentPageRoomId)
   tournamentPageRoomIdRef.current = tournamentPageRoomId
 
-  const [swapSides, setSwapSides] = useState(false)
-  const [resultProfile, setResultProfile] = useState<ResultProfile>('safe-16x9')
+  const [swapSides, setSwapSidesState] = useState<boolean>(() => readSwapSides(target).swapSides)
+  const [resultProfile, setResultProfileState] = useState<ResultProfile>(() => readResultProfile(target))
   const storageKey = getAutoSceneStorageKey(target)
   const [autoScene, setAutoSceneState] = useState<boolean>(() => readAutoSceneSetting(storageKey))
   const [autoSceneNotice, setAutoSceneNotice] = useState<string | null>(null)
   const [airedLineupByGame, setAiredLineupByGame] = useState<Record<string, string>>({})
 
+  const targetRef = useRef(target)
+  targetRef.current = target
   useEffect(() => {
     setAutoSceneState(readAutoSceneSetting(storageKey))
+    setSwapSidesState(readSwapSides(targetRef.current).swapSides)
+    setResultProfileState(readResultProfile(targetRef.current))
   }, [storageKey])
 
   const autoGenRef = useRef(0)
@@ -190,6 +226,29 @@ export function BroadcastControlProvider({
   swapSidesRef.current = swapSides
   const resultProfileRef = useRef(resultProfile)
   resultProfileRef.current = resultProfile
+
+  const setSwapSides = useCallback((next: boolean) => {
+    swapSidesRef.current = next
+    setSwapSidesState(next)
+    writeSwapSides(targetRef.current, { ...readSwapSides(targetRef.current), swapSides: next })
+  }, [])
+
+  const setResultProfile = useCallback((next: ResultProfile) => {
+    setResultProfileState(next)
+    writeResultProfile(targetRef.current, next)
+  }, [])
+
+  // Mỗi cảnh chỉ đối chiếu một lần, để chủ phòng vẫn đổi bên được cho lần phát sau.
+  const adoptOnAirSides = useCallback((state: ControlState | null) => {
+    const presentationId = state?.published?.presentation?.presentationId
+    if (!state || !presentationId) return
+    if (readSwapSides(targetRef.current).seenPresentationId === presentationId) return
+    const onAir = onAirSwapSides(state)
+    if (onAir === null) return
+    swapSidesRef.current = onAir
+    setSwapSidesState(onAir)
+    writeSwapSides(targetRef.current, { swapSides: onAir, seenPresentationId: presentationId })
+  }, [])
 
   const panelOpenerRef = useRef<((options?: { tab?: 'control' | 'settings' }) => void) | null>(
     null,
@@ -246,6 +305,10 @@ export function BroadcastControlProvider({
     }
   }, [publishedPres, publishedGameRef, recordLineupAired])
 
+  useEffect(() => {
+    adoptOnAirSides(control.state)
+  }, [control.state, adoptOnAirSides])
+
   // In mock mode, refresh immediately when room mockSource content changes after initial open.
   const { refreshQuiet } = control
   const sourceKey = enabled ? `${mockSourceFingerprint(mockSource) ?? ''}|${refreshKey}` : null
@@ -293,7 +356,6 @@ export function BroadcastControlProvider({
 
       inFlightRef.current = true
       try {
-        if (!canAutoPublish(latestBefore, tournamentPageRoomIdRef.current)) continue
         if (job.kind === 'hide-auto-result') {
           const pres = latestBefore.published?.presentation
           if (
@@ -326,7 +388,10 @@ export function BroadcastControlProvider({
             break
           }
           if (!canAutoPublish(current, tournamentPageRoomIdRef.current)) break
+          if (job.firstOnly && current.published) break
+          adoptOnAirSides(current)
           if (job.scene === 'DRAFT_FRAME' && lineupOrDraftOnAir(current)) break
+          if (sameSceneOnAir(current, job.scene, swapSidesRef.current)) break
 
           const context =
             job.scene === 'RESULT_FRAME'
@@ -404,15 +469,19 @@ export function BroadcastControlProvider({
         inFlightRef.current = false
       }
     }
-  }, [control])
+  }, [control, adoptOnAirSides])
 
   const enqueueAutoIntent = useCallback(
-    (intent: { kind: 'publish'; step: RoomStep; scene: AutoSceneTarget } | { kind: 'hide-auto-result' }) => {
+    (
+      intent:
+        | { kind: 'publish'; step: RoomStep; scene: AutoSceneTarget; firstOnly?: boolean }
+        | { kind: 'hide-auto-result' },
+    ) => {
       const gen = ++autoGenRef.current
       pendingIntentRef.current =
         intent.kind === 'hide-auto-result'
           ? { kind: 'hide-auto-result', gen }
-          : { kind: 'publish', step: intent.step, scene: intent.scene, gen }
+          : { ...intent, gen }
       void drainAutoQueue()
     },
     [drainAutoQueue],
@@ -421,6 +490,22 @@ export function BroadcastControlProvider({
   const currentChannelId = control.state?.channel.id ?? null
   const currentGameRef = control.state?.editing?.context.gameRef ?? null
   const currentRoomId = control.state?.editing?.context.roomId ?? null
+
+  // Lần đầu OBS nối vào một kênh chưa từng phát: lên cảnh Phòng chờ. Tải trang khi OBS đã nối thì không.
+  const outputCount = control.state?.outputs.length ?? 0
+  const everPublished = Boolean(control.state?.published)
+  const seenOutputsRef = useRef<{ channelId: string; count: number } | null>(null)
+  const firstWaitingChannelRef = useRef<string | null>(null)
+  useEffect(() => {
+    const seen = seenOutputsRef.current
+    seenOutputsRef.current = currentChannelId ? { channelId: currentChannelId, count: outputCount } : null
+    if (!currentChannelId || seen?.channelId !== currentChannelId) return
+    if (seen.count > 0 || outputCount === 0) return
+    if (step !== 'waiting' || everPublished || !enabled || !autoScene || !obsOn) return
+    if (firstWaitingChannelRef.current === currentChannelId) return
+    firstWaitingChannelRef.current = currentChannelId
+    enqueueAutoIntent({ kind: 'publish', step, scene: 'WAITING', firstOnly: true })
+  }, [currentChannelId, outputCount, everPublished, step, enabled, autoScene, obsOn, enqueueAutoIntent])
 
   const prevStepRef = useRef<RoomStep | undefined>(step)
   const prevChannelIdRef = useRef<string | null>(null)
@@ -467,6 +552,9 @@ export function BroadcastControlProvider({
       return
     }
 
+    const sinceHostAction = Date.now() - (hostActionRef?.current ?? 0)
+    if (sinceHostAction > HOST_ACTION_WINDOW_MS) return
+
     if (step === 'waiting') {
       enqueueAutoIntent({ kind: 'publish', step, scene: 'WAITING' })
     } else if (step === 'playing') {
@@ -474,14 +562,27 @@ export function BroadcastControlProvider({
     } else if (step === 'entering-result' || step === 'result-saved') {
       enqueueAutoIntent({ kind: 'publish', step, scene: 'RESULT_FRAME' })
     }
-  }, [step, currentChannelId, currentGameRef, currentRoomId, enabled, autoScene, obsOn, enqueueAutoIntent])
+  }, [step, currentChannelId, currentGameRef, currentRoomId, enabled, autoScene, obsOn, hostActionRef, enqueueAutoIntent])
+
+  // Chủ phòng bấm Hiện game thì bỏ luôn cảnh tự động đang chờ phát.
+  const hostControl = useMemo(
+    () => ({
+      ...control,
+      hide: () => {
+        autoGenRef.current += 1
+        pendingIntentRef.current = null
+        return control.hide()
+      },
+    }),
+    [control],
+  )
 
   const value = useMemo<BroadcastControlContextValue>(
     () => ({
       enabled,
       target,
       pageRoomId,
-      control,
+      control: hostControl,
       swapSides,
       setSwapSides,
       resultProfile,
@@ -499,9 +600,11 @@ export function BroadcastControlProvider({
       enabled,
       target,
       pageRoomId,
-      control,
+      hostControl,
       swapSides,
+      setSwapSides,
       resultProfile,
+      setResultProfile,
       autoScene,
       setAutoScene,
       autoSceneNotice,

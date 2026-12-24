@@ -151,10 +151,21 @@ export function LineupAirButton({
         )
         return
       }
-      const res = await provider.control.publish({
+      const sent = await provider.control.publishQuiet({
         ...req,
         sourceVersion: prev.result.sourceVersion,
       })
+      if (!sent.state && !sent.cancelled) {
+        setAirError(
+          sent.busy
+            ? 'Kênh đang gửi lệnh khác. Hãy bấm lại sau vài giây.'
+            : sent.errorCode
+              ? ERROR_MESSAGES[sent.errorCode]
+              : 'Chưa phát được đội hình. Kiểm tra mạng rồi bấm lại.',
+        )
+        return
+      }
+      const res = sent.state
       if (res?.editing) {
         provider.recordLineupAired(
           res.editing.context.gameRef,
@@ -178,7 +189,8 @@ export function LineupAirButton({
   const noLink = Boolean(state && channel && !channel.grant)
   const noOutput = Boolean(state && channel?.grant && outputs.length === 0)
 
-  const otherMatch = otherMatchReason(state, pageRoomId, estimatedServerNow)
+  // nowMs chỉ chạy khi phòng này đang phát, nên xét trận khác theo giờ máy chủ của lần đọc gần nhất.
+  const otherMatch = otherMatchReason(state, pageRoomId, state ? Date.parse(state.serverNow) : 0)
   let reason: string | null = null
   if (!obsOn) {
     reason = ERROR_MESSAGES.FEATURE_OFF
@@ -200,16 +212,25 @@ export function LineupAirButton({
     reason = disabledReason
   }
 
+  // Khung thi đấu tự lên sóng khi bắt đầu trận và nằm đó tới khi có cảnh khác, nên phải tắt được ngay ở đây.
+  const otherSceneOnAir = Boolean(
+    published?.presentation &&
+      published.presentation.scene !== 'LINEUP' &&
+      (!pageRoomId || published.context.roomId === pageRoomId),
+  )
   const canPublish = !reason && !airingBusy && provider.control.pendingCommand === null
 
   return (
     <div className={className ? `obs-air ${className}` : 'obs-air'}>
       {isAiringLineup ? (
         <div className="obs-air-row">
-          <span className="obs-pill obs-pill--air" role="status" aria-live="polite">
-            {remainingSec !== null
-              ? `Đang phát · ${remainingSec} giây`
-              : 'Đang phát đội hình'}
+          <span className="obs-pill obs-pill--air">
+            <span aria-hidden="true">
+              {remainingSec !== null
+                ? `Đang phát · ${remainingSec} giây`
+                : 'Đang phát đội hình'}
+            </span>
+            <span className="obs-sr-only" role="status">Đội hình đang lên sóng</span>
           </span>
           <button
             type="button"
@@ -252,6 +273,16 @@ export function LineupAirButton({
               </>
             )}
           </button>
+          {otherSceneOnAir && (
+            <button
+              type="button"
+              className="obs-btn obs-btn--sm obs-btn--cut"
+              onClick={() => void handleHide()}
+            >
+              <Eye size={16} aria-hidden />
+              <span>Hiện game</span>
+            </button>
+          )}
           {reason && (
             <span className="obs-air-reason" id={reasonId}>
               {reason}

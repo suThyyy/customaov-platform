@@ -365,6 +365,9 @@ export function ControlPanel({
       >
         <span className="obs-bar-title">Trình chiếu OBS</span>
         <span className="obs-bar-right">
+          {!expanded && provider?.autoSceneNotice && (
+            <span className="obs-pill obs-pill--warn" title={provider.autoSceneNotice}>Chưa tự đổi được cảnh</span>
+          )}
           {!expanded && barStatus && (
             <span className={`obs-pill obs-pill--${barStatus.tone}`}>{barStatus.label}</span>
           )}

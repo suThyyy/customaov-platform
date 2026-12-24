@@ -1020,7 +1020,7 @@ describe('mockBroadcast', () => {
     ).rejects.toMatchObject({ code: 'INVALID_REQUEST' })
   })
 
-  it('does not let a saved old draft hide newer room assignments', async () => {
+  it('keeps a saved draft over newer room assignments, like the SQL', async () => {
     const clock = Date.parse('2026-12-24T00:00:00.000Z')
     let members: BroadcastSourceMember[] = makeTenMembers().map((m) => ({
       ...m,
@@ -1060,40 +1060,63 @@ describe('mockBroadcast', () => {
       })),
     })
 
-    // Room later updates assignments -> newer room data must supersede the old saved draft
+    // Room later updates assignments -> SQL still returns the saved draft
     members = makeTenMembers().map((m) =>
       m.memberId === 'a-0' ? { ...m, lane: 'top', hero: 'Florentino' } : m,
     )
     source = { ...source, editing: { ...source.editing!, members } }
 
     const refreshed = await api.readControl('ch-room-truth', null)
-    expect(refreshed.editing?.draft.version).toBe(0)
-    expect(refreshed.editing?.draft.slots.find((s) => s.memberId === 'a-0')).toEqual({
-      memberId: 'a-0',
-      lane: 'top',
-      hero: 'Florentino',
-    })
+    expect(refreshed.editing?.draft.version).toBe(1)
+    expect(refreshed.editing?.draft.slots.find((s) => s.memberId === 'a-0')?.hero).toBe('Airi')
+  })
 
-    const prev = await api.preview('ch-room-truth', {
-      context: { roomId: 'r-truth', gameRef: 's-truth:1' },
-      scene: 'LINEUP',
-      swapSides: false,
-      layoutProfile: 'safe-16x9',
-      durationSeconds: 30,
-      showCountdown: true,
-    })
-    expect(prev.errors).toEqual([])
-    expect(prev.content?.scene).toBe('LINEUP')
-    if (prev.content?.scene === 'LINEUP') {
-      expect(prev.content.payload.slots.find((s) => s.name === 'A1')?.hero).toBe('Florentino')
+  it('returns editing null for a tournament exactly where the SQL does, and keeps context once published', async () => {
+    const context = { roomId: 'r-cup', gameRef: 's-cup:1' }
+    const source: BroadcastSource = {
+      channelId: 'ch-cup-null',
+      kind: 'tournament',
+      label: 'Cúp',
+      editing: {
+        context,
+        roundLabel: null,
+        mode: 'COMPETITIVE',
+        bestOf: 3,
+        gameNumber: 1,
+        teams: { a: { label: 'A', wins: 0 }, b: { label: 'B', wins: 0 } },
+        members: makeTenMembers(),
+        waiting: [],
+        result: null,
+      },
+      matches: [],
+      authorized: true,
     }
+    let clock = Date.parse('2026-12-24T00:00:00.000Z')
+    const api = createMockBroadcast({ getSource: () => source, now: () => clock })
+    const opened = await api.open({ tournamentId: 't' })
+    expect(opened.editing).toBeNull()
+    expect((await api.readControl('ch-cup-null', null)).editing).toBeNull()
+    expect((await api.readControl('ch-cup-null', 'r-cup')).editing?.context).toEqual(context)
 
-    // Also verify a legacy localStorage channel (no draftRoomSnapshots field) does not hide room assignments
-    const raw = JSON.parse(localStorage.getItem('customaov.broadcast.v2.channel.ch-room-truth')!)
-    delete raw.draftRoomSnapshots
-    localStorage.setItem('customaov.broadcast.v2.channel.ch-room-truth', JSON.stringify(raw))
-    const fromLegacy = await api.readControl('ch-room-truth', null)
-    expect(fromLegacy.editing?.draft.version).toBe(0)
-    expect(fromLegacy.editing?.draft.slots.find((s) => s.memberId === 'a-0')?.hero).toBe('Florentino')
+    const req = {
+      context,
+      scene: 'LINEUP' as const,
+      swapSides: false,
+      layoutProfile: 'safe-16x9' as const,
+      durationSeconds: 30 as const,
+      showCountdown: true,
+    }
+    const { sourceVersion } = await api.preview('ch-cup-null', req)
+    const publish = { action: 'PUBLISH' as const, ...req, sourceVersion: sourceVersion!, commandId: 'c-pub', expectedRevision: 0 }
+    expect((await api.command('ch-cup-null', publish)).editing?.context).toEqual(context)
+    expect((await api.command('ch-cup-null', publish)).editing).toBeNull()
+
+    clock += 31_000
+    const expired = await api.readControl('ch-cup-null', 'r-cup')
+    expect(expired.published?.presentation?.scene).toBe('LINEUP')
+
+    const linked = await api.command('ch-cup-null', { action: 'ISSUE_LINK', commandId: 'c-link', expectedRevision: 1 })
+    expect(linked.editing).toBeNull()
+    expect(linked.published).toMatchObject({ context, presentation: null })
   })
 })

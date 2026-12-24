@@ -111,7 +111,15 @@ Mọi lệnh có `commandId` (uuid) và `expectedRevision`. Máy chủ gán `rev
 - Trạng thái viết đúng điều đã biết: `Đã lưu`, `Đầu ra đã nhận`, `Chưa có xác nhận`. Không viết "Đang live". `Đầu ra đã nhận` chỉ khi có đầu ra còn hạn báo `rendered` đúng revision hiện tại; `hidden`, `suppressed`, `error` không tính.
 - `published.stale` khác null: nhắc duyệt lại. `RESULT` đổi thì khuyên ẩn ngay.
 - Luật tướng của mode chưa rõ: trùng tướng hoặc trùng đường chỉ cảnh báo; trùng người, thiếu người thì chặn.
-- Công tắc `Tự đổi cảnh` (mặc định bật, lưu `localStorage` theo kênh/phòng) tự phát `WAITING`, `DRAFT_FRAME` (`cutout-16x9`) và `RESULT_FRAME` khi bước phòng hoặc ván đổi trong phiên đang mở (không phát lúc tải trang, không tự phát `LINEUP`; chỉ hoạt động khi đã có link và đầu ra kết nối). Hủy nhập kết quả chỉ gửi `HIDE` khi `RESULT_FRAME` đang trên sóng do tự đổi cảnh phát. Kênh giải dùng chung cho nhiều trận: chỉ trận của trang đang mở được tự đổi cảnh, và chỉ khi kênh chưa phát gì hoặc lần phát gần nhất là của chính trận đó; muốn chuyển sóng sang trận khác thì phát tay từ bảng OBS một lần. `DRAFT_FRAME` tự phát không cắt ngang `LINEUP` còn đang chiếu của cùng ván.
+- Công tắc `Tự đổi cảnh` (mặc định bật, lưu `localStorage` theo kênh/phòng) tự phát `WAITING`, `DRAFT_FRAME` (`cutout-16x9`) và `RESULT_FRAME` khi bước phòng hoặc ván đổi trong phiên đang mở. Không phát lúc tải trang, không tự phát `LINEUP`, và chỉ hoạt động khi đã có link và đầu ra kết nối.
+  - **Chỉ thiết bị vừa thao tác mới tự phát.** Phòng ghi `Date.now()` vào `hostActionRef` của `BroadcastControlProvider` ngay trước khi gửi lệnh có thể đổi bước hoặc đổi ván (bắt đầu, kết quả, ván mới, đóng) và khi mở hay hủy khung kết quả. Bước đổi mà dấu này cũ quá 15 giây, hoặc không truyền ref, thì không phát.
+  - Cảnh đang trên sóng đã đúng cảnh, đúng `context` và (với kết quả) đúng trạng thái, đội thắng thì không phát lại. `DRAFT_FRAME` tự phát không cắt ngang `LINEUP` còn đang chiếu của cùng ván.
+  - **OBS nối lần đầu:** đang ở bước `waiting`, kênh chưa từng phát (`published` là `null`) và trang thấy số đầu ra tăng từ 0 lên ít nhất 1 thì phát `WAITING` một lần. Trường hợp này không cần dấu thao tác. Tải trang khi đầu ra đã nối thì không phát.
+  - Hủy nhập kết quả chỉ gửi `HIDE` khi `RESULT_FRAME` đang trên sóng do tự đổi cảnh của trang này phát. Chủ phòng bấm `Hiện game` thì cảnh tự động đang chờ phát bị bỏ.
+  - Thanh khai báo có nút `Hiện game` cạnh `Phát đội hình` khi phòng này đang phát cảnh khác `LINEUP`, để gỡ khung thi đấu khỏi màn hình game mà không cần mở bảng OBS.
+  - Kênh giải dùng chung cho nhiều trận: chỉ trận của trang đang mở được tự đổi cảnh, và chỉ khi kênh chưa phát gì hoặc lần phát gần nhất là của chính trận đó. Muốn chuyển sóng sang trận khác thì phát tay từ bảng OBS một lần.
+- `Đổi bên` và kiểu khung kết quả lưu `localStorage` theo kênh, cạnh công tắc trên. Gặp cảnh mới trên sóng thì trang lấy bên theo cảnh đó, suy từ tên hai đội; hai đội trùng tên hoặc tên vừa đổi thì giữ giá trị đã lưu.
+- Kênh giải: `open`, mọi lệnh trừ PUBLISH, và biên nhận gửi lại đều trả `editing: null`. Trang giữ trận đang soạn rồi đọc lại ngay. Trạng thái điều khiển vẫn giữ `presentation` của `LINEUP` đã hết hạn, nên phía đọc phải tự so `expiresAt` với `serverNow`.
 
 ## 8. Phạm vi chưa làm
 

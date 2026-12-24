@@ -6,7 +6,6 @@ import {
   type ControlState,
   type DisplaySide,
   type DraftSlot,
-  type Lane,
   type LineupDraft,
   type LineupPayload,
   type LineupSlot,
@@ -56,8 +55,6 @@ interface StoredPublished {
   snapshot: SourceSnapshot
 }
 
-type RoomSlotSnapshot = Record<string, { lane: Lane | null; hero: string | null }>
-
 interface StoredChannel {
   id: string
   kind: 'room' | 'tournament'
@@ -67,8 +64,6 @@ interface StoredChannel {
   grant: string | null
   published: StoredPublished | null
   drafts: Record<string, LineupDraft>
-  /** Room assignments captured when a draft was saved, so newer room edits supersede old saved drafts. */
-  draftRoomSnapshots?: Record<string, RoomSlotSnapshot>
   commands: Record<string, { fingerprint: string }>
   commandOrder: string[]
   outputs: OutputPresence[]
@@ -133,32 +128,6 @@ function extractRoomSlots(match: BroadcastSourceMatch): DraftSlot[] {
       }))
 }
 
-function captureRoomSlotSnapshot(match: BroadcastSourceMatch): RoomSlotSnapshot {
-  const snap: RoomSlotSnapshot = {}
-  for (const s of extractRoomSlots(match)) {
-    snap[s.memberId] = { lane: s.lane, hero: s.hero }
-  }
-  return snap
-}
-
-function hasNewerRoomAssignments(
-  match: BroadcastSourceMatch,
-  roomSnapshot: RoomSlotSnapshot | undefined,
-): boolean {
-  const roomSlots = extractRoomSlots(match)
-  if (!roomSnapshot) {
-    // Legacy draft saved before Quick Pick: any room assignment supersedes it.
-    return roomSlots.some((s) => s.lane !== null || Boolean(s.hero))
-  }
-  for (const slot of roomSlots) {
-    const prev = roomSnapshot[slot.memberId] ?? { lane: null, hero: null }
-    if (prev.lane !== slot.lane || prev.hero !== slot.hero) {
-      return true
-    }
-  }
-  return false
-}
-
 function buildMigratedDraft(
   record: StoredChannel,
   match: BroadcastSourceMatch,
@@ -167,9 +136,6 @@ function buildMigratedDraft(
   if (!match.previousGameRef || match.members.length === 0) return null
   const prevDraft = record.drafts[match.previousGameRef]
   if (!prevDraft) return null
-  if (hasNewerRoomAssignments(match, record.draftRoomSnapshots?.[match.previousGameRef])) {
-    return null
-  }
 
   const prevSlotMap = new Map(prevDraft.slots.map((s) => [s.memberId, s]))
   const migratedSlots: DraftSlot[] = match.members.map((m) => {
@@ -195,26 +161,14 @@ function migrateDraftInRecord(
   if (!migrated || !match.previousGameRef) return false
   record.drafts[match.context.gameRef] = migrated
   delete record.drafts[match.previousGameRef]
-  if (record.draftRoomSnapshots?.[match.previousGameRef]) {
-    record.draftRoomSnapshots[match.context.gameRef] =
-      record.draftRoomSnapshots[match.previousGameRef]
-    delete record.draftRoomSnapshots[match.previousGameRef]
-  }
   return true
 }
 
 function resolveInitialDraft(
   match: BroadcastSourceMatch,
   stored: LineupDraft | undefined,
-  roomSnapshot?: RoomSlotSnapshot,
 ): LineupDraft {
-  if (
-    stored &&
-    stored.gameRef === match.context.gameRef &&
-    !hasNewerRoomAssignments(match, roomSnapshot)
-  ) {
-    return stored
-  }
+  if (stored) return stored
   return {
     gameRef: match.context.gameRef,
     version: 0,
@@ -540,6 +494,11 @@ function isExpired(pres: Presentation | null, nowMs: number): boolean {
   return Date.parse(pres.expiresAt) <= nowMs
 }
 
+/** Như SQL: gỡ cảnh nhưng giữ context, nên kênh vẫn được tính là đã từng phát. */
+function clearedPublished(published: StoredPublished | null): StoredPublished | null {
+  return published && { ...published, presentation: null, replayPresentationId: null, replayPayload: null }
+}
+
 function pruneOutputs(outputs: OutputPresence[], nowMs: number): OutputPresence[] {
   return outputs
     .filter((o) => nowMs - Date.parse(o.lastSeenAt) <= OUTPUT_TTL_MS)
@@ -641,7 +600,7 @@ export function createMockBroadcast(
   function hideWhenSwitchedOff(record: StoredChannel): void {
     if (featureOn('obs') || !record.published?.presentation) return
     record.revision += 1
-    record.published = { ...record.published, presentation: null, replayPresentationId: null, replayPayload: null }
+    record.published = clearedPublished(record.published)
     saveChannel(record, record.grant)
   }
 
@@ -658,7 +617,7 @@ export function createMockBroadcast(
     source: BroadcastSource,
     roomId: string | null,
   ): BroadcastSourceMatch | null {
-    if (roomId === null) return source.editing
+    if (roomId === null) return source.kind === 'tournament' ? null : source.editing
     if (source.editing && source.editing.context.roomId === roomId) return source.editing
     const fromMap = source.matchesByRoomId?.[roomId]
     if (fromMap) return fromMap
@@ -693,25 +652,19 @@ export function createMockBroadcast(
           })),
           waiting: editingMatch.waiting.map((w) => ({ name: w.name })),
           result: editingMatch.result ? { ...editingMatch.result } : null,
-          draft: resolveInitialDraft(
-            editingMatch,
-            record.drafts[editingMatch.context.gameRef],
-            record.draftRoomSnapshots?.[editingMatch.context.gameRef],
-          ),
+          draft: resolveInitialDraft(editingMatch, record.drafts[editingMatch.context.gameRef]),
         }
       : null
 
     let published: ControlState['published'] = null
     if (record.published) {
-      const expired = isExpired(record.published.presentation, nowMs)
-      const activePres = expired ? null : record.published.presentation
       const sameReplayGame = editingMatch
         ? record.published.context.gameRef === editingMatch.context.gameRef
         : true
       const replayPresentationId = sameReplayGame ? record.published.replayPresentationId : null
       published = {
         context: record.published.context,
-        presentation: activePres,
+        presentation: record.published.presentation,
         replayPresentationId,
         stale: computeStale(source, record.published, nowMs),
       }
@@ -799,7 +752,7 @@ export function createMockBroadcast(
         if (dirty) {
           saveChannel(record, null)
         }
-        return buildControlState(record, source, source.editing, nowMs)
+        return buildControlState(record, source, record.kind === 'tournament' ? null : source.editing, nowMs)
       })
     },
 
@@ -837,11 +790,7 @@ export function createMockBroadcast(
       checkContextForScene(match, request.scene, request.context, request.layoutProfile)
       const draft =
         buildMigratedDraft(record, match) ??
-        resolveInitialDraft(
-          match,
-          record.drafts[match.context.gameRef],
-          record.draftRoomSnapshots?.[match.context.gameRef],
-        )
+        resolveInitialDraft(match, record.drafts[match.context.gameRef])
       return buildPreview(source, match, draft, request)
     },
 
@@ -874,11 +823,7 @@ export function createMockBroadcast(
           seen.add(slot.memberId)
         }
 
-        const current = resolveInitialDraft(
-          match,
-          record.drafts[draftInput.gameRef],
-          record.draftRoomSnapshots?.[draftInput.gameRef],
-        )
+        const current = resolveInitialDraft(match, record.drafts[draftInput.gameRef])
         if (draftInput.version !== current.version) {
           throw new BroadcastApiError('REVISION_CONFLICT', { revision: current.version })
         }
@@ -894,8 +839,6 @@ export function createMockBroadcast(
           updatedAt: new Date(nowMs).toISOString(),
         }
         record.drafts[draftInput.gameRef] = saved
-        if (!record.draftRoomSnapshots) record.draftRoomSnapshots = {}
-        record.draftRoomSnapshots[draftInput.gameRef] = captureRoomSlotSnapshot(match)
         saveChannel(record, record.grant)
         return saved
       })
@@ -925,7 +868,7 @@ export function createMockBroadcast(
             throw new BroadcastApiError('COMMAND_REUSED')
           }
           if (migrated) saveChannel(record, record.grant)
-          return buildControlState(record, source, match, nowMs)
+          return buildControlState(record, source, record.kind === 'tournament' ? null : match, nowMs)
         }
 
         if (record.status === 'ended' && cmd.action !== 'REOPEN' && cmd.action !== 'HIDE') {
@@ -943,21 +886,14 @@ export function createMockBroadcast(
         switch (cmd.action) {
           case 'HIDE': {
             record.revision += 1
-            record.published = record.published
-              ? {
-                  ...record.published,
-                  presentation: null,
-                  replayPresentationId: null,
-                  replayPayload: null,
-                }
-              : null
+            record.published = clearedPublished(record.published)
             break
           }
 
           case 'ISSUE_LINK': {
             record.revision += 1
             record.grant = uuid()
-            record.published = null
+            record.published = clearedPublished(record.published)
             record.outputs = []
             break
           }
@@ -965,7 +901,7 @@ export function createMockBroadcast(
           case 'REVOKE_LINK': {
             record.revision += 1
             record.grant = null
-            record.published = null
+            record.published = clearedPublished(record.published)
             record.outputs = []
             break
           }
@@ -974,7 +910,7 @@ export function createMockBroadcast(
             record.revision += 1
             record.status = 'ended'
             record.grant = null
-            record.published = null
+            record.published = clearedPublished(record.published)
             record.outputs = []
             break
           }
@@ -995,11 +931,7 @@ export function createMockBroadcast(
             if (!match) throw new BroadcastApiError('NOT_FOUND')
             migrateDraftInRecord(record, match)
             checkContextForScene(match, cmd.scene, cmd.context, cmd.layoutProfile)
-            const draft = resolveInitialDraft(
-              match,
-              record.drafts[match.context.gameRef],
-              record.draftRoomSnapshots?.[match.context.gameRef],
-            )
+            const draft = resolveInitialDraft(match, record.drafts[match.context.gameRef])
             const previewResult = buildPreview(source, match, draft, cmd)
             if (previewResult.sourceVersion !== cmd.sourceVersion) {
               throw new BroadcastApiError('SOURCE_CHANGED')

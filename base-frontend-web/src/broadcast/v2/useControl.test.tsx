@@ -468,4 +468,29 @@ describe('useControl', () => {
     expect(result.current.error).toBeNull()
     expect(result.current.pendingCommand).toBeNull()
   })
+
+  it('keeps the selected match and reads it again when open or HIDE replies with editing null', async () => {
+    const full = makeControlState(1, 'g-1', 'room-A')
+    const bare = (revision: number) => ({ ...makeControlState(revision, 'g-1', 'room-A'), editing: null })
+    const api: BroadcastApi = {
+      open: vi.fn(async () => bare(1)),
+      readControl: vi.fn(async () => full),
+      preview: vi.fn(),
+      saveDraft: vi.fn(),
+      command: vi.fn(async () => bare(2)),
+    }
+    const { result, unmount } = renderHook(() =>
+      useControl({ api, target: { tournamentId: 't-1' }, initialRoomId: 'room-A' }),
+    )
+    await flush()
+    expect(result.current.state?.editing?.context.roomId).toBe('room-A')
+    expect(api.readControl).toHaveBeenCalledTimes(1)
+
+    vi.mocked(api.readControl).mockImplementation(() => new Promise(() => {}))
+    await act(async () => { await result.current.hide() })
+    expect(result.current.state?.channel.revision).toBe(2)
+    expect(result.current.state?.editing?.context.roomId).toBe('room-A')
+    expect(api.readControl).toHaveBeenCalledTimes(2)
+    unmount()
+  })
 })
