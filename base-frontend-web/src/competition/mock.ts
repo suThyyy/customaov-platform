@@ -15,7 +15,8 @@ import type {
   Match,
   Settings,
 } from './types'
-import { formats, threshold } from './types'
+import { formats, isOver, threshold } from './types'
+import { visibleHeroes } from '../platform/store'
 import { generate, graphSize, resolve, tied } from './mockGraph'
 import type { GameAssignment, Side } from '../api/supabase/series'
 import { ROOM_DEMO_HEROES } from '../mocks/roomModes'
@@ -247,7 +248,7 @@ function store() {
   if (!json) save(d)
   for (const x of d.teams) for (const m of x.members) m.captain = m.account_id === x.captain_id
   for (const t of d.events)
-    if (t.state !== 'COMPLETED' && !d.frozen?.[t.id]) {
+    if (!isOver(t) && !d.frozen?.[t.id]) {
       const used = new Set<string>()
       for (const r of t.registrations) {
         const x = d.teams.find((a) => a.id === r.team_id)
@@ -364,7 +365,7 @@ function room(d: Store, id: string, me: string) {
   const m = t.matches.find((x) => x.room_id === id)
   check(m, 'STALE_GRAPH')
   r.match = m
-  r.can_manage = t.btc_id === me
+  r.can_manage = t.btc_id === me && t.state !== 'CANCELLED'
   r.live_roster = live(d, m)
   r.can_read_games = r.can_manage || played(r, me)
   check(r.can_read_games || r.live_roster.some((p) => p.account_id === me))
@@ -392,6 +393,37 @@ export function removeCommunityMembership(communityId: string, userId: string | 
   }
   save(d)
 }
+/** Mock only: what cancel_tournament_as_platform and reassign_lead do to this store. The caller checks permissions. */
+export const competitionDemo = {
+  list: (): EventData[] => store().events,
+  cancel(id: string) {
+    const d = store(), t = d.events.find((e) => e.id === id)
+    check(t && !isOver(t), 'TOURNAMENT_FINALIZED')
+    for (const r of Object.values(d.rooms)) {
+      if (r.match.tournament_id !== id) continue
+      if (r.active_game) {
+        delete d.codes[r.active_game.game.id]
+        r.cancelled_games.push(r.active_game)
+        r.active_game = null
+      }
+      r.preparation.players = []
+      r.phase = 'CLOSED'
+      r.version++
+    }
+    t.state = 'CANCELLED'
+    t.cancelled_at = now()
+    t.version++
+    save(d)
+  },
+  reassign(id: string, user: string) {
+    const d = store(), t = d.events.find((e) => e.id === id)
+    check(t && !isOver(t), 'TOURNAMENT_FINALIZED')
+    t.btc_id = user
+    t.version++
+    for (const r of Object.values(d.rooms)) if (r.match.tournament_id === id) r.version++
+    save(d)
+  },
+}
 export function mockPublicEvents() {
   return store()
     .events.filter((t) => t.state !== 'DRAFT')
@@ -406,7 +438,8 @@ function validateAssignments(game: Game, rows: GameAssignment[], confirming = fa
     seen.add(row.member_id)
     if (row.hero != null) {
       const key = player.team + ':hero:' + row.hero
-      check(ROOM_DEMO_HEROES.includes(row.hero) && !seen.has(key), invalid)
+      // A hero hidden while the game is running does not block recording its result.
+      check((confirming || visibleHeroes(ROOM_DEMO_HEROES).includes(row.hero)) && !seen.has(key), invalid)
       seen.add(key)
     }
     if (row.lane != null) {
@@ -509,6 +542,10 @@ export function mock(actor: CommunityActor | null) {
         check(receipt.body === body, 'COMMAND_MISMATCH')
         return { ...receipt.result, replayed: true }
       }
+      const guards = await import('../mocks/platformAdmin')
+      guards.assertCanWrite(me)
+      if (a.type === 'request_team' || a.type === 'create_tournament') guards.assertCommunityOpen(me, a.community_id)
+      if (a.type === 'create_tournament') guards.assertTournamentFormat(a.format, true)
       function free(cid: string, uid: string) {
         check(
           !d.teams.some((x) => x.community_id === cid && x.members.some((m) => m.account_id === uid)),
@@ -536,6 +573,7 @@ export function mock(actor: CommunityActor | null) {
         check(req?.status === 'pending', 'REQUEST_FINALIZED')
         const c = await manager(req.community_id)
         if (a.decision === 'approve') {
+          guards.assertCommunityOpen(me, c.id)
           free(c.id, req.requester_id)
           const p = c.members.find((m) => m.user_id === req.requester_id)
           check(p, 'NOT_MEMBER')
@@ -563,6 +601,7 @@ export function mock(actor: CommunityActor | null) {
         const t = d.events.find((e) => e.id === a.tournament_id),
           x = d.teams.find((v) => v.id === a.team_id)
         check(x?.captain_id === me, 'NOT_CAPTAIN')
+        check(t?.state !== 'CANCELLED', 'TOURNAMENT_CANCELLED')
         check(t?.state === 'REGISTRATION_OPEN', 'REGISTRATION_CLOSED')
         check(t.scope !== 'INTERNAL' || x.community_id === t.community_id, 'SCOPE_DENIED')
         check(
@@ -589,7 +628,7 @@ export function mock(actor: CommunityActor | null) {
           check(x.members.length < 10, 'TEAM_FULL')
           for (const t of d.events)
             if (
-              t.state !== 'COMPLETED' && !d.frozen?.[t.id] &&
+              !isOver(t) && !d.frozen?.[t.id] &&
               t.registrations.some((r) => r.team_id === x.id && r.status === 'approved')
             )
               overlap(t, p.user_id)
@@ -604,9 +643,11 @@ export function mock(actor: CommunityActor | null) {
         const t = d.events.find((e) => e.id === a.tournament_id)
         check(t?.btc_id === me, 'NOT_BTC')
         check(t.version === a.version, 'STALE_VERSION')
+        check(t.state !== 'CANCELLED', 'TOURNAMENT_CANCELLED')
         check(t.state !== 'COMPLETED', 'TOURNAMENT_FINALIZED')
         if (a.type === 'edit_tournament') {
           check(!t.locked_at, 'GRAPH_LOCKED')
+          if (t.format !== a.format) guards.assertTournamentFormat(a.format, false)
           if (t.scope !== a.scope) check(!t.registrations.length, 'REGISTRATION_SCOPE_IN_USE')
           if (t.format !== a.format || t.points_per_win !== a.points_per_win) {
             check(!t.locked_at, 'GRAPH_LOCKED')
@@ -682,9 +723,11 @@ export function mock(actor: CommunityActor | null) {
       return result
     },
     async tie(t: EventData, group: number, order: string[]) {
+      ;(await import('../mocks/platformAdmin')).assertCanWrite(me)
       const d = store(),
         e = d.events.find((x) => x.id === t.id)
       check(e?.btc_id === me)
+      check(e.state !== 'CANCELLED', 'TOURNAMENT_CANCELLED')
       check(e.version === t.version, 'STALE_VERSION')
       const s = e.standings.find((s) => s.group === group)?.standing
       check(s?.complete && s.unresolved, 'NO_UNRESOLVED_TIE')
@@ -701,9 +744,11 @@ export function mock(actor: CommunityActor | null) {
       save(d)
     },
     async open(id: string, node: string) {
+      ;(await import('../mocks/platformAdmin')).assertCanWrite(me)
       const d = store(),
         t = d.events.find((x) => x.id === id)
       check(t?.btc_id === me, 'NOT_BTC')
+      check(t.state !== 'CANCELLED', 'TOURNAMENT_CANCELLED')
       const m = t.matches.find((x) => x.node_id === node)
       check(m?.team_a && m.team_b && !m.finalized_at, 'MATCH_NOT_READY')
       if (m.room_id) return m.room_id
@@ -762,8 +807,10 @@ export function mock(actor: CommunityActor | null) {
       a: Play | { type: 'lobby'; code: string } | { type: 'assign'; players: GameAssignment[] },
       id: string,
     ) {
+      ;(await import('../mocks/platformAdmin')).assertCanWrite(me, a.type === 'result' || a.type === 'forfeit')
       const d = store(),
         { r, t, m } = room(d, input.room_id, me)
+      check(t.state !== 'CANCELLED', 'TOURNAMENT_CANCELLED')
       check(r.can_manage, 'NOT_BTC')
       const body = JSON.stringify([r.room_id, input.version, a])
       if (d.receipts[me + id]) {

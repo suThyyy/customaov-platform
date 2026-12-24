@@ -5,6 +5,7 @@ import { cn } from '../../lib/cn'
 import { useAuth, useToast } from '../../context/AppContext'
 import { authAdapter, currentUser } from '../../api'
 import { Avatar, LevelPill } from '../ui/primitives'
+import { useAppConfig } from '../../platform/store'
 import { useDismiss } from './hooks'
 
 const itemCls = 'flex min-h-11 w-full items-center gap-3 rounded-btn px-3 text-left text-sm transition-colors'
@@ -14,6 +15,7 @@ export function UserMenu() {
   const navigate = useNavigate()
   const { user, logout, canOrganize, role } = useAuth()
   const { notify } = useToast()
+  const { settings } = useAppConfig()
   const ref = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
@@ -64,7 +66,7 @@ export function UserMenu() {
             <Link role="menuitem" to="/rooms" onClick={close} className={itemCls}>Quản lý phòng</Link>
             <Link role="menuitem" to="/communities" onClick={close} className={itemCls}>Quản lý cộng đồng</Link>
             <Link role="menuitem" to="/tournaments" onClick={close} className={itemCls}>Quản lý giải đấu</Link>
-            <Link role="menuitem" to="/tournaments/new" onClick={close} className={itemCls}>Tạo giải đấu</Link>
+            {settings.cup && <Link role="menuitem" to="/tournaments/new" onClick={close} className={itemCls}>Tạo giải đấu</Link>}
           </>}
           {role === 'super_admin' && <Link role="menuitem" to="/platform-admin" onClick={close} className={itemCls}>Quản trị nền tảng</Link>}
           <button

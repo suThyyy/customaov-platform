@@ -1,4 +1,4 @@
-import { useCallback, useRef, type ReactNode } from 'react'
+import { Fragment, useCallback, useRef, type ReactNode } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import {
   ArrowRight,
@@ -15,6 +15,7 @@ import {
 import { PageHeader } from '../components/layout/PageHeader'
 import { cn } from '../lib/cn'
 import { useAuth } from '../context/AppContext'
+import { useAppConfig } from '../platform/store'
 import { communityStats, roomsAdapter, tournamentsAdapter, useRooms, type RoomMember } from '../api'
 import { SkipLink } from '../components/layout/AppShell'
 import { BottomNav } from '../components/layout/BottomNav'
@@ -106,6 +107,8 @@ function Section({
 
 export default function HomeGuest() {
   const { loggedIn } = useAuth()
+  const { ui, settings } = useAppConfig()
+  const blocks = ui.blocks.filter(b => !ui.hide.includes(b))
   const mainRef = useRef<HTMLElement>(null)
   useRouteScroll(mainRef)
 
@@ -127,7 +130,7 @@ export default function HomeGuest() {
     <div data-tq="landing" className="pb-bottom-nav relative isolate flex min-h-dvh flex-col overflow-x-clip bg-bg">
       <div
         aria-hidden
-        className="absolute inset-0 -z-20 bg-[radial-gradient(60%_50%_at_0%_100%,rgb(242_150_70/0.12),transparent_70%),radial-gradient(40%_40%_at_100%_100%,rgb(242_180_99/0.06),transparent_70%)]"
+        className="absolute inset-0 -z-20 bg-[radial-gradient(60%_50%_at_0%_100%,color-mix(in_srgb,var(--color-gold)_12%,transparent),transparent_70%),radial-gradient(40%_40%_at_100%_100%,color-mix(in_srgb,var(--color-gold)_6%,transparent),transparent_70%)]"
       />
 
       <SkipLink />
@@ -135,15 +138,63 @@ export default function HomeGuest() {
 
       <main id="main" ref={mainRef} tabIndex={-1} className="tq-viewport flex-1 outline-none">
         <Container>
-          <PageHeader art="landing" title={<>Lập đội chơi <span className="text-gold-gradient">Custom Liên Quân</span></>}
-            description="Chia đội 5v5, tìm phòng và tham gia giải đấu cộng đồng."
+          <PageHeader art="landing" title={<>{ui.title}{ui.gold && <> <span className="text-gold-gradient">{ui.gold}</span></>}</>}
+            description={ui.desc}
             actions={<>
-              <ButtonLink to="/quick-team" rightIcon={<ArrowRight size={20} aria-hidden />}>Chia đội ngay</ButtonLink>
-              <ButtonLink to="/#how-it-works" variant="outline">Tìm hiểu thêm</ButtonLink>
+              {settings.quick ? <ButtonLink to="/quick-team" rightIcon={<ArrowRight size={20} aria-hidden />}>{ui.cta}</ButtonLink>
+                : <ButtonLink to="/tournaments" rightIcon={<ArrowRight size={20} aria-hidden />}>Xem giải đấu</ButtonLink>}
+              {blocks.includes('how') && <ButtonLink to="/#how-it-works" variant="outline">Tìm hiểu thêm</ButtonLink>}
             </>}
           />
 
-          {/* Tính năng */}
+          {blocks.map(id => <Fragment key={id}>{{ feat: <Features quick={settings.quick} preview={roomsAdapter.isSampleData && blocks.includes('rooms')} />, how: <HowItWorks />, rooms: <RoomSections />, comm: <CommunitySection /> }[id]}</Fragment>)}
+
+          {/* CTA cuối trang — vàng đặc (trang dài: được có CTA vàng ở hero và cuối trang, xem UI_REFACTOR_RULES) */}
+          <section
+            aria-labelledby="cta-title"
+            className="mt-16 overflow-hidden rounded-card border border-gold/30 bg-[radial-gradient(80%_120%_at_100%_0%,color-mix(in_srgb,var(--color-gold)_18%,transparent),transparent_60%)] bg-surface p-8 md:p-12"
+          >
+            <h2 id="cta-title" className="font-display text-2xl font-bold">
+              Sẵn sàng cho kèo custom đầu tiên?
+            </h2>
+            <p className="mt-2 max-w-[56ch] text-base text-fg-muted">
+              {settings.reg ? 'Tạo tài khoản miễn phí, vào phòng và rủ bạn bè. Chia đội công bằng chỉ mất vài giây.'
+                : 'Đang tạm dừng nhận tài khoản mới. Bạn đã có tài khoản thì vẫn đăng nhập được.'}
+            </p>
+            {settings.reg && <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-fg/90">
+              {['Miễn phí', 'Không cần cài đặt', ...(roomsAdapter.isSampleData ? ['Đăng nhập bằng tài khoản mẫu để thử'] : [])].map((t) => (
+                <li key={t} className="flex items-center gap-2">
+                  <Check size={16} aria-hidden className="text-gold" />
+                  {t}
+                </li>
+              ))}
+            </ul>}
+            <div className="mt-6 flex flex-wrap gap-3">
+              {settings.reg && <ButtonLink
+                to={loginHref('register')}
+                size="lg"
+                variant="primary"
+                rightIcon={<ArrowRight size={18} aria-hidden />}
+              >
+                Tạo tài khoản
+              </ButtonLink>}
+              <ButtonLink to={loginHref('login')} size="lg" variant={settings.reg ? 'ghost' : 'primary'}>
+                {settings.reg ? 'Đã có tài khoản? Đăng nhập' : 'Đăng nhập'}
+              </ButtonLink>
+            </div>
+          </section>
+        </Container>
+      </main>
+
+      <Footer />
+      <BottomNav />
+      <LoginModal intent={intent} redirectTo={next} onClose={closeModal} />
+    </div>
+  )
+}
+
+function Features({ quick, preview }: { quick: boolean; preview: boolean }) {
+  return (
           <section id="features" aria-label="Tính năng nổi bật" className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-2">
             <FeatureCard
               icon={<UsersRound strokeWidth={1.6} />}
@@ -151,18 +202,18 @@ export default function HomeGuest() {
               description="Vào cộng đồng và đăng ký kèo có sẵn."
               to="/communities"
             />
-            <FeatureCard
+            {quick && <FeatureCard
               icon={<Scale strokeWidth={1.6} />}
               title="Chia đội công bằng"
               description="Cân bằng trình độ, xếp đội hợp lý cho trận đấu hấp dẫn."
               to="/quick-team"
-            />
-            <FeatureCard
+            />}
+            {(quick || preview) && <FeatureCard
               icon={<Box strokeWidth={1.6} />}
               title="Random lane / tướng"
               description="Phân vị trí hoặc tướng ngẫu nhiên, đa dạng và công bằng."
-              to={roomsAdapter.isSampleData ? '/#preview' : '/quick-team'}
-            />
+              to={preview ? '/#preview' : '/quick-team'}
+            />}
             <FeatureCard
               icon={<Trophy strokeWidth={1.6} />}
               title="Giải đấu cộng đồng"
@@ -170,8 +221,11 @@ export default function HomeGuest() {
               to="/tournaments"
             />
           </section>
+  )
+}
 
-          {/* Cách hoạt động */}
+function HowItWorks() {
+  return (
           <Section
             id="how-it-works"
             eyebrow="Cách hoạt động"
@@ -199,15 +253,22 @@ export default function HomeGuest() {
               ))}
             </ol>
           </Section>
+  )
+}
 
-          {roomsAdapter.isSampleData ? <SampleRoomSections /> : (
+function RoomSections() {
+  if (roomsAdapter.isSampleData) return <SampleRoomSections />
+  return (
             <Section id="rooms" eyebrow="Phòng" title="Chơi cùng đồng đội"
               description="Đăng nhập để xem phòng đang mở hoặc tham gia bằng liên kết mời.">
               <ButtonLink to="/rooms" variant="outline">Tìm phòng</ButtonLink>
             </Section>
-          )}
+  )
+}
 
-          {/* Cộng đồng: con số + giải nổi bật */}
+/** Cộng đồng: con số + giải nổi bật */
+function CommunitySection() {
+  return (
           <Section id="community" eyebrow="Cộng đồng" title="Cộng đồng Custom Liên Quân" action={<SampleDataBadge show={tournamentsAdapter.showsSampleBadge} />}>
 
             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
@@ -238,47 +299,6 @@ export default function HomeGuest() {
               <Tournaments featured />
             </div>
           </Section>
-
-          {/* CTA cuối trang — vàng đặc (trang dài: được có CTA vàng ở hero và cuối trang, xem UI_REFACTOR_RULES) */}
-          <section
-            aria-labelledby="cta-title"
-            className="mt-16 overflow-hidden rounded-card border border-gold/30 bg-[radial-gradient(80%_120%_at_100%_0%,rgb(242_180_99/0.18),transparent_60%)] bg-surface p-8 md:p-12"
-          >
-            <h2 id="cta-title" className="font-display text-2xl font-bold">
-              Sẵn sàng cho kèo custom đầu tiên?
-            </h2>
-            <p className="mt-2 max-w-[56ch] text-base text-fg-muted">
-              Tạo tài khoản miễn phí, vào phòng và rủ bạn bè. Chia đội công bằng chỉ mất vài giây.
-            </p>
-            <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-fg/90">
-              {['Miễn phí', 'Không cần cài đặt', 'Đăng nhập bằng tài khoản mẫu để thử'].map((t) => (
-                <li key={t} className="flex items-center gap-2">
-                  <Check size={16} aria-hidden className="text-gold" />
-                  {t}
-                </li>
-              ))}
-            </ul>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <ButtonLink
-                to={loginHref('register')}
-                size="lg"
-                variant="primary"
-                rightIcon={<ArrowRight size={18} aria-hidden />}
-              >
-                Tạo tài khoản
-              </ButtonLink>
-              <ButtonLink to={loginHref('login')} size="lg" variant="ghost">
-                Đã có tài khoản? Đăng nhập
-              </ButtonLink>
-            </div>
-          </section>
-        </Container>
-      </main>
-
-      <Footer />
-      <BottomNav />
-      <LoginModal intent={intent} redirectTo={next} onClose={closeModal} />
-    </div>
   )
 }
 

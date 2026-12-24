@@ -254,7 +254,8 @@ export function TournamentRoom() {
         <Loading {...q} />
       </div>
     )
-  const { r, t } = q.data,
+  const { t } = q.data,
+    r = t.state === 'CANCELLED' ? { ...q.data.r, can_manage: false } : q.data.r,
     m = r.match,
     g = r.active_game
   const send: Send = (a) => q.run([roomId, r.version, a], (api, id) => api.play(r, a, id))
@@ -297,6 +298,8 @@ export function TournamentRoom() {
         </h2>
         {m.finalized_at
           ? 'Chiến thắng · ' + teamName(t, m.winner_id)
+          : r.phase === 'CLOSED'
+            ? t.state === 'CANCELLED' ? 'Giải đã bị hủy, phòng đã đóng' : 'Phòng đã đóng'
           : r.phase === 'IN_GAME'
             ? 'Đang thi đấu'
             : r.phase === 'BETWEEN_GAMES'
@@ -337,7 +340,7 @@ export function TournamentRoom() {
         phase={matchLabel({ ...m, room_phase: r.phase })} live={r.phase === 'IN_GAME' && !m.finalized_at}
         seriesLabel={`BO${m.best_of}` + (g ? ' · Ván ' + g.game.game_no : '')}
         score={r.official_score.a + ' – ' + r.official_score.b} blue={stageTeam('a')} red={stageTeam('b')} />
-      {!m.finalized_at && r.phase !== 'IN_GAME' && (
+      {!m.finalized_at && !['IN_GAME', 'CLOSED'].includes(r.phase) && (
         <Preparation
           key={JSON.stringify([r.room_id, r.version, r.preparation, r.live_roster.map((p) => p.account_id)])}
           r={r}

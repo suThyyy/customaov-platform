@@ -4,6 +4,9 @@ import './index.css'
 import './thienQuang.css'
 import './layouts.css'
 import { lazy, Suspense } from 'react'
+import { startAppConfig } from './platform/store'
+
+startAppConfig()
 
 if (location.pathname === '/overlay') {
   document.documentElement.style.background = 'transparent'

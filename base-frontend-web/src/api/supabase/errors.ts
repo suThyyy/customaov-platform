@@ -1,3 +1,5 @@
+import { platformMessage } from '../../platform/errors'
+
 export class SupabaseAdapterError extends Error {
   readonly code?: string
   readonly status?: number
@@ -29,5 +31,5 @@ export function mapSupabaseAuthError(error: unknown): SupabaseAdapterError {
 
 export function throwSupabase(error: unknown): never {
   const candidate = error as { message?: string; code?: string; status?: number }
-  throw new SupabaseAdapterError(candidate?.message || 'Supabase request failed', candidate?.code, candidate?.status)
+  throw new SupabaseAdapterError(platformMessage(candidate) || candidate?.message ||'Supabase request failed', candidate?.code, candidate?.status)
 }

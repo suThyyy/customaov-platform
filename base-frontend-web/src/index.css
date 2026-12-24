@@ -104,7 +104,7 @@
 
   /* Bóng / glow */
   --shadow-card: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 32px -16px rgb(0 0 0 / 0.6);
-  --shadow-gold: 0 8px 24px -10px rgb(242 180 99 / 0.55);
+  --shadow-gold: 0 8px 24px -10px color-mix(in srgb, var(--color-gold) 55%, transparent);
 
   /* Chuyển động */
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
@@ -155,7 +155,7 @@
     border-radius: 6px;
   }
   ::selection {
-    background: rgb(242 180 99 / 0.35);
+    background: color-mix(in srgb, var(--color-gold) 35%, transparent);
   }
 }
 
@@ -186,7 +186,7 @@
     font-variant-numeric: tabular-nums;
   }
   .scrim-left {
-    background-image: linear-gradient(90deg, var(--color-bg) 0%, rgb(13 15 19 / 0.92) 30%, rgb(13 15 19 / 0.35) 62%, transparent 100%);
+    background-image: linear-gradient(90deg, var(--color-bg) 0%, color-mix(in srgb, var(--color-bg) 92%, transparent) 30%, color-mix(in srgb, var(--color-bg) 35%, transparent) 62%, transparent 100%);
   }
 }
 
@@ -241,7 +241,7 @@
 }
 .reveal-roulette-slot { --lock-at: calc(var(--reveal-duration) + var(--i) * var(--reveal-stagger)); }
 .reveal-meteor-slot { --land-at: calc(var(--i) * var(--reveal-stagger) + var(--reveal-duration)); }
-.reveal-vs { box-shadow: 0 0 24px -6px rgb(242 180 99 / 0.6); }
+.reveal-vs { box-shadow: 0 0 24px -6px color-mix(in srgb, var(--color-gold) 60%, transparent); }
 .reveal-meteor-shock { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -367,7 +367,7 @@
   inset: 8%;
   border: 1px solid var(--color-gold);
   border-radius: 999px;
-  box-shadow: inset 0 0 18px rgb(242 180 99 / 0.36), 0 0 18px rgb(242 180 99 / 0.26);
+  box-shadow: inset 0 0 18px color-mix(in srgb, var(--color-gold) 36%, transparent), 0 0 18px color-mix(in srgb, var(--color-gold) 26%, transparent);
 }
 .ult-rune::before,
 .ult-rune::after {
@@ -404,7 +404,7 @@
   inset: 0;
   border: 1px solid var(--color-gold);
   border-radius: 999px;
-  box-shadow: inset 0 0 24px rgb(242 180 99 / 0.3), 0 0 30px rgb(242 180 99 / 0.35);
+  box-shadow: inset 0 0 24px color-mix(in srgb, var(--color-gold) 30%, transparent), 0 0 30px color-mix(in srgb, var(--color-gold) 35%, transparent);
 }
 .ult-core-mark {
   font-size: 1.5rem;

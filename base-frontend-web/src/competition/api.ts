@@ -3,6 +3,7 @@ import { openingEnabled } from './eligibility'
 import { getSupabaseClient } from '../api/supabase/client'
 import type { CommunityActor } from '../api/communityTypes'
 import { createMockTournament, deleteMockTournament, mock, subscribeMockCompetition } from './mock'
+import { platformMessage } from '../platform/errors'
 import type { EventData, Directory, Person, Award, Room, Receipt, Settings } from './types'
 export function createFixture(actor: CommunityActor | null, format: Settings['format'], count: number) {
   if (DATA_SOURCE !== 'mock') throw Error('NOT_ALLOWED')
@@ -107,4 +108,4 @@ const errors: Record<string, string> = {
   INVALID_STATE: 'Trạng thái đã thay đổi.',
 }
 export const message = (e: unknown) =>
-  errors[e instanceof Error ? e.message.split(':')[0] : ''] || 'Không thể thực hiện. Kiểm tra kết nối và thử lại.'
+  platformMessage(e) || errors[e instanceof Error ? e.message.split(':')[0] : ''] || 'Không thể thực hiện. Kiểm tra kết nối và thử lại.'

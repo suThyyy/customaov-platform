@@ -2,6 +2,36 @@
 
 Mục mới thêm lên đầu.
 
+## 24/12/2026 · Claude (Opus 5.6) · S7 Merge vào `dev`, sửa tiêu đề trang chủ
+
+- Owner duyệt merge vào `dev`: BE `customAOV` #28, #27; FE `customaov-platform` #41, #42. Chỗ trùng ở `src/main.tsx`: giữ cả `startAppConfig()` lẫn route `/overlay`. Chưa đưa lên `main`.
+- Theo yêu cầu của Owner, sửa tiêu đề trang chủ trên Supabase thật về "Lập đội chơi" bằng `commit_app_config` chạy qua database (bản 3, nhật ký đứng tên người đã áp dụng bản 2, lý do ghi rõ). Đọc lại đúng, các mục khác không đổi.
+- Kiểm tra bản gộp: typecheck PASS; lint 0 lỗi, 2 warning cũ; vitest 738 PASS; mock: `e2e-super-admin`, `e2e-roles`, `e2e-invite`, `e2e-obs-v2` (8/8) PASS.
+
+## 24/12/2026 · Claude (Opus 5.6) · S7 Mở PR Super Admin
+
+- Mở PR vào `dev`: FE `customaov-platform` #42, BE `customAOV` #28. Chưa merge.
+- Kiểm tra lại: typecheck PASS; lint 0 lỗi, 2 warning cũ; vitest 632 PASS; build mock PASS; `e2e-super-admin`, `e2e-roles`, `e2e-auth`, `e2e-invite` PASS (mock, Chrome cài sẵn). BE: `npm test` 47, `test:platform-admin` 506, `test:release-24-26` 18 PASS.
+- Thử gộp với OBS v2: FE trùng `src/main.tsx`; BE gộp sạch. Bản `_27` lúc thử thiếu guard ghi; nhánh OBS đã thêm (`8cd8a6f`) trước khi apply.
+- Đọc cấu hình thật bằng khóa công khai: tiêu đề trang chủ vẫn là chữ thử (bản 2). Các màn khác chưa thử trên Supabase thật.
+
+## 24/12/2026 · Claude (Opus 5.6) · S7 Apply Supabase `_24`–`_26`
+
+- Backend: `db/verification/release_24_26_preflight.sql`, `release_24_26_postflight.sql`, `tests/release-24-26.postgres.mjs`, hướng dẫn `docs/RELEASE_24_26.md`. Test local PASS (18 lượt, 61 dòng preflight, 221 dòng postflight); `test:platform-admin` 506 và `npm test` 47 PASS.
+- Supabase thật, chỉ đọc bằng khóa công khai: đã có `_14`–`_23`, chưa có `_24`–`_26`. Web nhánh `feat/super-admin` chạy với database này ở vai khách: trang công khai hiện đúng ở 390 và 1440, `/platform-admin` đưa về đăng nhập; console chỉ có lỗi 404 của hai RPC chưa apply.
+- Apply theo yêu cầu của Owner qua SQL Editor: preflight READY 61/61, postflight DONE 221/221, số liệu cũ không đổi. Cài Supabase MCP chỉ đọc cho dự án.
+- Có một chủ phòng đang mở 8 phòng, trên giới hạn mặc định 5: phòng cũ giữ nguyên, không mở thêm được cho tới khi đóng bớt hoặc nâng giới hạn ở Cài đặt.
+- Owner đăng nhập, cài TOTP (`aal2`) và đổi tiêu đề trang chủ trên Supabase thật: database lên bản 2, nhật ký đúng, bản chạy ở máy hiện chữ mới không cần build. Các màn khác chưa thử trên dữ liệu thật.
+
+## 22/12/2026 · Claude (Opus 5.6) · S1–S6 Màn Super Admin
+
+- Backend `customAOV`, nhánh `feat/super-admin-rpc`: `_24` tài khoản, quyền, nhật ký, bảo trì; `_25` cấu hình có phiên bản; `_26` kiểm duyệt, thông báo. Mọi lệnh quản trị đòi Super Admin và xác thực hai bước (`aal2`); khóa tài khoản, bảo trì, công tắc chặn bằng trigger nên áp dụng cho mọi đường ghi. Contract: `docs/PLATFORM_ADMIN_CONTRACT.md`. Chưa apply Supabase.
+- Frontend, nhánh `feat/super-admin`: 8 màn ở `/platform-admin`, trang nhận quyền, nút chuông thật, thanh thông báo và bảo trì, ẩn tính năng khi tắt công tắc. Màu viết cứng chuyển sang token để đổi bộ màu ăn toàn web.
+- Database chưa có RPC mới hoặc mất mạng thì web dùng cấu hình mặc định trong code, trang công khai vẫn chạy.
+- Kiểm tra FE: typecheck PASS; lint 0 lỗi, 2 warning cũ; vitest 64 file, 632 test PASS; build mode mock và supabase PASS. Trình duyệt (mock): `e2e-super-admin` (mới, 21 màn × 390/768/1280/1440), `e2e-roles`, `e2e-auth`, `e2e-invite` PASS. Bốn kịch bản e2e khác FAIL giống hệt ở `origin/dev`, ghi ở Việc phát sinh.
+- Kiểm tra BE trên Postgres local: `test:platform-admin` (506), `npm test`, `test:room-flow`, `test:community`, `test:room-discovery`, `test:release-10-12`, `test:foundation`, `test:admin-correction`, `test:room-modes`, `test:audit`, `test:concurrency`, `test:phase3` PASS.
+- Chưa kiểm: đăng nhập và TOTP trên Supabase thật.
+
 ## 15/12/2026 · Claude (Opus 5.5) + Codex + Antigravity · A1–A3 Trang giới thiệu và đại chiêu
 
 - Codex (A1): spec `docs/product/ULTIMATE_SPLIT_ANIMATION.md`, `src/components/domain/ultimate-split/` (Thần trận · Ilumia, Triệu hồi hắc ám · Evita; `splitOptimal5v5` seed cố định; Bỏ qua, autoplay, giảm chuyển động), khối CSS `ULTIMATE SPLIT (demo)` cuối `index.css`, `scripts/record-ultimate-gif.mjs`, 2 GIF 720px ~185KB.

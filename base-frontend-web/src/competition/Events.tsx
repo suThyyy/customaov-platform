@@ -13,6 +13,7 @@ import {
   teamName,
   when,
   localDate,
+  isOver,
   type EventData,
   type Settings,
   type Admin,
@@ -22,6 +23,8 @@ import { useToast } from '../context/AppContext'
 import { DATA_SOURCE } from '../api'
 import { createFixture, deleteFixture } from './api'
 import { ArtBackdrop, type ArtPlacement } from '../components/domain/ArtBackdrop'
+import { FeatureOff } from '../components/domain/FeatureOff'
+import { featureOn, useAppConfig } from '../platform/store'
 
 const eventArt: Record<EventData['state'], ArtPlacement> = {
   DRAFT: 'tournament-ready',
@@ -30,7 +33,12 @@ const eventArt: Record<EventData['state'], ArtPlacement> = {
   READY: 'tournament-ready',
   IN_PROGRESS: 'tournament-live',
   COMPLETED: 'tournament-completed',
+  CANCELLED: 'tournament-ready',
 }
+const formatOn = (format: Settings['format']) => featureOn(({ SE: 'se', DE: 'de', GROUP_KNOCKOUT: 'gk' } as const)[format])
+/** The current format stays listed so an existing tournament can still be saved unchanged. */
+const formatOptions = (current?: Settings['format']) =>
+  (Object.keys(formats) as Settings['format'][]).filter((k) => k === current || formatOn(k)).map((k) => <option value={k} key={k}>{formats[k]}</option>)
 
 function Banner({ t, placement, sizes }: { t: Pick<EventData,'banner'>; placement: ArtPlacement; sizes?: string }) {
   const [failed, setFailed] = useState('')
@@ -47,6 +55,7 @@ export function Tournaments({ featured = false }: { featured?: boolean }) {
     community = params.get('community'),
     team = params.get('team')
   const q = useData('events', (api) => api.events(), 10000)
+  const { settings } = useAppConfig()
   const { list } = useCommunityList(q.actor)
   const [filter, set] = useState(''),
     [query, search] = useState('')
@@ -65,7 +74,7 @@ export function Tournaments({ featured = false }: { featured?: boolean }) {
         <>
           <PageHeader art="tournaments" title="Giải đấu"
             description="Tìm giải, đăng ký đội và theo dõi lịch thi đấu."
-            actions={can && (
+            actions={can && settings.cup && (
               <Link className="gold" to={'/tournaments/new' + (community ? '?community=' + community : '')}>
                 + Tạo giải đấu
               </Link>
@@ -122,7 +131,7 @@ export function Editor({ t, save, organizer, community }: {
   t?: EventData; save: (s: Settings) => unknown; organizer?: ReactNode; community?: string
 }) {
   const { notify } = useToast()
-  const [format, set] = useState<Settings['format']>(t?.format ?? 'SE')
+  const [format, set] = useState<Settings['format']>(() => t?.format ?? (Object.keys(formats) as Settings['format'][]).find(formatOn) ?? 'SE')
   const [step, go] = useState(0)
   const [review, setReview] = useState<Settings>()
   const [points, setPoints] = useState(String(t?.points_per_win ?? 3))
@@ -221,11 +230,7 @@ export function Editor({ t, save, organizer, community }: {
         <label>
           Thể thức
           <select value={format} onChange={(e) => set(e.target.value as Settings['format'])}>
-            {Object.entries(formats).map(([k, v]) => (
-              <option value={k} key={k}>
-                {v}
-              </option>
-            ))}
+            {formatOptions(t?.format)}
           </select>
         </label>
         {format === 'GROUP_KNOCKOUT' && (
@@ -278,6 +283,8 @@ export function Editor({ t, save, organizer, community }: {
 }
 export function CreateTournament() {
   const [params] = useSearchParams()
+  const { cup, se, de, gk } = useAppConfig().settings
+  if (!cup || !(se || de || gk)) return <FeatureOff title="Tạo giải đấu" art="tournament-create" back={['/tournaments', 'Xem các giải đấu']} />
   return DATA_SOURCE === 'mock' && params.get('fixture') === '1' ? <CreateMockTournament /> : <CreateCommunityTournament />
 }
 function CreateMockTournament() {
@@ -462,7 +469,7 @@ export function TournamentDetail() {
   const q = useData('event:' + slug, (api) => api.detail(slug))
   const { list } = useCommunityList(q.actor)
   const { notify } = useToast()
-  const t = q.data
+  const t = q.data?.state === 'CANCELLED' ? { ...q.data, can_manage: false } : q.data
   if (!t) return <Loading {...q} />
   const token = new URLSearchParams(hash.slice(1)).get('invite') || ''
   const tab =
@@ -470,7 +477,7 @@ export function TournamentDetail() {
     (t.graph ? 'bracket' : token ? 'teams' : 'overview')
   const send = (a: Admin) => q.command({ ...a, tournament_id: t.id, version: t.version })
   const approved = t.registrations.filter((r) => r.status === 'approved')
-  const admin = t.can_manage && t.state !== 'COMPLETED'
+  const admin = t.can_manage && !isOver(t)
   const copy = async (value: string) => {
     try {
       await navigator.clipboard.writeText(value)
@@ -522,6 +529,7 @@ export function TournamentDetail() {
       </nav>
       {tab === 'overview' && (
         <div className="plate stack">
+          {t.state === 'CANCELLED' && <p role="status">Giải này đã bị hủy. Lịch sử thi đấu vẫn xem được.</p>}
           <p>{t.description}</p>
           <h2>Điều lệ</h2>
           <p>{t.rules || 'Chưa công bố điều lệ.'}</p>
