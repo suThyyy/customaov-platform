@@ -10,9 +10,9 @@ Issue cha trên Linear: HUY-88. Mỗi task đi đủ bốn bước: ghi task →
 |---|---|---|---|---|---|
 | QP1 Ảnh 130 tướng | HUY-86 | Owner làm ở agent khác | — | — | — |
 | QP2 Màn khai báo | HUY-89 | **Đang làm** | Neon | Claude | — |
-| QP3 Gắn vào phòng | HUY-92 | Chưa làm, chờ QP2 và QP4 | Neon | Claude | — |
+| QP3 Gắn vào phòng | HUY-92 | **Đang làm** | Opus 5.6 | Claude | — |
 | QP4 OBS đọc từ phòng, nút Phát, tự đổi cảnh | HUY-90 | **Đang làm** | Neon | Claude | — |
-| QP5 Gắn vào phòng giải | HUY-93 | Chưa làm, chờ QP2 và QP4 | Neon | Claude | — |
+| QP5 Gắn vào phòng giải | HUY-93 | **Đang làm** | Opus 5.6 | Claude | — |
 | QP6 Ghép, E2E, nghiệm thu | HUY-94 | Chưa làm, chờ QP3 và QP5 | Claude | Owner, Huy Hoàng | — |
 | QP7 Bảng `hero_id` | HUY-91 | Xong 59/130, còn 71 tướng chờ API thật | Claude | Test đạt | 9b045b5 |
 | QP8 Case 1 | HUY-74 | Chưa làm, chờ API thật | Hòa Bĩnh | — | — |
