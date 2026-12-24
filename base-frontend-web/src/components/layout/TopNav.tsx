@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { ChevronDown, Plus, Search } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { cn } from '../../lib/cn'
 import { useAuth } from '../../context/AppContext'
 import { useAppConfig } from '../../platform/store'
@@ -8,80 +8,50 @@ import { NotificationBell } from './NotificationBell'
 import { ButtonLink } from '../ui/Button'
 import { Brand } from './Brand'
 import { Container } from './Container'
-import { GUEST_NAV, loginHref, USER_NAV, type NavItem } from './nav'
-import { SearchDialog } from './SearchDialog'
-import { SoonBadge, UserMenu } from './UserMenu'
-import { useDismiss } from './hooks'
+import { loginHref, MAIN_NAV, type NavItem } from './nav'
+import { UserMenu } from './UserMenu'
 
 const iconBtn =
   'relative grid size-11 shrink-0 place-items-center rounded-full text-fg transition-colors hover:bg-white/5'
 
+function useScrolled() {
+  const [scrolled, setScrolled] = useState(false)
+  useEffect(() => {
+    const read = () => setScrolled(window.scrollY > 8)
+    read()
+    window.addEventListener('scroll', read, { passive: true })
+    return () => window.removeEventListener('scroll', read)
+  }, [])
+  return scrolled
+}
+
 /**
- * Thanh điều hướng chính, sticky, cao 56px (mobile) / 64px (từ 768px), nền đặc.
- * - < 768px: logo + tìm kiếm + avatar (hoặc Đăng nhập); điều hướng chuyển xuống BottomNav
- * - ≥ 768px: mục chính + menu "Thêm" (gom mục Sắp có ở mọi khổ: header tối đa 1440px nên
- *   không đủ chỗ hiện inline khi đã đăng nhập); < 1024px nút Tạo phòng chỉ còn icon
- * - ≥ 1280px: ô tìm kiếm dạng nút rộng có Ctrl K, hiện tên người dùng
+ * Thanh điều hướng chính, sticky, cao 56px (mobile) / 64px (từ 768px).
+ * Trong suốt trên nền video ở đầu trang, nền đặc khi cuộn (`.top-nav` trong thienQuang.css).
+ * Dưới 768px menu nằm ở BottomNav; dưới 1024px nút Tạo phòng chỉ còn icon.
  */
 export function TopNav() {
   const { loggedIn, canOrganize } = useAuth()
   const { settings } = useAppConfig()
-  const { pathname, hash } = useLocation()
-  const [searchOpen, setSearchOpen] = useState(false)
-  const closeSearch = useCallback(() => setSearchOpen(false), [])
-
-  const items = loggedIn ? USER_NAV : GUEST_NAV
-  const primary = items.filter((i) => !i.secondary)
-  const secondary = items.filter((i) => i.secondary)
-
-  // Ctrl/⌘ + K mở hộp tìm kiếm
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault()
-        setSearchOpen(true)
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  const { pathname } = useLocation()
+  const scrolled = useScrolled()
 
   return (
-    <header className="sticky top-0 z-[60] h-[var(--header-h)] border-b border-line bg-sidebar">
-      <Container wide className="flex h-full items-center gap-2 xl:gap-4">
+    <header data-scrolled={scrolled || undefined} className="top-nav sticky top-0 z-[60] h-[var(--header-h)]">
+      <Container wide className="flex h-full items-center gap-2 lg:gap-6">
         <Brand to={loggedIn ? '/dashboard' : '/'} variant="compact" />
 
-        <nav aria-label="Điều hướng chính" className="hidden h-full min-w-0 md:block">
-          <ul className="flex h-full items-center xl:gap-1">
-            {primary.map((item) => (
+        <nav aria-label="Điều hướng chính" className="hidden h-full md:block">
+          <ul className="flex h-full items-center">
+            {MAIN_NAV.map((item) => (
               <li key={item.label} className="h-full">
-                <TopNavLink item={item} active={item.isActive?.(pathname, hash) ?? false} />
+                <TopNavLink item={item} active={item.isActive(pathname)} />
               </li>
             ))}
-            {secondary.length > 0 && (
-              <li className="h-full">
-                <MoreMenu items={secondary} />
-              </li>
-            )}
           </ul>
         </nav>
 
         <div className="ml-auto flex items-center gap-1 md:gap-2">
-          <button
-            type="button"
-            onClick={() => setSearchOpen(true)}
-            aria-label="Tìm kiếm (Ctrl K)"
-            className={cn(
-              iconBtn,
-              'xl:w-[180px] 2xl:w-[220px] xl:justify-start xl:gap-2.5 xl:rounded-btn xl:border xl:border-line xl:bg-surface-2/80 xl:px-3 xl:text-fg-muted xl:hover:border-line-strong',
-              'xl:flex xl:h-10',
-            )}
-          >
-            <Search size={19} aria-hidden />
-            <span className="hidden text-sm whitespace-nowrap xl:inline">Tìm kiếm...</span>
-            <kbd className="ml-auto hidden rounded-btn bg-surface-3 px-1.5 py-0.5 font-sans text-xs whitespace-nowrap 2xl:inline">Ctrl K</kbd>
-          </button>
-
           {loggedIn ? (
             <>
               <NotificationBell className={iconBtn} />
@@ -114,77 +84,28 @@ export function TopNav() {
           )}
         </div>
       </Container>
-
-      <SearchDialog open={searchOpen} onClose={closeSearch} />
     </header>
   )
 }
 
-const linkCls =
-  'relative flex h-full items-center gap-1 px-1 text-sm whitespace-nowrap transition-colors lg:px-2 xl:gap-2 xl:px-3 xl:text-base'
-
 function TopNavLink({ item, active }: { item: NavItem; active: boolean }) {
   return (
     <Link
-      to={item.to!}
+      to={item.to}
       aria-current={active ? 'page' : undefined}
-      className={cn(linkCls, active ? 'font-semibold text-gold' : 'text-fg/85 hover:text-fg')}
+      className={cn(
+        'relative flex h-full items-center px-3 text-base whitespace-nowrap transition-colors lg:px-4',
+        active ? 'font-semibold text-gold' : 'text-fg/85 hover:text-fg',
+      )}
     >
       {item.label}
       <span
         aria-hidden
         className={cn(
-          'absolute inset-x-2 bottom-0 xl:inset-x-3 h-[3px] rounded-t-full bg-gold-gradient transition-opacity',
+          'absolute inset-x-3 bottom-0 h-[3px] rounded-t-full bg-gold-gradient transition-opacity lg:inset-x-4',
           active ? 'opacity-100' : 'opacity-0',
         )}
       />
     </Link>
-  )
-}
-
-
-function MoreMenu({ items }: { items: NavItem[] }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [open, setOpen] = useState(false)
-  const close = useCallback(() => setOpen(false), [])
-  useDismiss(ref, open, close)
-
-  return (
-    <div ref={ref} className="relative h-full">
-      <button
-        type="button"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-        className={cn(linkCls, 'text-fg/85 hover:text-fg')}
-      >
-        Thêm
-        <ChevronDown size={16} aria-hidden className={cn('transition-transform', open && 'rotate-180')} />
-      </button>
-      {open && (
-        <div
-          role="menu"
-          aria-label="Mục khác"
-          className="absolute top-[calc(100%+4px)] left-0 z-[70] w-[220px] rounded-card border border-line-strong bg-surface-2 p-1.5 shadow-[0_16px_40px_-12px_rgb(0_0_0/0.8)] [animation:pop-in_160ms_var(--ease-out-soft)]"
-        >
-          {items.map((item) => {
-            const Icon = item.icon
-            if (item.to) return <Link key={item.label} role="menuitem" to={item.to} onClick={close} className="flex min-h-11 items-center gap-3 rounded-btn px-3 text-sm hover:bg-white/5"><Icon size={17} aria-hidden />{item.label}</Link>
-            return (
-              <span
-                key={item.label}
-                role="menuitem"
-                aria-disabled="true"
-                className="flex min-h-11 items-center gap-3 rounded-btn px-3 text-sm text-fg-muted"
-              >
-                <Icon size={17} aria-hidden />
-                {item.label}
-                <SoonBadge className="ml-auto" />
-              </span>
-            )
-          })}
-        </div>
-      )}
-    </div>
   )
 }

@@ -59,8 +59,16 @@ describe('role navigation and mock persona integration', () => {
     expect(screen.queryByText('Organizer wizard')).toBeNull()
     expect(screen.queryAllByRole('link', { name: 'Tạo phòng' })).toHaveLength(0)
   })
-  it('community navigation remains usable in the secondary menu', () => {
-    mount('user'); fireEvent.click(screen.getByRole('button', { name: 'Thêm' }))
-    expect(within(screen.getByRole('menu', { name: 'Mục khác' })).getByRole('menuitem', { name: 'Cộng đồng' }).getAttribute('href')).toBe('/communities')
+  it.each([
+    ['guest', ['Chia đội', 'Phòng', 'Giải đấu', 'Cộng đồng']],
+    ['user', ['Chia đội', 'Phòng', 'Giải đấu', 'Cộng đồng']],
+    ['admin', ['Chia đội', 'Phòng', 'Tạo phòng', 'Giải đấu', 'Cộng đồng']],
+  ])('shows every section directly for %s, without search or a More menu', (role, bottom) => {
+    mount(role, role === 'guest' ? '/' : '/dashboard')
+    const links = (name: string) => within(screen.getByRole('navigation', { name })).getAllByRole('link').map(a => a.getAttribute('aria-label') ?? a.textContent)
+    expect(links('Điều hướng chính')).toEqual(['Chia đội', 'Phòng', 'Giải đấu', 'Cộng đồng'])
+    expect(links('Điều hướng nhanh')).toEqual(bottom)
+    expect(screen.queryByRole('button', { name: /Thêm|Tìm kiếm/ })).toBeNull()
+    expect(screen.getByRole('link', { name: /về trang chủ/ }).getAttribute('href')).toBe(role === 'guest' ? '/' : '/dashboard')
   })
 })

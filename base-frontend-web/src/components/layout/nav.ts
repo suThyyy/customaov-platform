@@ -1,79 +1,29 @@
-import { BarChart3, Gamepad2, House, Plus, Sparkles, Trophy, UserRound, UsersRound, type LucideIcon } from 'lucide-react'
+import { Gamepad2, Plus, Sparkles, Trophy, UsersRound, type LucideIcon } from 'lucide-react'
 
 export interface NavItem {
   label: string
-  /** Nhãn ngắn cho khổ hẹp / bottom nav */
-  short?: string
   icon: LucideIcon
-  /** Đích liên kết; bỏ trống = mục "Sắp có" (không bấm được) */
-  to?: string
-  /** Hàm xác định active theo pathname + hash */
-  isActive?: (pathname: string, hash: string) => boolean
-  /** Mục phụ: ở 768–1279px gom vào menu "Thêm" */
-  secondary?: boolean
+  to: string
+  isActive: (pathname: string) => boolean
+  /** Nút "Tạo (+)" nổi bật ở giữa thanh dưới */
+  primary?: boolean
 }
 
 const isRooms = (p: string) => p === '/rooms' || (p.startsWith('/rooms/') && p !== '/rooms/new') || p.startsWith('/join/')
-const roomsTab = { label: 'Phòng', icon: Gamepad2, to: '/rooms', isActive: isRooms }
 
-/** Menu chính khi đã đăng nhập */
-export const USER_NAV: NavItem[] = [
-  { label: 'Trang chủ', icon: House, to: '/dashboard', isActive: (p, h) => p === '/dashboard' && h !== '#rooms' },
+/** Menu chính, giống nhau cho mọi vai. Trang chủ vào bằng logo, Hồ sơ vào bằng avatar. */
+export const MAIN_NAV: NavItem[] = [
   { label: 'Chia đội', icon: Sparkles, to: '/quick-team', isActive: p => p === '/quick-team' },
-  roomsTab,
-  { label: 'Giải đấu', icon: Trophy, to: '/tournaments', isActive: (p) => p.startsWith('/tournaments') },
-  { label: 'Bảng xếp hạng', short: 'BXH', icon: BarChart3, secondary: true },
-  { label: 'Cộng đồng', icon: UsersRound, to: '/communities', isActive: p => p.startsWith('/communities'), secondary: true },
-]
-
-const LANDING_ANCHORS = ['#features', '#community']
-
-/** Menu chính cho khách (landing + các trang công khai) */
-export const GUEST_NAV: NavItem[] = [
-  { label: 'Trang chủ', icon: House, to: '/', isActive: (p, h) => p === '/' && !LANDING_ANCHORS.includes(h) },
-  { label: 'Chia đội', icon: Sparkles, to: '/quick-team', isActive: p => p === '/quick-team' },
-  roomsTab,
-  { label: 'Giải đấu', icon: Trophy, to: '/tournaments', isActive: (p) => p.startsWith('/tournaments') },
+  { label: 'Phòng', icon: Gamepad2, to: '/rooms', isActive: isRooms },
+  { label: 'Giải đấu', icon: Trophy, to: '/tournaments', isActive: p => p.startsWith('/tournaments') },
   { label: 'Cộng đồng', icon: UsersRound, to: '/communities', isActive: p => p.startsWith('/communities') },
-  { label: 'Bảng xếp hạng', short: 'BXH', icon: BarChart3, secondary: true },
 ]
+
+const CREATE_ROOM: NavItem = { label: 'Tạo phòng', icon: Plus, to: '/rooms/new', isActive: p => p === '/rooms/new', primary: true }
+
+export const bottomNavItems = (canCreateRoom = false): NavItem[] =>
+  canCreateRoom ? [...MAIN_NAV.slice(0, 2), CREATE_ROOM, ...MAIN_NAV.slice(2)] : MAIN_NAV
 
 /** Đường dẫn mở hộp đăng nhập ở landing rồi quay lại `next` */
 export const loginHref = (intent: 'login' | 'register' | 'start', next?: string): string =>
   `/?login=${intent}${next ? `&next=${encodeURIComponent(next)}` : ''}`
-
-export interface BottomNavItem {
-  label: string
-  icon: LucideIcon
-  to: string
-  isActive?: (pathname: string, hash: string) => boolean
-  /** Nút "Tạo (+)" nổi bật ở giữa */
-  primary?: boolean
-}
-
-export function bottomNavItems(loggedIn: boolean, canOrganize = false): BottomNavItem[] {
-  return [
-    { label: 'Chia đội', icon: Sparkles, to: '/quick-team', isActive: p => p === '/quick-team' },
-    {
-      label: 'Trang chủ',
-      icon: House,
-      to: loggedIn ? '/dashboard' : '/',
-      isActive: (p) => p === '/dashboard' || p === '/',
-    },
-    roomsTab,
-    {
-      label: canOrganize ? 'Tạo phòng' : 'Cộng đồng',
-      icon: canOrganize ? Plus : UsersRound,
-      to: canOrganize ? '/rooms/new' : '/communities',
-      isActive: (p) => canOrganize ? p === '/rooms/new' : p.startsWith('/communities'),
-      primary: canOrganize,
-    },
-    { label: 'Giải đấu', icon: Trophy, to: '/tournaments', isActive: (p) => p.startsWith('/tournaments') },
-    {
-      label: 'Hồ sơ',
-      icon: UserRound,
-      to: loggedIn ? '/profile' : loginHref('login', '/profile'),
-      isActive: (p) => p.startsWith('/profile'),
-    },
-  ]
-}

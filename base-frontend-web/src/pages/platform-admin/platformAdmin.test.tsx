@@ -227,6 +227,22 @@ describe('catalogue and look', () => {
     const now = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }]
     expect(planImport('items', now, [{ id: 'b', name: 'B2' }, { id: 'a', name: 'A' }, { id: 'c', name: 'C' }])).toEqual({ kind: 'items', added: 1, changed: 1, kept: 1, merged: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B2' }, { id: 'c', name: 'C' }] })
   })
+  it('offers clips apart from stills and plays the chosen one in the preview', async () => {
+    open('/giao-dien?tab=art')
+    await press('Đổi nền Phòng')
+    const dialog = within(await screen.findByRole('dialog')), names = (title: string) => within(dialog.getByRole('heading', { name: title }).parentElement!).getAllByRole('button').map(b => b.textContent)
+    expect(names('Video động')).toHaveLength(8)
+    expect(names('Ảnh tĩnh').some(n => n?.includes('(động)'))).toBe(false)
+    fireEvent.click(dialog.getByRole('button', { name: 'Veres Kimono (động)' }))
+    await closed()
+    const preview = () => screen.getByRole('region', { name: 'Xem trước' })
+    expect(preview().querySelector('video')?.getAttribute('src')).toContain('39-Veres-Kimono')
+    await press('Đổi nền Màn chờ OBS')
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Veres Kimono (động)' }))
+    await closed()
+    expect(preview().querySelector('img[src*="39-Veres-Kimono"]')).toBeTruthy()
+    expect(preview().querySelector('video')).toBeNull()
+  })
   it('warns about an unreadable accent before applying', async () => {
     open('/giao-dien')
     await type(/Màu nhấn/, '#223344')

@@ -240,7 +240,6 @@ export default function QuickTeam() {
 
   return <>
     <div className={cn('arena',showResult && 'duel',reveal.running && 'casting',full && 'cinema')} ref={reveal.root}>
-    {reveal.art}
     {!full && !reveal.running && reveal.settings}
     {(!showResult || reveal.running) && <div className="assembly" inert={reveal.running}>
       <h1>Chia đội nhanh</h1>

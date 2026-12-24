@@ -131,7 +131,7 @@ function Identity({
       </label>
       <button className="gold">{submit}</button>
       {!x && <div className="team-poster tq-art-panel">
-        <ArtBackdrop placement="team-create" priority/>
+        <ArtBackdrop placement="team-create"/>
         <Crest name={name.trim() || 'Đội'} url={logo.startsWith('https://')?logo:undefined}/>
         <strong>{name.trim() || 'Tên đội tuyển'}</strong>
         <span>{tag || 'Mã viết tắt'} · Chờ chủ cộng đồng duyệt</span>

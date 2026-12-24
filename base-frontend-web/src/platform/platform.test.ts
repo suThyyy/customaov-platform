@@ -105,7 +105,7 @@ describe('look', () => {
     const [other] = Object.keys(SKINS).filter(p => p !== artOf('rooms').path)
     expect(artOf('rooms', 'gone/file.jpg')).toEqual(artOf('rooms'))
     expect(artOf('rooms', other).path).toBe(other)
-    expect(skinName(null)).toBe('Ảnh mặc định')
+    expect(skinName(null)).toBe('Nền mặc định')
   })
 })
 

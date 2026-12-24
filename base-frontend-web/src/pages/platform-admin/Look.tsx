@@ -3,12 +3,13 @@ import { useSearchParams } from 'react-router-dom'
 import { adminErrorText, platformAdmin } from '../../api/platformAdmin'
 import { readPublicAsset } from '../../api/platformPublic'
 import defaultLogo from '../../brand/customaov.svg'
+import { MotionArt } from '../../components/domain/MotionArt'
 import { Button } from '../../components/ui/Button'
 import { Modal } from '../../components/ui/Modal'
 import { Tabs } from '../../components/ui/Tabs'
 import { cn } from '../../lib/cn'
 import { ART_PAGES, HOME_BLOCKS, httpsLink, type ArtPage, type HomeBlock, type UiConfig } from '../../platform/config'
-import { artOf, skinName, SKINS } from '../../platform/skins'
+import { artOf, skinName, SKIN_VIDEOS, SKINS } from '../../platform/skins'
 import { contrastChecks, inkOf, PRESETS, type Preset } from '../../platform/theme'
 import { ConfigReady, DraftBar, DraftVersions } from './config'
 import { useDraft } from './useDrafts'
@@ -22,9 +23,9 @@ export function Look() {
   const { draft, edit } = useDraft('ui'), [page, setPage] = useState<ArtPage>('landing')
   const set: Edit = change => edit(d => ({ ...d, ...change }))
   return <>
-    <Head title="Giao diện" description="Đổi logo, màu, ảnh và chữ. Người chơi chưa thấy gì cho tới khi bạn áp dụng." />
+    <Head title="Giao diện" description="Đổi logo, màu, nền và chữ. Người chơi chưa thấy gì cho tới khi bạn áp dụng." />
     <DraftBar k="ui" />
-    <Tabs<Tab> label="Mục giao diện" idPrefix="look" value={tab} onChange={t => { setPage('landing'); setParams(t === 'brand' ? {} : { tab: t }, { replace: true }) }} items={[{ id: 'brand', label: 'Thương hiệu và màu' }, { id: 'art', label: 'Ảnh từng trang' }, { id: 'home', label: 'Trang chủ' }, { id: 'footer', label: 'Chân trang' }]} />
+    <Tabs<Tab> label="Mục giao diện" idPrefix="look" value={tab} onChange={t => { setPage('landing'); setParams(t === 'brand' ? {} : { tab: t }, { replace: true }) }} items={[{ id: 'brand', label: 'Thương hiệu và màu' }, { id: 'art', label: 'Nền từng trang' }, { id: 'home', label: 'Trang chủ' }, { id: 'footer', label: 'Chân trang' }]} />
     <ConfigReady k="ui">{draft && <>
       <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div id="look-panel" role="tabpanel" aria-labelledby={`look-tab-${tab}`} className="min-w-0 space-y-6">
@@ -83,19 +84,28 @@ function BrandTab({ ui, set }: { ui: UiConfig; set: Edit }) {
 
 /* ---------------------------------- Art --------------------------------- */
 
+/** OBS giữ ảnh tĩnh, các trang còn lại chạy video khi nền có bản động. */
+const movesOn = (page: ArtPage) => page !== 'obs-wait'
+const isClip = (path: string) => Boolean(SKIN_VIDEOS[path])
+const CLIPS = Object.keys(SKINS).filter(isClip), STILLS = Object.keys(SKINS).filter(path => !isClip(path))
+
 function ArtTab({ ui, set, page, onPage }: { ui: UiConfig; set: Edit; page: ArtPage; onPage: (p: ArtPage) => void }) {
   const [open, setOpen] = useState(false), close = useCallback(() => setOpen(false), [])
   const choose = (path: string) => { const art = { ...ui.art }; if (!path || path === artOf(page).path) delete art[page]; else art[page] = path; set({ art }); close() }
   const current = artOf(page, ui.art[page]).path
+  const group = (name: string, paths: string[]) => <section className="space-y-2"><h3 className="font-semibold">{name}</h3>
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{paths.map(path => <button key={path} type="button" aria-pressed={path === current} onClick={() => choose(path)} className="overflow-hidden rounded-btn border border-line bg-surface-2 text-left text-xs aria-pressed:ring-2 aria-pressed:ring-gold">
+      <img src={SKINS[path]} alt="" loading="lazy" className="h-24 w-full object-cover object-top" /><span className="block p-2">{skinName(path)}</span></button>)}</div></section>
   return <>
     <ul className={list}>{ART_PAGES.map(([id, name]) => { const { path } = artOf(id, ui.art[id]); return <li key={id} className={row}>
       <div className="flex min-w-0 items-center gap-3"><img src={SKINS[path]} alt="" loading="lazy" className="h-11 w-16 shrink-0 rounded-btn object-cover object-top" /><div className="min-w-0"><strong className="break-words">{name}</strong><p className="break-words text-fg-muted">{skinName(path)}{ui.art[id] ? '' : ' (mặc định)'}</p></div></div>
-      <Button size="lg" variant="outline" aria-label={`Đổi ảnh ${name}`} onClick={() => { onPage(id); setOpen(true) }}>Đổi ảnh</Button></li> })}</ul>
+      <Button size="lg" variant="outline" aria-label={`Đổi nền ${name}`} onClick={() => { onPage(id); setOpen(true) }}>Đổi nền</Button></li> })}</ul>
     <p className="text-xs text-fg-muted">Tranh Liên Quân thuộc Garena và đang ghi là chỉ để tham khảo. Cần xác nhận quyền sử dụng trước khi hiện trên web thật.</p>
-    <Modal open={open} onClose={close} title={`Ảnh trang ${ART_PAGES.find(p => p[0] === page)?.[1]}`} placement="sheet" className="md:max-w-3xl">
-      <div className="grid max-h-[60dvh] grid-cols-2 gap-2 overflow-y-auto p-1 sm:grid-cols-4">{Object.entries(SKINS).map(([path, url]) => <button key={path} type="button" aria-pressed={path === current} onClick={() => choose(path)} className="overflow-hidden rounded-btn border border-line bg-surface-2 text-left text-xs aria-pressed:ring-2 aria-pressed:ring-gold">
-        <img src={url} alt="" loading="lazy" className="h-24 w-full object-cover object-top" /><span className="block p-2">{skinName(path)}</span></button>)}</div>
-      {ui.art[page] && <div className="mt-4"><Button size="lg" variant="ghost" onClick={() => choose('')}>Dùng ảnh mặc định</Button></div>}</Modal>
+    <Modal open={open} onClose={close} title={`Nền trang ${ART_PAGES.find(p => p[0] === page)?.[1]}`} placement="sheet" className="md:max-w-3xl">
+      <div className="max-h-[60dvh] space-y-4 overflow-y-auto p-1">
+        {!movesOn(page) && <p className="text-fg-muted">Màn chờ OBS chỉ hiện ảnh tĩnh, chọn video thì lấy khung hình đầu.</p>}
+        {group('Video động', CLIPS)}{group('Ảnh tĩnh', STILLS)}</div>
+      {ui.art[page] && <div className="mt-4"><Button size="lg" variant="ghost" onClick={() => choose('')}>Dùng nền mặc định</Button></div>}</Modal>
   </>
 }
 
@@ -145,7 +155,7 @@ function Preview({ ui, page }: { ui: UiConfig; page: ArtPage }) {
   return <div className="overflow-hidden rounded-card border border-line-strong text-xs" style={{ background: p.bg, color: p.fg }}>
     {bar(<><img src={logo} alt="" className="size-6 object-contain" /><strong>CustomAOV</strong><span className="ml-auto" style={{ color: ui.accent }}>Đăng nhập</span></>)}
     <div className="relative isolate grid min-h-52 content-center gap-3 p-4">
-      <img src={SKINS[art.path]} alt="" className="absolute inset-0 -z-10 size-full object-cover" style={{ objectPosition: art.mobile }} />
+      <MotionArt path={art.path} motion={movesOn(page)} className="absolute inset-0 -z-10 size-full object-cover" style={{ objectPosition: art.mobile }} />
       <span aria-hidden className="absolute inset-0 -z-10" style={{ background: `linear-gradient(90deg, ${p.bg}, ${p.bg}cc 55%, transparent)` }} />
       <p className="font-display max-w-48 text-2xl font-bold break-words uppercase italic">{home ? <>{ui.title} <span style={{ color: ui.accent }}>{ui.gold}</span></> : ART_PAGES.find(x => x[0] === page)?.[1]}</p>
       {home && <><p className="max-w-52 break-words">{ui.desc}</p><span className="justify-self-start rounded-btn px-3 py-2 font-bold break-words" style={{ background: ui.accent, color: inkOf(ui.accent, ui.preset) }}>{ui.cta}</span></>}</div>
