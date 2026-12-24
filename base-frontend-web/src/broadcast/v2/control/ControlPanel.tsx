@@ -27,6 +27,8 @@ import type {
   Scene,
   ScenePayload,
 } from '../contract'
+import { useAppConfig } from '../../../platform/store'
+import { ERROR_MESSAGES } from '../errors'
 import { useControl } from '../useControl'
 import { SceneFrame } from './SceneFrame'
 import { LineupEditor } from './lineup/LineupEditor'
@@ -602,8 +604,10 @@ function ControlPanelInner({
     }`
   }, [editing, scene])
 
+  const { obs: obsOn } = useAppConfig().settings
   const publishBlocker = useMemo(() => {
     if (!state || !channel) return 'Đang tải kênh phát...'
+    if (!obsOn) return ERROR_MESSAGES.FEATURE_OFF
     if (channel.status === 'ended') return 'Kênh phát đã kết thúc. Mở lại kênh để tiếp tục.'
     if (!channel.grant || outputs.length === 0) {
       return 'Mở link trong OBS để bật nút Phát.'
@@ -619,7 +623,7 @@ function ControlPanelInner({
     }
     if (!previewResult?.sourceVersion) return 'Đang chuẩn bị xem trước...'
     return null
-  }, [state, channel, outputs.length, editing, scene, missingLineupInfo, draftDirty, previewResult])
+  }, [state, channel, obsOn, outputs.length, editing, scene, missingLineupInfo, draftDirty, previewResult])
 
   const warningText = useMemo(() => {
     if (scene !== 'LINEUP' || !previewResult?.warnings.length) return null

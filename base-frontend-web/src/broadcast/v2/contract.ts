@@ -138,7 +138,7 @@ export type Command = { commandId: string; expectedRevision: number } & (
 export type ErrorCode =
   | 'FORBIDDEN' | 'NOT_FOUND' | 'CHANNEL_ENDED' | 'REVISION_CONFLICT' | 'CONTEXT_CHANGED' | 'ROSTER_CHANGED'
   | 'SOURCE_CHANGED' | 'INCOMPLETE_LINEUP' | 'INVALID_LINEUP' | 'NOTHING_TO_REPLAY' | 'COMMAND_REUSED'
-  | 'INVALID_REQUEST' | 'ROOM_IN_TOURNAMENT' | 'RATE_LIMITED'
+  | 'INVALID_REQUEST' | 'ROOM_IN_TOURNAMENT' | 'RATE_LIMITED' | 'FEATURE_OFF'
 
 export interface BroadcastApi {
   open(target: { roomId: string } | { tournamentId: string }): Promise<ControlState>

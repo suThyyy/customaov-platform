@@ -33,7 +33,7 @@ export const FEATURES: [Feature, string, string][] = [
   ['se', 'Thể thức: Loại trực tiếp', 'Chỉ áp dụng cho giải tạo mới hoặc đổi thể thức.'],
   ['de', 'Thể thức: Nhánh thắng & nhánh thua', 'Chỉ áp dụng cho giải tạo mới hoặc đổi thể thức.'],
   ['gk', 'Thể thức: Vòng bảng & loại trực tiếp', 'Chỉ áp dụng cho giải tạo mới hoặc đổi thể thức.'],
-  ['obs', 'Phát sóng OBS', 'Tắt thì link OBS hiện màn chờ.'],
+  ['obs', 'Phát sóng OBS', 'Tắt thì link OBS dừng phát ngay. Bật lại thì chủ phòng phải bấm phát lại.'],
 ]
 export const LIMITS: [Limit, string, string, number, number][] = [
   ['open', 'Phòng mở cùng lúc của mỗi Admin', 'phòng', 1, 20],

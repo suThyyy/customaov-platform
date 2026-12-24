@@ -2,6 +2,12 @@
 
 Mục mới thêm lên đầu.
 
+## 24/12/2026 · Claude (Opus 5.6) · Công tắc "Phát sóng OBS" cho OBS v2
+
+- BE, nhánh `fix/obs-v2-toggle`: `_28` dùng hai trigger. Tắt công tắc thì ẩn ngay mọi kênh đang phát; phát mới báo `FEATURE_OFF`; Ẩn, Tắt link, Kết thúc vẫn dùng được. Bật lại không tự hiện cảnh cũ. Có preflight, postflight. Chưa apply Supabase.
+- FE, nhánh `fix/obs-v2-toggle`: khóa nút Phát kèm lý do, mock chạy giống database, sửa chữ mô tả ở Cài đặt.
+- Kiểm tra: BE `npm test` 47, `test:broadcast-v2`, `test:platform-admin` 506, `test:release-24-26` 18 PASS; hai bộ test nạp đủ `_24`–`_28`. FE typecheck PASS, lint 0 lỗi, 2 warning cũ, vitest 739 PASS, `e2e-obs-v2` 8/8, `e2e-super-admin` PASS (mock).
+
 ## 24/12/2026 · Claude (Opus 5.6) · S7 Merge vào `dev`, sửa tiêu đề trang chủ
 
 - Owner duyệt merge vào `dev`: BE `customAOV` #28, #27; FE `customaov-platform` #41, #42. Chỗ trùng ở `src/main.tsx`: giữ cả `startAppConfig()` lẫn route `/overlay`. Chưa đưa lên `main`.

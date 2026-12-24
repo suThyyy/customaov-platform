@@ -201,8 +201,8 @@ Owner yêu cầu 15/12/2026: trang kể chuyện dự án cho người ngoài, g
 
 ## Việc phát sinh
 
-- [ ] Công tắc "Phát sóng OBS" ở Cài đặt chưa có tác dụng với OBS v2: `_27` không gọi `platform_feature('obs')`, web v2 cũng không đọc `settings.obs`. Cần migration mới (không sửa `_27`). Làm trước khi bật `VITE_BROADCAST_V2`.
-- [x] Migration `_27` (OBS, PR `customAOV` #27) gọi `install_platform_write_guards()` (24/12/2026, commit `8cd8a6f`, đã apply Supabase). Còn lại: thêm `_24`–`_26` vào danh sách migration của `broadcast-v2.postgres.mjs` và `_27` vào `platform-admin.postgres.mjs`.
+- [~] Công tắc "Phát sóng OBS" tắt được OBS v2: migration `_28` và phần web đã code, test local PASS (24/12/2026, nhánh `fix/obs-v2-toggle` ở cả hai repo). Còn lại: apply `_28` trước khi bật `VITE_BROADCAST_V2`.
+- [x] Migration `_27` (OBS, PR `customAOV` #27) gọi `install_platform_write_guards()` (24/12/2026, commit `8cd8a6f`, đã apply Supabase). Danh sách migration trong hai bộ test đã đủ `_24`–`_28`.
 - [ ] Bốn kịch bản `e2e-community`, `e2e-quick-team`, `e2e-room-flow`, `e2e-room-modes-v2` FAIL cả ở `origin/dev` (040085a): kịch bản cũ hơn giao diện. Cần viết lại theo màn hiện tại.
 - [ ] User vẫn tạo được giải: `create_tournament` không kiểm tra vai nền tảng (Owner bảo làm sau).
 - [ ] Số liệu người chơi, phòng, giải ở trang chủ là số bịa (`src/mocks/home.ts`): đếm số thật hoặc ẩn.
