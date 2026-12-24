@@ -186,7 +186,7 @@ Owner yêu cầu 15/12/2026: trang kể chuyện dự án cho người ngoài, g
 - [x] **S4 — Giao diện:** bộ màu, logo, chữ, khối trang chủ, ảnh, chân trang; có xem trước và quay lại bản cũ (`_25`).
 - [x] **S5 — Kiểm duyệt:** báo cáo, khóa cộng đồng, đóng phòng, hủy giải, gán lại người phụ trách (`_26`).
 - [x] **S6 — Thông báo:** thông báo hệ thống, hộp thư ở nút chuông (`_26`).
-- [~] **S7 — Apply `_24`–`_26` lên Supabase** (đã apply 24/12/2026, postflight 221/221; đăng nhập, TOTP, sửa Giao diện đã chạy thật; PR FE #42, BE #28 chờ Owner merge; còn thử các màn khác và Preview)
+- [~] **S7 — Apply `_24`–`_26` lên Supabase** (đã apply 24/12/2026, postflight 221/221; đăng nhập, TOTP, sửa Giao diện đã chạy thật; đã merge vào `dev` (FE #42, BE #28); còn thử các màn khác và Preview)
   - Theo `docs/RELEASE_24_26.md` trong `customAOV` (preflight, postflight đã viết và test local 24/12/2026).
   - Xong khi: postflight PASS; Owner đăng nhập, cài TOTP và mở được `/platform-admin` trên Preview.
 
@@ -201,7 +201,8 @@ Owner yêu cầu 15/12/2026: trang kể chuyện dự án cho người ngoài, g
 
 ## Việc phát sinh
 
-- [x] Migration `_27` (OBS, PR `customAOV` #27) gọi `install_platform_write_guards()` (24/12/2026, commit `8cd8a6f`, đã apply Supabase). Còn lại, sau khi merge #27 và #28: thêm `_24`–`_26` vào danh sách migration của `broadcast-v2.postgres.mjs` và `_27` vào `platform-admin.postgres.mjs`.
+- [ ] Công tắc "Phát sóng OBS" ở Cài đặt chưa có tác dụng với OBS v2: `_27` không gọi `platform_feature('obs')`, web v2 cũng không đọc `settings.obs`. Cần migration mới (không sửa `_27`). Làm trước khi bật `VITE_BROADCAST_V2`.
+- [x] Migration `_27` (OBS, PR `customAOV` #27) gọi `install_platform_write_guards()` (24/12/2026, commit `8cd8a6f`, đã apply Supabase). Còn lại: thêm `_24`–`_26` vào danh sách migration của `broadcast-v2.postgres.mjs` và `_27` vào `platform-admin.postgres.mjs`.
 - [ ] Bốn kịch bản `e2e-community`, `e2e-quick-team`, `e2e-room-flow`, `e2e-room-modes-v2` FAIL cả ở `origin/dev` (040085a): kịch bản cũ hơn giao diện. Cần viết lại theo màn hiện tại.
 - [ ] User vẫn tạo được giải: `create_tournament` không kiểm tra vai nền tảng (Owner bảo làm sau).
 - [ ] Số liệu người chơi, phòng, giải ở trang chủ là số bịa (`src/mocks/home.ts`): đếm số thật hoặc ẩn.

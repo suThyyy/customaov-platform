@@ -2,6 +2,12 @@
 
 Mục mới thêm lên đầu.
 
+## 24/12/2026 · Claude (Opus 5.6) · S7 Merge vào `dev`, sửa tiêu đề trang chủ
+
+- Owner duyệt merge vào `dev`: BE `customAOV` #28, #27; FE `customaov-platform` #41, #42. Chỗ trùng ở `src/main.tsx`: giữ cả `startAppConfig()` lẫn route `/overlay`. Chưa đưa lên `main`.
+- Theo yêu cầu của Owner, sửa tiêu đề trang chủ trên Supabase thật về "Lập đội chơi" bằng `commit_app_config` chạy qua database (bản 3, nhật ký đứng tên người đã áp dụng bản 2, lý do ghi rõ). Đọc lại đúng, các mục khác không đổi.
+- Kiểm tra bản gộp: typecheck PASS; lint 0 lỗi, 2 warning cũ; vitest 738 PASS; mock: `e2e-super-admin`, `e2e-roles`, `e2e-invite`, `e2e-obs-v2` (8/8) PASS.
+
 ## 24/12/2026 · Claude (Opus 5.6) · S7 Mở PR Super Admin
 
 - Mở PR vào `dev`: FE `customaov-platform` #42, BE `customAOV` #28. Chưa merge.

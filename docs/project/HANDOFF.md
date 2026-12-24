@@ -4,15 +4,15 @@ Cập nhật: 24/12/2026 · Claude (Opus 5.6)
 
 ## Đang ở đâu
 
-- Màn Super Admin (S1–S6, Giai đoạn 3E) code và kiểm tra xong ở local, **đã apply Supabase (24/12, postflight 221/221), đã mở PR vào `dev`: FE `customaov-platform` #42, BE `customAOV` #28**. Chưa merge, chờ Owner.
+- Màn Super Admin (S1–S6, Giai đoạn 3E) code và kiểm tra xong ở local, **đã apply Supabase (24/12, postflight 221/221), đã merge vào `dev` (FE `customaov-platform` #42, BE `customAOV` #28), cùng OBS v2 (#41, #27)**. Chưa đưa lên `main`.
   - FE: worktree `C:/Users/DELL/orca/workspaces/base-workspace/super-admin`, nhánh `feat/super-admin`.
   - BE: worktree `C:/Users/DELL/orca/workspaces/ProjectCustom/super-admin-rpc`, nhánh `feat/super-admin-rpc`. `docs/` của repo này bị `.git/info/exclude` bỏ qua: commit contract bằng `git add -f docs/PLATFORM_ADMIN_CONTRACT.md`.
 
 ## Bước kế tiếp
 
 1. Owner bấm thử ở mock: `npx vite --mode mock --port 5175`, đổi "Vai trò kiểm thử" sang Quản trị nền tảng, mở `/platform-admin`.
-2. Owner duyệt và merge #28, #42. #42 trùng `src/main.tsx` với PR OBS #41: PR merge sau giữ cả `startAppConfig()` lẫn route `/overlay`. Migration `_27` của OBS đã có guard và đã apply, không chạy lại.
-3. S7: Owner đã đăng nhập, cài TOTP và sửa được Giao diện; còn thử các màn khác. Tiêu đề trang chủ trong database đang là chữ thử "CHiến nào anh em ơi" (bản 2): khôi phục bản 1 hoặc sửa lại trước khi deploy. Không sửa, không chạy lại `_24`–`_26`.
+2. Đưa `dev` lên `main` khi Owner duyệt. Trước khi bật `VITE_BROADCAST_V2`: nối công tắc "Phát sóng OBS" vào v2, xem "Việc phát sinh" trong `TASKS.md`.
+3. S7: Owner đã đăng nhập, cài TOTP và sửa được Giao diện; còn thử các màn khác với Supabase thật. Tiêu đề trang chủ đã sửa về "Lập đội chơi" (bản 3). Không sửa, không chạy lại `_24`–`_27`.
 4. Sau đó G2 → G3 → G4 (`GAME_DATA.md`), rồi V2 → V3 (`EVENT_PROPOSAL_FLOW.md`). A4 chờ Owner duyệt `docs/product/ULTIMATE_SPLIT_ANIMATION.md`.
 
 G2: `game-data/images.json` đã có link ảnh gốc. G3: nạp `src/game-data` qua `React.lazy`. V2 viết migration mới, không sửa file đã apply.

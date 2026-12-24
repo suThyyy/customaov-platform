@@ -1,7 +1,13 @@
-import { useCallback, useState } from 'react'
+import { Suspense, lazy, useCallback, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { openingEnabled, pendingContract } from './eligibility'
 import { Studio } from '../broadcast/Broadcast'
+import { BROADCAST_V2_ENABLED } from '../broadcast/v2/flags'
+import { buildTournamentBroadcastSource } from '../broadcast/v2/control/sourceAdapters'
+
+const ControlPanelV2 = lazy(() =>
+  import('../broadcast/v2/control/ControlPanel').then((m) => ({ default: m.ControlPanel })),
+)
 import { RoomStage } from '../components/domain/RoomStage'
 import { matchLabel } from './types'
 import { heroesRoomV2 } from '../api/roomModes'
@@ -314,9 +320,22 @@ export function TournamentRoom() {
             ))}
         {t.champion_team_id && <b>🏆 Vô địch · {teamName(t, t.champion_team_id)}</b>}
       </header>
-      {r.can_manage&&<Studio key={r.room_id} input={{room:r.room_id,title:t.name+' · '+m.node_id,bo:m.best_of,
-        game:g?.game.game_no??r.completed_games.length,blue:r.official_score.a,red:r.official_score.b,playing:!!g,
-        winner:g?null:r.completed_games.at(-1)?.game.winner,a:stageTeam('a'),b:stageTeam('b'),cup:t}}/>}
+      {r.can_manage && (
+        BROADCAST_V2_ENABLED ? (
+          <Suspense fallback={null}>
+            <ControlPanelV2
+              key={t.id}
+              target={{ tournamentId: t.id }}
+              initialRoomId={r.room_id}
+              mockSource={buildTournamentBroadcastSource(t, r)}
+            />
+          </Suspense>
+        ) : (
+          <Studio key={r.room_id} input={{room:r.room_id,title:t.name+' · '+m.node_id,bo:m.best_of,
+            game:g?.game.game_no??r.completed_games.length,blue:r.official_score.a,red:r.official_score.b,playing:!!g,
+            winner:g?null:r.completed_games.at(-1)?.game.winner,a:stageTeam('a'),b:stageTeam('b'),cup:t}}/>
+        )
+      )}
       <RoomStage title={t.name + ' · BO' + m.best_of}
         phase={matchLabel({ ...m, room_phase: r.phase })} live={r.phase === 'IN_GAME' && !m.finalized_at}
         seriesLabel={`BO${m.best_of}` + (g ? ' · Ván ' + g.game.game_no : '')}
