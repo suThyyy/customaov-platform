@@ -1,4 +1,4 @@
-import { Gamepad2, Plus, Sparkles, Trophy, UsersRound, type LucideIcon } from 'lucide-react'
+import { BookOpen, Gamepad2, Plus, Sparkles, Trophy, UsersRound, type LucideIcon } from 'lucide-react'
 
 export interface NavItem {
   label: string
@@ -18,6 +18,9 @@ export const MAIN_NAV: NavItem[] = [
   { label: 'Giải đấu', icon: Trophy, to: '/tournaments', isActive: p => p.startsWith('/tournaments') },
   { label: 'Cộng đồng', icon: UsersRound, to: '/communities', isActive: p => p.startsWith('/communities') },
 ]
+
+/** Chỉ có chỗ trên header từ 1024px; khổ nhỏ hơn vào từ menu tài khoản và chân trang. */
+export const WIKI_NAV: NavItem = { label: 'Bách khoa', icon: BookOpen, to: '/wiki/heroes', isActive: p => p.startsWith('/wiki') }
 
 const CREATE_ROOM: NavItem = { label: 'Tạo phòng', icon: Plus, to: '/rooms/new', isActive: p => p === '/rooms/new', primary: true }
 

@@ -52,6 +52,8 @@ describe('Banner điều hướng', () => {
     ['/profile', 'profile'],
     ['/activities', 'activities'],
     ['/gioi-thieu', 'about'],
+    ['/wiki/heroes', 'wiki'],
+    ['/wiki/tier-list', 'wiki'],
   ])('%s dùng một nền toàn màn hình và tiêu đề ngay đầu trang', async (url, placement) => {
     if (url !== '/') {
       localStorage.setItem('customaov.mockLoggedIn', '1')

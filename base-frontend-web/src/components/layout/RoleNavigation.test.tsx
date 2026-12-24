@@ -66,7 +66,7 @@ describe('role navigation and mock persona integration', () => {
   ])('shows every section directly for %s, without search or a More menu', (role, bottom) => {
     mount(role, role === 'guest' ? '/' : '/dashboard')
     const links = (name: string) => within(screen.getByRole('navigation', { name })).getAllByRole('link').map(a => a.getAttribute('aria-label') ?? a.textContent)
-    expect(links('Điều hướng chính')).toEqual(['Chia đội', 'Phòng', 'Giải đấu', 'Cộng đồng'])
+    expect(links('Điều hướng chính')).toEqual(['Chia đội', 'Phòng', 'Giải đấu', 'Cộng đồng', 'Bách khoa'])
     expect(links('Điều hướng nhanh')).toEqual(bottom)
     expect(screen.queryByRole('button', { name: /Thêm|Tìm kiếm/ })).toBeNull()
     expect(screen.getByRole('link', { name: /về trang chủ/ }).getAttribute('href')).toBe(role === 'guest' ? '/' : '/dashboard')

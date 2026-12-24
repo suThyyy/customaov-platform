@@ -25,6 +25,7 @@ import About from './pages/About'
 import { DATA_SOURCE } from './api'
 
 const PlatformAdmin = lazy(() => import('./pages/platform-admin'))
+const Wiki = lazy(() => import('./pages/wiki'))
 
 export default function App() {
   if (DATA_SOURCE === 'invalid') return <main className="p-8"><h1 className="text-2xl">Chưa cấu hình nguồn dữ liệu</h1><p>Đặt VITE_DATA_SOURCE thành supabase hoặc mock rồi khởi động lại ứng dụng. Chế độ API cũ đã ngừng hỗ trợ.</p></main>
@@ -44,6 +45,7 @@ export default function App() {
             <Route path="/quick-team" element={<FeatureGate feature="quick" title="Chia đội nhanh" art="quick-team" back={['/', 'Về trang chủ']}><QuickTeam /></FeatureGate>} />
             <Route path="/rooms" element={<Rooms />} />
             <Route path="/gioi-thieu" element={<About />} />
+            <Route path="/wiki/*" element={<Suspense fallback={<p role="status" className="p-6 text-center">Đang tải Bách khoa…</p>}><Wiki /></Suspense>} />
             <Route path="/nhan-quyen" element={<AcceptInvite />} />
             <Route path="/communities" element={<Communities />} />
             <Route path="/communities/:communityId" element={<Communities />} />

@@ -1,6 +1,6 @@
 import { startTransition, useCallback, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ChevronDown, History, LogOut, UserRound } from 'lucide-react'
+import { BookOpen, ChevronDown, History, LogOut, UserRound } from 'lucide-react'
 import { cn } from '../../lib/cn'
 import { useAuth, useToast } from '../../context/AppContext'
 import { authAdapter, currentUser } from '../../api'
@@ -61,6 +61,9 @@ export function UserMenu() {
             <History size={17} aria-hidden /> Lịch sử hoạt động
             <SoonBadge className="ml-auto" />
           </span>
+          <Link role="menuitem" to="/wiki/heroes" onClick={close} className={cn(itemCls, 'hover:bg-white/5')}>
+            <BookOpen size={17} aria-hidden className="text-gold" /> Bách khoa
+          </Link>
           <div className="my-1 h-px bg-line" />
           {canOrganize && <>
             <Link role="menuitem" to="/rooms" onClick={close} className={itemCls}>Quản lý phòng</Link>
