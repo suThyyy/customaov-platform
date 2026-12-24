@@ -368,6 +368,8 @@ const authCases = {
         const el = document.activeElement
         return el?.closest('[role=dialog]') ? '' : `${el?.tagName} "${(el?.getAttribute('aria-label') ?? el?.textContent ?? '').trim().slice(0, 40)}"`
       })
+      // Hộp thoại đặt focus sau một setTimeout(0)
+      await page.waitForFunction(() => document.activeElement?.closest('[role=dialog]'), null, { timeout: 500 }).catch(() => {})
       const first = await outside()
       check(!first, `${label}: focus nằm trong hộp thoại ngay khi đổi màn${first ? ` (đang ở ${first})` : ''}`)
       const escaped = []
