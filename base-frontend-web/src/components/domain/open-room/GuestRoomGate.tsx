@@ -8,6 +8,7 @@ export function GuestRoomGate({ loginTo }: { loginTo: string }) {
     <div className="min-w-0">
       <PageHeader
         art="room"
+        variant="discover"
         title="Đăng nhập để vào phòng"
         description="Phòng chỉ hiển thị đội hình và hàng chờ cho tài khoản đã đăng nhập."
       />
