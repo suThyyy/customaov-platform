@@ -1,10 +1,11 @@
-import { useRef, useState, type CSSProperties } from 'react'
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { MonitorPlay, RotateCcw, X, Crown } from 'lucide-react'
 import './roomStage.css'
 
 type Player = { name: string; avatar?: string; detail?: string; captain?: boolean }
 type Squad = { name: string; logo?: string; players: Player[] }
 type Props = {
+  presentation?: ReactNode
   title: string
   phase: string
   live: boolean
@@ -33,7 +34,7 @@ export function Insignia({ red, logo }: { red: boolean; logo?: string }) {
   </svg>
 }
 
-export function RoomStage({ title, phase, score, live, blue, red, waiting, seriesLabel }: Props) {
+export function RoomStage({ presentation, title, phase, score, live, blue, red, waiting, seriesLabel }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [take, setTake] = useState(0)
   function show() {
@@ -66,9 +67,9 @@ export function RoomStage({ title, phase, score, live, blue, red, waiting, serie
   return <>
     <div className="room-arena arena-preview" data-playing={live}>
       {duel(false)}
-      <button type="button" onClick={show} aria-label="Trình chiếu tại chỗ" title="Trình chiếu tại chỗ"><MonitorPlay size={16}/></button>
+      {presentation === undefined ? <button type="button" onClick={show} aria-label="Trình chiếu tại chỗ" title="Trình chiếu tại chỗ"><MonitorPlay size={16}/></button> : presentation}
     </div>
-    <dialog ref={dialog} aria-label="Trình chiếu đội hình" className="room-arena arena-screen"
+    {presentation === undefined && <dialog ref={dialog} aria-label="Trình chiếu đội hình" className="room-arena arena-screen"
       onClose={() => { if (document.fullscreenElement === dialog.current) void document.exitFullscreen() }}>
       {take > 0 && <div className="arena-show" key={take}>
         <div className="arena-heading"><span>CUSTOMAOV / 5V5</span><h2>{title}</h2></div>
@@ -82,6 +83,6 @@ export function RoomStage({ title, phase, score, live, blue, red, waiting, serie
           <button type="button" onClick={() => dialog.current?.close()}><X size={16}/> Thoát</button>
         </div>
       </div>}
-    </dialog>
+    </dialog>}
   </>
 }

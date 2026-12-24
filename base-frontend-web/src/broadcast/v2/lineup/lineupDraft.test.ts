@@ -250,6 +250,6 @@ describe('lineupDraft', () => {
       winner: 'a',
     })
     expect(FIXTURE_MATCHES.length).toBeGreaterThanOrEqual(4)
-    expect(getHeroArt('Heino').portrait).toBeNull()
+    expect(getHeroArt('Unknown').portrait).toBeNull()
   })
 })

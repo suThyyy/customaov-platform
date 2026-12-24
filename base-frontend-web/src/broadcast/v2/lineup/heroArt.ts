@@ -1,3 +1,4 @@
+import skinNames from '../../../../asset/heroes/names.json'
 import { normalizeHeroKey } from './heroSearch'
 
 export interface HeroArt {
@@ -68,27 +69,20 @@ const skinGlob = import.meta.glob<string>(
 )
 
 const portraitGlob = import.meta.glob<string>(
-  [
-    '../../../../asset/reference/*.{jpg,png}',
-    '!../../../../asset/reference/*-splash.*',
-    '!../../../../asset/reference/gear*.png',
-  ],
-  { eager: true, query: '?url', import: 'default' },
+  '../../../../asset/heroes/portraits/*.webp',
+  { eager: true, query: '?url&no-inline', import: 'default' },
 )
 
 const splashGlob = import.meta.glob<string>(
-  ['../../../../asset/reference/*-splash.{jpg,png}'],
-  { eager: true, query: '?url', import: 'default' },
+  '../../../../asset/heroes/splashes/*.webp',
+  { eager: true, query: '?url&no-inline', import: 'default' },
 )
 
-function indexAssets(glob: Record<string, string>, stripSplash: boolean): Map<string, string> {
+function indexAssets(glob: Record<string, string>): Map<string, string> {
   const map = new Map<string, string>()
-  for (const [filePath, url] of Object.entries(glob)) {
-    const fileName = filePath.split('/').pop() ?? ''
-    const baseName = fileName.replace(/\.[^.]+$/, '')
-    const rawKey = stripSplash ? baseName.replace(/-splash$/i, '') : baseName
-    const key = normalizeHeroKey(rawKey)
-    if (key) map.set(key, url)
+  for (const [path, url] of Object.entries(glob)) {
+    const id = path.slice(path.lastIndexOf('/') + 1, -'.webp'.length)
+    map.set(normalizeHeroKey(id), url)
   }
   return map
 }
@@ -112,8 +106,18 @@ function indexSkins(glob: Record<string, string>): Map<string, { src: string; sk
 }
 
 const skinsByKey = indexSkins(skinGlob)
-const portraitsByKey = indexAssets(portraitGlob, false)
-const splashesByKey = indexAssets(splashGlob, true)
+const portraitsByKey = indexAssets(portraitGlob)
+const splashesByKey = indexAssets(splashGlob)
+const namesByKey = new Map(Object.entries(skinNames).map(([id, name]) => [normalizeHeroKey(id), name]))
+
+// Hai dạng Flowborn có chân dung riêng và cùng một tranh trên Garena.
+const mage = portraitsByKey.get('flowborn2')
+if (mage) portraitsByKey.set('flowbornphapsu', mage)
+const shared = splashesByKey.get('flowborn')
+if (shared) {
+  splashesByKey.set('flowborn2', shared)
+  splashesByKey.set('flowbornphapsu', shared)
+}
 
 export function getHeroPortrait(heroName: string | null | undefined): string | null {
   if (!heroName) return null
@@ -128,7 +132,8 @@ export function getHeroSplash(heroName: string | null | undefined): string | nul
 
 export function getHeroSkinName(heroName: string | null | undefined): string | null {
   if (!heroName) return null
-  return skinsByKey.get(normalizeHeroKey(heroName))?.skinName ?? null
+  const key = normalizeHeroKey(heroName)
+  return skinsByKey.get(key)?.skinName ?? namesByKey.get(key) ?? null
 }
 
 export function getHeroStage(heroName: string | null | undefined): HeroStage | null {

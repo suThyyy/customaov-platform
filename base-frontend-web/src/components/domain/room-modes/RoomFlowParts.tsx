@@ -1,6 +1,7 @@
 import { useState, type DragEvent, type ReactNode } from 'react'
 import { MoreVertical } from 'lucide-react'
 import { RankName } from '../RankName'
+import { chibi } from '../../../presentation/model'
 import { Avatar, Badge } from '../../ui/primitives'
 import { cn } from '../../../lib/cn'
 import { RANK_GROUPS, rankGroupOf, rankLabel, TIER_META } from '../../../features/quick-team/model'
@@ -11,9 +12,9 @@ export const card = 'min-w-0 rounded-card border border-line bg-surface p-4 md:p
 export const stickyBar = 'max-md:sticky max-md:bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom)+8px)] max-md:z-10 max-md:border-line-strong max-md:bg-surface-2 max-md:p-3 max-md:shadow-[0_-8px_24px_rgb(0_0_0/0.45)]'
 const pick = (on: boolean) => cn('grid min-w-0 gap-1 rounded-btn border p-3 text-left transition-colors', on ? 'border-gold bg-gold-tint' : 'border-line-strong bg-surface-2 hover:bg-surface-3')
 
-const STEPS = [['Cấu hình', 'Thể thức, mức độ'], ['Chia đội', 'Đủ 10 người, chia 5v5'], ['Đang đấu', 'Đội hình đã chốt'], ['Kết quả', 'Lưu kết quả, chơi tiếp']]
+const STEPS = [['Chia đội', 'Đủ 10 người, chia 5v5'], ['Đang đấu', 'Đội hình đã chốt'], ['Kết quả', 'Lưu kết quả, chơi tiếp']]
 export function StepBar({ active }: { active: number | null }) {
-  return <ol aria-label="Tiến trình phòng" className="grid grid-cols-4 gap-2">
+  return <ol aria-label="Tiến trình phòng" className="grid grid-cols-3 gap-2">
     {STEPS.map(([label, sub], i) => {
       const done = active !== null && i < active, on = i === active
       return <li key={label} aria-current={on ? 'step' : undefined} className={cn('flex min-w-0 items-center gap-2 rounded-btn border px-2 py-2 md:px-3', on ? 'border-gold/60 bg-gold-tint' : 'border-line bg-surface')}>
@@ -46,11 +47,11 @@ export function SeriesPill({ blue, red, label }: { blue: number; red: number; la
   </span>
 }
 
-export interface Row { id: string; name: string; tags?: string[]; right?: ReactNode; me?: boolean; warn?: boolean; onOpen?: () => void; action?: ReactNode; menu?: ReactNode; position?: number }
+export interface Row { id: string; avatar?: string; name: string; tags?: string[]; right?: ReactNode; me?: boolean; warn?: boolean; onOpen?: () => void; action?: ReactNode; menu?: ReactNode; position?: number }
 export function PlayerRow({ row, slot, draggable, onDragStart, onDragOver, onDrop, dropTarget }: { row: Row; slot?: number; draggable?: boolean; onDragStart?: (event: DragEvent<HTMLElement>) => void; onDragOver?: (event: DragEvent<HTMLLIElement>) => void; onDrop?: (event: DragEvent<HTMLLIElement>) => void; dropTarget?: boolean }) {
   const body = <>
     {slot !== undefined && <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-btn bg-surface-3 text-xs font-bold text-fg-muted tabular-nums">{slot.toString().padStart(2, '0')}</span>}
-    <Avatar alt="" name={row.name} size={32} />
+    <Avatar alt="" src={row.avatar || chibi(row.id)} name={row.name} size={32} />
     <span className="min-w-0 flex-1 truncate text-sm font-semibold text-fg" title={row.name}>{row.name}</span>
     {row.tags?.map(t => <Badge key={t} tone={t === 'Bạn' || t === 'Chủ' ? 'gold-outline' : 'neutral'} className="shrink-0">{t}</Badge>)}
   </>

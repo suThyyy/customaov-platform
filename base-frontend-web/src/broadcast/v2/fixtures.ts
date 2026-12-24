@@ -42,7 +42,6 @@ const R4_MEMBERS: ControlMember[] = [
   { memberId: 'r4-b-5-sub', side: 'b', slot: 5, name: 'Dự Bị Một' },
 ]
 
-// Heino, Yorn, Zuka, Omen cố tình không có ảnh trong asset/reference để kiểm tra thẻ dự phòng.
 const R3_HEROES = [
   'Florentino', 'Nakroth', 'Điêu Thuyền', 'Violet', 'Alice',
   'Heino', 'Aoi', 'Krixi', 'Yorn', 'Thane',

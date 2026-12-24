@@ -4,6 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "assets:heroes": "node scripts/game-data/download-heroes.mjs",
     "build:shared": "npm run build --workspace @customaov/team-core && npm run build --workspace @customaov/contracts",
     "predev": "npm run build:shared",
     "dev": "vite",

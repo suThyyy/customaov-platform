@@ -15,7 +15,7 @@ interface FakeImage {
 }
 
 describe('heroArt', () => {
-  it('ưu tiên tranh trong asset/skins kèm điểm căn mặt, không có skin thì dùng asset/reference', () => {
+  it('ưu tiên tranh trong asset/skins kèm điểm căn mặt, không có skin thì dùng asset/heroes', () => {
     const flo = getHeroStage('Florentino')
     expect(flo).not.toBeNull()
     expect(flo?.src).toContain('16-Florentino-Hoa-Diem-Than-Long')
@@ -31,7 +31,8 @@ describe('heroArt', () => {
     expect(dieuThuyen).not.toBeNull()
     expect(dieuThuyen?.src).toContain('dieu-thuyen')
     expect(dieuThuyen?.position).toBe('50% 30%')
-    expect(getHeroArt('Điêu Thuyền').splash).toBeNull()
+    expect(getHeroArt('Điêu Thuyền').splash).toBe(dieuThuyen?.src)
+    expect(getHeroSkinName('Điêu Thuyền')).toBe('Nhật Nguyệt Thánh Linh')
 
     const tel = getHeroStage("Tel'Annas")
     expect(tel?.src).toContain('15-Tel-Annas-Thien-Vu-Than-Long')
@@ -39,9 +40,9 @@ describe('heroArt', () => {
   })
 
   it('trả về null khi tướng không có ảnh', () => {
-    expect(getHeroPortrait('Heino')).toBeNull()
-    expect(getHeroSplash('Heino')).toBeNull()
-    expect(getHeroStage('Heino')).toBeNull()
+    expect(getHeroPortrait('Unknown')).toBeNull()
+    expect(getHeroSplash('Unknown')).toBeNull()
+    expect(getHeroStage('Unknown')).toBeNull()
     expect(getHeroArt('Tướng Không Tồn Tại')).toEqual({ portrait: null, splash: null })
     expect(getHeroArt(null)).toEqual({ portrait: null, splash: null })
   })
@@ -56,7 +57,7 @@ describe('heroArt', () => {
         return img
       }
 
-      const promise = preloadHeroes(['Alice', 'Điêu Thuyền', 'Grakk', 'Heino'], 200, {
+      const promise = preloadHeroes(['Alice', 'Điêu Thuyền', 'Grakk', 'Unknown'], 200, {
         includeSplash: false,
         createImage,
       })
@@ -80,7 +81,7 @@ describe('heroArt', () => {
   })
 
   it('preloadHeroes hoàn thành ngay khi tất cả ảnh đã tải xong hoặc không có ảnh nào', async () => {
-    expect(await preloadHeroes(['Heino', 'Yorn'], 100)).toEqual({
+    expect(await preloadHeroes(['Unknown', 'Unknown 2'], 100)).toEqual({
       loaded: [],
       failed: [],
       timedOut: [],

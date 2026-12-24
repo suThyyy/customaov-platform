@@ -90,6 +90,13 @@ describe('Broadcast v2 app integration and feature flag', () => {
     expect(screen.queryByLabelText('Điều khiển trình chiếu OBS')).toBeNull()
   }, 15_000)
 
+  async function openAdvanced() {
+    expect(await screen.findByRole('button', { name: 'Trình chiếu' })).toBeTruthy()
+    expect(screen.queryByText(/Trình chiếu OBS/)).toBeNull()
+    fireEvent.click(screen.getByText('Streamer · Bật'))
+    fireEvent.click(screen.getByText(/Nâng cao · Quản lý nguồn OBS/))
+  }
+
   it('renders v1 Studio when VITE_BROADCAST_V2 is off', async () => {
     vi.stubEnv('VITE_BROADCAST_V2', '0')
     vi.doMock('../../../competition/useData', () => ({
@@ -117,6 +124,7 @@ describe('Broadcast v2 app integration and feature flag', () => {
       </MemoryRouter>,
     )
 
+    await openAdvanced()
     expect(await screen.findByText(/Trình chiếu OBS/)).toBeTruthy()
     expect(screen.queryByLabelText('Điều khiển trình chiếu OBS')).toBeNull()
   }, 15_000)
@@ -148,6 +156,7 @@ describe('Broadcast v2 app integration and feature flag', () => {
       </MemoryRouter>,
     )
 
+    await openAdvanced()
     const bar = await screen.findByRole('button', { name: /Trình chiếu OBS/ })
     expect(bar.getAttribute('aria-expanded')).toBe('false')
     expect(screen.queryByLabelText('Điều khiển trình chiếu OBS')).toBeNull()

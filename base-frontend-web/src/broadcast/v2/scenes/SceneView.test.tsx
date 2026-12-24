@@ -359,8 +359,8 @@ describe('SceneView', () => {
 
   it('falls back hero art from splash to portrait to name card, including on image load error', () => {
     expect(getSceneStage('Florentino')).not.toBeNull()
-    expect(getSceneStage('Capheny')).toBeNull()
-    expect(getSceneStage('Heino')).toBeNull()
+    expect(getSceneStage('Capheny')).not.toBeNull()
+    expect(getSceneStage('Heino')).not.toBeNull()
 
     const slots = makeLineupSlots(
       ['Florentino', 'Capheny', 'Heino', 'Violet', 'Zip'],
@@ -374,12 +374,14 @@ describe('SceneView', () => {
     // Card 0: Florentino -> splash img directly inside .obss-lc-art
     const floImg = cards[0].querySelector('.obss-lc-art > img.obss-art') as HTMLImageElement | null
     expect(floImg).not.toBeNull()
-    // Card 1: Capheny -> portrait fallback
-    expect(cards[1].querySelector('.obss-lc-art .obss-art--portrait img')).not.toBeNull()
-    // Card 2: Heino -> name card fallback
-    expect(cards[2].querySelector('.obss-lc-art .obss-art--name span')?.textContent).toBe('Heino')
-    // Card 7: Ngộ Không -> name card fallback
-    expect(cards[7].querySelector('.obss-lc-art .obss-art--name span')?.textContent).toBe('Ngộ Không')
+    for (const i of [1, 2, 7]) {
+      fireEvent.error(cards[i].querySelector('.obss-lc-art > img.obss-art')!)
+      const portrait = cards[i].querySelector('.obss-lc-art .obss-art--portrait img')
+      expect(portrait).not.toBeNull()
+      fireEvent.error(portrait!)
+    }
+    expect(cards[2].querySelector('.obss-art--name span')?.textContent).toBe('Heino')
+    expect(cards[7].querySelector('.obss-art--name span')?.textContent).toBe('Ngộ Không')
 
     // If a splash image fails at runtime, cascade splash -> portrait -> name card
     fireEvent.error(floImg!)

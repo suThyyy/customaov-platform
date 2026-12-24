@@ -4,12 +4,18 @@ import { openingEnabled, pendingContract } from './eligibility'
 import { Studio } from '../broadcast/Broadcast'
 import { BROADCAST_V2_ENABLED } from '../broadcast/v2/flags'
 import type { BroadcastControlProviderProps } from '../broadcast/v2/control/BroadcastControl'
-import { useOptionalBroadcastControl, type RoomStep } from '../broadcast/v2/control/broadcastControlContext'
+import { Presentation } from '../presentation/Presentation'
+import { Advanced } from '../presentation/Advanced'
+import { useStreamer } from '../presentation/Privacy'
+import { tournamentFeed } from '../presentation/model'
+import '../components/domain/room-modes/roomV3.css'
+import { type RoomStep } from '../broadcast/v2/control/broadcastControlContext'
 import { buildTournamentBroadcastSource } from '../broadcast/v2/control/sourceAdapters'
 
 const ControlPanelV2 = lazy(() =>
   import('../broadcast/v2/control/ControlPanel').then((m) => ({ default: m.ControlPanel })),
 )
+const LineupAirButton = lazy(()=>broadcastControl().then(m=>({default:m.LineupAirButton})))
 const broadcastControl = () => import('../broadcast/v2/control/BroadcastControl')
 // Phần OBS tải lỗi thì phòng vẫn phải chạy.
 const BroadcastProvider = lazy(() =>
@@ -18,17 +24,13 @@ const BroadcastProvider = lazy(() =>
     () => ({ default: ({ children }: BroadcastControlProviderProps) => <>{children}</> }),
   ),
 )
-const LineupAirButton = lazy(() => broadcastControl().then((m) => ({ default: m.LineupAirButton })))
-const LineupPreviewButton = lazy(() =>
-  import('../broadcast/v2/control/LineupPreviewButton').then((m) => ({ default: m.LineupPreviewButton })),
-)
 import { RoomStage } from '../components/domain/RoomStage'
 import { matchLabel } from './types'
 import { heroesRoomV2 } from '../api/roomModes'
 import type { GameLane, Side } from '../api/supabase/series'
 import { LANES } from '../components/domain/room-modes/roomFlow'
 import { missingNames, QuickPick, type QuickPickPlayer, type QuickPickRow } from '../components/domain/quick-pick'
-import { useLineupAutosave, type LineupSaveResult, type LineupSaveState } from '../components/domain/quick-pick/useLineupAutosave'
+import { useLineupAutosave, type LineupSaveResult } from '../components/domain/quick-pick/useLineupAutosave'
 import { Modal } from '../components/ui/Modal'
 import { Crest, Loading, Member, Persona } from './Shared'
 import { useData, type Api } from './useData'
@@ -183,43 +185,9 @@ function lanesOfPreviousGame(g: Game, completed: Game[]): Record<string, GameLan
     }),
   )
 }
-function LineupActions({ r, t, g, rows, saveState }: {
-  r: Room; t: EventData; g: Game; rows: QuickPickRow[]; saveState: LineupSaveState
-}) {
-  const broadcast = useOptionalBroadcastControl()
-  const team = (side: Side) => ({
-    label: teamName(t, side === 'a' ? r.match.team_a : r.match.team_b),
-    wins: r.official_score[side],
-  })
-  return (
-    <Suspense fallback={null}>
-      {broadcast?.enabled && (
-        <LineupAirButton
-          disabledReason={
-            saveState === 'saving' ? 'Đang lưu khai báo' : saveState === 'error' ? 'Chưa lưu được khai báo' : null
-          }
-        />
-      )}
-      <LineupPreviewButton
-        players={g.roster.players.map((p) => {
-          const row = rows.find((x) => x.member_id === p.member_id)
-          return {
-            name: p.display_name,
-            side: p.team,
-            lane: row?.lane ?? null,
-            hero: row?.hero ?? null,
-          }
-        })}
-        teams={{ a: team('a'), b: team('b') }}
-        gameNumber={g.game.game_no}
-        bestOf={r.match.best_of}
-        eventLabel={t.name}
-        roundLabel={r.match.node_id.split(':').pop()}
-      />
-    </Suspense>
-  )
-}
-function LiveGame({ r, t, g, blocked, send, saveLineup, forfeit, focusLineup, onEntering }: {
+function LiveGame({ streamer, advanced, r, t, g, blocked, send, saveLineup, forfeit, focusLineup, onEntering }: {
+  streamer: boolean
+  advanced: ReactNode
   r: Room
   t: EventData
   g: Game
@@ -354,17 +322,22 @@ function LiveGame({ r, t, g, blocked, send, saveLineup, forfeit, focusLineup, on
             onRetry={retry}
             onChange={onChange}
             resetKey={g.game.id}
-            actions={<LineupActions r={r} t={t} g={g} rows={value} saveState={saveState} />}
           />
         </fieldset>
       </section>
+      {advanced && <Advanced>
+        {BROADCAST_V2_ENABLED && <Suspense fallback={null}>
+          <LineupAirButton disabledReason={saveState === 'saving' ? 'Đang lưu khai báo' : saveState === 'error' ? 'Chưa lưu được khai báo' : null}/>
+        </Suspense>}
+        {advanced}
+      </Advanced>}
       {r.can_manage && (
         <fieldset disabled={blocked || working || !openingEnabled} className="cup stack tournament-desk">
           <div className="stack match-live">
           <div className="line match-outcome">
             {forfeit}
             <form className="line" onSubmit={(e) => void submitResult(e)}>
-              <input name="match" placeholder="Mã trận (nếu có)" aria-label="Mã trận" />
+              <input type={streamer?'password':'text'} autoComplete="off" name="match" placeholder="Mã trận (nếu có)" aria-label="Mã trận" />
               <select
                 name="winner"
                 required
@@ -500,6 +473,7 @@ export function TournamentRoom() {
   // Tells the broadcast provider that a step change came from this tab, not from polling.
   const hostAction = useRef(0)
   const [enteringGame, setEnteringGame] = useState<string | null>(null)
+  const [streamer, streamerToggle] = useStreamer()
   const [preparedAfter, setPreparedAfter] = useState(-1)
   useEffect(() => {
     actorId.current = actor
@@ -588,6 +562,12 @@ export function TournamentRoom() {
   const source = r.can_manage && BROADCAST_V2_ENABLED ? buildTournamentBroadcastSource(t, r) : null
   const target = { tournamentId: t.id }
   const live = g && r.can_read_games
+  const advanced = !streamer && r.can_manage && (source ? <Suspense fallback={null}>
+          <ControlPanelV2 key={t.id} target={target} initialRoomId={r.room_id} mockSource={source}
+            onEditLineup={live ? focusLineup : undefined}/>
+        </Suspense> : <Studio key={r.room_id} input={{room:r.room_id,title:t.name+' · '+m.node_id,bo:m.best_of,
+          game:g?.game.game_no??r.completed_games.length,blue:r.official_score.a,red:r.official_score.b,playing:!!g,
+          winner:g?null:r.completed_games.at(-1)?.game.winner,a:stageTeam('a'),b:stageTeam('b'),cup:t}}/>)
   const page = (
     <>
     <fieldset disabled={running>0||!openingEnabled} className="cup stack tournament-desk">
@@ -637,24 +617,10 @@ export function TournamentRoom() {
             ))}
         {t.champion_team_id && <b>🏆 Vô địch · {teamName(t, t.champion_team_id)}</b>}
       </header>
-      {r.can_manage && (
-        source ? (
-          <Suspense fallback={null}>
-            <ControlPanelV2
-              key={t.id}
-              target={target}
-              initialRoomId={r.room_id}
-              mockSource={source}
-              onEditLineup={live ? focusLineup : undefined}
-            />
-          </Suspense>
-        ) : (
-          <Studio key={r.room_id} input={{room:r.room_id,title:t.name+' · '+m.node_id,bo:m.best_of,
-            game:g?.game.game_no??r.completed_games.length,blue:r.official_score.a,red:r.official_score.b,playing:!!g,
-            winner:g?null:r.completed_games.at(-1)?.game.winner,a:stageTeam('a'),b:stageTeam('b'),cup:t}}/>
-        )
-      )}
-      <RoomStage title={t.name + ' · BO' + m.best_of}
+      {streamerToggle}
+      <RoomStage presentation={r.can_manage && r.can_read_games ?
+        <Presentation key={r.room_id} room={r.room_id} feed={tournamentFeed(r,stageTeam('a'),stageTeam('b'),
+          m.node_id === t.graph?.final ? t.champion_team_id : null, preparedAfter === r.completed_games.length)}/> : null} title={t.name + ' · BO' + m.best_of}
         phase={matchLabel({ ...m, room_phase: r.phase })} live={r.phase === 'IN_GAME' && !m.finalized_at}
         seriesLabel={`BO${m.best_of}` + (g ? ' · Ván ' + g.game.game_no : '')}
         score={r.official_score.a + ' – ' + r.official_score.b} blue={stageTeam('a')} red={stageTeam('b')} />
@@ -688,7 +654,7 @@ export function TournamentRoom() {
           </div>
         </details>
       )}
-      {live && (
+      {!streamer && live && (
         <div key={g.game.id} className="stack match-live">
           <div className="line lobby-tools">
           <h2>Ván {g.game.game_no}</h2>
@@ -718,9 +684,10 @@ export function TournamentRoom() {
           </div>
         </div>
       )}
+      {!live && advanced && <Advanced>{advanced}</Advanced>}
     </fieldset>
     {live && (
-      <LiveGame
+      <LiveGame streamer={streamer} advanced={advanced}
         key={g.game.id}
         r={r}
         t={t}

@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { commandRoomV2 } from '../../../api/roomModes'
+import { commandRoomV2, createRoomV2, readRoomV2 } from '../../../api/roomModes'
 import type { RoomV2Action } from '../../../api/roomModesTypes'
 import { fillResult, HEROES, HOST, liveRoom, openRoom, pick, signIn } from './roomConsoleTestKit'
 
@@ -16,6 +16,42 @@ const status = () => document.querySelector('.qp-status')?.textContent
 
 beforeEach(() => { localStorage.clear(); sessionStorage.clear(); signIn('admin') })
 afterEach(() => { cleanup(); command.mockReset(); command.mockImplementation(real.commandRoomV2) })
+
+it('edits room settings from the header and discards changes on dismiss', async () => {
+  const id = await createRoomV2(HOST, { name: 'Phòng thử', roomMode: 'NORMAL', bestOf: null, access: 'private', playStyle: 'fun', splitTool: 'random' }, crypto.randomUUID())
+  openRoom(id)
+  const gear = await screen.findByRole('button', { name: 'Cấu hình phòng' })
+  expect(gear.closest('header')?.textContent).toContain('Từng ván · Vui vẻ')
+  expect(screen.queryByText('Cấu hình')).toBeNull()
+  expect(screen.queryByLabelText('Quyền riêng tư')).toBeNull()
+  fireEvent.click(gear)
+  fireEvent.click(screen.getByRole('radio', { name: 'Công khai' }))
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(sent('visibility')).toHaveLength(0)
+  fireEvent.click(gear)
+  const modal = within(screen.getByRole('dialog', { name: 'Cấu hình phòng' }))
+  expect(modal.getByRole('radio', { name: 'Riêng tư' }).getAttribute('aria-checked')).toBe('true')
+  for (const name of [/^BO3/, /^Nghiêm túc/, /^Công khai/]) fireEvent.click(modal.getByRole('radio', { name }))
+  fireEvent.click(modal.getByRole('button', { name: 'Lưu cấu hình' }))
+  await screen.findByText('BO3 · Nghiêm túc')
+  expect((await readRoomV2(id)).room).toMatchObject({ visibility: 'public', best_of: 3, play_style: 'tryhard' })
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+it('keeps the running game intact when changing visibility', async () => {
+  const room = await liveRoom()
+  const game = await room.game()
+  openRoom(room.id)
+  fireEvent.click(await screen.findByRole('button', { name: 'Cấu hình phòng' }))
+  const modal = within(screen.getByRole('dialog', { name: 'Cấu hình phòng' }))
+  expect(modal.queryByRole('radiogroup', { name: 'Thể thức' })).toBeNull()
+  expect(modal.queryByRole('radiogroup', { name: 'Mức độ' })).toBeNull()
+  fireEvent.click(modal.getByRole('radio', { name: 'Công khai' }))
+  fireEvent.click(modal.getByRole('button', { name: 'Lưu cấu hình' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect((await room.state()).room.visibility).toBe('public')
+  expect(await room.game()).toEqual(game)
+})
 
 it('saves ten fast picks in few commands, without a toast', async () => {
   const room = await liveRoom(); command.mockClear(); openRoom(room.id)
@@ -65,6 +101,7 @@ it('retries a version conflict once with the new version and a new command id', 
 
 it('saves the pending pick before sending the lobby ID, so they do not compete for a version', async () => {
   const room = await liveRoom(); openRoom(room.id); await pick('Yorn'); command.mockClear()
+  fireEvent.click(screen.getByRole('button', {name:'Streamer · Bật'}))
   fireEvent.change(screen.getByLabelText('ID phòng trong game'), { target: { value: '482913' } })
   fireEvent.click(screen.getByRole('button', { name: 'Gửi ID' }))
   await screen.findByText('Đã lưu ID phòng trong game.')
@@ -79,7 +116,8 @@ it.each([['player', 'user'], ['guest', null]] as const)('shows the lineup read-o
   await screen.findByText('10/10 đã xếp')
   expect(screen.queryByLabelText('Tìm tướng')).toBeNull()
   for (const name of ['Xóa hết', 'Tướng ngẫu nhiên', 'Nhập kết quả']) expect(screen.queryByRole('button', { name })).toBeNull()
-  expect(await screen.findByRole('button', { name: 'Xem đội hình' }, { timeout: 5000 })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Trình chiếu' })).toBeNull()
+  expect(document.querySelectorAll('.qp-card')).toHaveLength(10)
 })
 
 it('keeps the lane of the previous game in a series', async () => {
@@ -175,7 +213,11 @@ it('asks before random heroes replace a declaration', async () => {
   const dialog = within(await screen.findByRole('dialog'))
   fireEvent.click(dialog.getByRole('button', { name: 'Hủy' }))
   expect(JSON.stringify((await room.game()).assignments)).toBe(before)
+  expect(screen.queryByLabelText('Tìm tướng')).toBeNull()
+  fireEvent.click(document.querySelector('button.qp-card')!)
+  expect(screen.getByLabelText('Tìm tướng')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Xóa hết' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Xác nhận xóa' }))
   await screen.findByText('0/10 đã xếp')
   expect((await room.game()).assignments).toEqual([])
 })
