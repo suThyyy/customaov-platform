@@ -22,7 +22,7 @@ Mục tiêu: Phòng chờ, Cấm chọn, Đội hình, Kết quả và Hiện ga
 ## Đợt 1 — song song
 
 - [x] **OBS-M1 Mock** (Opus 5.5): bản 1 Owner từ chối 24/12 vì xấu, không đúng theme, layout, asset. Bản 2 theo Thiên Quang, `asset/frames` O01–O09 và M08: Owner "tạm ok" 24/12, yêu cầu thêm Khung thi đấu cho Cấm chọn (OBS-M3).
-- [x] **OBS-B1 Backend** (Sol 6): migration 27 và test, nhánh `suThyyy/obs-backend` của repo `customAOV`. Chưa apply Supabase. CHECK: test:broadcast-v2 đạt @14007ce, npm test 47/47 @a877079.
+- [x] **OBS-B1 Backend** (Sol 6): migration 27 và test, nhánh `suThyyy/obs-backend` của repo `customAOV`. Đã apply Supabase thật 2026-12-24 (@8cd8a6f): preflight READY, postflight 16/16 DONE, md5 11/11 hàm khớp. CHECK: test:broadcast-v2 đạt @14007ce, npm test 47/47 @a877079.
 - [x] **OBS-F1 Nền frontend** (Hydrogen): lõi đồng bộ, `/overlay`, adapter; hiển thị tạm bằng `ScenePlaceholder`.
 - [x] **OBS-F2 Đội hình và dữ liệu mẫu** (Neon).
 - [x] **OBS-R1 Soi contract** (Astra 6.3).
@@ -47,7 +47,7 @@ Test `team-core` và `contracts` xóa `dist`: đừng chạy cùng lúc với ts
 ## Góp ý của Owner sau khi xem giao diện thật (24/12)
 
 - [x] Cấm chọn: 4 lượt cấm mỗi đội, nền một ảnh, bỏ khung vuông ở giữa.
-- [x] Cảnh mới **Trong trận** (`IN_GAME`): hai tướng lao vào, tên hai đội, rồi thu thành thanh tỷ số trên và dải dưới. Migration 27 (chưa apply) đã thêm cảnh này.
+- [x] Cảnh mới **Trong trận** (`IN_GAME`): hai tướng lao vào, tên hai đội, rồi thu thành thanh tỷ số trên và dải dưới. Migration 27 (đã apply 2026-12-24) đã thêm cảnh này.
 - [x] Sửa CSS trang giải (`.cup`) làm chữ nút Phát và tên đội trong ô xem trước bị vàng.
 
 CHECK: tsc 0 lỗi, eslint 0 lỗi và 2 cảnh báo cũ, vitest 74 file 626 test đạt, build mock đạt, E2E 8/8. Backend: `npm test` 47/47 và `test:broadcast-v2` đạt.
@@ -59,5 +59,5 @@ CHECK: tsc 0 lỗi, eslint 0 lỗi và 2 cảnh báo cũ, vitest 74 file 626 tes
 
 ## Cần Owner
 
-- [ ] Duyệt giao diện thật. [ ] Chọn cách bổ sung ảnh tướng. [ ] Cho apply migration 27 lên Supabase. [ ] Cho push và mở PR.
+- [ ] Duyệt giao diện thật. [ ] Chọn cách bổ sung ảnh tướng. [x] Cho apply migration 27 lên Supabase (xong 2026-12-24). [ ] Cho push và mở PR.
 - [ ] Thử OBS Studio thật, kèm ảnh chụp màn cấm chọn và bảng kết quả từ máy streamer để căn khung.
