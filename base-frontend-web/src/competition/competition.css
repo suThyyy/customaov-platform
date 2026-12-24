@@ -259,3 +259,23 @@
     transition: none !important;
   }
 }
+
+/* The lineup picker sits between two .cup blocks, so the shared .cup button and heading rules never reach it. */
+.tournament-lineup {
+  min-width: 0;
+  scroll-margin-top: calc(var(--header-h, 4rem) + 1rem);
+}
+.tournament-lineup:focus {
+  outline: none;
+}
+.tournament-lineup:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 4px;
+  border-radius: var(--radius-card, 1rem);
+}
+.tournament-desk:empty {
+  display: none;
+}
+.cup .result-notice {
+  color: var(--color-danger);
+}
