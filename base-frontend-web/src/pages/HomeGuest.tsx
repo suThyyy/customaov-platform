@@ -36,9 +36,9 @@ import { SampleDataBadge } from '../components/ui/SampleDataBadge'
 
 const INTENTS: LoginIntent[] = ['login', 'register', 'start']
 const COMMUNITY_HIGHLIGHTS = [
-  'Hẹn kèo theo lịch và tự mở phòng khi tới giờ.',
-  'Tạo nhóm chơi riêng, quản lý thành viên và bảng xếp hạng.',
-  'Tổ chức giải đấu, duyệt đội và cập nhật sơ đồ thi đấu trực tiếp.',
+  'Xem lịch kèo của nhóm và đăng ký tham gia trước.',
+  'Theo dõi bảng xếp hạng của từng nhóm.',
+  'Đăng ký đội dự giải và xem sơ đồ thi đấu.',
 ]
 
 const STEPS = [
@@ -297,7 +297,7 @@ function CommunitySection() {
                     Tham gia cộng đồng &amp; giải đấu
                   </p>
                   <p className="max-w-[60ch] text-sm leading-relaxed text-fg-muted">
-                    Tìm nhóm chơi hợp lịch, đăng ký kèo trước và theo dõi các giải đấu do cộng đồng tự tổ chức.
+                    Tìm nhóm chơi hợp lịch, đăng ký kèo trước và theo dõi các giải đấu do cộng đồng tổ chức.
                   </p>
                   <ul className="flex flex-col gap-3 text-sm text-fg/90">
                     {COMMUNITY_HIGHLIGHTS.map((item) => (
