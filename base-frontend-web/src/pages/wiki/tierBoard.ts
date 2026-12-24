@@ -1,3 +1,4 @@
+/** `heroes` holds item ids on the item board. */
 export interface Tier { id: string; label: string; color: string; heroes: string[] }
 export interface Board { title: string; tiers: Tier[] }
 export interface Drop { tier: string | null; index: number }
@@ -5,10 +6,9 @@ export interface Drop { tier: string | null; index: number }
 export const COLORS = ['#ff7f7f', '#ffbf7f', '#ffef7f', '#8ff08f', '#7fd4ff', '#a9b8ff', '#e0a3ff', '#ffa3cf', '#d5dde8'] as const
 export const MAX_TIERS = 12, MAX_TITLE = 60, MAX_LABEL = 20
 const DEFAULT_TITLE = 'Tier List của tôi'
-const KEY = 'customaov.tier-list.v1'
 
-export const emptyBoard = (): Board => ({
-  title: DEFAULT_TITLE,
+export const emptyBoard = (title = DEFAULT_TITLE): Board => ({
+  title,
   tiers: ['S', 'A', 'B', 'C', 'D'].map((label, i) => ({ id: `t${i}`, label, color: COLORS[i], heroes: [] })),
 })
 export const placedCount = (board: Board) => board.tiers.reduce((sum, tier) => sum + tier.heroes.length, 0)
@@ -81,11 +81,11 @@ export function decodeBoard(hash: string, known: ReadonlySet<string>): Board | n
   }, known)
 }
 
-export function loadBoard(known: ReadonlySet<string>): Board {
-  try { return clean(JSON.parse(localStorage.getItem(KEY) ?? 'null'), known) ?? emptyBoard() } catch { return emptyBoard() }
+export function loadBoard(key: string, known: ReadonlySet<string>, title?: string): Board {
+  try { return clean(JSON.parse(localStorage.getItem(key) ?? 'null'), known) ?? emptyBoard(title) } catch { return emptyBoard(title) }
 }
-export function saveBoard(board: Board): boolean {
-  try { localStorage.setItem(KEY, JSON.stringify(board)); return true } catch { return false }
+export function saveBoard(key: string, board: Board): boolean {
+  try { localStorage.setItem(key, JSON.stringify(board)); return true } catch { return false }
 }
 
 export interface History { past: Board[]; now: Board; next: Board[] }

@@ -43,7 +43,7 @@ describe('bảng Tier List', () => {
     let state: History = { past: [], now: start, next: [] }
     state = historyReducer(state, { type: 'set', change: board => ({ ...board }) })
     expect(state.past).toHaveLength(0)
-    state = historyReducer(state, { type: 'set', change: emptyBoard })
+    state = historyReducer(state, { type: 'set', change: () => emptyBoard() })
     state = historyReducer(state, { type: 'undo' })
     expect(rows(state.now)[0]).toBe('abcd')
     state = historyReducer(state, { type: 'redo' })

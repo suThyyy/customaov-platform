@@ -21,7 +21,7 @@ export function Footer() {
         ...(canOrganize && settings.room ? [{ label: 'Tạo phòng custom', to: '/rooms/new' }] : settings.quick ? [{ label: 'Chia đội nhanh', to: '/quick-team' }] : []),
         { label: 'Giải đấu cộng đồng', to: '/tournaments' },
         { label: 'Bách khoa Liên Quân', to: '/wiki/heroes' },
-        { label: 'Tier List tướng', to: '/wiki/tier-list' },
+        { label: 'Tier List', to: '/wiki/tier-list' },
         { label: 'Câu chuyện CustomAOV', to: '/gioi-thieu' },
         { label: 'Hồ sơ người chơi', to: loggedIn ? '/profile' : loginHref('login', '/profile') },
       ],

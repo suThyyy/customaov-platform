@@ -104,7 +104,7 @@ async function desktop() {
   await hero(page, c).click(); await hero(page, d).click();
   await drag(c, ...await middle(row(page, 't3')));
   verify((await board(page))[3], [c, d], 'Dragging one picked hero moves all of them');
-  await drag(d, ...await middle(pool(page)));
+  await drag(d, ...await middle(pool(page).locator('[data-hero]').first()));
   verify((await board(page))[3], [c], 'Drag back to the pool');
 
   await page.getByRole('button', { name: 'Sửa hàng S' }).click();
@@ -132,8 +132,36 @@ async function desktop() {
 
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Tải ảnh' }).click()]);
   const png = readFileSync(await file.path());
-  verify([png.readUInt32BE(16), file.suggestedFilename()], [2400, 'tier-list.png'], 'PNG download');
+  verify([png.readUInt32BE(16), file.suggestedFilename()], [2400, 'tier-list-tuong.png'], 'PNG download');
   if (shots) writeFileSync(`${shots}/t05-export.png`, png);
+
+  const heroBoard = await board(page);
+  await page.getByRole('link', { name: 'Trang bị', exact: true }).last().click();
+  await page.getByRole('heading', { level: 1, name: 'Tier List trang bị' }).waitFor();
+  await pool(page).locator('[data-hero]').first().waitFor();
+  const itemIds = await pool(page).locator('[data-hero]').evaluateAll(nodes => nodes.map(n => n.dataset.hero));
+  await page.getByRole('radio', { name: 'Mọi cấp' }).or(page.getByRole('button', { name: 'Mọi cấp' })).first().click();
+  verify([await pool(page).locator('[data-hero]').count(), itemIds.length < 112], [112, true], 'Items start at level III, all levels are available');
+  const items = () => page.evaluate(() => JSON.parse(localStorage.getItem('customaov.tier-list.items.v1')).tiers.map(t => t.heroes));
+  await drag(itemIds[0], ...await middle(row(page, 't0')));
+  for (const id of itemIds.slice(1, 6)) await hero(page, id).click();
+  await page.getByRole('button', { name: 'Xếp vào hàng A' }).click();
+  verify([(await items())[0], (await items())[1]], [[itemIds[0]], itemIds.slice(1, 6)], 'Items are placed by drag and by selection');
+  verify(await board(page), heroBoard, 'The item board leaves the hero board alone');
+  await page.waitForLoadState('networkidle');
+  verify(await brokenImages(page), [], 'Item pictures load');
+  await shoot(page, 't07-items');
+  const [itemFile] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Tải ảnh' }).click()]);
+  verify(itemFile.suggestedFilename(), 'tier-list-trang-bi.png', 'Item PNG download');
+  if (shots) writeFileSync(`${shots}/t08-items-export.png`, readFileSync(await itemFile.path()));
+  await page.getByRole('button', { name: 'Sao chép link' }).click();
+  const itemLink = await page.evaluate(() => navigator.clipboard.readText());
+  const guest = await open();
+  await go(guest, itemLink);
+  await guest.getByText('Bạn đang xem bảng được chia sẻ.').waitFor();
+  verify(await guest.locator('main section li').count(), 6, 'A shared item board opens');
+  await page.getByRole('link', { name: 'Tướng', exact: true }).last().click();
+  await page.getByRole('heading', { level: 1, name: 'Tier List tướng' }).waitFor();
 
   await page.getByRole('button', { name: 'Sao chép link' }).click();
   const link = await page.evaluate(() => navigator.clipboard.readText());

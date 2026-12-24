@@ -18,10 +18,19 @@ function fit(ctx: CanvasRenderingContext2D, text: string, width: number) {
   return `${short.trimEnd()}…`
 }
 
-export async function drawBoard(board: Board, hero: (id: string) => { name: string; portrait: string | null }): Promise<Blob> {
+/** Item names are long: up to two lines, then an ellipsis. */
+function twoLines(ctx: CanvasRenderingContext2D, text: string, width: number): string[] {
+  if (ctx.measureText(text).width <= width) return [text]
+  const words = text.split(' ')
+  let count = 1
+  while (count < words.length - 1 && ctx.measureText(words.slice(0, count + 1).join(' ')).width <= width) count++
+  return [words.slice(0, count).join(' '), words.slice(count).join(' ')].filter(Boolean).map(line => fit(ctx, line, width))
+}
+
+export async function drawBoard(board: Board, entry: (id: string) => { name: string; image: string | null }): Promise<Blob> {
   const ids = board.tiers.flatMap(tier => tier.heroes)
   const [images] = await Promise.all([
-    Promise.all(ids.map(async id => { const src = hero(id).portrait; return [id, src ? await load(src) : null] as const })).then(rows => new Map(rows)),
+    Promise.all(ids.map(async id => { const src = entry(id).image; return [id, src ? await load(src) : null] as const })).then(rows => new Map(rows)),
     // Canvas does not wait for web fonts by itself.
     Promise.all(['italic 700 40px "Barlow Condensed"', '700 13px Inter', '400 13px Inter'].map(font => document.fonts.load(font, 'Tiếng Việt'))).catch(() => undefined),
   ])
@@ -65,16 +74,17 @@ export async function drawBoard(board: Board, hero: (id: string) => { name: stri
         ctx.fillRect(x, top, TILE, TILE)
       }
       ctx.fillStyle = 'rgb(7 19 36 / 0.82)'
-      ctx.fillRect(x, top + TILE - 20, TILE, 20)
-      ctx.fillStyle = '#f4faff'
       ctx.font = '700 12px Inter, sans-serif'
-      ctx.fillText(fit(ctx, hero(id).name, TILE - 6), x + TILE / 2, top + TILE - 9)
+      const lines = twoLines(ctx, entry(id).name, TILE - 6), strip = lines.length * 14 + 6
+      ctx.fillRect(x, top + TILE - strip, TILE, strip)
+      ctx.fillStyle = '#f4faff'
+      lines.forEach((line, n) => ctx.fillText(line, x + TILE / 2, top + TILE - strip + 11 + n * 14))
     })
     ctx.textAlign = 'left'
     y += h + 4
   })
   ctx.fillStyle = '#afc8e1'
   ctx.font = '400 13px Inter, sans-serif'
-  ctx.fillText(`customAOV · ${new Date().toLocaleDateString('vi-VN')} · Hình ảnh tướng thuộc Garena`, PAD, height - 24)
+  ctx.fillText(`customAOV · ${new Date().toLocaleDateString('vi-VN')} · Hình ảnh game thuộc Garena`, PAD, height - 24)
   return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(Error('Export failed')), 'image/png'))
 }

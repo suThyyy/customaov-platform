@@ -1,57 +1,51 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowDown, ArrowUp, Download, Link2, Pencil, Plus, Redo2, RotateCcw, Trash2, Undo2 } from 'lucide-react'
-import { searchHeroes } from '../../broadcast/v2/lineup/heroSearch'
-import { getHeroPortrait } from '../../broadcast/v2/lineup/heroArt'
 import { Button, IconButton } from '../../components/ui/Button'
 import { FilterChips } from '../../components/ui/FilterChips'
 import { Modal } from '../../components/ui/Modal'
 import { useToast } from '../../context/AppContext'
-import { HEROES, type HeroRole, type HeroSummary } from '../../game-data'
 import { cn } from '../../lib/cn'
-import { HERO_ROLES, inputClass } from './shared'
+import { inputClass } from './shared'
 import { WikiPage } from './WikiPage'
 import {
   addTier, COLORS, decodeBoard, editTier, emptyBoard, encodeBoard, historyReducer, loadBoard, MAX_LABEL, MAX_TIERS, MAX_TITLE,
   moveHeroes, placedCount, removeTier, saveBoard, shiftTier, type Board, type Drop, type Tier,
 } from './tierBoard'
 import { drawBoard } from './tierImage'
+import { TIER_KINDS, type Entry, type TierKind } from './tierKinds'
 import { useHeroDrag } from './useHeroDrag'
 
-const BY_ID = new Map(HEROES.map(hero => [hero.id, hero]))
-const BY_NAME = new Map(HEROES.map(hero => [hero.name, hero]))
-const KNOWN: ReadonlySet<string> = new Set(BY_ID.keys())
-const heroInfo = (id: string) => ({ name: BY_ID.get(id)!.name, portrait: getHeroPortrait(BY_ID.get(id)!.name) })
+type Lookup = ReadonlyMap<string, Entry>
 const tierName = (tier: Tier) => tier.label.trim() || 'không tên'
 
-function Portrait({ hero }: { hero: HeroSummary }) {
-  const src = getHeroPortrait(hero.name)
+function Portrait({ entry }: { entry: Entry }) {
   return <>
-    {src && <img src={src} alt="" width={72} height={72} loading="lazy" decoding="async" draggable={false} className="absolute inset-0 size-full object-cover" />}
-    <span className="absolute inset-x-0 bottom-0 truncate bg-black/75 px-1 text-center text-xs text-white">{hero.name}</span>
+    {entry.image && <img src={entry.image} alt="" width={72} height={72} loading="lazy" decoding="async" draggable={false} className="absolute inset-0 size-full object-cover" />}
+    <span className="absolute inset-x-0 bottom-0 line-clamp-2 bg-black/75 px-0.5 text-center text-xs leading-tight text-white">{entry.name}</span>
   </>
 }
 
-function HeroTile({ hero, picked, moving, mark, where, onPick }: {
-  hero: HeroSummary; picked: boolean; moving: boolean; mark?: 'before' | 'after'; where: string; onPick: () => void
+function EntryTile({ entry, picked, moving, mark, where, onPick }: {
+  entry: Entry; picked: boolean; moving: boolean; mark?: 'before' | 'after'; where: string; onPick: () => void
 }) {
-  return <button type="button" data-hero={hero.id} aria-pressed={picked} aria-label={`${hero.name}, ${where}`} title={hero.name} onClick={onPick}
+  return <button type="button" data-hero={entry.id} aria-pressed={picked} aria-label={`${entry.name}, ${where}`} title={entry.name} onClick={onPick}
     onContextMenu={e => e.preventDefault()}
     className={cn('relative size-16 shrink-0 cursor-grab overflow-hidden rounded-btn bg-surface-3 select-none [-webkit-touch-callout:none] sm:size-[72px]',
       picked && 'ring-3 ring-gold', moving && 'opacity-35',
       mark === 'before' && 'shadow-[-4px_0_0_0_var(--color-gold)]', mark === 'after' && 'shadow-[4px_0_0_0_var(--color-gold)]')}>
-    <Portrait hero={hero} />
+    <Portrait entry={entry} />
   </button>
 }
 
 /** Read-only board, for a link someone shared. */
-function SharedBoard({ board }: { board: Board }) {
+function SharedBoard({ board, byId }: { board: Board; byId: Lookup }) {
   return <section aria-label={board.title} className="grid gap-1">
     <h2 className="mb-2 text-lg font-semibold break-words">{board.title}</h2>
     {board.tiers.map(tier => <div key={tier.id} className="flex min-h-20 overflow-hidden rounded-btn bg-surface">
       <strong style={{ backgroundColor: tier.color }} className="grid w-16 shrink-0 place-items-center p-1 text-center text-base break-words text-gold-ink sm:w-24">{tier.label}</strong>
       <ul className="flex min-w-0 flex-1 flex-wrap content-start gap-1.5 p-1.5">
-        {tier.heroes.map(id => <li key={id} className="relative size-16 overflow-hidden rounded-btn bg-surface-3 sm:size-[72px]"><Portrait hero={BY_ID.get(id)!} /></li>)}
+        {tier.heroes.map(id => <li key={id} className="relative size-16 overflow-hidden rounded-btn bg-surface-3 sm:size-[72px]"><Portrait entry={byId.get(id)!} /></li>)}
       </ul>
     </div>)}
   </section>
@@ -79,12 +73,14 @@ function TierEditor({ tier, first, last, only, onChange, onShift, onRemove }: {
   </form>
 }
 
-function Editor({ board, dispatch, canUndo, canRedo }: {
-  board: Board; dispatch: (action: Parameters<typeof historyReducer>[1]) => void; canUndo: boolean; canRedo: boolean
+function Editor({ kind, entries, byId, board, dispatch, canUndo, canRedo }: {
+  kind: TierKind; entries: Entry[]; byId: Lookup; board: Board; dispatch: (action: Parameters<typeof historyReducer>[1]) => void; canUndo: boolean; canRedo: boolean
 }) {
-  const { notify } = useToast()
+  const { notify } = useToast(), noun = kind.noun[0].toUpperCase() + kind.noun.slice(1)
   const [picked, setPicked] = useState<string[]>([])
-  const [query, setQuery] = useState(''), [role, setRole] = useState<HeroRole | 'all'>('all')
+  const [query, setQuery] = useState(''), [group, setGroup] = useState('all')
+  // Ranking usually means finished items; components are one tap away.
+  const [level, setLevel] = useState(entries.some(entry => entry.level) ? '3' : 'all')
   const [editing, setEditing] = useState<string | null>(null), closeEditor = useCallback(() => setEditing(null), [])
   const [said, say] = useState('')
   const [drawing, setDrawing] = useState(false)
@@ -94,7 +90,7 @@ function Editor({ board, dispatch, canUndo, canRedo }: {
   function drop(ids: string[], to: Drop) {
     set(b => moveHeroes(b, ids, to))
     setPicked([])
-    const tier = board.tiers.find(t => t.id === to.tier), who = ids.length > 1 ? `${ids.length} tướng` : BY_ID.get(ids[0])!.name
+    const tier = board.tiers.find(t => t.id === to.tier), who = ids.length > 1 ? `${ids.length} ${kind.noun}` : byId.get(ids[0])!.name
     say(tier ? `Đã xếp ${who} vào hàng ${tierName(tier)}.` : `Đã bỏ ${who} khỏi bảng.`)
   }
   const { drag, root, ghost, onPointerDown, justDropped } = useHeroDrag({
@@ -109,18 +105,19 @@ function Editor({ board, dispatch, canUndo, canRedo }: {
   }
 
   const placed = new Set(board.tiers.flatMap(tier => tier.heroes)), total = placed.size
-  const pool = useMemo(() => searchHeroes(HEROES.map(hero => hero.name), query).map(found => BY_NAME.get(found.name)!)
-    .filter(hero => role === 'all' || hero.role === role), [query, role]).filter(hero => !placed.has(hero.id))
+  const pool = useMemo(() => kind.search(entries, query)
+    .filter(entry => (group === 'all' || entry.group === group) && (level === 'all' || String(entry.level) === level)), [kind, entries, query, group, level])
+    .filter(entry => !placed.has(entry.id))
   const edited = board.tiers.find(tier => tier.id === editing), at = edited ? board.tiers.indexOf(edited) : -1
 
   async function copyLink() {
-    const url = `${location.origin}/wiki/tier-list#${encodeBoard(board)}`
+    const url = `${location.origin}${kind.path}#${encodeBoard(board)}`
     try { await navigator.clipboard.writeText(url); notify('Đã sao chép link.') } catch { notify('Không sao chép được', url) }
   }
   async function download() {
     setDrawing(true)
     try {
-      const blob = await drawBoard(board, heroInfo), file = new File([blob], 'tier-list.png', { type: 'image/png' })
+      const blob = await drawBoard(board, id => byId.get(id)!), file = new File([blob], kind.file, { type: 'image/png' })
       // Phones save pictures through the share sheet; a download there lands in a files folder.
       if (window.matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file] })
@@ -154,34 +151,35 @@ function Editor({ board, dispatch, canUndo, canRedo }: {
             className="relative grid w-16 shrink-0 place-items-center p-1 text-center text-base font-bold break-words text-gold-ink sm:w-24">
             <span className="max-w-full min-w-0">{tier.label}</span><Pencil size={12} aria-hidden className="absolute right-1.5 bottom-1.5 opacity-60" />
           </button>
-          <div data-drop={tier.id} role="group" aria-label={`Hàng ${tierName(tier)}, ${tier.heroes.length} tướng`}
+          <div data-drop={tier.id} role="group" aria-label={`Hàng ${tierName(tier)}, ${tier.heroes.length} ${kind.noun}`}
             onClick={e => { if (picked.length && !justDropped() && !(e.target as Element).closest('[data-hero]')) send(tier) }}
             className={cn('flex min-w-0 flex-1 flex-wrap content-start gap-1.5 p-1.5 transition-colors', over >= 0 && 'bg-gold-tint')}>
-            {tier.heroes.map((id, i) => <HeroTile key={id} hero={BY_ID.get(id)!} where={`hàng ${tierName(tier)}`} picked={picked.includes(id)} moving={!!drag?.ids.includes(id)}
+            {tier.heroes.map((id, i) => <EntryTile key={id} entry={byId.get(id)!} where={`hàng ${tierName(tier)}`} picked={picked.includes(id)} moving={!!drag?.ids.includes(id)}
               mark={over === i ? 'before' : over === tier.heroes.length && i === over - 1 ? 'after' : undefined} onPick={() => pick(id)} />)}
           </div>
         </div>
       })}
       <div className="mt-2 flex flex-wrap gap-2">
         <Button variant="outline" size="lg" disabled={board.tiers.length >= MAX_TIERS} leftIcon={<Plus size={18} aria-hidden />} onClick={() => set(addTier)}>Thêm hàng</Button>
-        <Button variant="ghost" size="lg" disabled={!total && !canUndo} leftIcon={<RotateCcw size={16} aria-hidden />} onClick={() => { set(emptyBoard); setPicked([]); notify('Đã xóa bảng.', 'Chọn Hoàn tác để lấy lại.') }}>Xóa bảng</Button>
+        <Button variant="ghost" size="lg" disabled={!total && !canUndo} leftIcon={<RotateCcw size={16} aria-hidden />} onClick={() => { set(() => emptyBoard(kind.boardTitle)); setPicked([]); notify('Đã xóa bảng.', 'Chọn Hoàn tác để lấy lại.') }}>Xóa bảng</Button>
       </div>
     </section>
 
     <section aria-labelledby="pool-title" className="grid min-w-0 gap-3 rounded-card border border-line bg-surface/90 p-3 lg:sticky lg:top-[calc(var(--header-h)+16px)]">
-      <h2 id="pool-title" className="text-base font-semibold">Tướng chưa xếp ({HEROES.length - total})</h2>
-      <p className="text-sm text-fg-muted">Kéo tướng vào hàng, hoặc chọn nhiều tướng rồi chọn hàng. Trên điện thoại, giữ vào tướng để kéo.</p>
-      <input type="search" aria-label="Tìm tướng" placeholder="Tìm tướng" className={inputClass} value={query} onChange={e => setQuery(e.target.value)} />
-      <FilterChips label="Lọc vai trò" value={role} onChange={setRole} options={[{ id: 'all', label: 'Tất cả' }, ...HERO_ROLES.map(id => ({ id, label: id }))]} />
-      <div data-drop="" role="group" aria-label="Tướng chưa xếp" className={cn('flex min-h-24 flex-wrap content-start gap-1.5 rounded-btn p-1.5 lg:max-h-[calc(100dvh-24rem)] lg:min-h-48 lg:overflow-y-auto', drag?.over && !drag.over.tier && 'bg-gold-tint')}>
-        {pool.map(hero => <HeroTile key={hero.id} hero={hero} where="chưa xếp" picked={picked.includes(hero.id)} moving={!!drag?.ids.includes(hero.id)} onPick={() => pick(hero.id)} />)}
-        {!pool.length && <p className="p-3 text-sm text-fg-muted">{total === HEROES.length ? 'Đã xếp hết tướng.' : 'Không còn tướng nào khớp bộ lọc.'}</p>}
+      <h2 id="pool-title" className="text-base font-semibold">{noun} chưa xếp ({pool.length})</h2>
+      <p className="text-sm text-fg-muted">Kéo {kind.noun} vào hàng, hoặc chọn nhiều {kind.noun} rồi chọn hàng. Trên điện thoại, giữ vào {kind.noun} để kéo.</p>
+      <input type="search" aria-label={`Tìm ${kind.noun}`} placeholder={`Tìm ${kind.noun}`} className={inputClass} value={query} onChange={e => setQuery(e.target.value)} />
+      <FilterChips label={kind.groupLabel} value={group} onChange={setGroup} options={[{ id: 'all', label: 'Tất cả' }, ...kind.groups.map(id => ({ id, label: id }))]} />
+      {entries.some(entry => entry.level) && <FilterChips label="Lọc cấp" value={level} onChange={setLevel} options={[{ id: '3', label: 'Cấp III' }, { id: '2', label: 'Cấp II' }, { id: '1', label: 'Cấp I' }, { id: 'all', label: 'Mọi cấp' }]} />}
+      <div data-drop="" role="group" aria-label={`${noun} chưa xếp`} className={cn('flex min-h-24 flex-wrap content-start gap-1.5 rounded-btn p-1.5 lg:max-h-[calc(100dvh-24rem)] lg:min-h-48 lg:overflow-y-auto', drag?.over && !drag.over.tier && 'bg-gold-tint')}>
+        {pool.map(entry => <EntryTile key={entry.id} entry={entry} where="chưa xếp" picked={picked.includes(entry.id)} moving={!!drag?.ids.includes(entry.id)} onPick={() => pick(entry.id)} />)}
+        {!pool.length && <p className="p-3 text-sm text-fg-muted">{total === entries.length ? `Đã xếp hết ${kind.noun}.` : `Không còn ${kind.noun} nào khớp bộ lọc.`}</p>}
       </div>
     </section>
 
-    {picked.length > 0 && !drag && <div role="toolbar" aria-label="Xếp tướng đã chọn"
+    {picked.length > 0 && !drag && <div role="toolbar" aria-label={`Xếp ${kind.noun} đã chọn`}
       className="fixed inset-x-2 bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom)+8px)] z-50 mx-auto grid max-w-2xl gap-2 rounded-card border border-gold/60 bg-surface-2 p-3 shadow-[var(--shadow-card)] md:bottom-4 lg:right-auto lg:left-8 lg:w-[min(36rem,50vw)]">
-      <div className="flex items-center justify-between gap-2"><span className="text-sm font-semibold">Xếp {picked.length} tướng vào hàng</span>
+      <div className="flex items-center justify-between gap-2"><span className="text-sm font-semibold">Xếp {picked.length} {kind.noun} vào hàng</span>
         <Button variant="ghost" size="sm" onClick={() => { setPicked([]); rows.current?.focus({ preventScroll: true }) }}>Bỏ chọn</Button></div>
       <div className="flex flex-wrap gap-2">
         {board.tiers.map(tier => <button key={tier.id} type="button" aria-label={`Xếp vào hàng ${tierName(tier)}`} onClick={() => send(tier)} style={{ backgroundColor: tier.color }}
@@ -191,7 +189,7 @@ function Editor({ board, dispatch, canUndo, canRedo }: {
     </div>}
 
     {drag && <div ref={ghost} aria-hidden className="pointer-events-none fixed top-0 left-0 z-[95]">
-      <div className="relative size-[72px] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-btn shadow-[var(--shadow-card)] ring-3 ring-gold"><Portrait hero={BY_ID.get(drag.ids[0])!} /></div>
+      <div className="relative size-[72px] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-btn shadow-[var(--shadow-card)] ring-3 ring-gold"><Portrait entry={byId.get(drag.ids[0])!} /></div>
       {drag.ids.length > 1 && <span className="absolute -top-12 left-5 rounded-full bg-gold px-2 text-sm font-bold text-gold-ink">{drag.ids.length}</span>}
     </div>}
     <p role="status" className="sr-only">{said}</p>
@@ -204,28 +202,45 @@ function Editor({ board, dispatch, canUndo, canRedo }: {
   </div>
 }
 
-export default function TierList() {
+function Workspace({ kind, entries }: { kind: TierKind; entries: Entry[] }) {
   const { hash } = useLocation(), navigate = useNavigate(), { notify } = useToast()
-  const [history, dispatch] = useReducer(historyReducer, null, () => ({ past: [], now: loadBoard(KNOWN), next: [] }))
+  const byId = useMemo(() => new Map(entries.map(entry => [entry.id, entry])), [entries]), known = useMemo(() => new Set(byId.keys()), [byId])
+  const [history, dispatch] = useReducer(historyReducer, null, () => ({ past: [], now: loadBoard(kind.storageKey, known, kind.boardTitle), next: [] }))
   // The skip link replaces the hash with #main; that must not close a shared board.
   const [link, setLink] = useState(hash)
   if (hash !== link && hash !== '#main') setLink(hash)
-  const shared = useMemo(() => link ? decodeBoard(link, KNOWN) : null, [link])
+  const shared = useMemo(() => link ? decodeBoard(link, known) : null, [link, known])
   const first = useRef(true), warned = useRef(false)
   useEffect(() => {
     if (first.current) { first.current = false; return }
-    if (!saveBoard(history.now) && !warned.current) { warned.current = true; notify('Không lưu được bảng', 'Trình duyệt đang chặn lưu dữ liệu. Hãy tải ảnh trước khi rời trang.') }
-  }, [history.now, notify])
-  const mine = () => navigate('/wiki/tier-list', { replace: true })
+    if (!saveBoard(kind.storageKey, history.now) && !warned.current) { warned.current = true; notify('Không lưu được bảng', 'Trình duyệt đang chặn lưu dữ liệu. Hãy tải ảnh trước khi rời trang.') }
+  }, [kind, history.now, notify])
+  const mine = () => navigate(kind.path, { replace: true })
 
-  return <WikiPage title="Tier List tướng" description="Xếp hạng tướng theo ý bạn, rồi tải ảnh hoặc gửi link cho bạn bè. Bảng tự lưu trên máy này.">
-    {shared ? <div className="grid gap-4">
-      <div className="flex flex-wrap items-center gap-2 rounded-card border border-gold/40 bg-surface p-4">
-        <p className="min-w-0 flex-1 basis-60 text-sm">Bạn đang xem bảng được chia sẻ.{placedCount(history.now) > 0 && ' Chỉnh sửa bảng này sẽ thay bảng của bạn, có thể hoàn tác.'}</p>
-        <Button variant="outline" size="lg" onClick={mine}>Mở bảng của tôi</Button>
-        <Button size="lg" onClick={() => { dispatch({ type: 'set', change: () => shared }); mine() }}>Chỉnh sửa bảng này</Button>
-      </div>
-      <SharedBoard board={shared} />
-    </div> : <Editor board={history.now} dispatch={dispatch} canUndo={history.past.length > 0} canRedo={history.next.length > 0} />}
+  return shared ? <div className="grid gap-4">
+    <div className="flex flex-wrap items-center gap-2 rounded-card border border-gold/40 bg-surface p-4">
+      <p className="min-w-0 flex-1 basis-60 text-sm">Bạn đang xem bảng được chia sẻ.{placedCount(history.now) > 0 && ' Chỉnh sửa bảng này sẽ thay bảng của bạn, có thể hoàn tác.'}</p>
+      <Button variant="outline" size="lg" onClick={mine}>Mở bảng của tôi</Button>
+      <Button size="lg" onClick={() => { dispatch({ type: 'set', change: () => shared }); mine() }}>Chỉnh sửa bảng này</Button>
+    </div>
+    <SharedBoard board={shared} byId={byId} />
+  </div> : <Editor kind={kind} entries={entries} byId={byId} board={history.now} dispatch={dispatch} canUndo={history.past.length > 0} canRedo={history.next.length > 0} />
+}
+
+export default function TierList({ kind: id }: { kind: keyof typeof TIER_KINDS }) {
+  const kind: TierKind = TIER_KINDS[id]
+  const [entries, setEntries] = useState<Entry[] | null>(null), [failed, setFailed] = useState(false), [attempt, retry] = useState(0)
+  useEffect(() => {
+    let current = true
+    kind.load().then(rows => { if (current) setEntries(rows) }, () => { if (current) setFailed(true) })
+    return () => { current = false }
+  }, [kind, attempt])
+  return <WikiPage title={kind.title} description={`Xếp hạng ${kind.noun} theo ý bạn, rồi tải ảnh hoặc gửi link cho bạn bè. Bảng tự lưu trên máy này.`}>
+    <nav aria-label="Loại Tier List" className="flex w-fit gap-1 rounded-btn border border-line bg-surface/90 p-1">
+      {([['Tướng', TIER_KINDS.heroes.path], ['Trang bị', TIER_KINDS.items.path]] as const).map(([label, path]) => <NavLink key={path} to={path} end
+        className={({ isActive }) => cn('inline-flex h-11 items-center rounded-btn px-4 text-sm font-semibold', isActive ? 'bg-gold-tint text-gold' : 'text-fg-muted hover:text-fg')}>{label}</NavLink>)}
+    </nav>
+    {failed ? <div role="alert" className="flex flex-wrap items-center gap-3"><p>Chưa tải được dữ liệu.</p><Button variant="outline" size="lg" onClick={() => { setFailed(false); retry(n => n + 1) }}>Thử lại</Button></div>
+      : entries ? <Workspace kind={kind} entries={entries} /> : <p role="status" className="text-fg-muted">Đang tải dữ liệu…</p>}
   </WikiPage>
 }

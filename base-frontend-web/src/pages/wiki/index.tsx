@@ -10,7 +10,8 @@ export default function Wiki() {
     <Route index element={<Navigate to="/wiki/heroes" replace />} />
     <Route path="heroes" element={<HeroList />} />
     <Route path="heroes/:heroId" element={<HeroPage />} />
-    <Route path="tier-list" element={<TierList />} />
+    <Route path="tier-list" element={<TierList key="heroes" kind="heroes" />} />
+    <Route path="tier-list/items" element={<TierList key="items" kind="items" />} />
     {(['items', 'runes', 'badges', 'spells'] as const).map(kind => <Route key={kind} path={kind} element={<Catalog key={kind} kind={kind} />} />)}
     <Route path="*" element={<NotFound />} />
   </Routes>
