@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-import { commandRoomV2, createRoomV2, roomModesEnabled } from './roomModes'
+import { commandRoomV2, createRoomV2, invitePreviewRoomV2, roomModesEnabled } from './roomModes'
 import type { RoomV2Action } from './roomModesTypes'
 const mocks=vi.hoisted(()=>({rpc:vi.fn()}))
 vi.mock('./source',()=>({DATA_SOURCE:'supabase'}))
@@ -57,4 +57,16 @@ it('keeps a paused v2 room on the v2 read contract instead of legacy UI',async()
   mocks.rpc.mockResolvedValue({data:{...caps,v2_mutations_enabled:false,normal_enabled:false,between_game_preparation:false,hero_lane_integration_ready:false,create_best_of:[3,5,7]},error:null})
   expect(await roomModesEnabled('room')).toBe(true)
   expect(await roomModesEnabled()).toBe(false)
+})
+it('reads invite preview for guests and preserves 42501 / P0002 error codes',async()=>{
+  const preview={room_id:'r1',room_name:'Kèo tối',room_mode:'COMPETITIVE',best_of:3,play_style:'tryhard',visibility:'private',status:'open',phase:'OPEN',host_name:'Minh',active_members:6,my_status:null}
+  mocks.rpc.mockResolvedValueOnce({data:preview,error:null})
+  expect(await invitePreviewRoomV2({id:'',role:'guest'},' INV-1 ')).toEqual(preview)
+  expect(mocks.rpc).toHaveBeenLastCalledWith('read_room_invite_preview_v2',{p_invite_code:'INV-1'})
+
+  mocks.rpc.mockResolvedValueOnce({data:null,error:{code:'42501',message:'permission denied for function read_room_invite_preview_v2'}})
+  await expect(invitePreviewRoomV2({id:'',role:'guest'},'INV-1')).rejects.toMatchObject({code:'42501'})
+
+  mocks.rpc.mockResolvedValueOnce({data:null,error:{code:'P0002',message:'Room not found'}})
+  await expect(invitePreviewRoomV2({id:'',role:'guest'},'BAD')).rejects.toMatchObject({code:'P0002',message:'Link mời không đúng hoặc đã hết hiệu lực.'})
 })

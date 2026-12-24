@@ -317,13 +317,15 @@ export function lobbyCodeDemo(store: RoomModesDemo, actor: RoomV2Actor, gameId: 
   return { game_id: gameId, code: game.ended_at ? null : lobby[gameId]?.code ?? null, previous_code: host ? previous?.[1].code ?? null : null }
 }
 export function invitePreviewDemo(store: RoomModesDemo, actor: RoomV2Actor, invite: string): RoomV2InvitePreview {
-  if (actor.role === 'guest') throw new Error('Đăng nhập để xem và vào phòng.')
   const s = Object.values(store.rooms).find(r => r.room.invite_code === invite.trim())
-  if (!s) throw new Error('Không tìm thấy phòng.')
+  if (!s) throw Object.assign(new Error('Link mời không đúng hoặc đã hết hiệu lực.'), { code: 'P0002' })
   const host = s.members.find(m => m.user_id === s.room.host_user_id)
-  return { room_id: s.room.id, room_name: s.room.room_name, room_mode: s.room.room_mode, best_of: s.room.best_of, play_style: s.room.play_style,
+  return {
+    room_id: s.room.id, room_name: s.room.room_name, room_mode: s.room.room_mode, best_of: s.room.best_of, play_style: s.room.play_style,
     visibility: s.room.visibility, status: s.room.status, phase: s.room.phase_v2, host_name: host?.display_name ?? null,
-    active_members: s.members.filter(m => m.status === 'active').length, my_status: s.members.find(m => m.user_id === actor.id)?.status ?? null }
+    active_members: s.members.filter(m => m.status === 'active').length,
+    my_status: actor.role === 'guest' ? null : (s.members.find(m => m.user_id === actor.id)?.status ?? null),
+  }
 }
 export function roomModesHistory(store: RoomModesDemo, roomId: string): RoomV2History[] {
   return Object.values(store.history).filter(d=>d.roster.room_id===roomId).map(d=>({...d.game,round_no:d.series.round_no,best_of:d.series.best_of}))
