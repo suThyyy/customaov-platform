@@ -134,7 +134,7 @@ Làm theo thứ tự V6 → V1 → V2 → V3 → V4 → V5. Vì các nhánh trư
   - File: `game-data/` (`raw/*.json`, `overrides.json`, `hero-catalog.json`, `images.json`), `scripts/game-data/build.mjs`, `src/game-data/` và test; sửa `docs/product/PRD.md` theo D1.
   - Xong khi: đạt tiêu chí 1–3 của `GAME_DATA.md`; lỗi ở mục 3 đã sửa, hoặc để trống và ghi vào `Chờ Owner`.
   - Kiểm tra: kiểm tra FE; chạy script hai lần, `git diff` không đổi.
-- [ ] **G2 — Ảnh** (phụ thuộc G1, D2)
+- [x] **G2 — Ảnh** (25/12/2026, HUY-99, nhánh `feat/wiki-tier-list`; 748 ảnh, 4,2 MB. Chân dung tướng dùng bộ có sẵn ở `asset/heroes/portraits`)
   - File: `scripts/game-data/images.mjs` (đọc `game-data/images.json`: đường dẫn ảnh → link gốc), `public/game-data/`.
   - Xong khi: đủ 878 ảnh gốc (ảnh dùng chung chỉ lưu một lần), WebP 128px, tổng dưới 6 MB; test báo lỗi khi dữ liệu trỏ tới ảnh không có.
   - Kiểm tra: kiểm tra FE; mở 10 ảnh bất kỳ.
@@ -146,11 +146,11 @@ Làm theo thứ tự V6 → V1 → V2 → V3 → V4 → V5. Vì các nhánh trư
   - File: `RoomModesConsole.tsx`, `RoomFlowParts.tsx` (thẻ người chơi, kết quả, chi tiết ván).
   - Xong khi: ảnh tướng hiện lúc đang đấu, kết quả, lịch sử; tên dài không tràn ở 390px.
   - Kiểm tra: như G3.
-- [ ] **G5 — Bách khoa: tướng** (phụ thuộc G2, D3)
+- [~] **G5 — Bách khoa: tướng** (HUY-99: code và kiểm tra xong, chờ Owner bấm thử. Có thêm `/wiki/tier-list` kéo thả S/A/B/C/D)
   - File: `src/pages/wiki/` mới, `src/App.tsx`, `src/components/layout/nav.ts`, `Footer.tsx`, `scripts/e2e-wiki.mjs` mới.
   - Xong khi: `/wiki/heroes` và trang từng tướng đúng mục 6; khách xem được; header không chồng chữ ở 768–1310px (xem `BUGS.md`).
   - Kiểm tra: kiểm tra FE; `e2e-wiki.mjs`, `e2e-roles.mjs`.
-- [ ] **G6 — Bách khoa: trang bị, ngọc, phép bổ trợ, phù hiệu** (phụ thuộc G5)
+- [~] **G6 — Bách khoa: trang bị, ngọc, phép bổ trợ, phù hiệu** (HUY-99: code và kiểm tra xong, chờ Owner bấm thử)
   - File: `src/pages/wiki/`, `scripts/e2e-wiki.mjs`.
   - Xong khi: đạt tiêu chí 4 và 6.
   - Kiểm tra: như G5.
@@ -205,8 +205,8 @@ Trạng thái, quyết định và task QP1–QP9: `QUICK_PICK_TASKS.md`. Owner 
 
 ## Việc phát sinh
 
-- [~] Làm gọn header và thanh dưới (HUY-98, nhánh `feat/video-backgrounds`): đã mở PR vào `dev`, chờ merge.
-- [~] Nền các trang chạy video (HUY-97, nhánh `feat/video-backgrounds`): đã mở PR vào `dev`, chờ merge.
+- [x] Làm gọn header và thanh dưới (HUY-98): đã lên `main` (PR #48, #49).
+- [x] Nền các trang chạy video (HUY-97): đã lên `main` (PR #48, #49).
 - [~] Công tắc "Phát sóng OBS" tắt được OBS v2: migration `_28` và phần web đã code, test local PASS (24/12/2026, nhánh `fix/obs-v2-toggle` ở cả hai repo). Còn lại: apply `_28` trước khi bật `VITE_BROADCAST_V2`.
 - [x] Migration `_27` (OBS, PR `customAOV` #27) gọi `install_platform_write_guards()` (24/12/2026, commit `8cd8a6f`, đã apply Supabase). Danh sách migration trong hai bộ test đã đủ `_24`–`_28`.
 - [ ] Bốn kịch bản `e2e-community`, `e2e-quick-team`, `e2e-room-flow`, `e2e-room-modes-v2` FAIL cả ở `origin/dev` (040085a): kịch bản cũ hơn giao diện. Cần viết lại theo màn hiện tại.
@@ -214,7 +214,7 @@ Trạng thái, quyết định và task QP1–QP9: `QUICK_PICK_TASKS.md`. Owner 
 - [ ] Số liệu người chơi, phòng, giải ở trang chủ là số bịa (`src/mocks/home.ts`): đếm số thật hoặc ẩn.
 - [ ] Đổi chữ Chủ, Quản trị cộng đồng thành Trưởng, Phó cộng đồng ở web (chờ Owner). Chưa chốt Phó có được sửa tên, nội quy, chế độ tham gia không.
 - [ ] Cấp Super Admin cho Huy Hoàng (chạy trong database, chờ Owner).
-- [ ] Trang bị, ngọc, phù hiệu, phép sửa ở Danh mục mới chỉ được lưu; nối vào Bách khoa khi làm G5, G6.
+- [ ] Trang bị, ngọc, phù hiệu, phép sửa ở Danh mục mới chỉ được lưu; Bách khoa chưa đọc được phần sửa này vì cấu hình công khai chưa trả về nhóm `gamedata` (cần sửa backend).
 - [ ] Thêm mục mới của bản 29/09/2026 mà trang học viện Garena chưa có: trang bị Vô ảnh tiễn, Khiên Thánh Quang (chưa rõ giá); phù hiệu Sân nhà, Cứu viện; phép Dịch chuyển. Chỉ số và ảnh ở [thông báo cập nhật](https://lienquan.garena.vn/chi-tiet-ban-cap-nhat-vet-nut-thoi-khong-29-09-2026/). Nên làm trước G6.
 - [x] Sửa header chồng chữ, thông báo che hộp thoại, tab Cộng đồng, phòng mẫu dùng giao diện cũ (11/12/2026).
 - [x] Vai trò theo Huy Hoàng: chỉ Admin tạo phòng, cộng đồng, giải đấu (11/12/2026).
