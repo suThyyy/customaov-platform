@@ -6,7 +6,7 @@ Mục mới thêm lên đầu.
 
 - Mở PR vào `dev`: FE `customaov-platform` #42, BE `customAOV` #28. Chưa merge.
 - Kiểm tra lại: typecheck PASS; lint 0 lỗi, 2 warning cũ; vitest 632 PASS; build mock PASS; `e2e-super-admin`, `e2e-roles`, `e2e-auth`, `e2e-invite` PASS (mock, Chrome cài sẵn). BE: `npm test` 47, `test:platform-admin` 506, `test:release-24-26` 18 PASS.
-- Thử gộp với OBS v2: FE trùng `src/main.tsx`; BE gộp sạch nhưng `_27` thiếu guard ghi (xem `TASKS.md`).
+- Thử gộp với OBS v2: FE trùng `src/main.tsx`; BE gộp sạch. Bản `_27` lúc thử thiếu guard ghi; nhánh OBS đã thêm (`8cd8a6f`) trước khi apply.
 - Đọc cấu hình thật bằng khóa công khai: tiêu đề trang chủ vẫn là chữ thử (bản 2). Các màn khác chưa thử trên Supabase thật.
 
 ## 24/12/2026 · Claude (Opus 5.6) · S7 Apply Supabase `_24`–`_26`

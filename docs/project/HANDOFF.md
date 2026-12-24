@@ -11,7 +11,7 @@ Cập nhật: 24/12/2026 · Claude (Opus 5.6)
 ## Bước kế tiếp
 
 1. Owner bấm thử ở mock: `npx vite --mode mock --port 5175`, đổi "Vai trò kiểm thử" sang Quản trị nền tảng, mở `/platform-admin`.
-2. Owner duyệt và merge #28, #42. #42 trùng `src/main.tsx` với PR OBS #41: PR merge sau giữ cả `startAppConfig()` lẫn route `/overlay`. Trước khi apply `_27` của OBS phải thêm dòng guard, xem "Việc phát sinh" trong `TASKS.md`.
+2. Owner duyệt và merge #28, #42. #42 trùng `src/main.tsx` với PR OBS #41: PR merge sau giữ cả `startAppConfig()` lẫn route `/overlay`. Migration `_27` của OBS đã có guard và đã apply, không chạy lại.
 3. S7: Owner đã đăng nhập, cài TOTP và sửa được Giao diện; còn thử các màn khác. Tiêu đề trang chủ trong database đang là chữ thử "CHiến nào anh em ơi" (bản 2): khôi phục bản 1 hoặc sửa lại trước khi deploy. Không sửa, không chạy lại `_24`–`_26`.
 4. Sau đó G2 → G3 → G4 (`GAME_DATA.md`), rồi V2 → V3 (`EVENT_PROPOSAL_FLOW.md`). A4 chờ Owner duyệt `docs/product/ULTIMATE_SPLIT_ANIMATION.md`.
 

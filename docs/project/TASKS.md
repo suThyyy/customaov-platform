@@ -201,7 +201,7 @@ Owner yêu cầu 15/12/2026: trang kể chuyện dự án cho người ngoài, g
 
 ## Việc phát sinh
 
-- [ ] Migration `_27` (OBS, PR `customAOV` #27, chưa apply) tạo 4 bảng nhưng thiếu `select public.install_platform_write_guards();` trước `notify pgrst`: tài khoản bị khóa và chế độ bảo trì không chặn được lệnh OBS. Thêm dòng đó ở nhánh `feat/obs-v2`; danh sách migration của `broadcast-v2.postgres.mjs` cần thêm `_24`–`_26`, của `platform-admin.postgres.mjs` cần thêm `_27`. Đã thử ở bản sao tạm: cả hai test PASS.
+- [x] Migration `_27` (OBS, PR `customAOV` #27) gọi `install_platform_write_guards()` (24/12/2026, commit `8cd8a6f`, đã apply Supabase). Còn lại, sau khi merge #27 và #28: thêm `_24`–`_26` vào danh sách migration của `broadcast-v2.postgres.mjs` và `_27` vào `platform-admin.postgres.mjs`.
 - [ ] Bốn kịch bản `e2e-community`, `e2e-quick-team`, `e2e-room-flow`, `e2e-room-modes-v2` FAIL cả ở `origin/dev` (040085a): kịch bản cũ hơn giao diện. Cần viết lại theo màn hiện tại.
 - [ ] User vẫn tạo được giải: `create_tournament` không kiểm tra vai nền tảng (Owner bảo làm sau).
 - [ ] Số liệu người chơi, phòng, giải ở trang chủ là số bịa (`src/mocks/home.ts`): đếm số thật hoặc ẩn.
