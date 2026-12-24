@@ -27,7 +27,7 @@ export function useLineupAutosave({ gameId, serverRows, save, delayMs = 400 }: L
   const pendingRef = useRef<QuickPickRow[] | null>(null)
   const runningRef = useRef<Promise<boolean> | null>(null)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const baseKeyRef = useRef('')
+  const staleKeysRef = useRef(new Set<string>())
   const mountedRef = useRef(true)
   const serverKey = lineupKey(serverRows)
   const serverKeyRef = useRef(serverKey)
@@ -50,13 +50,18 @@ export function useLineupAutosave({ gameId, serverRows, save, delayMs = 400 }: L
     const current = () => gameRef.current === forGame
     const run = async () => {
       while (pendingRef.current && current()) {
-        const rows = pendingRef.current
+        let rows = pendingRef.current
         pendingRef.current = null
-        baseKeyRef.current = serverKeyRef.current
+        staleKeysRef.current.add(serverKeyRef.current)
         let result: LineupSaveResult = 'error'
         try {
           result = await saveRef.current(forGame, rows)
-          if (result === 'conflict' && current()) result = await saveRef.current(forGame, pendingRef.current ?? rows)
+          if (result === 'conflict' && current()) {
+            staleKeysRef.current.add(serverKeyRef.current)
+            rows = pendingRef.current ?? rows
+            pendingRef.current = null
+            result = await saveRef.current(forGame, rows)
+          }
         } catch {
           result = 'error'
         }
@@ -66,6 +71,7 @@ export function useLineupAutosave({ gameId, serverRows, save, delayMs = 400 }: L
           if (mountedRef.current) setSaveState('error')
           return false
         }
+        staleKeysRef.current.add(lineupKey(rows))
       }
       if (current() && mountedRef.current) setSaveState('saved')
       return current()
@@ -97,14 +103,17 @@ export function useLineupAutosave({ gameId, serverRows, save, delayMs = 400 }: L
     clearTimer()
     pendingRef.current = null
     runningRef.current = null
+    staleKeysRef.current.clear()
     setLocal(null)
     setSaveState('saved')
   }, [gameId])
 
-  // Bản của máy chủ có thể về sau khi lưu xong, nên giữ bản vừa lưu tới lúc máy chủ đổi.
+  // Máy chủ có thể trả các bản mình đã gửi trước đó về muộn; chỉ nhận bản cuối hoặc bản của người khác.
   useEffect(() => {
     if (!local || saveState !== 'saved') return
-    if (serverKey === lineupKey(local.rows) || serverKey !== baseKeyRef.current) setLocal(null)
+    if (serverKey !== lineupKey(local.rows) && staleKeysRef.current.has(serverKey)) return
+    staleKeysRef.current.clear()
+    setLocal(null)
   }, [local, saveState, serverKey])
 
   useEffect(() => {

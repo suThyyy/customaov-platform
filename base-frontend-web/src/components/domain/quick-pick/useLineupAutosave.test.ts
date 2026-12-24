@@ -63,6 +63,25 @@ describe('useLineupAutosave', () => {
     expect(result.current.value).toEqual([row('1', 'Violet')])
   })
 
+  it('bản lưu trước về muộn trong lúc lưu bản sau thì không ghi đè', async () => {
+    let done!: (value: LineupSaveResult) => void
+    const save = vi.fn<Save>().mockResolvedValueOnce('ok').mockImplementationOnce(() => new Promise(resolve => { done = resolve }))
+    const { result, rerender } = setup(save)
+    const first = [row('1', 'Airi')]
+    const second = [row('1', 'Airi'), { ...row('2', 'Tulen'), lane: 'top' as const }]
+    act(() => result.current.onChange(first))
+    await wait(400)
+    act(() => result.current.onChange(second))
+    await wait(400)
+    rerender({ gameId: 'g1', serverRows: first })
+    await act(async () => done('ok'))
+    expect(result.current.saveState).toBe('saved')
+    expect(result.current.value).toEqual(second)
+    rerender({ gameId: 'g1', serverRows: second })
+    rerender({ gameId: 'g1', serverRows: [row('1', 'Violet')] })
+    expect(result.current.value).toEqual([row('1', 'Violet')])
+  })
+
   it('flush lưu ngay và báo kết quả', async () => {
     const save = vi.fn<Save>().mockResolvedValue('ok')
     const { result } = setup(save)
