@@ -1,0 +1,71 @@
+import { useState, type CSSProperties, type ReactNode } from 'react'
+import { Info, ShieldOff } from 'lucide-react'
+import type { RoomV2State } from '../../../api/roomModesTypes'
+import type { Side } from '../../../api/supabase/series'
+import { getHeroPortrait, getHeroStage } from '../../../broadcast/v2/lineup/heroArt'
+import { LANES } from '../../../broadcast/v2/control/lineup/lanes'
+import { Insignia } from '../RoomStage'
+import { formatLabel, formatOf, winTarget } from './roomFlow'
+
+function ResultArt({ hero, avatar, name }: { hero?: string | null; avatar?: string; name: string }) {
+  const [failed, setFailed] = useState<string[]>([])
+  const art = getHeroStage(hero)
+  const src = [art?.src, getHeroPortrait(hero), avatar].find(url => url && !failed.includes(url))
+  return src ? <img src={src} alt="" style={{objectPosition: src === art?.src ? art.position : 'center'}}
+    onError={() => setFailed(list => [...list, src])}/> : <i aria-hidden>{name.slice(0,2)}</i>
+}
+
+export function RoomResultBoard({ state, streamer, self, avatar, actions }: {
+  state: RoomV2State; streamer: boolean; self?: string; avatar?: string; actions?: ReactNode
+}) {
+  const { series } = state
+  const games = state.games.filter(g => g.ended_at && g.winner && !g.cancelled_at && (!series || g.series_id === series.id))
+  const game = games.at(-1)
+  const bo = formatOf(state.room)
+  const aborted = !!series?.aborted
+  const final = !!bo && !!series?.complete && !aborted
+  const winner = aborted || !game ? null : final && series
+    ? series.blue_wins >= winTarget(series.best_of) ? 'a' : series.red_wins >= winTarget(series.best_of) ? 'b' : null
+    : game.winner
+  const title = aborted ? 'Loạt đấu đã dừng' : !winner ? 'Chưa có kết quả'
+    : final ? 'Chiến thắng chung cuộc' : bo ? 'Chiến thắng ván ' + game?.game_no : 'Chiến thắng'
+  const label = (side: Side) => side === 'a' ? 'Đội Xanh' : 'Đội Đỏ'
+  const roster = game ? state.gamePlayers.filter(p => p.game_id === game.id) : []
+  const team = (side: Side) => <section className="rv-squad" data-side={side} data-won={side === winner} aria-label={label(side)}>
+    <h3><Insignia red={side === 'b'}/>{label(side)}{side === winner && <small>Thắng</small>}</h3>
+    {roster.filter(p => p.team === side).sort((a,b) => a.slot - b.slot).map((p,i) => {
+      const pick = game?.assignments.find(row => row.member_id === p.member_id)
+      const lane = LANES.find(l => l.key === pick?.lane)
+      return <article className="rv-card" key={p.member_id} style={{'--row': i} as CSSProperties}>
+        <ResultArt hero={pick?.hero} avatar={p.member_id === self ? avatar : undefined} name={p.display_name}/>
+        <div>
+          <strong title={p.display_name}>{p.display_name}{p.member_id === self && ' · Bạn'}</strong>
+          <span>{lane && <svg aria-hidden viewBox="0 0 24 24"><path fill="currentColor" d={lane.path}/></svg>}
+            {[lane?.short, pick?.hero].filter(Boolean).join(' · ') || 'Chưa phân công'}</span>
+        </div>
+      </article>
+    })}
+  </section>
+
+  return <section aria-label="Kết quả ván đấu" className="rv-result" data-winner={winner ?? 'none'} data-final={final}>
+    <div className="rv-podium">
+      {roster.length > 0 && team('a')}
+      <div className="rv-verdict" role="status">
+        <small>{formatLabel(bo)}{game && ' · Ván ' + game.game_no}</small>
+        {winner ? <Insignia red={winner === 'b'}/> : <ShieldOff size={48}/>}
+        <h2 aria-label={winner ? label(winner) + (final ? ' thắng chung cuộc' : bo ? ' thắng ván ' + game?.game_no : ' thắng') : title}>{title}</h2>
+        {winner && <strong>{label(winner)}</strong>}
+        {bo && series && <b>{series.blue_wins}–{series.red_wins}</b>}
+        {bo && games.length > 0 && <ol aria-label="Lịch sử từng ván">{games.map(g =>
+          <li key={g.id} data-side={g.winner} title={label(g.winner!) + ' thắng'}>Ván {g.game_no}<span className="sr-only">{label(g.winner!)} thắng</span></li>)}</ol>}
+        {aborted && <p>Các ván đã đấu vẫn được giữ trong lịch sử.</p>}
+      </div>
+      {roster.length > 0 && team('b')}
+    </div>
+    <footer>
+      {game && <span><Info size={15} aria-hidden/>Chủ phòng ghi nhận · Chưa xác minh từ game</span>}
+      {game && <span>{streamer ? 'Mã trận đã ẩn' : game.match_id ? 'Mã trận ' + game.match_id : 'Không có mã trận'}</span>}
+      {actions}
+    </footer>
+  </section>
+}
