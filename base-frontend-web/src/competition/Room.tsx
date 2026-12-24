@@ -29,7 +29,16 @@ import { matchLabel } from './types'
 import { heroesRoomV2 } from '../api/roomModes'
 import type { GameLane, Side } from '../api/supabase/series'
 import { LANES } from '../components/domain/room-modes/roomFlow'
-import { missingNames, QuickPick, type QuickPickPlayer, type QuickPickRow } from '../components/domain/quick-pick'
+import {
+  computeGlobalBan,
+  missingNames,
+  QuickPick,
+  readGlobalBanSetting,
+  writeGlobalBanSetting,
+  type GlobalBanGameInput,
+  type QuickPickPlayer,
+  type QuickPickRow,
+} from '../components/domain/quick-pick'
 import { useLineupAutosave, type LineupSaveResult } from '../components/domain/quick-pick/useLineupAutosave'
 import { Modal } from '../components/ui/Modal'
 import { Crest, Loading, Member, Persona } from './Shared'
@@ -185,7 +194,7 @@ function lanesOfPreviousGame(g: Game, completed: Game[]): Record<string, GameLan
     }),
   )
 }
-function LiveGame({ streamer, advanced, r, t, g, blocked, send, saveLineup, forfeit, focusLineup, onEntering }: {
+function LiveGame({ streamer, advanced, r, t, g, blocked, send, saveLineup, forfeit, focusLineup, onEntering, globalBanEnabled, onGlobalBanChange }: {
   streamer: boolean
   advanced: ReactNode
   r: Room
@@ -197,6 +206,8 @@ function LiveGame({ streamer, advanced, r, t, g, blocked, send, saveLineup, forf
   forfeit: ReactNode
   focusLineup: () => void
   onEntering: (open: boolean) => void
+  globalBanEnabled: boolean
+  onGlobalBanChange: (enabled: boolean) => void
 }) {
   const editable = r.can_manage && openingEnabled
   const lastHeroes = useRef<string[] | null>(null)
@@ -240,6 +251,34 @@ function LiveGame({ streamer, advanced, r, t, g, blocked, send, saveLineup, forf
     rows.current = value
   })
   const name = (s: Side) => teamName(t, s === 'a' ? r.match.team_a : r.match.team_b)
+  const globalBan = useMemo(() => {
+    const seriesId = r.match.series_id ?? r.room_id
+    const earlierGames: GlobalBanGameInput[] = [
+      ...r.completed_games.map((item) => ({
+        id: item.game.id,
+        seriesId,
+        gameNo: item.game.game_no,
+        cancelled: false,
+        assignments: item.game.assignments ?? [],
+        roster: item.roster.players.map((p) => ({ member_id: p.member_id, side: p.team })),
+      })),
+      ...r.cancelled_games.map((item) => ({
+        id: item.game.id,
+        seriesId,
+        gameNo: item.game.game_no,
+        cancelled: true,
+        assignments: item.game.assignments ?? [],
+        roster: item.roster.players.map((p) => ({ member_id: p.member_id, side: p.team })),
+      })),
+    ]
+    return computeGlobalBan({
+      bestOf: r.match.best_of,
+      seriesId,
+      currentGameNo: g.game.game_no,
+      currentGameId: g.game.id,
+      earlierGames,
+    })
+  }, [r.match.best_of, r.match.series_id, r.room_id, r.completed_games, r.cancelled_games, g.game.game_no, g.game.id])
 
   const [working, setWorking] = useState(false)
   const workingRef = useRef(false)
@@ -322,6 +361,9 @@ function LiveGame({ streamer, advanced, r, t, g, blocked, send, saveLineup, forf
             onRetry={retry}
             onChange={onChange}
             resetKey={g.game.id}
+            globalBan={globalBan}
+            globalBanEnabled={globalBanEnabled}
+            onGlobalBanChange={onGlobalBanChange}
           />
         </fieldset>
       </section>
@@ -475,6 +517,17 @@ export function TournamentRoom() {
   const [enteringGame, setEnteringGame] = useState<string | null>(null)
   const [streamer, streamerToggle] = useStreamer()
   const [preparedAfter, setPreparedAfter] = useState(-1)
+  const [globalBanEnabled, setGlobalBanEnabled] = useState(() => readGlobalBanSetting(roomId))
+  useEffect(() => {
+    setGlobalBanEnabled(readGlobalBanSetting(roomId))
+  }, [roomId])
+  const toggleGlobalBan = useCallback(
+    (next: boolean) => {
+      setGlobalBanEnabled(next)
+      writeGlobalBanSetting(roomId, next)
+    },
+    [roomId],
+  )
   useEffect(() => {
     actorId.current = actor
     held.current = q.data ? { actor, data: q.data } : null
@@ -701,6 +754,8 @@ export function TournamentRoom() {
           hostAction.current = Date.now()
           setEnteringGame(open ? g.game.id : null)
         }}
+        globalBanEnabled={globalBanEnabled}
+        onGlobalBanChange={toggleGlobalBan}
       />
     )}
     <fieldset disabled={running>0||!openingEnabled} className="cup stack tournament-desk">

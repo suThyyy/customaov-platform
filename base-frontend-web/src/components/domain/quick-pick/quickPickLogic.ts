@@ -308,11 +308,13 @@ export function applyPickHero(params: {
   players: readonly QuickPickPlayer[]
   previousLanes?: Readonly<Record<string, GameLane>>
   roleMap?: ReadonlyMap<string, HeroRole>
+  blockedHeroes?: ReadonlySet<string>
   autoAdvance: boolean
 }): PickHeroOutcome {
-  const { state, memberId, hero, players, previousLanes, roleMap, autoAdvance } = params
+  const { state, memberId, hero, players, previousLanes, roleMap, blockedHeroes, autoAdvance } = params
+  const heroKey = normalizeHeroKey(hero)
   const usedByTeammate = teammateUsedHeroMap(state.draft.slots, players, memberId)
-  if (usedByTeammate.has(normalizeHeroKey(hero))) {
+  if (usedByTeammate.has(heroKey) || blockedHeroes?.has(heroKey)) {
     return { state, changed: false, assignedLane: null, nextActiveId: memberId }
   }
 

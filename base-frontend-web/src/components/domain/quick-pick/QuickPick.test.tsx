@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { GameLane } from '../../../api/supabase/series'
+import { computeGlobalBan } from './globalBan'
 import { QuickPick, type QuickPickPlayer, type QuickPickRow } from './QuickPick'
 
 const PLAYERS: QuickPickPlayer[] = [
@@ -465,5 +466,192 @@ describe('QuickPick component', () => {
 
     expect(onChange).toHaveBeenLastCalledWith([])
     expect(screen.getByText('0/10 đã xếp')).toBeTruthy()
+  })
+
+  it('hides global ban toggle when unsupported or readOnly, and defaults to off when supported', async () => {
+    const unsupported = computeGlobalBan({ bestOf: 1, currentGameNo: 2, earlierGames: [] })
+    const supported = computeGlobalBan({ bestOf: 3, currentGameNo: 2, earlierGames: [] })
+
+    const { rerender } = render(
+      <QuickPick players={PLAYERS} value={[]} heroes={HEROES} globalBan={unsupported} resetKey="g-1" />,
+    )
+    expect(screen.queryByRole('switch', { name: 'Cấm chọn quốc tế' })).toBeNull()
+
+    rerender(
+      <QuickPick players={PLAYERS} value={[]} heroes={HEROES} globalBan={supported} readOnly resetKey="g-1" />,
+    )
+    expect(screen.queryByRole('switch', { name: 'Cấm chọn quốc tế' })).toBeNull()
+
+    rerender(
+      <QuickPick players={PLAYERS} value={[]} heroes={HEROES} globalBan={supported} resetKey="g-1" />,
+    )
+    const sw = screen.getByRole('switch', { name: 'Cấm chọn quốc tế' }) as HTMLInputElement
+    expect(sw.checked).toBe(false)
+  })
+
+  it('disables same-team used heroes with game label, keeps opponent heroes enabled, and skips disabled heroes on Enter', async () => {
+    const onChange = vi.fn()
+    const roster = PLAYERS.map(p => ({ member_id: p.id, side: p.side }))
+    const globalBan = computeGlobalBan({
+      bestOf: 5,
+      seriesId: 's1',
+      currentGameNo: 3,
+      earlierGames: [
+        {
+          id: 'g1',
+          seriesId: 's1',
+          gameNo: 1,
+          roster,
+          assignments: [
+            { member_id: 'a1', hero: 'Tulen' },
+            { member_id: 'b1', hero: 'Violet' },
+          ],
+        },
+        {
+          id: 'g2',
+          seriesId: 's1',
+          gameNo: 2,
+          roster,
+          assignments: [
+            { member_id: 'a2', hero: 'Tulen' },
+            { member_id: 'b2', hero: 'Alice' },
+          ],
+        },
+      ],
+    })
+
+    render(
+      <QuickPick
+        players={PLAYERS}
+        value={[]}
+        heroes={HEROES}
+        onChange={onChange}
+        globalBan={globalBan}
+        resetKey="g-3"
+      />,
+    )
+    await flushLazyRoleMap()
+
+    // Default off: Tulen is enabled for Team A.
+    const grid = screen.getByRole('group', { name: 'Danh sách tướng' })
+    expect((within(grid).getByRole('button', { name: 'Tulen' }) as HTMLButtonElement).disabled).toBe(false)
+
+    // Turn on global ban.
+    fireEvent.click(screen.getByRole('switch', { name: 'Cấm chọn quốc tế' }))
+
+    // Team A used Tulen in games 1 and 2 -> disabled with label "Đã dùng ván 1, 2".
+    const tulenBtn = within(grid).getByRole('button', { name: 'Tulen, Đã dùng ván 1, 2' }) as HTMLButtonElement
+    expect(tulenBtn.disabled).toBe(true)
+    expect(within(tulenBtn).getByText('Đã dùng ván 1, 2')).toBeTruthy()
+    // Compact list shows both teams' used heroes.
+    expect(screen.getByRole('list', { name: 'Tướng đã dùng của Đội Xanh' }).textContent).toContain('Tulen')
+    expect(screen.getByRole('list', { name: 'Tướng đã dùng của Đội Đỏ' }).textContent).toContain('Violet')
+    expect(screen.getByRole('list', { name: 'Tướng đã dùng của Đội Đỏ' }).textContent).toContain('Alice')
+
+    // Opponent's Violet stays enabled for Team A.
+    expect((within(grid).getByRole('button', { name: 'Violet' }) as HTMLButtonElement).disabled).toBe(false)
+
+    // Search "tu" matches disabled Tulen first, then Tướng Không Ảnh -> Enter skips Tulen.
+    const searchInput = screen.getByLabelText('Tìm tướng')
+    fireEvent.change(searchInput, { target: { value: 'tu' } })
+    fireEvent.keyDown(searchInput, { key: 'Enter' })
+    expect((onChange.mock.calls.at(-1)?.[0] as QuickPickRow[]).find(r => r.member_id === 'a1')?.hero).toBe(
+      'Tướng Không Ảnh',
+    )
+
+    // Search exact "tulen" (only disabled match) -> Enter picks nothing.
+    const callsBefore = onChange.mock.calls.length
+    fireEvent.change(searchInput, { target: { value: 'tulen' } })
+    fireEvent.keyDown(searchInput, { key: 'Enter' })
+    expect(onChange).toHaveBeenCalledTimes(callsBefore)
+
+    // Switch to Team B (An Nhiên) -> Tulen is enabled, Violet is disabled with "Đã dùng ván 1".
+    const redTeam = screen.getByRole('region', { name: 'Đội Đỏ' })
+    fireEvent.click(within(redTeam).getByRole('button', { name: /An Nhiên/i }))
+    fireEvent.change(searchInput, { target: { value: '' } })
+    expect((within(grid).getByRole('button', { name: 'Tulen' }) as HTMLButtonElement).disabled).toBe(false)
+    const violetRed = within(grid).getByRole('button', { name: 'Violet, Đã dùng ván 1' }) as HTMLButtonElement
+    expect(violetRed.disabled).toBe(true)
+  })
+
+  it('warns only on pre-existing conflicting players without auto-deleting, and shows game 7 / undeclared notices', async () => {
+    const onChange = vi.fn()
+    const roster = PLAYERS.map(p => ({ member_id: p.id, side: p.side }))
+    const globalBan = computeGlobalBan({
+      bestOf: 3,
+      seriesId: 's1',
+      currentGameNo: 3,
+      earlierGames: [
+        { id: 'g1', seriesId: 's1', gameNo: 1, roster, assignments: [] },
+        {
+          id: 'g2',
+          seriesId: 's1',
+          gameNo: 2,
+          roster,
+          assignments: [
+            { member_id: 'a1', hero: 'Yena' },
+            { member_id: 'b1', hero: 'Violet' },
+          ],
+        },
+      ],
+    })
+
+    const initial: QuickPickRow[] = [
+      { member_id: 'a1', hero: 'Yena', lane: 'top' },
+      { member_id: 'a2', hero: 'Violet', lane: 'adc' },
+      { member_id: 'b1', hero: 'Yena', lane: 'top' },
+    ]
+
+    const { rerender } = render(
+      <QuickPick
+        players={PLAYERS}
+        value={initial}
+        heroes={HEROES}
+        onChange={onChange}
+        globalBan={globalBan}
+        resetKey="g-3"
+      />,
+    )
+    await flushLazyRoleMap()
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Cấm chọn quốc tế' }))
+
+    // Never auto-deleted, never called onChange.
+    expect(onChange).not.toHaveBeenCalled()
+    expect(screen.getByText('3/10 đã xếp')).toBeTruthy()
+    expect(screen.getByText('Ván 1 chưa khai tướng nên chưa tính được.')).toBeTruthy()
+
+    // Warning ONLY on a1 (Kaito), NOT on a2 (Sói picking opponent's Violet) or b1 (An Nhiên picking Team A's Yena).
+    const blueTeam = screen.getByRole('region', { name: 'Đội Xanh' })
+    const redTeam = screen.getByRole('region', { name: 'Đội Đỏ' })
+    const kaitoCard = within(blueTeam).getByRole('button', { name: /Kaito, Đội Xanh, Caesar, Yena/i })
+    const soiCard = within(blueTeam).getByRole('button', { name: /Sói, Đội Xanh, Rồng, Violet/i })
+    const anNhienCard = within(redTeam).getByRole('button', { name: /An Nhiên, Đội Đỏ, Caesar, Yena/i })
+    expect(within(kaitoCard).getByText('Đã dùng ván 2')).toBeTruthy()
+    expect(within(soiCard).queryByText(/Đã dùng ván/)).toBeNull()
+    expect(within(anNhienCard).queryByText(/Đã dùng ván/)).toBeNull()
+
+    // Game 7 of BO7 shows normal-rules badge and disables nothing.
+    const bo7Game7 = computeGlobalBan({
+      bestOf: 7,
+      seriesId: 's1',
+      currentGameNo: 7,
+      earlierGames: [
+        { id: 'g1', seriesId: 's1', gameNo: 1, roster, assignments: [{ member_id: 'a1', hero: 'Yena' }] },
+      ],
+    })
+    rerender(
+      <QuickPick
+        players={PLAYERS}
+        value={initial}
+        heroes={HEROES}
+        onChange={onChange}
+        globalBan={bo7Game7}
+        globalBanEnabled
+        resetKey="g-7"
+      />,
+    )
+    expect(screen.getByText('Ván 7: cấm chọn thường')).toBeTruthy()
+    expect(within(blueTeam).queryByText(/Đã dùng ván/)).toBeNull()
   })
 })

@@ -337,3 +337,49 @@ it('shows only the web preview when broadcast v2 is off', async () => {
   fireEvent.click(screen.getByText(/Nâng cao · Quản lý nguồn OBS/))
   expect(await screen.findByText(/Trình chiếu OBS/)).toBeTruthy()
 }, 20_000)
+
+it('wires global ban in BO tournament rooms, persists per room, hides for viewers, and warns without blocking result', async () => {
+  const m = await modules(), s = await start(m)
+  const g1Players = (await s.read()).active_game!.roster.players
+  const lanes = ['top', 'jungle', 'mid', 'adc', 'support'] as const
+  const teamAHeroes = m.heroes.slice(0, 5)
+  const teamBHeroes = m.heroes.slice(5, 10)
+  await s.assign([
+    ...g1Players.filter((p) => p.team === 'a').map((p, i) => ({ member_id: p.member_id, hero: teamAHeroes[i], lane: lanes[i] })),
+    ...g1Players.filter((p) => p.team === 'b').map((p, i) => ({ member_id: p.member_id, hero: teamBHeroes[i], lane: lanes[i] })),
+  ])
+  await s.finish('a')
+  await s.begin()
+
+  // Pre-pick a conflicting hero for Team A slot 1 before turning global ban on.
+  const g2Players = (await s.read()).active_game!.roster.players
+  const firstA = g2Players.find((p) => p.team === 'a')!
+  await s.assign([{ member_id: firstA.member_id, hero: teamAHeroes[0], lane: 'top' }])
+
+  // Viewer does not see the switch.
+  const viewer = g2Players.find((p) => p.member_id !== host.id)!
+  h.actor = { id: viewer.member_id, name: viewer.display_name, role: 'user' }
+  await show(m, s)
+  expect(screen.queryByRole('switch', { name: 'Cấm chọn quốc tế' })).toBeNull()
+  cleanup()
+
+  // Organizer toggles global ban on: persists in localStorage, disables Team A heroes, keeps Team B heroes available.
+  h.actor = host
+  const section = await show(m, s)
+  const sw = within(section).getByRole('switch', { name: 'Cấm chọn quốc tế' }) as HTMLInputElement
+  expect(sw.checked).toBe(false)
+  fireEvent.click(sw)
+  expect(sw.checked).toBe(true)
+  expect(localStorage.getItem(`customaov.quick-pick.global-ban.room:${s.id}`)).toBe('1')
+
+  // Active player is a2 (Team A): Team A's game 1 heroes disabled with "Đã dùng ván 1", Team B's hero enabled.
+  const grid = within(section).getByRole('group', { name: 'Danh sách tướng' })
+  const disabledHero = within(grid).getByRole('button', { name: `${teamAHeroes[1]}, Đã dùng ván 1` }) as HTMLButtonElement
+  expect(disabledHero.disabled).toBe(true)
+  expect((within(grid).getByRole('button', { name: teamBHeroes[0] }) as HTMLButtonElement).disabled).toBe(false)
+
+  // Pre-existing pick on firstA is NOT deleted and has a warning on that player only.
+  expect(within(section).getByText('1/10 đã xếp')).toBeTruthy()
+  const card = within(section).getByRole('button', { name: new RegExp(`^${firstA.display_name}, `) })
+  expect(within(card).getByText('Đã dùng ván 1')).toBeTruthy()
+}, 20_000)

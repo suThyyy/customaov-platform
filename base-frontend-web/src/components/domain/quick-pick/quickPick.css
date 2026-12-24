@@ -20,6 +20,8 @@
   --qp-red-bg: var(--color-team-red-bg, #392338);
   --qp-red-body: var(--color-team-red-body, #1c192f);
   --qp-success: var(--color-success, #61e6ca);
+  --qp-warning: var(--color-warning, #f0b35e);
+  --qp-warning-bg: var(--color-warning-bg, #3a2c18);
   --qp-danger: var(--color-danger, #ff97a5);
   --qp-display: var(--font-display, 'Barlow Condensed', Inter, sans-serif);
   --qp-card-r: var(--radius-card, 12px);
@@ -724,6 +726,215 @@ button.qp-card.qp-card--active:hover {
   line-height: 1.2;
 }
 
+.qp-hero-holder--ban {
+  white-space: normal;
+  text-overflow: clip;
+  text-align: center;
+  border-color: color-mix(in srgb, var(--qp-warning) 50%, transparent);
+  background: color-mix(in srgb, var(--qp-warning-bg) 92%, var(--qp-bg));
+  color: var(--qp-warning);
+}
+
+/* ---------- Global ban bar & warnings ---------- */
+.qp-gb {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--qp-line);
+  border-radius: var(--qp-card-r);
+  background: var(--qp-s1);
+}
+
+.qp-gb-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.qp-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: var(--text-sm, 0.875rem);
+  font-weight: 600;
+  color: var(--qp-fg);
+  cursor: pointer;
+  user-select: none;
+}
+
+.qp-switch input {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 44px;
+  min-width: 44px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--qp-line-2);
+  cursor: pointer;
+  transition: background-color 180ms var(--qp-ease);
+}
+
+.qp-switch input::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--qp-fg);
+  transition: transform 180ms var(--qp-ease);
+}
+
+.qp-switch input:checked {
+  background: var(--qp-gold);
+}
+
+.qp-switch input:checked::before {
+  background: var(--qp-gold-ink);
+  transform: translateX(20px);
+}
+
+.qp-gb-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border: 1px solid color-mix(in srgb, var(--qp-gold) 45%, transparent);
+  border-radius: 999px;
+  background: var(--qp-gold-tint);
+  color: var(--qp-gold);
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: 700;
+}
+
+.qp-gb-body {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--qp-line);
+}
+
+.qp-gb-notice {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--qp-warning) 40%, transparent);
+  border-radius: var(--qp-btn-r);
+  background: var(--qp-warning-bg);
+  color: var(--qp-warning);
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: 600;
+}
+
+.qp-gb-hint {
+  margin: 0;
+  font-size: var(--text-xs, 0.75rem);
+  color: var(--qp-muted);
+}
+
+.qp-gb-teams {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+  min-width: 0;
+}
+
+.qp-gb-team {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.qp-gb-team-name {
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: 700;
+  color: var(--qp-blue-fg);
+}
+
+.qp-gb-team--b .qp-gb-team-name {
+  color: var(--qp-red-fg);
+}
+
+.qp-gb-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.qp .qp-gb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-height: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--qp-line);
+  border-radius: var(--qp-btn-r);
+  background: var(--qp-s2);
+  color: var(--qp-fg);
+  font-size: var(--text-xs, 0.75rem);
+  line-height: 1.25;
+}
+
+.qp-gb-chip-g {
+  color: var(--qp-muted);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.qp-gb-none {
+  font-size: var(--text-xs, 0.75rem);
+  color: var(--qp-muted);
+}
+
+.qp-card--warn {
+  border-color: color-mix(in srgb, var(--qp-warning) 70%, transparent);
+}
+
+.qp-card-warn {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  margin-top: 2px;
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--qp-warning) 45%, transparent);
+  border-radius: var(--qp-btn-r);
+  background: var(--qp-warning-bg);
+  color: var(--qp-warning);
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.qp-picker-warn {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--qp-warning) 45%, transparent);
+  border-radius: var(--qp-btn-r);
+  background: var(--qp-warning-bg);
+  color: var(--qp-warning);
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: 600;
+}
+
+.qp-strip-btn--warn {
+  border-color: color-mix(in srgb, var(--qp-warning) 75%, transparent);
+}
+
 .qp-empty {
   grid-column: 1 / -1;
   display: flex;
@@ -1102,12 +1313,18 @@ button.qp-card.qp-card--active:hover {
   .qp-tick {
     width: 12px;
   }
+
+  .qp-gb-teams {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .qp-card,
   .qp-lane-btn,
-  .qp-hero {
+  .qp-hero,
+  .qp-switch input,
+  .qp-switch input::before {
     transition: none;
   }
 }

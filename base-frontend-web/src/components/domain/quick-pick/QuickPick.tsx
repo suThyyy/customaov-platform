@@ -6,6 +6,14 @@ import { buildHeroRoleMap, normalizeHeroKey } from '../../../broadcast/v2/lineup
 import { lineupDraftReducer } from '../../../broadcast/v2/lineup/lineupDraft'
 import type { HeroRole } from '../../../game-data'
 import {
+  findGlobalBanConflicts,
+  formatUndeclaredGamesNotice,
+  formatUsedGamesLabel,
+  GLOBAL_BAN_GAME7_LABEL,
+  type GlobalBanResult,
+  type UsedHeroEntry,
+} from './globalBan'
+import {
   applyClearSlot,
   applyPickHero,
   applyPickLane,
@@ -39,6 +47,9 @@ export interface QuickPickProps {
   onChange?: (rows: QuickPickRow[]) => void
   resetKey: string
   actions?: ReactNode
+  globalBan?: GlobalBanResult | null
+  globalBanEnabled?: boolean
+  onGlobalBanChange?: (enabled: boolean) => void
 }
 
 function LaneSvg({ lane }: { lane: GameLane }) {
@@ -84,9 +95,14 @@ export function QuickPick({
   onChange,
   resetKey,
   actions,
+  globalBan,
+  globalBanEnabled,
+  onGlobalBanChange,
 }: QuickPickProps) {
   const searchId = useId()
   const autoId = useId()
+  const globalBanId = useId()
+  const [localGlobalBan, setLocalGlobalBan] = useState(false)
 
   const orderedPlayers = useMemo(() => sortQuickPickPlayers(players), [players])
   const bluePlayers = useMemo(() => orderedPlayers.filter(p => p.side === 'a'), [orderedPlayers])
@@ -235,10 +251,36 @@ export function QuickPick({
     [heroes, query, activeSlot?.lane, showAll, roleMap],
   )
 
+  const showGlobalBanBar = !readOnly && Boolean(globalBan?.supported)
+  const globalBanOn = showGlobalBanBar && (globalBanEnabled ?? localGlobalBan)
+  const globalBanActive = globalBanOn && !globalBan?.isGame7Normal
+
+  const handleToggleGlobalBan = (next: boolean) => {
+    if (globalBanEnabled === undefined) setLocalGlobalBan(next)
+    onGlobalBanChange?.(next)
+  }
+
+  const activeGlobalUsedHeroes = useMemo<ReadonlyMap<string, UsedHeroEntry>>(() => {
+    if (!globalBanActive || !globalBan || !activePlayer) return new Map()
+    return globalBan.usedBySide[activePlayer.side]
+  }, [globalBanActive, globalBan, activePlayer])
+
+  const activeBlockedHeroKeys = useMemo(
+    () => new Set(activeGlobalUsedHeroes.keys()),
+    [activeGlobalUsedHeroes],
+  )
+
   const currentRows = useMemo(
     () => slotsToQuickPickRows(state.draft.slots, orderedPlayers),
     [state.draft.slots, orderedPlayers],
   )
+  const globalBanConflicts = useMemo(
+    () => findGlobalBanConflicts(orderedPlayers, currentRows, globalBan, globalBanOn),
+    [orderedPlayers, currentRows, globalBan, globalBanOn],
+  )
+  const undeclaredNotice =
+    globalBanActive && globalBan ? formatUndeclaredGamesNotice(globalBan.undeclaredGameNos) : null
+  const activeConflict = resolvedActiveId ? globalBanConflicts.get(resolvedActiveId) : undefined
   const doneCount = useMemo(
     () => completeCount(orderedPlayers, currentRows),
     [orderedPlayers, currentRows],
@@ -325,6 +367,7 @@ export function QuickPick({
       players: orderedPlayers,
       previousLanes,
       roleMap,
+      blockedHeroes: activeBlockedHeroKeys,
       autoAdvance,
     })
     if (!result.changed) return
@@ -389,6 +432,8 @@ export function QuickPick({
             const laneMeta = lane ? LANE_BY_KEY[lane] : null
             const stage = getHeroStage(hero)
             const isActive = !readOnly && resolvedActiveId === player.id
+            const conflict = !readOnly ? globalBanConflicts.get(player.id) : undefined
+            const warnId = conflict ? `${globalBanId}-warn-${player.id}` : undefined
             const slotNumber = String(index + 1).padStart(2, '0')
             const heroText = hero ?? (isActive ? 'Chọn tướng' : 'Chưa xếp')
             const cardAriaLabel = `${player.name}, ${label}, ${laneMeta ? laneMeta.short : 'chưa chọn đường'}, ${hero ?? 'chưa chọn tướng'}`
@@ -423,6 +468,11 @@ export function QuickPick({
                     {heroText}
                     {laneMeta && <span className="qp-card-lane-name"> · {laneMeta.short}</span>}
                   </span>
+                  {conflict && (
+                    <span id={warnId} className="qp-card-warn">
+                      {formatUsedGamesLabel(conflict.gameNos)}
+                    </span>
+                  )}
                 </div>
                 <span
                   className="qp-card-lane"
@@ -443,9 +493,10 @@ export function QuickPick({
                 ) : (
                   <button
                     type="button"
-                    className={`qp-card${isActive ? ' qp-card--active' : ''}`}
+                    className={`qp-card${isActive ? ' qp-card--active' : ''}${conflict ? ' qp-card--warn' : ''}`}
                     aria-pressed={isActive}
                     aria-label={cardAriaLabel}
+                    aria-describedby={warnId}
                     onClick={() => handleSelectPlayer(player.id)}
                   >
                     {inner}
@@ -489,8 +540,78 @@ export function QuickPick({
           ? ' qp-status--ok'
           : ''
 
+  const hasGlobalUsedHeroes = Boolean(
+    globalBan && (globalBan.usedListBySide.a.length > 0 || globalBan.usedListBySide.b.length > 0),
+  )
+
   return (
     <div data-collapsed={collapsed} className={`qp${readOnly ? ' qp--readonly' : ''}`}>
+      {showGlobalBanBar && globalBan && (
+        <section className="qp-gb" aria-label="Cấm chọn quốc tế">
+          <div className="qp-gb-head">
+            <label className="qp-switch" htmlFor={globalBanId}>
+              <span>Cấm chọn quốc tế</span>
+              <input
+                id={globalBanId}
+                type="checkbox"
+                role="switch"
+                checked={globalBanOn}
+                onChange={event => handleToggleGlobalBan(event.target.checked)}
+              />
+            </label>
+            {globalBanOn && globalBan.isGame7Normal && (
+              <span className="qp-gb-badge" role="status">
+                {GLOBAL_BAN_GAME7_LABEL}
+              </span>
+            )}
+          </div>
+
+          {globalBanActive && (
+            <div className="qp-gb-body">
+              {undeclaredNotice && (
+                <p className="qp-gb-notice" role="status">
+                  {undeclaredNotice}
+                </p>
+              )}
+              {hasGlobalUsedHeroes ? (
+                <div className="qp-gb-teams">
+                  {(['a', 'b'] as const).map(side => {
+                    const list = globalBan.usedListBySide[side]
+                    return (
+                      <div key={side} className={`qp-gb-team qp-gb-team--${side}`}>
+                        <span className="qp-gb-team-name">
+                          {teamLabels[side]} ({list.length})
+                        </span>
+                        {list.length > 0 ? (
+                          <ul className="qp-gb-list" aria-label={`Tướng đã dùng của ${teamLabels[side]}`}>
+                            {list.map(item => (
+                              <li
+                                key={item.key}
+                                className="qp-gb-chip"
+                                title={formatUsedGamesLabel(item.gameNos)}
+                              >
+                                <span>{item.hero}</span>
+                                <span className="qp-gb-chip-g">V{item.gameNos.join(',')}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <span className="qp-gb-none">Chưa có</span>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              ) : (
+                !undeclaredNotice && (
+                  <p className="qp-gb-hint">Chưa có tướng nào bị khóa từ các ván trước.</p>
+                )
+              )}
+            </div>
+          )}
+        </section>
+      )}
+
       <div className="qp-board">
         {renderTeamColumn('a', bluePlayers)}
 
@@ -502,11 +623,12 @@ export function QuickPick({
                   const slot = slotById.get(player.id)
                   const done = Boolean(slot?.hero && slot?.lane)
                   const active = resolvedActiveId === player.id
+                  const hasWarn = globalBanConflicts.has(player.id)
                   return (
                     <button
                       key={player.id}
                       type="button"
-                      className={`qp-strip-btn${done ? ' qp-strip-btn--done' : ''}`}
+                      className={`qp-strip-btn${done ? ' qp-strip-btn--done' : ''}${hasWarn ? ' qp-strip-btn--warn' : ''}`}
                       aria-pressed={active}
                       aria-label={`Chọn nhanh ${player.name}${done ? ', đã xếp' : ''}`}
                       title={player.name}
@@ -560,6 +682,12 @@ export function QuickPick({
               </label>
             </div>
 
+            {activeConflict && activeSlot?.hero && (
+              <p className="qp-picker-warn" role="status">
+                {activePlayer.name} đang dùng {activeSlot.hero} ({formatUsedGamesLabel(activeConflict.gameNos)}).
+              </p>
+            )}
+
             <div className="qp-lanes" role="group" aria-label={`Chọn đường cho ${activePlayer.name}`}>
               {LANES.map(lane => {
                 const holder = laneHolders.get(lane.key)
@@ -608,9 +736,10 @@ export function QuickPick({
                   if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
                     // Giữ phím hoặc bấm đúp Enter không được chọn luôn cho người kế tiếp.
                     if (event.repeat || !query.trim()) return
-                    const firstEnabled = filtered.heroes.find(
-                      heroName => !teammateUsedHeroes.has(normalizeHeroKey(heroName)),
-                    )
+                    const firstEnabled = filtered.heroes.find(heroName => {
+                      const key = normalizeHeroKey(heroName)
+                      return !teammateUsedHeroes.has(key) && !activeGlobalUsedHeroes.has(key)
+                    })
                     if (firstEnabled) {
                       event.preventDefault()
                       handlePickHero(firstEnabled)
@@ -677,6 +806,29 @@ export function QuickPick({
                 filtered.heroes.map(heroName => {
                   const key = normalizeHeroKey(heroName)
                   const heldBy = teammateUsedHeroes.get(key)
+                  const globalUsed = globalBanActive ? activeGlobalUsedHeroes.get(key) : undefined
+                  const globalLabel = globalUsed ? formatUsedGamesLabel(globalUsed.gameNos) : null
+                  const isDisabled = Boolean(heldBy || globalLabel)
+                  const badgeText =
+                    heldBy && globalLabel
+                      ? `${heldBy} · ${globalLabel}`
+                      : globalLabel ?? heldBy ?? null
+                  const heroAriaLabel =
+                    heldBy && globalLabel
+                      ? `${heroName}, ${heldBy} đã chọn, ${globalLabel}`
+                      : globalLabel
+                        ? `${heroName}, ${globalLabel}`
+                        : heldBy
+                          ? `${heroName}, ${heldBy} đã chọn`
+                          : heroName
+                  const heroTitle =
+                    heldBy && globalLabel
+                      ? `${heroName} · ${heldBy} đã chọn · ${globalLabel}`
+                      : globalLabel
+                        ? `${heroName} · ${globalLabel}`
+                        : heldBy
+                          ? `${heroName} · ${heldBy} đã chọn`
+                          : heroName
                   const isSelected = Boolean(
                     activeSlot?.hero && normalizeHeroKey(activeSlot.hero) === key,
                   )
@@ -689,10 +841,10 @@ export function QuickPick({
                       key={heroName}
                       type="button"
                       className={`qp-hero${!imgSrc ? ' qp-hero--text' : ''}`}
-                      disabled={Boolean(heldBy)}
+                      disabled={isDisabled}
                       aria-pressed={isSelected}
-                      aria-label={heldBy ? `${heroName}, ${heldBy} đã chọn` : heroName}
-                      title={heldBy ? `${heroName} · ${heldBy} đã chọn` : heroName}
+                      aria-label={heroAriaLabel}
+                      title={heroTitle}
                       onClick={event => {
                         handlePickHero(heroName)
                         // Bấm bằng phím: tướng vừa chọn sẽ mờ với đồng đội kế tiếp nên mất focus.
@@ -710,7 +862,13 @@ export function QuickPick({
                           style={stage ? { objectPosition: stage.position } : undefined}
                         />
                       )}
-                      {heldBy && <span className="qp-hero-holder">{heldBy}</span>}
+                      {badgeText && (
+                        <span
+                          className={`qp-hero-holder${globalLabel ? ' qp-hero-holder--ban' : ''}`}
+                        >
+                          {badgeText}
+                        </span>
+                      )}
                       <span className="qp-hero-name">{heroName}</span>
                       {!imgSrc && role && <span className="qp-hero-role">{role}</span>}
                     </button>

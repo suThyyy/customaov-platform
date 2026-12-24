@@ -44,7 +44,15 @@ import { Studio } from '../../../broadcast/Broadcast'
 import { BROADCAST_V2_ENABLED } from '../../../broadcast/v2/flags'
 import { buildRoomBroadcastSource } from '../../../broadcast/v2/control/sourceAdapters'
 import type { BroadcastControlProviderProps } from '../../../broadcast/v2/control/BroadcastControl'
-import { QuickPick, type QuickPickPlayer } from '../quick-pick'
+import {
+  availableHeroesForSide,
+  computeGlobalBan,
+  QuickPick,
+  readGlobalBanSetting,
+  writeGlobalBanSetting,
+  type GlobalBanGameInput,
+  type QuickPickPlayer,
+} from '../quick-pick'
 import { lineupKey, useLineupAutosave, type LineupSaveResult } from '../quick-pick/useLineupAutosave'
 
 const LineupAirButton = lazy(() => import('../../../broadcast/v2/control/LineupAirButton').then(m=>({default:m.LineupAirButton})))
@@ -129,6 +137,8 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
   const [draggedPlayer, setDraggedPlayer] = useState<string | null>(null), [dropTarget, setDropTarget] = useState<string | null>(null)
   const [openingResult, setOpeningResult] = useState(false), [sheet, setSheet] = useState<Sheet | null>(null)
   const [levels, setLevels] = useState(() => readLevels(roomId))
+  const [globalBanEnabled, setGlobalBanEnabled] = useState(() => readGlobalBanSetting(roomId))
+  const [randomError, setRandomError] = useState('')
   const [params, setParams] = useSearchParams(), detailId = params.get('game')
 
   const reveal = useRoomReveal(state, online && connection === 'connected')
@@ -173,7 +183,9 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
     void heroesRoomV2().then(setHeroes, () => setHeroes([]))
     return () => { off(); window.removeEventListener('online', network); window.removeEventListener('offline', network) }
   }, [roomId, refresh])
-  useEffect(() => { localStorage.setItem(levelsKey(roomId), JSON.stringify(levels)) }, [levels, roomId])
+  useEffect(() => {
+    try { localStorage.setItem(levelsKey(roomId), JSON.stringify(levels)) } catch { /* blocked storage */ }
+  }, [levels, roomId])
   // Levels saved with a lineup on the server seed the local picker (another device, reload).
   useEffect(() => {
     if (!state || state.room.allocation_mode === 'random') return
@@ -182,6 +194,12 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
     setLevels(l => { const add = known.filter(p => !l[mode][p.member_id]); return add.length ? { ...l, [mode]: { ...l[mode], ...Object.fromEntries(add.map(p => [p.member_id, p.skill_value!])) } } : l })
   }, [state])
   const liveGameId = state?.room.phase_v2 === 'IN_GAME' ? state.games.at(-1)?.id ?? '' : '', version = state?.version ?? 0
+  useEffect(() => { setGlobalBanEnabled(readGlobalBanSetting(roomId)) }, [roomId])
+  useEffect(() => { setRandomError('') }, [liveGameId, globalBanEnabled])
+  const toggleGlobalBan = useCallback((next: boolean) => {
+    setGlobalBanEnabled(next)
+    writeGlobalBanSetting(roomId, next)
+  }, [roomId])
   useEffect(() => { setLobby(null); setCodeEditing(false); setCodeDraft(''); setShowLobbyCode(false) }, [liveGameId, streamer])
   // An event room already has the event's format; the host only confirms it and picks the style.
   useEffect(() => {
@@ -235,6 +253,35 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
     [state?.gamePlayers, state?.members, liveGameId, actor.id, user?.avatarUrl])
   const autosave = useLineupAutosave({ gameId: liveGameId, serverRows: liveGame?.assignments ?? NO_ROWS, players: pickPlayers, save: saveLineupRows })
   const lastLanes = useMemo(() => state && liveGameId ? previousLanesOf(state, liveGameId) : undefined, [state, liveGameId])
+  const globalBan = useMemo(() => {
+    if (!state || !liveGame) return null
+    const bestOf = state.room.room_mode === 'COMPETITIVE' ? (state.series?.best_of ?? state.room.best_of) : null
+    const bySeriesCount = new Map<string, number>()
+    const earlierGames: GlobalBanGameInput[] = [...state.games]
+      .sort((a, b) => a.game_no - b.game_no)
+      .map(g => {
+        const cancelled = Boolean(g.cancelled_at)
+        const ordinal = cancelled ? g.game_no : (bySeriesCount.get(g.series_id) ?? 0) + 1
+        if (!cancelled) bySeriesCount.set(g.series_id, ordinal)
+        return {
+          id: g.id,
+          seriesId: g.series_id,
+          gameNo: ordinal,
+          cancelled,
+          assignments: g.assignments ?? [],
+          roster: state.gamePlayers
+            .filter(p => p.game_id === g.id)
+            .map(p => ({ member_id: p.member_id, side: p.team })),
+        }
+      })
+    return computeGlobalBan({
+      bestOf,
+      seriesId: liveGame.series_id,
+      currentGameNo: seriesGameNumber(state),
+      currentGameId: liveGame.id,
+      earlierGames,
+    })
+  }, [state, liveGame])
   const broadcastTarget = useMemo(() => ({ roomId }), [roomId])
   const pickerRef = useRef<HTMLDivElement>(null)
   const [pickerFocus, setPickerFocus] = useState(0)
@@ -380,13 +427,44 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
     if (!added || !addedState.preparation) throw new Error('Không xác định được người chơi vừa thêm. Hãy tải lại rồi thử lại.')
     await send({ kind: 'fill', preparationId: addedState.preparation.id, slot: nextVacantRosterSlot(addedState) ?? nextVacantRosterSlot(current) ?? slot, memberId: added.id })
   }, `Đã thêm ${name} vào vị trí ${slot}.`)
-  const declare = (rows: GameAssignment[]) => { autosave.onChange(rows); return autosave.flush() }
-  const randomHeroes = () => void declare((['a', 'b'] as const).flatMap(team => {
-    const ids = shuffle(roster.filter(p => p.team === team).map(p => p.member_id)), pool = shuffle(heroes)
-    return ids.map((id, i) => ({ member_id: id, lane: LANES[i]?.[0] ?? null, hero: pool[i] ?? null }))
-  }))
-  const askRandomHeroes = () => declared ? setSheet({ kind: 'confirm', title: 'Thay khai báo hiện tại?', label: 'Chọn ngẫu nhiên',
-    text: 'Tướng và đường của cả 10 người sẽ được chọn lại ngẫu nhiên.', run: randomHeroes }) : randomHeroes()
+  const declare = (rows: GameAssignment[]) => { setRandomError(''); autosave.onChange(rows); return autosave.flush() }
+  const randomPools = () => {
+    const pools = {
+      a: availableHeroesForSide(heroes, 'a', globalBan, globalBanEnabled),
+      b: availableHeroesForSide(heroes, 'b', globalBan, globalBanEnabled),
+    }
+    const needA = roster.filter(p => p.team === 'a').length
+    const needB = roster.filter(p => p.team === 'b').length
+    const shortA = pools.a.length < needA
+    const shortB = pools.b.length < needB
+    if (shortA || shortB) {
+      return {
+        pools: null,
+        error: shortA && shortB
+          ? 'Không đủ tướng chưa dùng cho hai đội để chọn ngẫu nhiên.'
+          : shortA
+            ? `Không đủ tướng chưa dùng cho ${sideName('a')} để chọn ngẫu nhiên (còn ${pools.a.length}/${needA}).`
+            : `Không đủ tướng chưa dùng cho ${sideName('b')} để chọn ngẫu nhiên (còn ${pools.b.length}/${needB}).`,
+      }
+    }
+    return { pools, error: '' }
+  }
+  const randomHeroes = () => {
+    const { pools, error: poolError } = randomPools()
+    if (!pools) { setRandomError(poolError); return }
+    void declare((['a', 'b'] as const).flatMap(team => {
+      const ids = shuffle(roster.filter(p => p.team === team).map(p => p.member_id)), pool = shuffle(pools[team])
+      return ids.map((id, i) => ({ member_id: id, lane: LANES[i]?.[0] ?? null, hero: pool[i] ?? null }))
+    }))
+  }
+  const askRandomHeroes = () => {
+    const { pools, error: poolError } = randomPools()
+    if (!pools) { setRandomError(poolError); return }
+    setRandomError('')
+    if (declared) setSheet({ kind: 'confirm', title: 'Thay khai báo hiện tại?', label: 'Chọn ngẫu nhiên',
+      text: 'Tướng và đường của cả 10 người sẽ được chọn lại ngẫu nhiên.', run: randomHeroes })
+    else randomHeroes()
+  }
   const openResult = async () => {
     setOpeningResult(true)
     await autosave.flush()
@@ -563,12 +641,14 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
 
   const heroPicker = () => live && <div ref={pickerRef} tabIndex={-1} className="grid min-w-0 scroll-mt-24 gap-2">
     <QuickPick key={live.id} resetKey={live.id} players={pickPlayers} value={autosave.value} heroes={heroes} previousLanes={lastLanes}
-      readOnly={!host || !open} saveState={autosave.saveState} onChange={autosave.onChange} onRetry={autosave.retry}
+      readOnly={!host || !open} saveState={autosave.saveState} onChange={rows => { setRandomError(''); autosave.onChange(rows) }} onRetry={autosave.retry}
+      globalBan={globalBan} globalBanEnabled={globalBanEnabled} onGlobalBanChange={toggleGlobalBan}
       actions={<>
         {host && open && <><Button variant="ghost" size="sm" disabled={disabled || !declared} onClick={() => setSheet({kind:'confirm',title:'Xóa toàn bộ khai báo?',text:'Bỏ tướng và đường của cả hai đội.',danger:true,label:'Xác nhận xóa',run:()=>{setSheet(null); void declare([])}})}>Xóa hết</Button>
           <Button variant="outline" size="sm" disabled={disabled || heroes.length < 5} onClick={askRandomHeroes}>Tướng ngẫu nhiên</Button></>}
         {actionBar}
       </>} />
+    {host && randomError && <p role="alert" className="text-sm text-danger">{randomError}</p>}
     {host && autosave.saveState === 'error' && saveError && <p role="alert" className="text-sm text-danger">{saveError}</p>}
   </div>
   const ingameCard = () => <section aria-label="Đang đấu" className={cn(card, 'border-line-strong')}>
