@@ -203,7 +203,7 @@ export function createMockMatchHistoryAdapter(
   options: MatchHistoryMockOptions = {},
 ): ProviderMatchHistoryAdapter {
   return {
-    async fetchRecent(_uid: string, _worldId: number): Promise<ProviderMatchHistoryResponse> {
+    async fetchRecent(): Promise<ProviderMatchHistoryResponse> {
       // mock: ignore uid/worldId, return fixture (real adapter will call provider)
       return rebaseMatchHistoryPayload(MATCH_HISTORY_FIXTURE, options)
     },
