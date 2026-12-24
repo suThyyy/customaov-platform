@@ -1,7 +1,7 @@
 ﻿import { fetchMockProviderPayload, type ProviderPayload } from './provider.ts'
 
 export type Json = Record<string, unknown> | unknown[] | string | number | boolean | null
-export interface AuthUser { id: string }
+export interface AuthUser { id: string; is_anonymous?: boolean; role?: string }
 export interface QueryResult<T> { data: T | null; error: { message: string; code?: string; details?: string; hint?: string } | null }
 export interface ListResult<T> { data: T[] | null; error: { message: string; code?: string; details?: string; hint?: string } | null }
 
@@ -13,6 +13,7 @@ export interface SupabaseLike {
       eq(col: string, value: unknown): {
         maybeSingle<T = unknown>(): Promise<QueryResult<T>>
         single<T = unknown>(): Promise<QueryResult<T>>
+        returns<T = unknown>(): Promise<ListResult<T>>
       }
       in(col: string, values: unknown[]): { returns<T = unknown>(): Promise<ListResult<T>> }
     }
@@ -108,9 +109,19 @@ export function parseSyncBody(value: unknown): { gameId: string; matchId?: strin
 }
 
 type GameContextRow = { game_id: string; room_id: string; sync_status: SyncStatus | null; uid_hits: number | null; attempts: number }
-type RoomRow = { id: string; host_user_id: string | null }
+type RoomRow = { id: string; host_user_id: string | null; competition_tournament_id: string | null }
+type TournamentRow = { id: string; btc_id: string | null }
+type GamePlayerRow = { game_uid: string | null }
 type SeriesGameRow = { id: string; series_id: string; started_at: string; ended_at: string | null }
-export interface SyncDeps { fetchProvider?: (args: { game: SeriesGameRow; context: GameContextRow }) => Promise<ProviderPayload>; now?: () => Date }
+export interface SyncDeps {
+  fetchProvider?: (args: { game: SeriesGameRow; context: GameContextRow; uid: string | null }) => Promise<ProviderPayload>
+  now?: () => Date
+  maxRetries?: number
+  backoffMs?: number
+}
+
+export const MAX_PROVIDER_RETRIES = 2
+export const PROVIDER_BACKOFF_MS = 150
 
 async function getGameContext(client: SupabaseLike, gameId: string): Promise<GameContextRow> {
   const { data, error } = await client.from('game_context').select('game_id, room_id, sync_status, uid_hits, attempts').eq('game_id', gameId).maybeSingle<GameContextRow>()
@@ -124,18 +135,56 @@ async function getGame(client: SupabaseLike, gameId: string): Promise<SeriesGame
   if (!data) throw new HttpError(404, 'NOT_FOUND', 'Khong tim thay game')
   return data
 }
-async function getRoomHost(client: SupabaseLike, roomId: string): Promise<RoomRow> {
-  const { data, error } = await client.from('rooms').select('id, host_user_id').eq('id', roomId).maybeSingle<RoomRow>()
+async function getRoom(client: SupabaseLike, roomId: string): Promise<RoomRow> {
+  const { data, error } = await client.from('rooms').select('id, host_user_id, competition_tournament_id').eq('id', roomId).maybeSingle<RoomRow>()
   if (error) throw new HttpError(500, 'INTERNAL', 'Khong doc duoc room', error.message)
   if (!data) throw new HttpError(404, 'NOT_FOUND', 'Khong tim thay room')
   return data
 }
+async function isTournamentBtc(client: SupabaseLike, tournamentId: string, userId: string): Promise<boolean> {
+  const { data, error } = await client.from('competition_tournaments').select('id, btc_id').eq('id', tournamentId).maybeSingle<TournamentRow>()
+  if (error) throw new HttpError(500, 'INTERNAL', 'Khong doc duoc competition_tournaments', error.message)
+  return Boolean(data?.btc_id && data.btc_id === userId)
+}
 async function assertCanSync(client: SupabaseLike, user: AuthUser, gameId: string): Promise<{ game: SeriesGameRow; context: GameContextRow }> {
+  // Cùng nguyên tắc require_room_organizer: không chấp nhận phiên anonymous / khác authenticated.
+  if (user.is_anonymous === true || (user.role !== undefined && user.role !== 'authenticated')) {
+    throw new HttpError(403, 'FORBIDDEN', 'Can tai khoan organization de sync')
+  }
   const [game, context] = await Promise.all([getGame(client, gameId), getGameContext(client, gameId)])
-  const room = await getRoomHost(client, context.room_id)
-  if (!room.host_user_id || room.host_user_id !== user.id) throw new HttpError(403, 'FORBIDDEN', 'Chi host room moi duoc sync game nay')
+  const room = await getRoom(client, context.room_id)
+  const isHost = Boolean(room.host_user_id && room.host_user_id === user.id)
+  const isBtc = Boolean(room.competition_tournament_id && await isTournamentBtc(client, room.competition_tournament_id, user.id))
+  if (!isHost && !isBtc) throw new HttpError(403, 'FORBIDDEN', 'Chi Host phong hoac BTC giai moi duoc sync game nay')
   return { game, context }
 }
+async function getLinkedUids(client: SupabaseLike, gameId: string): Promise<string[]> {
+  const { data, error } = await client.from('game_players').select('game_uid').eq('game_id', gameId).returns<GamePlayerRow>()
+  if (error) throw new HttpError(500, 'INTERNAL', 'Khong doc duoc game_players', error.message)
+  const seen = new Set<string>()
+  const uids: string[] = []
+  for (const row of data ?? []) {
+    const uid = typeof row.game_uid === 'string' ? row.game_uid.trim() : ''
+    if (uid && !seen.has(uid)) { seen.add(uid); uids.push(uid) }
+  }
+  return uids
+}
+
+export function isTransientError(err: unknown): boolean {
+  const status = (err as { status?: unknown } | null)?.status
+  if (typeof status === 'number' && (status === 408 || status >= 500)) return true
+  const code = String((err as { code?: unknown } | null)?.code ?? '')
+  if (['ECONNRESET', 'ECONNREFUSED', 'ETIMEDOUT', 'ECONNABORTED', 'ENOTFOUND'].includes(code)) return true
+  const msg = (err instanceof Error ? err.message : String(err ?? '')).toLowerCase()
+  return /(timeout|timed out|temporarily|service unavailable|internal|9999|too many requests|rate limit|bad gateway|network)/.test(msg)
+}
+
+function isProviderTransientPayload(payload: ProviderPayload): boolean {
+  const p = payload as unknown as Record<string, unknown>
+  if (p.ok === false || p.error_code === 9999 || p.code === 9999) return true
+  return typeof p.error === 'string' && isTransientError(new Error(p.error))
+}
+
 
 export async function linkUid(client: SupabaseLike, user: AuthUser, body: unknown): Promise<{ ok: true }> {
   const input = parseLinkBody(body)
@@ -172,31 +221,91 @@ async function readSyncResult(client: SupabaseLike, gameId: string): Promise<Syn
   return { status: (context.sync_status ?? 'pending') as SyncStatus, uidHits: context.uid_hits ?? null, resultConflict, attempts: context.attempts ?? 0 }
 }
 
-async function markSyncError(client: SupabaseLike, gameId: string, message: string): Promise<void> {
+async function markSyncError(client: SupabaseLike, gameId: string, message: string, attemptsDelta = 1): Promise<void> {
   const ctx = await client.from('game_context').select('game_id, attempts').eq('game_id', gameId).maybeSingle<{ game_id: string; attempts: number }>()
-  const attempts = (ctx.data?.attempts ?? 0) + 1
+  const attempts = (ctx.data?.attempts ?? 0) + Math.max(1, attemptsDelta)
   await client.from('game_context').update({ sync_status: 'error', attempts, checked_at: new Date().toISOString(), last_error: message.slice(0, 500) }).eq('game_id', gameId)
 }
+
+async function errorSyncResponse(client: SupabaseLike, gameId: string, fallbackAttempts: number): Promise<SyncResponse> {
+  const current = await getGameContext(client, gameId).catch(() => null)
+  return { status: 'error', uidHits: current?.uid_hits ?? null, resultConflict: false, attempts: current?.attempts ?? fallbackAttempts }
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 export async function syncGame(client: SupabaseLike, user: AuthUser, body: unknown, deps: SyncDeps = {}): Promise<SyncResponse> {
   const input = parseSyncBody(body)
   const { game, context } = await assertCanSync(client, user, input.gameId)
   const fetchProvider = deps.fetchProvider ?? ((args) => fetchMockProviderPayload(args.game))
-  let payload: ProviderPayload
-  try {
-    payload = await fetchProvider({ game, context })
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Provider error'
-    await markSyncError(client, input.gameId, message)
-    const current = await getGameContext(client, input.gameId).catch(() => null)
-    return { status: 'error', uidHits: current?.uid_hits ?? null, resultConflict: false, attempts: current?.attempts ?? (context.attempts ?? 0) + 1 }
+  const maxRetries = deps.maxRetries ?? MAX_PROVIDER_RETRIES
+  const backoffMs = deps.backoffMs ?? PROVIDER_BACKOFF_MS
+  const linkedUids = await getLinkedUids(client, input.gameId)
+  // Bỏ qua UID null: không gọi provider khi không có UID liên kết; vẫn gọi sync_game
+  // với payload rỗng để game_context chuyển sang not_found thay vì pending mãi.
+  const targets: (string | null)[] = linkedUids.length > 0 ? linkedUids : [null]
+  const counter = { attempts: 0 }
+  let lastError = 'Provider error'
+  let synced = false
+  let fatal = false
+
+  for (const uid of targets) {
+    if (fatal) break
+    let payload: ProviderPayload | null = null
+    if (uid !== null) {
+      for (let retry = 0; retry <= maxRetries; retry++) {
+        counter.attempts += 1
+        try {
+          const candidate = await fetchProvider({ game, context, uid })
+          if (isProviderTransientPayload(candidate)) {
+            lastError = String((candidate as unknown as Record<string, unknown>).error ?? 'Provider tam thoi khong san sang')
+            if (retry < maxRetries) { if (backoffMs > 0) await sleep(backoffMs); continue }
+            break
+          }
+          payload = candidate
+          break
+        } catch (err) {
+          lastError = err instanceof Error ? err.message : 'Provider error'
+          if (isTransientError(err) && retry < maxRetries) {
+            if (backoffMs > 0) await sleep(backoffMs)
+            continue
+          }
+          break
+        }
+      }
+    } else {
+      payload = { ok: true, logic_world_id: null, match_count: 0, matches: [] }
+    }
+
+    if (!payload) continue
+
+    for (let retry = 0; retry <= maxRetries; retry++) {
+      // Lần gọi đầu đã được sync_game tự tăng attempts; chỉ đếm các lần retry RPC.
+      if (retry > 0) counter.attempts += 1
+      const { error, data } = await client.rpc('sync_game', {
+        p_game: input.gameId, p_payload: payload,
+        p_match_id: input.matchId ?? null, p_blue_team: input.blueTeam ?? null,
+      })
+      if (!error) {
+        synced = true
+        // Dừng ngay khi đã khớp hoặc cần review; không quét tiếp các UID khác.
+        if (data === 'matched' || data === 'needs_review') return await readSyncResult(client, input.gameId)
+        break
+      }
+      lastError = error.message || 'sync_game failed'
+      // Chỉ retry RPC khi lỗi tạm thời; lỗi validation/quyền dừng hẳn toàn bộ vòng UID.
+      if (isTransientError(new Error(lastError)) && retry < maxRetries) {
+        if (backoffMs > 0) await sleep(backoffMs)
+        continue
+      }
+      fatal = true
+      break
+    }
   }
 
-  const { error } = await client.rpc('sync_game', { p_game: input.gameId, p_payload: payload, p_match_id: input.matchId ?? null, p_blue_team: input.blueTeam ?? null })
-  if (error) {
-    await markSyncError(client, input.gameId, error.message || 'sync_game failed')
-    const current = await getGameContext(client, input.gameId).catch(() => null)
-    return { status: 'error', uidHits: current?.uid_hits ?? null, resultConflict: false, attempts: current?.attempts ?? (context.attempts ?? 0) + 1 }
+  if (!synced) {
+    await markSyncError(client, input.gameId, lastError, counter.attempts)
+    return await errorSyncResponse(client, input.gameId, (context.attempts ?? 0) + counter.attempts)
   }
   return await readSyncResult(client, input.gameId)
 }

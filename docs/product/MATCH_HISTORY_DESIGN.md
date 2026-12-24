@@ -197,57 +197,52 @@ Làm tròn chỉ khi hiển thị. Mẫu số 0/thiếu thành viên → `null` 
 
 ---
 
-## 9. Đặc tả luồng đồng bộ & lịch sử v2 (Quyết định Owner 2026-12-24)
+## 9. Đặc tả luồng đồng bộ & lịch sử v2 (Quyết định Owner chốt 2026-12-24)
 
 > Đặc tả này **thay các quyết định cũ khi mâu thuẫn**: thay §3.2 (thuật toán `hits >= 3 && hits > wrong`, đối chiếu 2 phép gán phe), §3.3 (ghép stats theo UID/link), §4 (đường dẫn REST `/api/...` → Edge Function `match-history/link|unlink|sync`), và §7 rủi ro #3 (cửa sổ). §1–§2 (schema đã apply 0003) và §5 (công thức `profile_stats`) vẫn là nền tảng.
-> Trạng thái: **mới ghi đặc tả, chưa code logic mới, chưa sửa/apply DB, chờ Owner duyệt triển khai**.
+> **Phạm vi đợt này: chỉ Case 2.** Case 1 (10/10 Hero ID) và 3 view lịch sử giải được tách thành issue riêng.
+> Trạng thái: migration mới + Edge Function đã code và test local PASS; **chưa apply Prod, chưa deploy, chờ Owner duyệt SQL + kết quả test**.
 
 ### 9.1 Hai luồng độc lập sau khi Host xác nhận
 
-Host chọn đội thắng, bấm **Xác nhận** → chạy hai luồng **độc lập**, không chặn nhau:
+Host/BTC chọn đội thắng, bấm **Xác nhận** → chạy hai luồng **độc lập**, không chặn nhau:
 
 1. **Vận hành**: lưu kết quả Host, cập nhật tỉ số BO3/5/7, reset với BO1, cập nhật bracket nếu là giải (luật hiện có của `report_series_result` / `command_competition_room`, **không đổi**).
-2. **Thống kê**: chạy **ngầm (background)**; truy vấn provider **lần lượt theo UID đã liên kết của 10 người**, **bỏ qua UID `null`**, **dừng ngay khi tìm được** trận hợp lệ duy nhất.
+2. **Thống kê**: chạy **ngầm (background)**; truy vấn provider **lần lượt theo UID đã liên kết của 10 người**, **bỏ qua UID `null`**, **dừng ngay khi tìm được** trận hợp lệ duy nhất (`matched`) hoặc khi cần duyệt (`needs_review`).
 
-Edge Function `supabase/functions/match-history/` (path `match-history/link`, `match-history/unlink`, `match-history/sync`): xác thực JWT, kiểm quyền, gọi lại `link_game_uid`, `unlink_game_uid`, `sync_game`. **Quyền sync tạm thời = Host phòng** (`rooms.host_user_id = auth.uid()`). FE gọi sync sau khi `reportSeriesResult` thành công, không block Room, lỗi hiển thị nút "Thử lại đồng bộ".
+Edge Function `supabase/functions/match-history/` (path `match-history/link`, `match-history/unlink`, `match-history/sync`): xác thực JWT, kiểm quyền, gọi lại `link_game_uid`, `unlink_game_uid`, `sync_game`. **Quyền sync = Host phòng hoặc BTC giải** (cùng quy tắc uỷ quyền với `require_room_organizer`: `rooms.host_user_id = auth.uid()` hoặc `competition_tournaments.btc_id = auth.uid()` cho phòng giải; chặn phiên anonymous / không phải `authenticated`). FE gọi sync sau khi xác nhận kết quả thành công, không block Room, lỗi hiển thị nút "Thử lại đồng bộ".
 
-### 9.2 Cửa sổ thời gian (kết hợp quy tắc cũ ±30 phút)
+### 9.2 Cửa sổ thời gian (chỉ ±10 phút)
 
-- **Cửa sổ quét ứng viên: ±30 phút** (kế thừa HUY-65/67 & `sync_game` đã apply: `start_time >= game.started_at - 30 phút` và `start_time + duration_sec <= coalesce(game.confirmed_at, game.ended_at, game.started_at + 3 giờ) + 30 phút`).
-- **Cửa sổ chốt cho Case 1 & Case 2: ±10 phút quanh giờ bắt đầu ván** (`abs(start_time - game.started_at) <= 10 phút`) — là điều kiện hợp lệ của trận được chọn trong §9.3/§9.4.
-- Mọi ứng viên ngoài ±30 phút bị loại trước; trong ±30 phút nhưng ngoài ±10 phút không đủ điều kiện chốt theo đặc tả mới. Nếu Owner muốn ±10 phút thay hẳn ±30 phút (không còn quét ±30), cần chốt rõ trước khi code.
+- **Bỏ hoàn toàn cửa sổ ±30 phút** của 0003. Mọi ứng viên phải thoả `abs(start_time - series_games.started_at) <= 10 phút`.
+- Ngoài ±10 phút → không phải ứng viên (`not_found` nếu không có ứng viên khác), giữ nguyên kết quả Host.
 
-### 9.3 Case 1 — Host đã khai đủ Hero + Lane
+### 9.3 Case 1 — Host đã khai đủ Hero + Lane (tách issue riêng)
 
-**Điều kiện hợp lệ (tất cả phải đúng):**
-- `game_type = 6` (Đấu Tùy Chọn);
-- thời gian trong **±10 phút quanh giờ bắt đầu ván** (trong cửa sổ quét ±30 phút);
-- **khớp 10/10 Hero ID theo từng đội** (phe CustomAOV đối chiếu cả 2 hướng xanh/đỏ, khớp từng slot đội);
-- **đội thắng khớp Host khai** (`win_camp` sau quy đổi màu = `series_games.winner`).
+> **Chưa triển khai trong đợt này** (xem issue riêng). Chỉ ghi lại quyết định để không mất ngữ cảnh; nguồn map `game_hero_id` chưa có (`dim_heroes` trống, `series_hero_catalog` chỉ có tên tướng, `heroes.json` không có `game_hero_id`).
 
-**Kết quả:**
-- Mapping theo **Team + Hero ID** (không suy từ tên/lane);
-- **Match Detail** lưu đủ thông số 10 người (hero/lane/KDA/vàng/sát thương/MVP/trang bị…), **Lane thực tế lấy từ API**;
-- **Profile Statistics** ghi cho **các tài khoản CustomAOV, kể cả người chưa liên kết hoặc dùng UID khác** (vì đã định danh chắc chắn bằng 10/10 Hero ID + đội);
-- **Account ảo Host thêm nhanh không được cộng thống kê cá nhân** (dù xuất hiện trong Match Detail).
+- Điều kiện: `game_type = 6`; **±10 phút quanh `started_at`**; **khớp 10/10 Hero ID theo từng đội**; đội thắng khớp Host.
+- Kết quả: mapping **Team + Hero ID**; Match Detail đủ 10 người, Lane lấy từ API; Profile Statistics ghi cho tài khoản CustomAOV kể cả chưa liên kết / dùng UID khác; **account ảo Host thêm nhanh không cộng stats cá nhân**.
 
-### 9.4 Case 2 — Host không khai Hero + Lane
+### 9.4 Case 2 — Host không khai / khai một phần Hero + Lane (đợt này)
 
-**Điều kiện hợp lệ (tất cả phải đúng):**
-- `game_type = 6`;
-- **±10 phút quanh giờ bắt đầu ván** (trong cửa sổ quét ±30 phút);
-- **khớp ít nhất 2 UID** (giữ nguyên ngưỡng tối thiểu 2 UID của `sync_game`, thay cho ngưỡng cũ `hits >= 3 && hits > wrong` khi mâu thuẫn);
-- **đội thắng khớp Host khai**.
+**Điều kiện hợp lệ của một ứng viên (tất cả phải đúng):**
+- `game_type = 6` (Đấu Tùy Chọn), `player_count = 10`, không phải bot/AI/warm battle, `match_id` chưa được link;
+- `start_time` nằm trong **±10 phút quanh `series_games.started_at`** (không còn ±30 phút);
+- đối chiếu cả 2 hướng xanh/đỏ, **đội thắng suy từ `win_camp` sau quy đổi màu phải khớp `series_games.winner` (Host)**;
+- trong số 10 slot đã liên kết của ván: `hits >= 2` **và** `hits > wrong`, với `hits` = số UID/world_id khớp đúng phe provider, `wrong` = số UID/world_id khớp nhưng **sai phe**.
 
 **Kết quả:**
-- **UID khớp** (snapshot `game_players.game_uid/world_id` trùng provider và đúng phe): lưu **Match Detail** và **Profile Statistics**;
-- **UID không khớp, chưa liên kết hoặc Guest**: **Match Detail** vẫn hiện **tên mặc định và thông số**, **không cộng Profile Statistics**. Không suy đoán danh tính.
+- **Đúng 1 trận hợp lệ** → `matched`: `import_matches` + `game_match_links` + `game_context.sync_status='matched'`, dừng quét các UID còn lại.
+- **Nhiều hơn 1 trận hợp lệ** → `needs_review`: **không import, không link**, `game_context.sync_status='needs_review'`, chờ người vận hành duyệt; dừng quét các UID còn lại.
+- **UID khớp nhưng sai đội (wrong camp)**: ván vẫn có thể khớp Case 2 nếu `hits >= 2 && hits > wrong`, nhưng **UID sai đội không được cộng stats dù có xuất hiện trong `v_player_games`**: `v_player_games.team_match = false` và `profile_stats` lọc `team_match IS NOT FALSE`.
+- **UID không khớp, chưa liên kết hoặc Guest**: không suy đoán danh tính, không cộng Profile Statistics; Match Detail hiện tên mặc định + thông số nếu có link.
+- **Khai Hero/Lane một phần hoặc không khai (`series_games.assignments` rỗng)** → đi theo **Case 2**, không dùng Hero ID để định danh.
 
-### 9.5 Quy tắc chung
+### 9.5 Quy tắc chung & retry
 
-- Xác định được **duy nhất một trận hợp lệ** thì **dừng gọi API** và **lưu trong một transaction** (`import_matches` + `game_match_links` + cập nhật `game_context` + ghi stats).
-- Không tìm thấy thì **truy vấn UID tiếp theo** trong danh sách 10 người (bỏ qua UID `null`); hết UID → `not_found`, giữ kết quả Host.
-- API lỗi / timeout / `internal` / `9999`: **ghi log** (`game_context.last_error`, `attempts`), **retry có giới hạn theo loại lỗi** (lỗi tạm thời/timeout retry n-backoff; lỗi cấu hình/quyền không retry tự động; chờ Owner chốt số lần & khoảng cách).
+- Không tìm thấy ứng viên ở UID này → **truy vấn UID tiếp theo** (bỏ qua UID `null`); hết UID → `not_found`, giữ kết quả Host.
+- **Retry có giới hạn**: `MAX_PROVIDER_RETRIES = 2` (tối đa 3 lần/UID), `PROVIDER_BACKOFF_MS = 150ms`. **Chỉ retry lỗi tạm thời** (timeout/408/5xx/network/`internal`/`9999`/rate-limit); **không retry** lỗi validation/auth/quyền. Hết retry mà mọi UID đều lỗi → `sync_status='error'`, ghi `last_error` + `attempts`, FE có nút retry; Host vẫn vào ván kế.
 - **Retry không tạo dữ liệu trùng**: `game_match_links(game_id)` và `(match_id)` unique + `import_matches ... ON CONFLICT DO NOTHING`; gọi lại khi đã `matched` trả `matched`.
 - **Không tự đổi kết quả Host đã xác nhận** (kể cả khi `result_conflict`: giữ cả hai, cảnh báo, tạm giữ stats theo §3.3/§5).
 - **Không làm gián đoạn Room và Tournament** (sync chạy ngầm, lỗi không chặn Host sang ván kế, không sửa tỉ số/bracket).
@@ -256,16 +251,22 @@ Edge Function `supabase/functions/match-history/` (path `match-history/link`, `m
 
 **Room:** tạo phòng → tạo match (BO1) hoặc series (BO3/5/7) → đánh xong ván nào lưu lịch sử và thông số ván đó, giống trong game. Nguồn dữ liệu: `series_games`, `game_players`, `game_context`, `game_match_links`, `game_matches`, `game_match_players`, `game_match_equips`.
 
-**Tournament:** tạo giải → ghép nhánh → tạo phòng từ nhánh đấu. Vẫn lưu **từng ván theo đội hình như phòng thường** (cùng bảng `game_*`, bối cảnh `game_context.mode='tournament'`, `tournament_id`, `node_id`). Đồng thời xem được:
-- lịch sử theo giải → **ưu tiên bảng/view sẵn có** `competition_tournaments`, `competition_matches` (+ `game_context.tournament_id`);
-- các series của giải → `room_series` / `series_games` qua `rooms.competition_tournament_id`, `competition_matches.room_id`, `competition_game_snapshots`;
-- từng ván của series gồm người chơi + kết quả → `game_match_links` + `game_matches` + `game_match_players` + `game_match_equips` + `read_game_detail_v2` + `v_player_games`.
+**Tournament:** tạo giải → ghép nhánh → tạo phòng từ nhánh đấu. Vẫn lưu **từng ván theo đội hình như phòng thường** (cùng bảng `game_*`, bối cảnh `game_context.mode='tournament'`, `tournament_id`, `node_id`). Đồng thời xem được lịch sử giải / các series / từng ván bằng bảng/view sẵn có (`competition_tournaments`, `competition_matches`, `room_series`, `series_games`, `competition_game_snapshots`, `game_match_links`, `game_matches`, `game_match_players`, `game_match_equips`, `read_game_detail_v2`, `v_player_games`).
 
-Hiện **chưa có** bảng/view tên `tournament_history`, `tournament_series`, `tournament_series_detail` trong `customAOV/db/migrations/`; theo nguyên tắc "ưu tiên dùng bảng/view sẵn có", **chưa đề xuất tạo bảng mới** — nếu UI cần 3 projection này, đề xuất **tạo view** (không nhân bản dữ liệu) sau khi Owner duyệt scope/migration.
+3 projection `tournament_history`, `tournament_series`, `tournament_series_detail` **chưa có** trong `customAOV/db/migrations/` và **tách thành issue riêng**; theo nguyên tắc "ưu tiên dùng bảng/view sẵn có", chưa tạo bảng mới.
 
-### 9.7 Điểm mở cần Owner chốt trước khi code logic mới
+### 9.7 Điểm đã chốt & issue tách riêng
 
-1. **Quyền sync**: `report_series_result` gọi `series_host` = Host phòng; nhưng `command_competition_room` op=`result` dùng `competition_core_confirm` + `require_room_organizer` (Host **hoặc BTC**) → quyền Host-only hiện tại sẽ **bỏ sót** ván giải do BTC xác nhận. Có mở rộng sync cho BTC/tournament organizer không?
-2. **±30 phút vs ±10 phút**: giữ ±30 phút để quét ứng viên + ±10 phút để chốt (đề xuất), hay thay hẳn bằng ±10 phút?
-3. **Nguồn danh mục tướng (`game_hero_id`)**: `dim_heroes` trống; `import_matches` tự chèn `hero-<id>` / `primary_role='unknown'`; `series_hero_catalog` chỉ có tên tướng; `heroes.json` chỉ có `id/name/catalogName/role/image` không có `game_hero_id`. Cần chốt nguồn map `game_hero_id ↔ hero` (xem báo cáo phân tích gửi kèm).
-4. **Case chưa nói**: khai Hero một phần; nhiều trận cùng hợp lệ; UID khớp nhưng sai đội (đề xuất kèm báo cáo).
+| Quyết định | Kết quả chốt |
+| --- | --- |
+| Quyền sync | Host phòng **và** BTC giải (`competition_tournaments.btc_id`), cùng `require_room_organizer`; có test người ngoài bị 403 |
+| Cửa sổ | **Chỉ ±10 phút quanh `started_at`**, bỏ hoàn toàn ±30 phút |
+| Phạm vi đợt này | **Chỉ Case 2** (`hits >= 2 && hits > wrong`, đội thắng khớp Host, nhiều trận → `needs_review`) |
+| Khai Hero/Lane một phần | Đi Case 2 |
+| UID sai đội | Không cộng stats, kể cả `v_player_games` và `profile_stats` |
+| Retry | Tối đa 3 lần/UID, chỉ lỗi tạm thời, backoff 150ms |
+| Migration | File mới `customAOV/db/migrations/20261224_01_game_match_history_case2.sql`; **không sửa 0003**, **DO NOT REPLAY 0003** |
+
+**Tách issue riêng (chưa làm trong đợt này):**
+1. **Case 1**: 10/10 Hero ID, stats cho user chưa link / UID khác, trừ account ảo; cần chốt nguồn map `game_hero_id` trước.
+2. **3 view lịch sử giải**: `tournament_history`, `tournament_series`, `tournament_series_detail` (ưu tiên view, không nhân bản dữ liệu).
