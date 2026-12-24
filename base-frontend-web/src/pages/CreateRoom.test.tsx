@@ -98,7 +98,7 @@ describe('CreateRoom – wizard 4 bước', () => {
     await user.click(screen.getByRole('radio', { name: 'Công khai' }))
     await user.click(screen.getByRole('button', { name: 'Tiếp tục' }))
 
-    await user.click(screen.getByRole('radio', { name: /Tryhard — Competitive/ }))
+    await user.click(screen.getByRole('radio', { name: /Nghiêm túc/ }))
     await user.click(screen.getByRole('button', { name: 'Tiếp tục' }))
 
     await user.click(screen.getByRole('radio', { name: /Rank Balance/ }))
@@ -108,7 +108,7 @@ describe('CreateRoom – wizard 4 bước', () => {
     expect(screen.getByText('Custom 5v5 cùng anh em')).toBeTruthy()
     expect(screen.getByText('BO7')).toBeTruthy()
     expect(screen.getByText('Công khai')).toBeTruthy()
-    expect(screen.getByText('Tryhard — Competitive')).toBeTruthy()
+    expect(screen.getByText('Nghiêm túc')).toBeTruthy()
     expect(screen.getByText('Rank Balance')).toBeTruthy()
     expect(screen.getByText('OPEN')).toBeTruthy()
     expect(screen.queryByText('Fun / Tryhard')).toBeNull()

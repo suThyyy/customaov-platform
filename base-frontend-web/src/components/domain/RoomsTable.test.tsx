@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Room } from '../../api'
 import { roomAction } from '../../lib/room'
-import { RoomActionButton, RoomCard, RoomStatusBadge } from './RoomsTable'
+import { ActiveRoomsCard, RoomActionButton, RoomCard, RoomStatusBadge } from './RoomsTable'
 
 afterEach(cleanup)
 
@@ -49,8 +49,27 @@ describe('RoomsTable finished status', () => {
       />,
     )
 
-    expect(screen.getByText('Tryhard')).toBeTruthy()
+    expect(screen.getByText('Nghiêm túc')).toBeTruthy()
+    expect(screen.queryByText('Tryhard')).toBeNull()
     expect(screen.queryByText(/5v5 · (Custom|Căng|Vui)/)).toBeNull()
+  })
+
+  it('hiển thị bộ lọc và trạng thái trống bằng tiếng Việt Vui vẻ / Nghiêm túc', () => {
+    render(
+      <ActiveRoomsCard
+        rooms={[baseRoom]}
+        onJoin={vi.fn()}
+        onWatch={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: /Vui vẻ/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Nghiêm túc/ })).toBeTruthy()
+    expect(screen.queryByText('Fun')).toBeNull()
+    expect(screen.queryByText('Tryhard')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: /Vui vẻ/ }))
+    expect(screen.getByText('Chưa có phòng “Vui vẻ” nào đang mở')).toBeTruthy()
   })
   it('renders unknown discovery phase honestly without changing explicit mock waiting rows', () => {
     const discovered: Room = { ...baseRoom, id: 'public-room', title: 'Public BO5', status: 'unknown', inviteCode: 'invite-secret', metadataUnavailable: true, isMember: false }

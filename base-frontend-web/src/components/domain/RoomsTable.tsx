@@ -104,7 +104,8 @@ function PlayerCount({ room }: { room: Room }) {
 
 /** Dòng phụ dưới tên phòng: #mã · chủ phòng · chế độ */
 function RoomMeta({ room, userId }: { room: Room; userId?: string }) {
-  if (room.metadataUnavailable) return <p className="mt-1 text-sm text-fg-muted">{room.formatLabel && `${room.formatLabel} · `}{room.modeLabel} · {room.visibility === 'public' ? 'Công khai' : 'Riêng tư'}</p>
+  const styleLabel = displayModeLabel(room.modeLabel)
+  if (room.metadataUnavailable) return <p className="mt-1 text-sm text-fg-muted">{room.formatLabel && `${room.formatLabel} · `}{styleLabel} · {room.visibility === 'public' ? 'Công khai' : 'Riêng tư'}</p>
   return (
     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted">
       {!room.formatLabel && <span className="tabular">#{room.id}</span>}
@@ -114,7 +115,7 @@ function RoomMeta({ room, userId }: { room: Room; userId?: string }) {
         {room.host.crowned && <CrownMark size={14} />}
       </span>
       {room.formatLabel && <Chip>{room.formatLabel}</Chip>}
-      <Chip>{room.modeLabel}</Chip>
+      <Chip>{styleLabel}</Chip>
       {!room.formatLabel && isMember(room, userId) && <Badge tone="gold-outline">Phòng của bạn</Badge>}
     </div>
   )
@@ -168,9 +169,22 @@ export function RoomCard({
 type ModeFilter = 'all' | 'Fun' | 'Tryhard'
 const MODE_FILTERS: Array<{ id: ModeFilter; label: string }> = [
   { id: 'all', label: 'Tất cả' },
-  { id: 'Fun', label: 'Fun' },
-  { id: 'Tryhard', label: 'Tryhard' },
+  { id: 'Fun', label: 'Vui vẻ' },
+  { id: 'Tryhard', label: 'Nghiêm túc' },
 ]
+
+const MODE_DISPLAY_LABEL: Record<string, string> = {
+  Fun: 'Vui vẻ',
+  Tryhard: 'Nghiêm túc',
+}
+
+const displayModeLabel = (label: string): string => MODE_DISPLAY_LABEL[label] ?? label
+
+const normalizeModeFilter = (label: string): Exclude<ModeFilter, 'all'> | null => {
+  if (label === 'Fun' || label === 'Vui vẻ') return 'Fun'
+  if (label === 'Tryhard' || label === 'Nghiêm túc') return 'Tryhard'
+  return null
+}
 
 /** Chip phong cách → `RoomMode` mà wizard mới truyền qua adapter. */
 const MODE_FILTER_API: Record<Exclude<ModeFilter, 'all'>, RoomMode> = {
@@ -244,14 +258,14 @@ export function ActiveRoomsCard({
   const counts = useMemo(() => {
     const c: Record<ModeFilter, number> = { all: rooms.length, Fun: 0, Tryhard: 0 }
     for (const r of rooms) {
-      const m = roomMode(r) as ModeFilter
-      if (m in c) c[m]++
+      const m = normalizeModeFilter(roomMode(r))
+      if (m) c[m]++
     }
     return c
   }, [rooms])
   const query = search.trim()
   const list = server ? rooms : rooms.filter(r =>
-    (mode === 'all' || roomMode(r) === mode) &&
+    (mode === 'all' || normalizeModeFilter(roomMode(r)) === mode) &&
     (!query || [roomFullTitle(r), r.host.name, r.id].some(text => text.toLowerCase().includes(query.toLowerCase())))
   )
   const th = 'h-9 px-3 whitespace-nowrap text-left text-sm font-normal text-fg-muted first:rounded-l-btn last:rounded-r-btn'
@@ -317,7 +331,7 @@ export function ActiveRoomsCard({
               ? `Không tìm thấy phòng nào khớp “${query}”`
               : mode === 'all'
                 ? 'Chưa có phòng nào đang mở'
-                : `Chưa có phòng “${mode}” nào đang mở`
+                : `Chưa có phòng “${displayModeLabel(mode)}” nào đang mở`
           }
           description={
             query ? 'Thử từ khoá khác hoặc bỏ bộ lọc chế độ.' : onCreate ? 'Thử chế độ khác, hoặc tự tạo một phòng để mời bạn bè.' : 'Thử chế độ khác, hoặc xem kèo sắp tới ở trang Cộng đồng.'
