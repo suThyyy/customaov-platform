@@ -6,6 +6,7 @@ import {
   type ControlState,
   type DisplaySide,
   type DraftSlot,
+  type Lane,
   type LineupDraft,
   type LineupPayload,
   type LineupSlot,
@@ -55,6 +56,8 @@ interface StoredPublished {
   snapshot: SourceSnapshot
 }
 
+type RoomSlotSnapshot = Record<string, { lane: Lane | null; hero: string | null }>
+
 interface StoredChannel {
   id: string
   kind: 'room' | 'tournament'
@@ -64,6 +67,8 @@ interface StoredChannel {
   grant: string | null
   published: StoredPublished | null
   drafts: Record<string, LineupDraft>
+  /** Room assignments captured when a draft was saved, so newer room edits supersede old saved drafts. */
+  draftRoomSnapshots?: Record<string, RoomSlotSnapshot>
   commands: Record<string, { fingerprint: string }>
   commandOrder: string[]
   outputs: OutputPresence[]
@@ -114,6 +119,46 @@ function buildTeamViews(
   return swapSides ? { blue: bSide, red: aSide } : { blue: aSide, red: bSide }
 }
 
+function extractRoomSlots(match: BroadcastSourceMatch): DraftSlot[] {
+  return match.initialDraftSlots
+    ? match.initialDraftSlots.map((s) => ({
+        memberId: s.memberId,
+        lane: s.lane ?? null,
+        hero: s.hero ? s.hero.trim() : null,
+      }))
+    : match.members.map((m) => ({
+        memberId: m.memberId,
+        lane: m.lane ?? null,
+        hero: m.hero ? m.hero.trim() : null,
+      }))
+}
+
+function captureRoomSlotSnapshot(match: BroadcastSourceMatch): RoomSlotSnapshot {
+  const snap: RoomSlotSnapshot = {}
+  for (const s of extractRoomSlots(match)) {
+    snap[s.memberId] = { lane: s.lane, hero: s.hero }
+  }
+  return snap
+}
+
+function hasNewerRoomAssignments(
+  match: BroadcastSourceMatch,
+  roomSnapshot: RoomSlotSnapshot | undefined,
+): boolean {
+  const roomSlots = extractRoomSlots(match)
+  if (!roomSnapshot) {
+    // Legacy draft saved before Quick Pick: any room assignment supersedes it.
+    return roomSlots.some((s) => s.lane !== null || Boolean(s.hero))
+  }
+  for (const slot of roomSlots) {
+    const prev = roomSnapshot[slot.memberId] ?? { lane: null, hero: null }
+    if (prev.lane !== slot.lane || prev.hero !== slot.hero) {
+      return true
+    }
+  }
+  return false
+}
+
 function buildMigratedDraft(
   record: StoredChannel,
   match: BroadcastSourceMatch,
@@ -122,6 +167,9 @@ function buildMigratedDraft(
   if (!match.previousGameRef || match.members.length === 0) return null
   const prevDraft = record.drafts[match.previousGameRef]
   if (!prevDraft) return null
+  if (hasNewerRoomAssignments(match, record.draftRoomSnapshots?.[match.previousGameRef])) {
+    return null
+  }
 
   const prevSlotMap = new Map(prevDraft.slots.map((s) => [s.memberId, s]))
   const migratedSlots: DraftSlot[] = match.members.map((m) => {
@@ -147,24 +195,30 @@ function migrateDraftInRecord(
   if (!migrated || !match.previousGameRef) return false
   record.drafts[match.context.gameRef] = migrated
   delete record.drafts[match.previousGameRef]
+  if (record.draftRoomSnapshots?.[match.previousGameRef]) {
+    record.draftRoomSnapshots[match.context.gameRef] =
+      record.draftRoomSnapshots[match.previousGameRef]
+    delete record.draftRoomSnapshots[match.previousGameRef]
+  }
   return true
 }
 
-function resolveInitialDraft(match: BroadcastSourceMatch, stored: LineupDraft | undefined): LineupDraft {
-  if (stored && stored.gameRef === match.context.gameRef) {
+function resolveInitialDraft(
+  match: BroadcastSourceMatch,
+  stored: LineupDraft | undefined,
+  roomSnapshot?: RoomSlotSnapshot,
+): LineupDraft {
+  if (
+    stored &&
+    stored.gameRef === match.context.gameRef &&
+    !hasNewerRoomAssignments(match, roomSnapshot)
+  ) {
     return stored
   }
-  const slots: DraftSlot[] = match.initialDraftSlots
-    ? match.initialDraftSlots.map((s) => ({ ...s }))
-    : match.members.map((m) => ({
-        memberId: m.memberId,
-        lane: m.lane ?? null,
-        hero: m.hero ?? null,
-      }))
   return {
     gameRef: match.context.gameRef,
     version: 0,
-    slots,
+    slots: extractRoomSlots(match),
     updatedAt: null,
   }
 }
@@ -639,7 +693,11 @@ export function createMockBroadcast(
           })),
           waiting: editingMatch.waiting.map((w) => ({ name: w.name })),
           result: editingMatch.result ? { ...editingMatch.result } : null,
-          draft: resolveInitialDraft(editingMatch, record.drafts[editingMatch.context.gameRef]),
+          draft: resolveInitialDraft(
+            editingMatch,
+            record.drafts[editingMatch.context.gameRef],
+            record.draftRoomSnapshots?.[editingMatch.context.gameRef],
+          ),
         }
       : null
 
@@ -779,7 +837,11 @@ export function createMockBroadcast(
       checkContextForScene(match, request.scene, request.context, request.layoutProfile)
       const draft =
         buildMigratedDraft(record, match) ??
-        resolveInitialDraft(match, record.drafts[match.context.gameRef])
+        resolveInitialDraft(
+          match,
+          record.drafts[match.context.gameRef],
+          record.draftRoomSnapshots?.[match.context.gameRef],
+        )
       return buildPreview(source, match, draft, request)
     },
 
@@ -812,7 +874,11 @@ export function createMockBroadcast(
           seen.add(slot.memberId)
         }
 
-        const current = resolveInitialDraft(match, record.drafts[draftInput.gameRef])
+        const current = resolveInitialDraft(
+          match,
+          record.drafts[draftInput.gameRef],
+          record.draftRoomSnapshots?.[draftInput.gameRef],
+        )
         if (draftInput.version !== current.version) {
           throw new BroadcastApiError('REVISION_CONFLICT', { revision: current.version })
         }
@@ -828,6 +894,8 @@ export function createMockBroadcast(
           updatedAt: new Date(nowMs).toISOString(),
         }
         record.drafts[draftInput.gameRef] = saved
+        if (!record.draftRoomSnapshots) record.draftRoomSnapshots = {}
+        record.draftRoomSnapshots[draftInput.gameRef] = captureRoomSlotSnapshot(match)
         saveChannel(record, record.grant)
         return saved
       })
@@ -927,7 +995,11 @@ export function createMockBroadcast(
             if (!match) throw new BroadcastApiError('NOT_FOUND')
             migrateDraftInRecord(record, match)
             checkContextForScene(match, cmd.scene, cmd.context, cmd.layoutProfile)
-            const draft = resolveInitialDraft(match, record.drafts[match.context.gameRef])
+            const draft = resolveInitialDraft(
+              match,
+              record.drafts[match.context.gameRef],
+              record.draftRoomSnapshots?.[match.context.gameRef],
+            )
             const previewResult = buildPreview(source, match, draft, cmd)
             if (previewResult.sourceVersion !== cmd.sourceVersion) {
               throw new BroadcastApiError('SOURCE_CHANGED')

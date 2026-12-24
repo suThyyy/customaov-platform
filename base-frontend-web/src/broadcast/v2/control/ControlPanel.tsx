@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from 'react'
 import {
   AlertTriangle,
   Check,
@@ -19,7 +27,6 @@ import type {
   ControlState,
   Duration,
   LayoutProfile,
-  LineupDraft,
   MatchOption,
   OutputPresence,
   Presentation,
@@ -29,17 +36,27 @@ import type {
 } from '../contract'
 import { useAppConfig } from '../../../platform/store'
 import { ERROR_MESSAGES } from '../errors'
-import { useControl } from '../useControl'
+import { useControl, type UseControlReturn } from '../useControl'
+import {
+  getAutoSceneStorageKey,
+  readAutoSceneSetting,
+  useOptionalBroadcastControl,
+  writeAutoSceneSetting,
+  type BroadcastControlContextValue,
+  type ResultProfile,
+} from './broadcastControlContext'
+import { LineupPreviewButton } from './LineupPreviewButton'
+import { LineupSummary } from './LineupSummary'
 import { SceneFrame } from './SceneFrame'
-import { LineupEditor } from './lineup/LineupEditor'
 import './control.css'
 
 export interface ControlPanelProps {
-  target: { roomId: string } | { tournamentId: string } | null
+  target?: { roomId: string } | { tournamentId: string } | null
   initialRoomId?: string | null
   mockSource?: BroadcastSource | null
   api?: BroadcastApi
   defaultExpanded?: boolean
+  onEditLineup?: () => void
 }
 
 type HeadPillState = { tone: 'air' | 'ok' | 'warn' | 'bad'; label: string }
@@ -108,7 +125,6 @@ function writeStoredOpen(key: string | null, open: boolean) {
 }
 
 type DraftProfile = 'cutout-16x9' | 'safe-16x9' | 'direct-16x9'
-type ResultProfile = 'safe-16x9' | 'direct-16x9'
 type DialogState =
   | null
   | { kind: 'reissue' }
@@ -293,16 +309,43 @@ export function ControlPanel({
   mockSource = null,
   api,
   defaultExpanded = false,
+  onEditLineup,
 }: ControlPanelProps) {
-  const storageKey = getStorageKey(target)
+  const provider = useOptionalBroadcastControl()
+  const resolvedTarget = target !== undefined ? target : (provider?.target ?? null)
+  const storageKey = getStorageKey(resolvedTarget)
   const [expanded, setExpanded] = useState<boolean>(
     () => readStoredOpen(storageKey) ?? defaultExpanded,
   )
   const [hasOpened, setHasOpened] = useState<boolean>(expanded)
   const [barStatus, setBarStatus] = useState<HeadPillState | null>(null)
+  const [tabOverride, setTabOverride] = useState<{ tab: 'control' | 'settings'; seq: number } | null>(
+    null,
+  )
   const panelId = useId()
+  const shellRef = useRef<HTMLDivElement>(null)
 
-  if (!target) return null
+  useEffect(() => {
+    if (!provider) return
+    const opener = (options?: { tab?: 'control' | 'settings' }) => {
+      setHasOpened(true)
+      setExpanded(true)
+      writeStoredOpen(storageKey, true)
+      if (options?.tab) {
+        setTabOverride((prev) => ({ tab: options.tab!, seq: (prev?.seq ?? 0) + 1 }))
+      }
+      window.setTimeout(() => {
+        shellRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' })
+      }, 0)
+    }
+    provider.registerPanelOpener(opener)
+    return () => {
+      provider.registerPanelOpener(null)
+    }
+  }, [provider, storageKey])
+
+  if (provider && !provider.enabled) return null
+  if (!resolvedTarget) return null
 
   const toggle = () => {
     const next = !expanded
@@ -312,7 +355,7 @@ export function ControlPanel({
   }
 
   return (
-    <div className="obs-shell">
+    <div ref={shellRef} className="obs-shell">
       <button
         type="button"
         className="obs-bar"
@@ -334,30 +377,51 @@ export function ControlPanel({
       </button>
       {hasOpened && (
         <div id={panelId} className="obs-shell-body" hidden={!expanded}>
-          <ControlPanelInner
-            target={target}
-            initialRoomId={initialRoomId}
-            mockSource={mockSource}
-            api={api}
-            onStatusChange={setBarStatus}
-          />
+          {provider ? (
+            <ControlPanelView
+              target={resolvedTarget}
+              control={provider.control}
+              provider={provider}
+              onEditLineup={onEditLineup}
+              onStatusChange={setBarStatus}
+              tabOverride={tabOverride}
+            />
+          ) : (
+            <ControlPanelStandalone
+              target={resolvedTarget}
+              initialRoomId={initialRoomId}
+              mockSource={mockSource}
+              api={api}
+              onEditLineup={onEditLineup}
+              onStatusChange={setBarStatus}
+              tabOverride={tabOverride}
+            />
+          )}
         </div>
       )}
     </div>
   )
 }
 
-interface ControlPanelInnerProps extends Omit<ControlPanelProps, 'defaultExpanded'> {
+interface ControlPanelStandaloneProps {
+  target: { roomId: string } | { tournamentId: string }
+  initialRoomId?: string | null
+  mockSource?: BroadcastSource | null
+  api?: BroadcastApi
+  onEditLineup?: () => void
   onStatusChange: (status: HeadPillState | null) => void
+  tabOverride: { tab: 'control' | 'settings'; seq: number } | null
 }
 
-function ControlPanelInner({
+function ControlPanelStandalone({
   target,
   initialRoomId = null,
   mockSource = null,
   api: apiProp,
+  onEditLineup,
   onStatusChange,
-}: ControlPanelInnerProps) {
+  tabOverride,
+}: ControlPanelStandaloneProps) {
   const mockSourceRef = useRef<BroadcastSource | null>(mockSource)
   mockSourceRef.current = mockSource
 
@@ -388,24 +452,86 @@ function ControlPanelInner({
   }, [apiProp])
 
   const control = useControl({ api, target, initialRoomId })
+
+  return (
+    <ControlPanelView
+      target={target}
+      control={control}
+      provider={null}
+      onEditLineup={onEditLineup}
+      onStatusChange={onStatusChange}
+      tabOverride={tabOverride}
+    />
+  )
+}
+
+interface ControlPanelViewProps {
+  target: { roomId: string } | { tournamentId: string }
+  control: UseControlReturn
+  provider: BroadcastControlContextValue | null
+  onEditLineup?: () => void
+  onStatusChange: (status: HeadPillState | null) => void
+  tabOverride: { tab: 'control' | 'settings'; seq: number } | null
+}
+
+function ControlPanelView({
+  target,
+  control,
+  provider,
+  onEditLineup,
+  onStatusChange,
+  tabOverride,
+}: ControlPanelViewProps) {
   const { state, previewResult } = control
+  const autoSceneId = useId()
+  const autoSceneKey = getAutoSceneStorageKey(target)
 
   const [tab, setTab] = useState<'control' | 'settings'>('control')
   const [scene, setScene] = useState<Scene>('LINEUP')
-  const [swapSides, setSwapSides] = useState(false)
+  const [localSwapSides, setLocalSwapSides] = useState(false)
   const [introSeq, setIntroSeq] = useState(0)
   const [draftProfile, setDraftProfile] = useState<DraftProfile>('cutout-16x9')
-  const [resultProfile, setResultProfile] = useState<ResultProfile>('safe-16x9')
+  const [localResultProfile, setLocalResultProfile] = useState<ResultProfile>('safe-16x9')
+  const [localAutoScene, setLocalAutoScene] = useState<boolean>(() =>
+    readAutoSceneSetting(autoSceneKey),
+  )
   const [duration, setDuration] = useState<Duration>(20)
   const [showCountdown, setShowCountdown] = useState(true)
   const [linkShown, setLinkShown] = useState(false)
-  const [savingDraft, setSavingDraft] = useState(false)
-  const [draftDirty, setDraftDirty] = useState(false)
   const [dismissedConflict, setDismissedConflict] = useState(false)
   const [toastMsg, setToastMsg] = useState<string | null>(null)
   const [dialog, setDialog] = useState<DialogState>(null)
-  const [lineupFocusReq, setLineupFocusReq] = useState<{ memberId: string | null; seq: number } | null>(null)
   const initialScenePickedRef = useRef(false)
+
+  const swapSides = provider ? provider.swapSides : localSwapSides
+  const setSwapSides = provider ? provider.setSwapSides : setLocalSwapSides
+  const resultProfile = provider ? provider.resultProfile : localResultProfile
+  const setResultProfile = provider ? provider.setResultProfile : setLocalResultProfile
+  const autoScene = provider ? provider.autoScene : localAutoScene
+  const setAutoScene = useCallback(
+    (next: boolean) => {
+      if (provider) {
+        provider.setAutoScene(next)
+      } else {
+        setLocalAutoScene(next)
+        writeAutoSceneSetting(autoSceneKey, next)
+      }
+    },
+    [provider, autoSceneKey],
+  )
+
+  useEffect(() => {
+    if (!provider) {
+      setLocalAutoScene(readAutoSceneSetting(autoSceneKey))
+    }
+  }, [provider, autoSceneKey])
+
+  useEffect(() => {
+    if (tabOverride) {
+      setTab(tabOverride.tab)
+    }
+  }, [tabOverride])
+
   const chooseScene = useCallback((next: Scene) => {
     initialScenePickedRef.current = true
     setIntroSeq(0)
@@ -498,22 +624,6 @@ function ControlPanelInner({
     void control.preview(req)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [previewDepsKey])
-
-  const handleSaveDraft = useCallback(
-    async (draft: Pick<LineupDraft, 'gameRef' | 'version' | 'slots'>): Promise<LineupDraft> => {
-      setSavingDraft(true)
-      try {
-        const saved = await control.saveDraft(draft)
-        if (!saved) {
-          throw new Error('Không lưu được nháp đội hình.')
-        }
-        return saved
-      } finally {
-        setSavingDraft(false)
-      }
-    },
-    [control],
-  )
 
   const channel = state?.channel ?? null
   const published = state?.published ?? null
@@ -617,13 +727,12 @@ function ControlPanelInner({
       return 'Chưa có ván đấu nào để hiện kết quả.'
     }
     if (missingLineupInfo) return missingLineupInfo
-    if (draftDirty) return 'Đội hình có thay đổi chưa lưu.'
     if (previewResult?.errors.length) {
       return 'Dữ liệu cảnh chưa hợp lệ. Hãy kiểm tra lại.'
     }
     if (!previewResult?.sourceVersion) return 'Đang chuẩn bị xem trước...'
     return null
-  }, [state, channel, obsOn, outputs.length, editing, scene, missingLineupInfo, draftDirty, previewResult])
+  }, [state, channel, obsOn, outputs.length, editing, scene, missingLineupInfo, previewResult])
 
   const warningText = useMemo(() => {
     if (scene !== 'LINEUP' || !previewResult?.warnings.length) return null
@@ -841,6 +950,27 @@ function ControlPanelInner({
           <div className="obs-banner-body">
             <strong>Tỷ số hoặc ván đấu vừa đổi</strong>
             <p>Duyệt lại xem trước rồi phát bản mới để cập nhật trên OBS.</p>
+          </div>
+        </div>
+      )
+    }
+
+    if (provider?.autoSceneNotice) {
+      return (
+        <div className="obs-banner" role="status">
+          <AlertTriangle size={18} aria-hidden />
+          <div className="obs-banner-body">
+            <strong>Tự đổi cảnh tạm bỏ qua một lượt</strong>
+            <p>{provider.autoSceneNotice}</p>
+          </div>
+          <div className="obs-banner-actions">
+            <button
+              type="button"
+              className="obs-btn obs-btn--sm obs-btn--outline"
+              onClick={() => provider.dismissAutoSceneNotice()}
+            >
+              Đã hiểu
+            </button>
           </div>
         </div>
       )
@@ -1295,23 +1425,9 @@ function ControlPanelInner({
                   <div className="obs-pv-overlay">
                     <p>
                       {!editing || editing.members.length === 0
-                        ? 'Chia đội trước rồi xếp đội hình'
-                        : 'Điền đủ đường và tướng cho 10 người để xem trước'}
+                        ? 'Chia đội trước rồi khai báo đội hình'
+                        : 'Khai báo đủ đường và tướng cho 10 người ở phòng để xem trước'}
                     </p>
-                    {editing && editing.members.length > 0 && (
-                      <button
-                        type="button"
-                        className="obs-btn obs-btn--outline"
-                        onClick={() =>
-                          setLineupFocusReq((prev) => ({
-                            memberId: null,
-                            seq: (prev?.seq ?? 0) + 1,
-                          }))
-                        }
-                      >
-                        Xếp đội hình
-                      </button>
-                    )}
                   </div>
                 )}
               </div>
@@ -1334,8 +1450,23 @@ function ControlPanelInner({
                     ''
                   )}
                 </span>
-                <span className={sameAsPublished ? 'obs-pv-state obs-pv-state--same' : 'obs-pv-state'}>
-                  {sameAsPublished ? 'Giống cảnh đang phát' : 'Chưa phát bản này'}
+                <span className="obs-pv-cap-right">
+                  {scene === 'LINEUP' && previewPresentation?.scene === 'LINEUP' && (
+                    <LineupPreviewButton
+                      slots={previewPresentation.payload.slots}
+                      teams={{
+                        blue: previewPresentation.payload.blue,
+                        red: previewPresentation.payload.red,
+                      }}
+                      gameNumber={previewPresentation.payload.gameNumber}
+                      bestOf={previewPresentation.payload.bestOf}
+                      eventLabel={previewPresentation.payload.eventLabel}
+                      roundLabel={previewPresentation.payload.roundLabel}
+                    />
+                  )}
+                  <span className={sameAsPublished ? 'obs-pv-state obs-pv-state--same' : 'obs-pv-state'}>
+                    {sameAsPublished ? 'Giống cảnh đang phát' : 'Chưa phát bản này'}
+                  </span>
                 </span>
               </div>
             </section>
@@ -1499,18 +1630,31 @@ function ControlPanelInner({
                   )}
                 </div>
               </div>
+
+              <div className="obs-auto-scene">
+                <label className="obs-switch" htmlFor={autoSceneId}>
+                  <span>Tự đổi cảnh</span>
+                  <input
+                    id={autoSceneId}
+                    type="checkbox"
+                    role="switch"
+                    checked={autoScene}
+                    onChange={(e) => setAutoScene(e.target.checked)}
+                  />
+                </label>
+                <p className="obs-help">
+                  Tự phát Phòng chờ, Khung thi đấu và Kết quả theo bước phòng. Đội hình chỉ phát khi bấm nút.
+                </p>
+              </div>
             </section>
           </div>
 
           {editing && (
             <div className="obs-editor-slot">
-              <LineupEditor
+              <LineupSummary
                 editing={editing}
                 swapSides={swapSides}
-                saving={savingDraft}
-                onSave={handleSaveDraft}
-                onDirtyChange={setDraftDirty}
-                focusRequest={lineupFocusReq}
+                onEditLineup={onEditLineup}
               />
             </div>
           )}

@@ -156,28 +156,34 @@ export function useControl({
     [],
   )
 
-  const refresh = useCallback(async (): Promise<ControlState | null> => {
-    const current = stateRef.current
-    if (!current) return null
-    const epoch = epochRef.current
-    const seq = ++seqRef.current
-    const hideGen = hideGenRef.current
-    const selectionSeq = selectionSeqRef.current
-    const roomId = selectedRoomIdRef.current
-    try {
-      const next = await api.readControl(current.channel.id, roomId)
-      const outcome = applyState(next, seq, epoch, hideGen, selectionSeq, roomId)
-      if (outcome.needsEditingRefresh && epoch === epochRef.current) {
-        void refresh()
+  const refreshWithMode = useCallback(
+    async (silent: boolean): Promise<ControlState | null> => {
+      const current = stateRef.current
+      if (!current) return null
+      const epoch = epochRef.current
+      const seq = ++seqRef.current
+      const hideGen = hideGenRef.current
+      const selectionSeq = selectionSeqRef.current
+      const roomId = selectedRoomIdRef.current
+      try {
+        const next = await api.readControl(current.channel.id, roomId)
+        const outcome = applyState(next, seq, epoch, hideGen, selectionSeq, roomId)
+        if (outcome.needsEditingRefresh && epoch === epochRef.current) {
+          void refreshWithMode(silent)
+        }
+        return next
+      } catch (err) {
+        if (!silent && epoch === epochRef.current) {
+          setErrorFromUnknown(err)
+        }
+        return null
       }
-      return next
-    } catch (err) {
-      if (epoch === epochRef.current) {
-        setErrorFromUnknown(err)
-      }
-      return null
-    }
-  }, [api, applyState, setErrorFromUnknown])
+    },
+    [api, applyState, setErrorFromUnknown],
+  )
+
+  const refresh = useCallback(() => refreshWithMode(false), [refreshWithMode])
+  const refreshQuiet = useCallback(() => refreshWithMode(true), [refreshWithMode])
 
   const roomTargetId = target && 'roomId' in target ? target.roomId : null
   const tournamentTargetId = target && 'tournamentId' in target ? target.tournamentId : null
@@ -551,6 +557,106 @@ export function useControl({
     [executeStandardCommand],
   )
 
+  const previewQuiet = useCallback(
+    async (
+      request: PreviewRequest,
+    ): Promise<{ result: PreviewResult | null; errorCode: ErrorCode | null }> => {
+      const current = stateRef.current
+      if (!current) return { result: null, errorCode: null }
+      try {
+        const res = await api.preview(current.channel.id, request)
+        return { result: res, errorCode: null }
+      } catch (err) {
+        return { result: null, errorCode: isDomainError(err) ? err.code : null }
+      }
+    },
+    [api],
+  )
+
+  const publishQuiet = useCallback(
+    async (
+      request: PreviewRequest & { sourceVersion: string },
+    ): Promise<{ state: ControlState | null; errorCode: ErrorCode | null; busy?: boolean }> => {
+      const current = stateRef.current
+      if (!current) return { state: null, errorCode: null }
+      if (pendingRef.current !== null) return { state: null, errorCode: null, busy: true }
+
+      const epoch = epochRef.current
+      const capturedHideGen = hideGenRef.current
+      const capturedSelectionSeq = selectionSeqRef.current
+      const capturedRoomId = selectedRoomIdRef.current
+      const commandId = uuidRef.current()
+      const cmd: Command = {
+        action: 'PUBLISH',
+        ...request,
+        commandId,
+        expectedRevision: current.channel.revision,
+      }
+
+      pendingRef.current = 'PUBLISH'
+      setPendingCommand('PUBLISH')
+
+      const finishPending = () => {
+        if (epoch === epochRef.current && hideGenRef.current === capturedHideGen) {
+          pendingRef.current = null
+          setPendingCommand(null)
+        }
+      }
+
+      try {
+        const seq = ++seqRef.current
+        const next = await api.command(current.channel.id, cmd)
+        const outcome = applyState(
+          next,
+          seq,
+          epoch,
+          capturedHideGen,
+          capturedSelectionSeq,
+          capturedRoomId,
+        )
+        finishPending()
+        if (outcome.needsEditingRefresh && epoch === epochRef.current) {
+          void refreshQuiet()
+        }
+        return { state: next, errorCode: null }
+      } catch (err) {
+        if (epoch !== epochRef.current || hideGenRef.current !== capturedHideGen) {
+          finishPending()
+          return { state: null, errorCode: null }
+        }
+
+        if (isDomainError(err)) {
+          finishPending()
+          return { state: null, errorCode: err.code }
+        }
+
+        try {
+          const retrySeq = ++seqRef.current
+          const next = await api.command(current.channel.id, cmd)
+          const outcome = applyState(
+            next,
+            retrySeq,
+            epoch,
+            capturedHideGen,
+            capturedSelectionSeq,
+            capturedRoomId,
+          )
+          finishPending()
+          if (outcome.needsEditingRefresh && epoch === epochRef.current) {
+            void refreshQuiet()
+          }
+          return { state: next, errorCode: null }
+        } catch (retryErr) {
+          finishPending()
+          return { state: null, errorCode: isDomainError(retryErr) ? retryErr.code : null }
+        }
+      }
+    },
+    [api, applyState, refreshQuiet],
+  )
+
+  const getLatestState = useCallback(() => stateRef.current, [])
+
   const clearError = useCallback(() => {
     setError(null)
     setErrorCode(null)
@@ -565,11 +671,15 @@ export function useControl({
     previewResult,
     pendingCommand,
     hiding,
+    getLatestState,
     refresh,
+    refreshQuiet,
     selectRoom,
     preview,
+    previewQuiet,
     saveDraft,
     publish,
+    publishQuiet,
     hide,
     replay,
     skip,
@@ -580,3 +690,5 @@ export function useControl({
     clearError,
   }
 }
+
+export type UseControlReturn = ReturnType<typeof useControl>

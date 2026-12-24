@@ -1127,12 +1127,20 @@
     margin-top: 0;
   }
 
-  .obs-opts {
+  .obs-auto-scene {
     order: 6;
+    padding: 12px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+  }
+
+  .obs-opts {
+    order: 7;
   }
 
   .obs-editor-slot {
-    order: 7;
+    order: 8;
   }
 
   .obs-actions {
@@ -1502,4 +1510,304 @@
 
 .obs-shell .obs-profile button[aria-checked="true"] {
   border-color: var(--color-gold, #f7c974);
+}
+
+/* ---------- Preview caption right actions ---------- */
+.obs-pv-cap-right {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+/* ---------- Tự đổi cảnh ---------- */
+.obs-auto-scene {
+  margin-top: 12px;
+}
+
+/* ---------- Tóm tắt đội hình chỉ đọc (LineupSummary) ---------- */
+.obs-ls {
+  display: grid;
+  gap: 12px;
+}
+
+.obs-ls-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.obs-ls-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.obs-ls-head .obs-card-title {
+  margin: 0;
+}
+
+.obs-ls-sub {
+  margin: 0;
+}
+
+.obs-ls-teams {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  min-width: 0;
+}
+
+.obs-ls-team {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-bg);
+}
+
+.obs-ls-team--blue {
+  border-top: 3px solid var(--color-team-blue);
+}
+
+.obs-ls-team--red {
+  border-top: 3px solid var(--color-team-red);
+}
+
+.obs-ls-team-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 10px;
+  border-radius: var(--radius-btn);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.obs-ls-team--blue .obs-ls-team-head {
+  background: var(--color-team-blue-bg);
+  color: var(--color-team-blue-fg);
+}
+
+.obs-ls-team--red .obs-ls-team-head {
+  background: var(--color-team-red-bg);
+  color: var(--color-team-red-fg);
+}
+
+.obs-ls-team-head strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.obs-ls-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.obs-ls-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-btn);
+  background: var(--color-surface-2);
+}
+
+.obs-ls-row--missing {
+  border-color: rgb(240 179 94 / 0.45);
+}
+
+.obs-ls-thumb {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  overflow: hidden;
+  border-radius: var(--radius-btn);
+  border: 1px solid var(--color-line);
+  background: var(--color-surface-3);
+  color: var(--color-fg-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.obs-ls-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.obs-ls-info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.obs-ls-player {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.obs-ls-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--color-fg-muted);
+  min-width: 0;
+}
+
+.obs-ls-lane {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-fg);
+  font-weight: 600;
+}
+
+.obs-ls-lane-ic {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+  flex: none;
+}
+
+.obs-ls-hero {
+  color: var(--color-fg-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.obs-ls-missing {
+  color: var(--color-warning);
+  font-weight: 600;
+}
+
+@container obs-app (max-width: 640px) {
+  .obs-ls-teams {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Nút Phát đội hình (LineupAirButton) ---------- */
+.obs-air {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.obs-air-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.obs-air-btn {
+  border-color: var(--color-gold);
+  background: var(--color-gold-tint);
+  color: var(--color-gold);
+  font-weight: 700;
+}
+
+.obs-air-btn:hover:not(:disabled) {
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+}
+
+.obs-air-btn:disabled {
+  border-color: var(--color-line);
+  background: var(--color-surface-2);
+  color: var(--color-fg-muted);
+  opacity: 0.85;
+}
+
+.obs-air-reason {
+  font-size: 13px;
+  color: var(--color-fg-muted);
+  line-height: 1.4;
+}
+
+.obs-air-open {
+  min-height: 32px;
+  padding: 0 4px;
+  font-size: 13px;
+}
+
+.obs-air-error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-danger);
+}
+
+/* ---------- Xem trước toàn màn hình (LineupPreviewButton) ---------- */
+.obs-fs-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: rgb(7 19 36 / 0.94);
+  padding: 12px;
+  gap: 8px;
+}
+
+.obs-fs-topbar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.obs-fs-close {
+  border-color: var(--color-line-strong);
+  background: var(--color-surface-2);
+  color: var(--color-fg);
+}
+
+.obs-fs-viewport {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.obs-fs-stage {
+  width: min(100%, calc((100dvh - 80px) * 16 / 9));
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-line-strong);
+}
+
+@media (max-width: 640px) {
+  .obs-fs-backdrop {
+    padding: 8px;
+  }
 }

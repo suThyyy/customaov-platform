@@ -1,7 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BroadcastApi, Command, ControlState, PreviewRequest } from '../contract'
-import { BroadcastApiError } from '../errors'
 import { createMockBroadcast, type BroadcastSource } from '../api/mockBroadcast'
 import { FIXTURE_R0, FIXTURE_R3, FIXTURE_R4, FIXTURE_T1, FIXTURE_T2, TOURNAMENT_1_MATCHES } from '../fixtures'
 import { DEFAULTS } from '../../../platform/config'
@@ -73,11 +72,20 @@ describe('ControlPanel', () => {
     vi.restoreAllMocks()
   })
 
-  it('selects DRAFT_FRAME by default for incomplete lineup, disables Publish on LINEUP, and opens missing slot from Xếp đội hình', async () => {
+  it('selects DRAFT_FRAME by default for incomplete lineup, disables Publish on LINEUP, and renders read-only summary with optional Khai báo ở phòng button', async () => {
     const source = makeSourceFromFixture('ch-missing', FIXTURE_R4)
     const { api } = await setupConnectedChannel(source)
+    const saveDraftSpy = vi.spyOn(api, 'saveDraft')
+    const onEditLineup = vi.fn()
 
-    render(<ControlPanel target={{ roomId: FIXTURE_R4.context.roomId }} api={api} defaultExpanded />)
+    render(
+      <ControlPanel
+        target={{ roomId: FIXTURE_R4.context.roomId }}
+        api={api}
+        defaultExpanded
+        onEditLineup={onEditLineup}
+      />,
+    )
 
     // Đã chia nhưng thiếu 1 ô -> mặc định chọn Cấm chọn (cutout-16x9) thay vì xem trước trống.
     const draftGroup = await screen.findByRole('radiogroup', { name: 'Mẫu khung Cấm chọn' })
@@ -86,16 +94,24 @@ describe('ControlPanel', () => {
     expect(screen.getByText(/kéo nguồn game rộng đúng 1920, giữ nguyên tỷ lệ/)).toBeTruthy()
     expect(within(draftGroup).getAllByRole('radio')).toHaveLength(3)
 
-    // Chuyển sang Đội hình -> chặn Phát, hiện hướng dẫn + nút Xếp đội hình mở ô còn thiếu đầu tiên.
+    // Tóm tắt chỉ đọc hiển thị 10 người, tướng/đường, số người còn thiếu và 1 nút "Khai báo ở phòng".
+    const summaryRegion = screen.getByRole('region', { name: /Đội hình ván/ })
+    expect(within(summaryRegion).getByText('Còn thiếu 1 người')).toBeTruthy()
+    expect(within(summaryRegion).getByText('Dự Bị Một')).toBeTruthy()
+    expect(within(summaryRegion).getByText('Florentino')).toBeTruthy()
+    const editButtons = screen.getAllByRole('button', { name: 'Khai báo ở phòng' })
+    expect(editButtons).toHaveLength(1)
+    fireEvent.click(editButtons[0])
+    expect(onEditLineup).toHaveBeenCalledTimes(1)
+    expect(saveDraftSpy).not.toHaveBeenCalled()
+
+    // Chuyển sang Đội hình -> chặn Phát và hiện hướng dẫn khai báo ở phòng.
     fireEvent.click(screen.getByRole('radio', { name: /Đội hình/ }))
     const pubBtn = (await screen.findByRole('button', { name: /Phát Đội hình/ })) as HTMLButtonElement
     expect(pubBtn.disabled).toBe(true)
     const actionsRegion = screen.getByRole('region', { name: 'Phát và ẩn' })
     expect(within(actionsRegion).getByText(/Còn thiếu 1 ô/)).toBeTruthy()
-    expect(screen.getByText('Điền đủ đường và tướng cho 10 người để xem trước')).toBeTruthy()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Xếp đội hình' }))
-    expect(await screen.findByRole('heading', { name: /Dự Bị Một/i })).toBeTruthy()
+    expect(screen.getByText('Khai báo đủ đường và tướng cho 10 người ở phòng để xem trước')).toBeTruthy()
 
     // Default LINEUP duration is 20s
     const dur20 = screen.getByRole('radio', { name: '20 giây' })
@@ -106,6 +122,24 @@ describe('ControlPanel', () => {
     const resultGroup = screen.getByRole('radiogroup', { name: 'Mẫu khung Kết quả' })
     expect(within(resultGroup).queryByRole('radio', { name: /Khung thi đấu/ })).toBeNull()
     expect(within(resultGroup).getByRole('radio', { name: /Game thu nhỏ/ }).getAttribute('aria-checked')).toBe('true')
+  })
+
+  it('hides Khai báo ở phòng button when onEditLineup is omitted and persists Tự đổi cảnh switch', async () => {
+    const source = makeSourceFromFixture('ch-no-edit-cb', FIXTURE_R3)
+    const { api } = await setupConnectedChannel(source)
+    const saveDraftSpy = vi.spyOn(api, 'saveDraft')
+
+    render(<ControlPanel target={{ roomId: FIXTURE_R3.context.roomId }} api={api} defaultExpanded />)
+
+    expect(await screen.findByText('Đủ 10/10')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Khai báo ở phòng' })).toBeNull()
+
+    const autoSwitch = screen.getByRole('switch', { name: 'Tự đổi cảnh' }) as HTMLInputElement
+    expect(autoSwitch.checked).toBe(true)
+    fireEvent.click(autoSwitch)
+    expect(autoSwitch.checked).toBe(false)
+    expect(localStorage.getItem(`customaov.obs-v2.auto-scene.room:${FIXTURE_R3.context.roomId}`)).toBe('0')
+    expect(saveDraftSpy).not.toHaveBeenCalled()
   })
 
   it('blocks Publish with the reason and takes the scene off air while the OBS switch is off', async () => {
@@ -148,7 +182,7 @@ describe('ControlPanel', () => {
     await waitFor(() => expect(waitingRadio.getAttribute('aria-checked')).toBe('true'))
 
     fireEvent.click(screen.getByRole('radio', { name: /Đội hình/ }))
-    expect(screen.getByText('Chia đội trước rồi xếp đội hình')).toBeTruthy()
+    expect(screen.getByText('Chia đội trước rồi khai báo đội hình')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Xếp đội hình' })).toBeNull()
   })
 
@@ -316,67 +350,6 @@ describe('ControlPanel', () => {
     expect(bar.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(bar)
     expect(openSpy).toHaveBeenCalledTimes(1)
-  })
-
-  it('propagates REVISION_CONFLICT on saveDraft to LineupEditor without showing channel conflict banner', async () => {
-    const latestFromServer: ControlState = {
-      serverNow: '2026-12-24T12:00:00.000Z',
-      channel: {
-        id: 'ch-draft-conflict',
-        kind: 'room',
-        label: 'Phòng Xung Đột Nháp',
-        status: 'active',
-        revision: 2,
-        grant: '7c1e9a42-5b3d-4f8e-9d61-2a0b7c3f3f9a',
-      },
-      editing: {
-        ...FIXTURE_R3,
-        draft: {
-          ...FIXTURE_R3.draft,
-          version: 5,
-          slots: FIXTURE_R3.draft.slots.map((s, i) => (i === 0 ? { ...s, hero: 'Airi' } : s)),
-        },
-      },
-      matches: [],
-      published: null,
-      outputs: [],
-    }
-    const initialState: ControlState = {
-      ...latestFromServer,
-      editing: FIXTURE_R3,
-    }
-    const readControl = vi.fn(async () => latestFromServer)
-    const api: BroadcastApi = {
-      open: vi.fn(async () => initialState),
-      readControl,
-      preview: vi.fn(async () => ({ sourceVersion: 'sv-1', content: null, errors: [], warnings: [] })),
-      saveDraft: vi.fn(async () => {
-        throw new BroadcastApiError('REVISION_CONFLICT', { version: 5 })
-      }),
-      command: vi.fn(async () => initialState),
-    }
-
-    render(<ControlPanel target={{ roomId: FIXTURE_R3.context.roomId }} api={api} defaultExpanded />)
-
-    const slot0 = await screen.findByRole('button', {
-      name: /Chiến Thần Đường Giữa Không Ngại Giao Tranh/i,
-    })
-    fireEvent.click(slot0)
-    const picker = await screen.findByRole('region', { name: /Chọn tướng/i })
-    fireEvent.click(within(picker).getByRole('button', { name: /Krixi/i }))
-
-    await waitFor(() => expect(screen.getByText('Bản nháp đã được sửa từ thiết bị khác')).toBeTruthy())
-    expect(screen.queryByText('Kênh vừa được điều khiển từ thiết bị khác')).toBeNull()
-    await waitFor(() => expect(readControl).toHaveBeenCalled())
-
-    fireEvent.click(screen.getByRole('button', { name: 'Lấy bản mới' }))
-    await waitFor(() =>
-      expect(
-        screen.getByRole('button', {
-          name: /Chiến Thần Đường Giữa Không Ngại Giao Tranh, đường Caesar, Airi/i,
-        }),
-      ).toBeTruthy(),
-    )
   })
 
   it('handles null grant create-link flow, safe-16x9 dimensions, and arrow-key radio navigation', async () => {

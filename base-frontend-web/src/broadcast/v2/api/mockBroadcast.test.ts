@@ -1019,4 +1019,81 @@ describe('mockBroadcast', () => {
       }),
     ).rejects.toMatchObject({ code: 'INVALID_REQUEST' })
   })
+
+  it('does not let a saved old draft hide newer room assignments', async () => {
+    const clock = Date.parse('2026-12-24T00:00:00.000Z')
+    let members: BroadcastSourceMember[] = makeTenMembers().map((m) => ({
+      ...m,
+      lane: null,
+      hero: null,
+    }))
+    let source: BroadcastSource = {
+      channelId: 'ch-room-truth',
+      kind: 'room',
+      label: 'Phòng Một Nguồn',
+      editing: {
+        context: { roomId: 'r-truth', gameRef: 's-truth:1' },
+        roundLabel: null,
+        mode: 'COMPETITIVE',
+        bestOf: 3,
+        gameNumber: 1,
+        teams: { a: { label: 'Xanh', wins: 0 }, b: { label: 'Đỏ', wins: 0 } },
+        members,
+        waiting: [],
+        result: null,
+      },
+      matches: [],
+      authorized: true,
+    }
+
+    const api = createMockBroadcast({ getSource: () => source, now: () => clock })
+    await api.open({ roomId: 'r-truth' })
+
+    // Old draft saved earlier when room had empty assignments
+    await api.saveDraft('ch-room-truth', {
+      gameRef: 's-truth:1',
+      version: 0,
+      slots: members.map((m) => ({
+        memberId: m.memberId,
+        lane: m.memberId === 'a-0' ? 'top' : null,
+        hero: m.memberId === 'a-0' ? 'Airi' : null,
+      })),
+    })
+
+    // Room later updates assignments -> newer room data must supersede the old saved draft
+    members = makeTenMembers().map((m) =>
+      m.memberId === 'a-0' ? { ...m, lane: 'top', hero: 'Florentino' } : m,
+    )
+    source = { ...source, editing: { ...source.editing!, members } }
+
+    const refreshed = await api.readControl('ch-room-truth', null)
+    expect(refreshed.editing?.draft.version).toBe(0)
+    expect(refreshed.editing?.draft.slots.find((s) => s.memberId === 'a-0')).toEqual({
+      memberId: 'a-0',
+      lane: 'top',
+      hero: 'Florentino',
+    })
+
+    const prev = await api.preview('ch-room-truth', {
+      context: { roomId: 'r-truth', gameRef: 's-truth:1' },
+      scene: 'LINEUP',
+      swapSides: false,
+      layoutProfile: 'safe-16x9',
+      durationSeconds: 30,
+      showCountdown: true,
+    })
+    expect(prev.errors).toEqual([])
+    expect(prev.content?.scene).toBe('LINEUP')
+    if (prev.content?.scene === 'LINEUP') {
+      expect(prev.content.payload.slots.find((s) => s.name === 'A1')?.hero).toBe('Florentino')
+    }
+
+    // Also verify a legacy localStorage channel (no draftRoomSnapshots field) does not hide room assignments
+    const raw = JSON.parse(localStorage.getItem('customaov.broadcast.v2.channel.ch-room-truth')!)
+    delete raw.draftRoomSnapshots
+    localStorage.setItem('customaov.broadcast.v2.channel.ch-room-truth', JSON.stringify(raw))
+    const fromLegacy = await api.readControl('ch-room-truth', null)
+    expect(fromLegacy.editing?.draft.version).toBe(0)
+    expect(fromLegacy.editing?.draft.slots.find((s) => s.memberId === 'a-0')?.hero).toBe('Florentino')
+  })
 })

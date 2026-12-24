@@ -20,7 +20,7 @@ v1 thiếu: kênh cho cả giải, cảnh Cấm chọn, thời hạn cảnh, ch�
 - **D3 Link.** Như v1: uuid ngẫu nhiên, lưu ở bảng không ai đọc trực tiếp được, chủ kênh xem lại và sao chép lúc nào cũng được. URL là `/overlay#<grant>`. Chỉ đọc; không để vào query, log hay nhật ký lệnh.
 - **D4 Truyền dữ liệu.** Đầu ra đọc lại có phiên bản mỗi 700 ms qua RPC ẩn danh, `fetch` riêng, không dùng phiên đăng nhập. Realtime là bước sau, chỉ làm nếu đo thấy chậm; vì vậy FE tách lớp `Transport`.
 - **D5 Xanh/đỏ.** `side a` = xanh, `side b` = đỏ như code hiện có. `swapSides` chỉ đổi cách bày: tên, tỷ số, logo và người chơi đi cùng đội, không đổi dữ liệu gốc.
-- **D6 Chỉ đọc nghiệp vụ.** Broadcast không ghi tỷ số, kết quả, roster hay `series_games.assignments`.
+- **D6 Chỉ đọc nghiệp vụ.** Broadcast không ghi tỷ số, kết quả, roster hay `series_games.assignments`. Từ bản Quick Pick, bảng điều khiển OBS chỉ đọc đội hình từ `series_games.assignments` (nháp version 0 do backend tự điền khi chưa có bản nháp); giao diện không còn gọi `saveDraft`, RPC `save_broadcast_draft_v2` giữ nguyên tương thích.
 - **D7 Bật/tắt.** `VITE_BROADCAST_V2=1` mới hiện bảng điều khiển v2. Tắt cờ thì `Studio` v1 như cũ. `/overlay` luôn chạy để không đứt nguồn đang phát.
 - **D8 Ảnh tướng.** Payload chỉ chứa tên tướng theo danh mục. FE tự tìm ảnh trong repo, thiếu ảnh thì dùng thẻ tên. Không nhận URL ảnh từ dữ liệu người dùng.
 
@@ -111,6 +111,7 @@ Mọi lệnh có `commandId` (uuid) và `expectedRevision`. Máy chủ gán `rev
 - Trạng thái viết đúng điều đã biết: `Đã lưu`, `Đầu ra đã nhận`, `Chưa có xác nhận`. Không viết "Đang live". `Đầu ra đã nhận` chỉ khi có đầu ra còn hạn báo `rendered` đúng revision hiện tại; `hidden`, `suppressed`, `error` không tính.
 - `published.stale` khác null: nhắc duyệt lại. `RESULT` đổi thì khuyên ẩn ngay.
 - Luật tướng của mode chưa rõ: trùng tướng hoặc trùng đường chỉ cảnh báo; trùng người, thiếu người thì chặn.
+- Công tắc `Tự đổi cảnh` (mặc định bật, lưu `localStorage` theo kênh/phòng) tự phát `WAITING`, `DRAFT_FRAME` (`cutout-16x9`) và `RESULT_FRAME` khi bước phòng hoặc ván đổi trong phiên đang mở (không phát lúc tải trang, không tự phát `LINEUP`; chỉ hoạt động khi đã có link và đầu ra kết nối). Hủy nhập kết quả chỉ gửi `HIDE` khi `RESULT_FRAME` đang trên sóng do tự đổi cảnh phát. Kênh giải dùng chung cho nhiều trận: chỉ trận của trang đang mở được tự đổi cảnh, và chỉ khi kênh chưa phát gì hoặc lần phát gần nhất là của chính trận đó; muốn chuyển sóng sang trận khác thì phát tay từ bảng OBS một lần. `DRAFT_FRAME` tự phát không cắt ngang `LINEUP` còn đang chiếu của cùng ván.
 
 ## 8. Phạm vi chưa làm
 
