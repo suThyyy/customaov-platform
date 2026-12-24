@@ -10,13 +10,19 @@ Issue cha trên Linear: HUY-88. Mỗi task đi đủ bốn bước: ghi task →
 |---|---|---|---|---|---|
 | QP1 Ảnh 130 tướng | HUY-86 | Owner làm ở agent khác | — | — | — |
 | QP2 Màn khai báo | HUY-89 | Xong | Neon | Claude + Opus 5.6, đã sửa lỗi review | 2c43645, 4ed7953 |
-| QP3 Gắn vào phòng | HUY-92 | **Đang review**, còn chạy thử đủ 5 bước ở QP6 | Opus 5.6 | Claude đọc code đạt | 5de7bc7 |
-| QP4 OBS đọc từ phòng, nút Phát, tự đổi cảnh | HUY-90 | **Đang review**, đã sửa lỗi review, còn kiểm `/overlay` ở QP6 | Neon, sửa: Opus 5.6 | Opus 5.6 review, Claude kiểm lại | b601519, b306d23 |
-| QP5 Gắn vào phòng giải | HUY-93 | **Đang review**, còn chạy thử ở QP6 | Opus 5.6 | Claude đọc code đạt | 9263739 |
-| QP6 Ghép, E2E, nghiệm thu | HUY-94 | **Đang làm** | Opus 5.6 (3 script E2E), Claude | Owner, Huy Hoàng | — |
+| QP3 Gắn vào phòng | HUY-92 | Xong | Opus 5.6 | Claude, E2E 6/6 | 5de7bc7, 9fa8b1a |
+| QP4 OBS đọc từ phòng, nút Phát, tự đổi cảnh | HUY-90 | Xong | Neon, sửa: Opus 5.6 | Opus 5.6, Claude, E2E 8/8 | b601519, b306d23, 9fa8b1a |
+| QP5 Gắn vào phòng giải | HUY-93 | Xong | Opus 5.6 | Claude, E2E 7/7 | 9263739 |
+| QP6 Ghép, E2E, nghiệm thu | HUY-94 | **Chờ nghiệm thu bằng tay** (Tuấn Vũ với Mock, Huy Hoàng với OBS Studio) | Opus 5.6, Claude | Phần tự động đạt | f71f4fe, 7191aaf |
 | QP7 Bảng `hero_id` | HUY-91 | Xong 59/130, còn 71 tướng chờ API thật | Claude | Test đạt | 9b045b5 |
 | QP8 Case 1 | HUY-74 | Chưa làm, chờ API thật | Hòa Bĩnh | — | — |
 | QP9 Bảng chỉ số trên live | HUY-95 | Để sau QP8 | — | — | — |
+
+Giới hạn đã biết:
+
+- Khai báo lưu sau lần bấm cuối 0,4 giây. Tải lại trang ngay trong khoảng đó có thể mất lần sửa cuối.
+- Lần đầu chuyển sang một cảnh khác, live có thể trống khoảng nửa giây trong lúc tải ảnh (HUY-96, có từ OBS v2).
+- Mới kiểm bằng Mock và Edge. Chưa thử với Supabase thật, OBS Studio, điện thoại thật.
 
 ## 1. Mục tiêu
 
@@ -77,11 +83,11 @@ Không khai thì mọi thứ vẫn chạy như hiện nay: nhập kết quả đ
   - Props: người chơi, danh sách tướng, khai báo hiện tại, đường ván trước, trạng thái lưu, `onChange(rows)`, chỗ đặt nút hành động. Component không gọi API.
   - Làm: hai cột đội và khung chọn ở giữa; gợi ý theo đường, `Tất cả`, tìm không dấu, phím `/` và Enter, tự chuyển, bỏ chọn, hoàn tác, đếm `7/10`; các quy tắc D2, D5. Khổ 390: hai cột thẻ gọn ở trên, khung chọn ở dưới, không phải cuộn qua lại giữa hai phần.
   - Xong khi: từ trống tới 10/10 chỉ cần 10 lần chọn tướng nếu đường gợi ý đúng; dùng được bằng bàn phím; có test cho điền đường, đổi đường, tự chuyển, trùng tướng, hoàn tác.
-- [ ] **QP3 — Gắn vào phòng**
+- [x] **QP3 — Gắn vào phòng**
   - File: `src/components/domain/room-modes/RoomModesConsole.tsx`, `RoomFlowParts.tsx`, `roomFlow.ts` và test.
   - Làm: thay bảng đội trong `ingameCard` của chủ phòng, bỏ `AssignSheet`; người chơi và khách xem cùng bố cục nhưng không sửa được. Tự lưu bằng lệnh `assign`, gộp các lần bấm liền nhau, lưu lần lượt, không khóa màn khi đang lưu; lệch phiên bản thì tải lại rồi gửi lại một lần, vẫn lỗi thì giữ bản đang soạn và báo. D3 trong `ResultForm`, D7. Nối `BroadcastControlProvider`, nút phát của QP4 và bước của phòng cho D8. Tên đường thống nhất: Caesar, Rừng, Giữa, Rồng, Trợ thủ.
   - Xong khi: bấm nhanh 10 tướng rồi tải lại trang vẫn đủ 10; không khai vẫn lưu được kết quả; khai dở có hai lối ra.
-- [ ] **QP4 — OBS đọc từ phòng, nút Phát, tự đổi cảnh**
+- [x] **QP4 — OBS đọc từ phòng, nút Phát, tự đổi cảnh**
   - File: `src/broadcast/v2/control/`, `src/broadcast/v2/api/mockBroadcast.ts`, `src/broadcast/v2/useControl.ts`, `docs/product/OBS_V2_CONTRACT.md`. Giữ `control/lineup/lanes.ts`. Không sửa `RoomModesConsole.tsx`, `competition/Room.tsx`.
   - Làm: bỏ `LineupEditor` khỏi `ControlPanel`, thay bằng tóm tắt chỉ đọc và nút đưa về màn khai báo. Dùng chung một kết nối cho bảng OBS và nút trong phòng:
     - `BroadcastControlProvider` (`target`, `mockSource`, `step`) bọc trang phòng; `ControlPanel` dùng kết nối của provider, không có provider thì tự tạo như cũ.
@@ -93,11 +99,11 @@ Không khai thì mọi thứ vẫn chạy như hiện nay: nhập kết quả đ
   - Kênh giải dùng chung cho nhiều trận: trận khác đang giữ sóng thì không tự đổi cảnh, nút phát mờ và ghi lý do. Muốn chuyển sóng thì phát tay một lần từ bảng OBS.
   - Tự đổi cảnh chỉ chạy theo thao tác vừa làm trên chính máy đó; máy khác mở cùng phòng không phát lại.
   - Trước khi phát hành: `broadcast_v2_drafts` trên máy chủ phải còn trống (24/12: 0 dòng). Có bản nháp cũ thì OBS hiện nháp thay vì khai báo của phòng, khi đó hỏi Owner cách xử lý.
-- [ ] **QP5 — Gắn vào phòng giải**
+- [x] **QP5 — Gắn vào phòng giải**
   - File: `src/competition/Room.tsx` và test.
   - Làm: thay 20 ô `<select>` bằng `QuickPick`, nối provider và nút phát của QP4, giữ lệnh `assign` hiện có và quyền của ban tổ chức.
   - Xong khi: khai, lưu, tải lại, xác nhận kết quả chạy đúng; người không có quyền chỉ xem.
-- [ ] **QP6 — Ghép và nghiệm thu**
+- [~] **QP6 — Ghép và nghiệm thu**
   - File: `scripts/e2e-quick-pick.mjs` mới, `scripts/e2e-obs-v2.mjs`.
   - Xong khi: E2E mock đạt ba luồng: khai đủ theo đúng 5 bước ở mục 2 với `Tự đổi cảnh` bật, `/overlay` hiện đúng cảnh từng bước; không khai → kết quả; khai dở → bỏ khai báo → kết quả. Kiểm tra FE đạt, không tràn ngang ở 390/768/1280/1440. Owner và Huy Hoàng bấm thử một ván thật kèm OBS Studio.
 - [~] **QP7 — Bảng `hero_id`**

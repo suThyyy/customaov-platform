@@ -2,6 +2,12 @@
 
 Mục mới thêm lên đầu.
 
+## 24/12/2026 · Claude + worker Opus 5.6, Neon · Quick Pick QP2–QP6
+
+- Khai tướng và đường ngay trong phòng thường và phòng giải, tự lưu; OBS đọc thẳng từ phòng, có `Phát đội hình`, `Xem đội hình`, `Hiện game`, tự đổi cảnh theo thao tác của chủ phòng. Nhánh `feat/quick-pick`, chưa push.
+- Script mới `e2e-quick-pick.mjs`, `e2e-quick-pick-cup.mjs`; cập nhật `e2e-obs-v2.mjs`, `e2e-room-flow.mjs`.
+- Kiểm tra (Mock, Edge): typecheck PASS; lint 0 lỗi, 2 warning cũ; vitest 843 PASS; build mock và supabase (cấu hình giả) PASS; `e2e-quick-pick` 6/6, `e2e-quick-pick-cup` 7/7, `e2e-obs-v2` 8/8, `e2e-room-flow` PASS. Chưa thử Supabase thật, OBS Studio.
+
 ## 24/12/2026 · Claude (Opus 5.6) · Công tắc "Phát sóng OBS" cho OBS v2
 
 - BE, nhánh `fix/obs-v2-toggle`: `_28` dùng hai trigger. Tắt công tắc thì ẩn ngay mọi kênh đang phát; phát mới báo `FEATURE_OFF`; Ẩn, Tắt link, Kết thúc vẫn dùng được. Bật lại không tự hiện cảnh cũ. Có preflight, postflight. Chưa apply Supabase.
