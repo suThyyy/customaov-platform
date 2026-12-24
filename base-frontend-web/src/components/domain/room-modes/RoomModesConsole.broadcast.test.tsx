@@ -32,7 +32,11 @@ it('moves through the steps once each, even when late updates arrive', async () 
 })
 
 it('blocks airing until the last pick is saved and lets the OBS panel jump to the picker', async () => {
-  const room = await liveRoom(); openRoom(room.id); await pick('Yorn')
+  const room = await liveRoom(); openRoom(room.id)
+  fireEvent.click(await screen.findByRole('button',{name:'Streamer · Bật'}))
+  fireEvent.click(screen.getByText(/Nâng cao · Quản lý nguồn OBS/))
+  await screen.findByRole('button',{name:'Phát đội hình'})
+  await pick('Yorn')
   const air = await screen.findByRole('button', { name: 'Phát đội hình' }) as HTMLButtonElement
   expect(air.disabled).toBe(true)
   await waitFor(() => expect(air.disabled).toBe(false), { timeout: 2000 })

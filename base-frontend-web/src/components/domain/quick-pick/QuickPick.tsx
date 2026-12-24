@@ -243,6 +243,21 @@ export function QuickPick({
     () => completeCount(orderedPlayers, currentRows),
     [orderedPlayers, currentRows],
   )
+  const complete = doneCount === 10 && orderedPlayers.length === 10
+  const [collapsed, collapse] = useState(complete)
+  const toggle = useRef<HTMLButtonElement>(null)
+  const restoreFocus = useRef(false)
+  useEffect(()=>{
+    if (collapsed && restoreFocus.current) toggle.current?.focus({preventScroll:true})
+    restoreFocus.current = false
+  },[collapsed])
+  const [editingFull, setEditingFull] = useState(false)
+  const [wasComplete, setComplete] = useState(complete)
+  if (complete !== wasComplete) {
+    setComplete(complete)
+    if (!complete) collapse(false)
+    else if (!editingFull) collapse(true)
+  }
   const blueDone = useMemo(
     () => completeCount(bluePlayers, currentRows),
     [bluePlayers, currentRows],
@@ -266,6 +281,8 @@ export function QuickPick({
 
   const handleSelectPlayer = (playerId: string) => {
     if (readOnly) return
+    if (complete) setEditingFull(true)
+    collapse(false)
     setActiveId(playerId)
     resetPickerFilter()
     const target = orderedPlayers.find(p => p.id === playerId)
@@ -299,6 +316,7 @@ export function QuickPick({
   }
 
   const handlePickHero = (heroName: string) => {
+    restoreFocus.current = doneCount === 9
     if (readOnly || !resolvedActiveId || !activePlayer) return
     const result = applyPickHero({
       state,
@@ -369,7 +387,7 @@ export function QuickPick({
             const hero = slot?.hero ?? null
             const lane = slot?.lane ?? null
             const laneMeta = lane ? LANE_BY_KEY[lane] : null
-            const stage = hero ? getHeroStage(hero) : null
+            const stage = getHeroStage(hero)
             const isActive = !readOnly && resolvedActiveId === player.id
             const slotNumber = String(index + 1).padStart(2, '0')
             const heroText = hero ?? (isActive ? 'Chọn tướng' : 'Chưa xếp')
@@ -382,6 +400,8 @@ export function QuickPick({
                     <img
                       className="qp-card-art"
                       src={stage.src}
+                      onError={e=>{e.currentTarget.hidden=true}}
+                      onLoad={e=>{e.currentTarget.hidden=false}}
                       alt=""
                       style={{ objectPosition: stage.position }}
                     />
@@ -439,6 +459,7 @@ export function QuickPick({
     )
   }
 
+  const activeAvatar = getHeroPortrait(activeSlot?.hero) ?? activePlayer?.avatar
   const activeHasAssignment = Boolean(activeSlot?.hero || activeSlot?.lane)
   const activeLaneMeta = activeSlot?.lane ? LANE_BY_KEY[activeSlot.lane] : null
   const stripLabel = filtered.isSearching
@@ -469,11 +490,11 @@ export function QuickPick({
           : ''
 
   return (
-    <div className={`qp${readOnly ? ' qp--readonly' : ''}`}>
+    <div data-collapsed={collapsed} className={`qp${readOnly ? ' qp--readonly' : ''}`}>
       <div className="qp-board">
         {renderTeamColumn('a', bluePlayers)}
 
-        {!readOnly && activePlayer && (
+        {!readOnly && !collapsed && activePlayer && (
           <nav className="qp-mobile-strip" aria-label="Chuyển nhanh người chơi">
             {([['a', bluePlayers], ['b', redPlayers]] as const).map(([side, list]) => (
               <div key={side} className={`qp-strip-row qp-strip-row--${side}`}>
@@ -501,17 +522,17 @@ export function QuickPick({
           </nav>
         )}
 
-        {!readOnly && activePlayer && (
+        {!readOnly && !collapsed && activePlayer && (
           <section className="qp-picker" aria-label={`Chọn tướng cho ${activePlayer.name}`}>
             <div className="qp-picker-head">
               <div className="qp-who">
                 <span className="qp-avatar" aria-hidden="true">
-                  {activePlayer.avatar && !failedAvatars[activePlayer.id] ? (
+                  {activeAvatar && !failedAvatars[activeAvatar] ? (
                     <img
-                      src={activePlayer.avatar}
+                      src={activeAvatar}
                       alt=""
                       onError={() =>
-                        setFailedAvatars(prev => ({ ...prev, [activePlayer.id]: true }))
+                        setFailedAvatars(prev => ({ ...prev, [activeAvatar]: true }))
                       }
                     />
                   ) : (
@@ -678,10 +699,12 @@ export function QuickPick({
                         if (event.detail === 0) searchInputRef.current?.focus()
                       }}
                     >
+                      {!imgSrc && <span aria-hidden="true">◇</span>}
                       {imgSrc && (
                         <img
                           src={imgSrc}
                           alt=""
+                          onError={e=>{e.currentTarget.style.display="none"}}
                           loading="lazy"
                           decoding="async"
                           style={stage ? { objectPosition: stage.position } : undefined}
@@ -752,6 +775,8 @@ export function QuickPick({
           )}
         </div>
 
+        {!readOnly && <button ref={toggle} type="button" className="qp-sub-btn" aria-expanded={!collapsed}
+          onClick={()=>{setEditingFull(collapsed && complete); collapse(!collapsed)}}>{collapsed?'Mở Quick Pick':'Thu gọn Quick Pick'}</button>}
         {actions && <div className="qp-actions">{actions}</div>}
       </footer>
     </div>

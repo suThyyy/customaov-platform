@@ -39,14 +39,16 @@ export function StageImg({
 
 export function HeroArtSlot({
   hero,
+  avatar,
   className = '',
 }: {
   hero: string | null | undefined
+  avatar?: string
   className?: string
 }) {
   const [failedUrls, setFailedUrls] = useState<string[]>([])
   const stage = getSceneStage(hero)
-  const portrait = getHeroPortrait(hero)
+  const portrait = getHeroPortrait(hero) ?? avatar
 
   const markFailed = (src: string) => {
     setFailedUrls((prev) => (prev.includes(src) ? prev : [...prev, src]))
@@ -68,6 +70,7 @@ export function HeroArtSlot({
       <div className={`obss-art obss-art--portrait ${className}`.trim()}>
         <img
           src={portrait}
+          referrerPolicy="no-referrer"
           alt=""
           loading="eager"
           decoding="sync"

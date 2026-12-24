@@ -7,7 +7,7 @@ const target = new URL(process.argv[2] ?? 'http://localhost:5174');
 const shots = process.argv[3];
 if (!['127.0.0.1', 'localhost'].includes(target.hostname) || target.protocol !== 'http:') throw Error('Loopback Mock server required');
 if (shots) mkdirSync(shots, { recursive: true });
-const browser = await chromium.launch({ headless: true, channel: 'msedge' });
+const browser = await chromium.launch({ headless: true, channel: process.env.ROOM_BROWSER || 'msedge' });
 const context = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1280, height: 900 } });
 await context.addInitScript(() => { localStorage.setItem('customaov.mockLoggedIn', '1'); sessionStorage.setItem('customaov.mockRole', 'admin') });
 const forbidden = [], errors = [];
@@ -33,15 +33,15 @@ async function create(name, bo) {
   await page.goto(new URL('/rooms/new', target).href);
   await page.getByLabel('Tên phòng').fill(name);
   await btn('Tạo phòng').click();
-  await page.getByText('Thiết lập và lịch sử phòng', { exact: true }).click();
-  await btn('Sửa cấu hình').click();
-  await page.getByRole('heading', { name: 'Cấu hình trận' }).waitFor();
+  await btn('Cấu hình phòng').click();
+  await page.getByRole('dialog', { name: 'Cấu hình phòng' }).waitFor();
   await page.getByRole('radio', { name: new RegExp(`^${bo ? `BO${bo}` : 'Từng ván'}`) }).click();
   await page.getByRole('radio', { name: /^Vui vẻ/ }).click();
-  await btn('Xác nhận cấu hình').click();
+  await btn('Lưu cấu hình').click();
   await page.getByText('Danh sách ván này (1/10)').waitFor();
 }
 async function addGuests(n, from = 1) {
+  if (!(await page.locator('#room-guest').isVisible())) await page.locator('.v3-add summary').click();
   for (let i = 0; i < n; i++) {
     await page.getByPlaceholder('Nhập tên người chơi').fill(`Người ${from + i}`);
     await page.getByRole('complementary', { name: 'Thông tin phòng và hàng chờ' }).getByRole('button', { name: 'Thêm', exact: true }).click();
@@ -111,6 +111,7 @@ try {
   await start();
   await btn('Tướng ngẫu nhiên').click();
   await page.waitForFunction(id => JSON.parse(localStorage.getItem('customaov.room-modes-demo.v2')).rooms[id].games[0].assignments.length === 10, room());
+  await btn('Streamer · Bật').click();
   await page.getByPlaceholder('Ví dụ: 482913').fill('482913');
   await btn('Gửi ID').click();
   await page.locator('button[aria-label="Hi\u1ec7n ID ph\u00f2ng trong game"]').click();
@@ -118,6 +119,21 @@ try {
   await page.locator('button[aria-label="\u1ea8n ID ph\u00f2ng trong game"]').click();
   verify(await page.getByText('\u2022\u2022\u2022\u2022\u2022\u2022', { exact: true }).count(), 1, 'Lobby code can be masked again without another submit');
   verify(JSON.stringify(await state()).includes('482913'), false, 'Lobby code is not part of Room state');
+  await btn('Streamer · Tắt').click();
+  verify(await page.locator('.room-desk').evaluate(el => el.outerHTML.includes('482913')), false);
+  const [stage] = await Promise.all([page.waitForEvent('popup'), btn('Trình chiếu').click()]);
+  const scene = n => stage.locator('main[data-scene="' + n + '"]').waitFor();
+  await scene(1);
+  verify(new URL(stage.url()).pathname, '/presentation.html');
+  verify(await stage.locator('body').evaluate(el => el.outerHTML.includes('482913')), false);
+  await stage.keyboard.press('2');
+  await scene(2);
+  await btn('Trình chiếu').click();
+  await scene(2);
+  verify(context.pages().length, 2);
+  await stage.reload();
+  await stage.locator('main[data-scene]').waitFor();
+  await stage.close();
   await shoot('03-ingame');
   await btn('Nhập kết quả').click();
   await shoot('04-result-dialog');
@@ -130,6 +146,7 @@ try {
   verify((await state()).currentPlayers.map(p => p.team).filter(Boolean).length, 10);
   await start();
   // Cancel keeps teams and does not score.
+  await page.getByText('Quản lý', { exact:true }).click();
   await btn('Hủy ván').click();
   await dialog().getByRole('button', { name: 'Hủy ván' }).click();
   await page.locator('section[aria-label="Đội hình đã chia"]').waitFor();

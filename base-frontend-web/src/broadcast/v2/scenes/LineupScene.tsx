@@ -14,18 +14,22 @@ import {
   TeamMark,
 } from './shared'
 
+// Local presentation keeps unassigned players without changing the broadcast wire format.
+type SceneSlot = Omit<LineupSlot, 'lane'> & { lane?: LineupSlot['lane']; avatar?: string }
+
 export interface LineupSceneProps {
-  payload: LineupPayload
+  payload: Omit<LineupPayload, 'slots'> & { slots: SceneSlot[] }
+  duelLanes?: LineupSlot['lane'][]
   elapsedMs: number
   remainingMs: number | null
   reducedMotion: boolean
 }
 
-function slotsBySide(slots: readonly LineupSlot[], side: DisplaySide): LineupSlot[] {
+function slotsBySide(slots: readonly SceneSlot[], side: DisplaySide): SceneSlot[] {
   return slots
     .filter((s) => s.side === side)
     .slice()
-    .sort((a, b) => (LANE_META[a.lane]?.order ?? 9) - (LANE_META[b.lane]?.order ?? 9))
+    .sort((a, b) => (a.lane ? LANE_META[a.lane].order : 9) - (b.lane ? LANE_META[b.lane].order : 9))
 }
 
 function laneShort(lane: LineupSlot['lane'] | undefined): string {
@@ -36,7 +40,7 @@ function laneLong(lane: LineupSlot['lane'] | undefined): string {
   return lane && LANE_META[lane] ? LANE_META[lane].long : 'Chưa chọn đường'
 }
 
-function LineupCard({ slot, index }: { slot: LineupSlot; index: number }) {
+function LineupCard({ slot, index }: { slot: SceneSlot; index: number }) {
   return (
     <article
       className={`obss-lc obss-lc--${slot.side}`}
@@ -44,7 +48,7 @@ function LineupCard({ slot, index }: { slot: LineupSlot; index: number }) {
     >
       <div className="obss-lc-in">
         <div className="obss-lc-art">
-          <HeroArtSlot hero={slot.hero} />
+          <HeroArtSlot hero={slot.hero} avatar={slot.avatar} />
         </div>
         <div className="obss-lc-meta">
           <span className="obss-lc-ic">
@@ -64,7 +68,7 @@ function OverviewRow({
   side,
   index,
 }: {
-  slot: LineupSlot | undefined
+  slot: SceneSlot | undefined
   side: DisplaySide
   index: number
 }) {
@@ -77,7 +81,7 @@ function OverviewRow({
     >
       <div className="obss-lr-in">
         <div className="obss-lr-art">
-          <HeroArtSlot hero={slot?.hero} />
+          <HeroArtSlot hero={slot?.hero} avatar={slot?.avatar} />
         </div>
         <div className="obss-lr-text">
           <b className={fitClass(name, [18, 26])}>{name}</b>
@@ -90,6 +94,7 @@ function OverviewRow({
 
 export function LineupScene({
   payload,
+  duelLanes,
   elapsedMs,
   remainingMs,
   reducedMotion,
@@ -101,6 +106,11 @@ export function LineupScene({
   )
   const blue = slotsBySide(payload.slots, 'blue')
   const red = slotsBySide(payload.slots, 'red')
+  if (duelLanes) {
+    // Keep valid pairs together even when one side has missing or duplicate lanes.
+    const order = (s: SceneSlot) => s.lane && duelLanes.includes(s.lane) ? duelLanes.indexOf(s.lane) : 9
+    for (const team of [blue, red]) team.sort((a, b) => order(a) - order(b))
+  }
   const rowCount = Math.max(blue.length, red.length, 5)
   const indices = Array.from({ length: rowCount }, (_, i) => i)
 
@@ -170,7 +180,7 @@ export function LineupScene({
         {indices.map((i) => {
           const b = blue[i]
           const r = red[i]
-          const lane = b?.lane ?? r?.lane
+          const lane = duelLanes ? duelLanes[i] : b?.lane ?? r?.lane
           return (
             <div key={b?.key ?? r?.key ?? `over-${i}`} style={{ display: 'contents' }}>
               <OverviewRow slot={b} side="blue" index={i} />
@@ -185,7 +195,7 @@ export function LineupScene({
       </div>
 
       <div className="obss-ln-duels">
-        {indices.map((i) => {
+        {indices.slice(0, duelLanes?.length ?? rowCount).map((i) => {
           const b = blue[i]
           const r = red[i]
           const lane = b?.lane ?? r?.lane

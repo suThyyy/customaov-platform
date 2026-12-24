@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CustomAOV · Trình chiếu</title>
+<style>body{margin:0;background:#000;color:#ffe0a4;overflow:hidden;font-family:system-ui}#stage:empty:before{content:'CUSTOMAOV   /   SẮP BẮT ĐẦU';display:grid;place-items:center;height:100vh;background:radial-gradient(#143453,#020810)}</style>
+</head><body><div id="stage"></div>
+<script>
+  // The opener renders a read-only React portal. No room state is sent over messaging.
+  function ready() {
+    if (!window.opener || window.opener.closed) {
+      document.getElementById('stage').replaceChildren()
+      clearInterval(poll)
+      return
+    }
+    if (!document.getElementById('stage').childElementCount)
+      window.opener.postMessage('customaov:stage-ready', location.origin)
+  }
+  const poll = setInterval(ready, 1500)
+  ready()
+</script></body></html>

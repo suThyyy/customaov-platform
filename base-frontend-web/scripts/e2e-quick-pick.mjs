@@ -295,7 +295,7 @@ async function submitResult(page, dialog, winner, submit = 'Xác nhận kết qu
 }
 
 async function readHistory(page, total, index = 0) {
-  const toggle = page.getByText('Thiết lập và lịch sử phòng', { exact: true })
+  const toggle = page.getByText('Thông tin và lịch sử phòng', { exact: true })
   const open = btn(page, `Lịch sử ván (${total})`)
   if (!(await open.isVisible())) await toggle.click()
   await open.click()

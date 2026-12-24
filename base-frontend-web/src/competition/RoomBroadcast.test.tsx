@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
@@ -75,8 +75,10 @@ it('changes scenes for the match on air and never for another match of the tourn
     )
     const section = await screen.findByRole('region', { name: 'Đường và tướng' }, { timeout: 8000 })
     // The button only leaves its loading reason once the provider is connected to the channel.
-    await within(section).findByRole('button', { name: 'Phát đội hình' }, { timeout: 8000 })
-    await waitFor(() => expect(section.textContent).not.toContain('Đang tải kênh OBS'), { timeout: 5000 })
+    if (screen.queryByText('Streamer · Bật')) fireEvent.click(screen.getByText('Streamer · Bật'))
+    fireEvent.click(screen.getByText(/Nâng cao · Quản lý nguồn OBS/))
+    await screen.findByRole('button', { name: 'Phát đội hình' }, { timeout: 8000 })
+    await waitFor(() => expect(section.parentElement?.textContent).not.toContain('Đang tải kênh OBS'), { timeout: 5000 })
   }
   const enterResult = () => fireEvent.change(screen.getByLabelText('Đội thắng'), { target: { value: 'a' } })
 

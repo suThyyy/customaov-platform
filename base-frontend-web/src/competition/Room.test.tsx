@@ -194,7 +194,7 @@ it('lets a player in the match read the lineup but not change it', async () => {
   expect(section.querySelector('.qp-picker')).toBeNull()
   expect(section.querySelector('button.qp-card')).toBeNull()
   expect(screen.queryByLabelText('Đội thắng')).toBeNull()
-  expect(await within(section).findByRole('button', { name: 'Xem đội hình' }, later)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Trình chiếu' })).toBeNull()
 }, 20_000)
 
 it('returns to the picker, or drops a partial lineup and saves the chosen winner', async () => {
@@ -280,7 +280,9 @@ it('mounts the shared provider for organizers only and blocks airing while a pic
   const m = await modules(), s = await start(m)
   h.context = { enabled: true, swapSides: false, control: { state: null } }
   const section = await show(m, s)
-  const air = await within(section).findByRole('button', { name: 'Phát đội hình' }, later)
+  fireEvent.click(screen.getByRole('button',{name:'Streamer · Bật'}))
+  fireEvent.click(screen.getByText(/Nâng cao · Quản lý nguồn OBS/))
+  const air = await screen.findByRole('button', { name: 'Phát đội hình' }, later)
   expect(air.title).toBe('')
   await pick(section, m.heroes[0])
   expect(air.title).toBe('Đang lưu khai báo')
@@ -327,8 +329,11 @@ it('shows only the web preview when broadcast v2 is off', async () => {
   vi.stubEnv('VITE_BROADCAST_V2', '0')
   const m = await modules(), s = await start(m)
   const section = await show(m, s)
-  expect(await within(section).findByRole('button', { name: 'Xem đội hình' }, later)).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Trình chiếu' })).toBeTruthy()
   expect(within(section).queryByRole('button', { name: 'Phát đội hình' })).toBeNull()
   expect(h.provider).not.toHaveBeenCalled()
-  expect(screen.getByText(/Trình chiếu OBS/)).toBeTruthy()
+  expect(screen.queryByText(/Trình chiếu OBS/)).toBeNull()
+  fireEvent.click(screen.getByRole('button',{name:'Streamer · Bật'}))
+  fireEvent.click(screen.getByText(/Nâng cao · Quản lý nguồn OBS/))
+  expect(await screen.findByText(/Trình chiếu OBS/)).toBeTruthy()
 }, 20_000)
