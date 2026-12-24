@@ -22,6 +22,7 @@ import {
   type TeamView,
   type WaitingSlot,
 } from '../contract'
+import { featureOn } from '../../../platform/store'
 import { BroadcastApiError } from '../errors'
 import type { BroadcastSource, BroadcastSourceMatch, GetBroadcastSource } from './source'
 
@@ -583,6 +584,13 @@ export function createMockBroadcast(
     storage.setItem(`${CHANNEL_PREFIX}${record.id}`, JSON.stringify(record))
   }
 
+  function hideWhenSwitchedOff(record: StoredChannel): void {
+    if (featureOn('obs') || !record.published?.presentation) return
+    record.revision += 1
+    record.published = { ...record.published, presentation: null, replayPresentationId: null, replayPayload: null }
+    saveChannel(record, record.grant)
+  }
+
   function requireAuthorizedSource(
     target: { roomId: string } | { tournamentId: string } | { channelId: string; roomId?: string | null },
   ): BroadcastSource {
@@ -833,6 +841,7 @@ export function createMockBroadcast(
         const nowMs = now()
         const record = loadChannel(channelId)
         if (!record) throw new BroadcastApiError('NOT_FOUND')
+        hideWhenSwitchedOff(record)
 
         let match = resolveEditingMatch(source, roomId ?? null)
         let migrated = false
@@ -913,6 +922,7 @@ export function createMockBroadcast(
           }
 
           case 'PUBLISH': {
+            if (!featureOn('obs')) throw new BroadcastApiError('FEATURE_OFF')
             match = resolveEditingMatch(source, cmd.context.roomId)
             if (!match) throw new BroadcastApiError('NOT_FOUND')
             migrateDraftInRecord(record, match)
@@ -1041,6 +1051,7 @@ export function createMockBroadcast(
         if (record.status === 'ended') {
           return { status: 'ended' }
         }
+        hideWhenSwitchedOff(record)
 
         const nowMs = now()
         const serverNow = new Date(nowMs).toISOString()

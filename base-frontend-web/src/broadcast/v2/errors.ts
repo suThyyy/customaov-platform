@@ -15,6 +15,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   INVALID_REQUEST: 'Yêu cầu không hợp lệ.',
   ROOM_IN_TOURNAMENT: 'Phòng này thuộc giải đấu, hãy điều khiển từ kênh của giải.',
   RATE_LIMITED: 'Thao tác quá nhanh, vui lòng chờ giây lát.',
+  FEATURE_OFF: 'Phát sóng OBS đang tạm tắt trên toàn hệ thống.',
 }
 
 export class BroadcastApiError extends Error {

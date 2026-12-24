@@ -1,9 +1,11 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BroadcastApi, Command, ControlState, PreviewRequest } from '../contract'
 import { BroadcastApiError } from '../errors'
 import { createMockBroadcast, type BroadcastSource } from '../api/mockBroadcast'
 import { FIXTURE_R0, FIXTURE_R3, FIXTURE_R4, FIXTURE_T1, FIXTURE_T2, TOURNAMENT_1_MATCHES } from '../fixtures'
+import { DEFAULTS } from '../../../platform/config'
+import { adoptConfig } from '../../../platform/store'
 import { ControlPanel } from './ControlPanel'
 
 function makeSourceFromFixture(
@@ -104,6 +106,36 @@ describe('ControlPanel', () => {
     const resultGroup = screen.getByRole('radiogroup', { name: 'Mẫu khung Kết quả' })
     expect(within(resultGroup).queryByRole('radio', { name: /Khung thi đấu/ })).toBeNull()
     expect(within(resultGroup).getByRole('radio', { name: /Game thu nhỏ/ }).getAttribute('aria-checked')).toBe('true')
+  })
+
+  it('blocks Publish with the reason and takes the scene off air while the OBS switch is off', async () => {
+    const source = makeSourceFromFixture('ch-switch', FIXTURE_R0)
+    const { api, grant } = await setupConnectedChannel(source)
+    const request = {
+      context: FIXTURE_R0.context, scene: 'WAITING' as const, swapSides: false,
+      layoutProfile: 'safe-16x9' as const, durationSeconds: null, showCountdown: false,
+    }
+    const publish = async () => api.command('ch-switch', {
+      ...request, action: 'PUBLISH', commandId: crypto.randomUUID(),
+      expectedRevision: (await api.readControl('ch-switch', null)).channel.revision,
+      sourceVersion: (await api.preview('ch-switch', request)).sourceVersion,
+    })
+    const live = (await publish()).channel.revision
+    try {
+      adoptConfig({ settings: { ...DEFAULTS.settings, obs: false } })
+      expect(await api.read(grant, live, null, new AbortController().signal))
+        .toMatchObject({ status: 'ok', revision: live + 1, presentation: null })
+      await expect(publish()).rejects.toMatchObject({ code: 'FEATURE_OFF' })
+
+      render(<ControlPanel target={{ roomId: FIXTURE_R0.context.roomId }} api={api} defaultExpanded />)
+      const button = (await screen.findByRole('button', { name: /^Phát / })) as HTMLButtonElement
+      expect(button.disabled).toBe(true)
+      expect(screen.getByText('Phát sóng OBS đang tạm tắt trên toàn hệ thống.')).toBeTruthy()
+      expect((screen.getByRole('button', { name: 'Hiện game' }) as HTMLButtonElement).disabled).toBe(false)
+    } finally {
+      act(() => adoptConfig({ settings: DEFAULTS.settings }))
+    }
+    expect((await publish()).published?.presentation?.scene).toBe('WAITING')
   })
 
   it('chooses WAITING by default when unsplit and keeps user scene choice after initial pick', async () => {
