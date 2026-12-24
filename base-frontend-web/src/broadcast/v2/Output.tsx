@@ -252,11 +252,11 @@ export function Output({
   ])
 
   const View = sceneViewProp ?? getSceneView()
+  // SKIP_INTRO tăng revision nhưng giữ presentationId: giữ cảnh đang vẽ trong lúc bản mới tải ảnh.
   const displayPresentation =
     state.visibility === 'visible' &&
     committed &&
     committed.grant === grant &&
-    committed.revision === state.knownRevision &&
     committed.presentation.presentationId === state.presentation?.presentationId
       ? committed.presentation
       : null

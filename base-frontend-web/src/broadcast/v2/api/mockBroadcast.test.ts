@@ -1019,4 +1019,104 @@ describe('mockBroadcast', () => {
       }),
     ).rejects.toMatchObject({ code: 'INVALID_REQUEST' })
   })
+
+  it('keeps a saved draft over newer room assignments, like the SQL', async () => {
+    const clock = Date.parse('2026-12-24T00:00:00.000Z')
+    let members: BroadcastSourceMember[] = makeTenMembers().map((m) => ({
+      ...m,
+      lane: null,
+      hero: null,
+    }))
+    let source: BroadcastSource = {
+      channelId: 'ch-room-truth',
+      kind: 'room',
+      label: 'Phòng Một Nguồn',
+      editing: {
+        context: { roomId: 'r-truth', gameRef: 's-truth:1' },
+        roundLabel: null,
+        mode: 'COMPETITIVE',
+        bestOf: 3,
+        gameNumber: 1,
+        teams: { a: { label: 'Xanh', wins: 0 }, b: { label: 'Đỏ', wins: 0 } },
+        members,
+        waiting: [],
+        result: null,
+      },
+      matches: [],
+      authorized: true,
+    }
+
+    const api = createMockBroadcast({ getSource: () => source, now: () => clock })
+    await api.open({ roomId: 'r-truth' })
+
+    // Old draft saved earlier when room had empty assignments
+    await api.saveDraft('ch-room-truth', {
+      gameRef: 's-truth:1',
+      version: 0,
+      slots: members.map((m) => ({
+        memberId: m.memberId,
+        lane: m.memberId === 'a-0' ? 'top' : null,
+        hero: m.memberId === 'a-0' ? 'Airi' : null,
+      })),
+    })
+
+    // Room later updates assignments -> SQL still returns the saved draft
+    members = makeTenMembers().map((m) =>
+      m.memberId === 'a-0' ? { ...m, lane: 'top', hero: 'Florentino' } : m,
+    )
+    source = { ...source, editing: { ...source.editing!, members } }
+
+    const refreshed = await api.readControl('ch-room-truth', null)
+    expect(refreshed.editing?.draft.version).toBe(1)
+    expect(refreshed.editing?.draft.slots.find((s) => s.memberId === 'a-0')?.hero).toBe('Airi')
+  })
+
+  it('returns editing null for a tournament exactly where the SQL does, and keeps context once published', async () => {
+    const context = { roomId: 'r-cup', gameRef: 's-cup:1' }
+    const source: BroadcastSource = {
+      channelId: 'ch-cup-null',
+      kind: 'tournament',
+      label: 'Cúp',
+      editing: {
+        context,
+        roundLabel: null,
+        mode: 'COMPETITIVE',
+        bestOf: 3,
+        gameNumber: 1,
+        teams: { a: { label: 'A', wins: 0 }, b: { label: 'B', wins: 0 } },
+        members: makeTenMembers(),
+        waiting: [],
+        result: null,
+      },
+      matches: [],
+      authorized: true,
+    }
+    let clock = Date.parse('2026-12-24T00:00:00.000Z')
+    const api = createMockBroadcast({ getSource: () => source, now: () => clock })
+    const opened = await api.open({ tournamentId: 't' })
+    expect(opened.editing).toBeNull()
+    expect((await api.readControl('ch-cup-null', null)).editing).toBeNull()
+    expect((await api.readControl('ch-cup-null', 'r-cup')).editing?.context).toEqual(context)
+
+    const req = {
+      context,
+      scene: 'LINEUP' as const,
+      swapSides: false,
+      layoutProfile: 'safe-16x9' as const,
+      durationSeconds: 30 as const,
+      showCountdown: true,
+    }
+    const { sourceVersion } = await api.preview('ch-cup-null', req)
+    const publish = { action: 'PUBLISH' as const, ...req, sourceVersion: sourceVersion!, commandId: 'c-pub', expectedRevision: 0 }
+    expect((await api.command('ch-cup-null', publish)).editing?.context).toEqual(context)
+    expect((await api.command('ch-cup-null', publish)).editing).toBeNull()
+
+    clock += 31_000
+    const expired = await api.readControl('ch-cup-null', 'r-cup')
+    expect(expired.published?.presentation?.scene).toBe('LINEUP')
+
+    const linked = await api.command('ch-cup-null', { action: 'ISSUE_LINK', commandId: 'c-link', expectedRevision: 1 })
+    expect(linked.editing).toBeNull()
+    expect(linked.published).toMatchObject({ context, presentation: null })
+  })
 })

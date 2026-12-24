@@ -316,6 +316,45 @@ describe('Output', () => {
     expect(acks.some((a) => a?.state === 'rendered' && a.renderedRevision === 1)).toBe(true)
   })
 
+  it('keeps the scene on air while a new revision of the same presentation loads its images', async () => {
+    const at = (revision: number, presentation: Presentation | null): OutputEnvelope => ({
+      status: 'ok',
+      schemaVersion: SCHEMA_VERSION,
+      revision,
+      serverNow: new Date().toISOString(),
+      presentation,
+    })
+    let envelope = at(1, makeWaiting('same'))
+    const pending: (() => void)[] = []
+    const { container } = render(
+      <Output
+        grant="66666666-6666-4666-8666-666666666666"
+        transport={{ read: async () => envelope }}
+        sceneView={({ presentation }) => <p data-scene>{presentation.presentationId}</p>}
+        collectImageUrls={() => ['/hero/a.png']}
+        preloadImage={() => new Promise<void>((r) => { pending.push(r) })}
+        imageTimeoutMs={5000}
+        now={() => Date.now()}
+      />,
+    )
+    const scene = () => container.querySelector('[data-scene]')?.textContent ?? null
+    const poll = async () => { await act(async () => { await vi.advanceTimersByTimeAsync(700) }) }
+    await flushMicrotasks()
+    pending.forEach((done) => done())
+    await flushMicrotasks()
+    expect(scene()).toBe('same')
+
+    envelope = at(2, makeWaiting('same'))
+    const loads = pending.length
+    await poll()
+    expect(pending.length).toBeGreaterThan(loads)
+    expect(scene()).toBe('same')
+
+    envelope = at(3, null)
+    await poll()
+    expect(scene()).toBeNull()
+  })
+
   it('sends error ACK when LINEUP payload violates 5+5 slots or expiry contract', async () => {
     const acks: (OutputAck | null)[] = []
     const invalidLineup = {

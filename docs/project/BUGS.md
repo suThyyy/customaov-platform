@@ -2,6 +2,26 @@
 
 Mục mới thêm lên đầu. Tìm ở đây trước khi sửa lỗi.
 
+## 24/12/2026 · Bấm `Bỏ qua phần mở` làm live nháy
+
+- Triệu chứng: cảnh Đội hình biến mất một hai khung hình, lộ game.
+- Nguyên nhân: `/overlay` chỉ vẽ khi revision khớp, mà lệnh này tăng revision trong lúc giữ nguyên `presentationId`.
+- Cách sửa: cùng `presentationId` thì giữ cảnh đang vẽ tới khi bản mới sẵn sàng.
+- Phòng tránh: so cảnh bằng `presentationId`, không bằng revision.
+
+## 24/12/2026 · Phòng `Từng ván` lên live là "Thắng chung cuộc" (chỉ Mock)
+
+- Nguyên nhân: `sourceAdapters.ts` coi loạt đã xong là thắng loạt, không xét thể thức. SQL trên máy chủ làm đúng từ đầu.
+- Cách sửa: chỉ BO mới dùng `series_won`.
+- Phòng tránh: sửa quy tắc ở Mock thì đối chiếu với migration 27.
+
+## 24/12/2026 · Đặt con trỏ sau khi đóng hộp thoại bị nhảy chỗ khác
+
+- Triệu chứng: sau `Bắt đầu trận`, con trỏ bàn phím nằm ở `Nhập kết quả` thay vì màn khai báo.
+- Nguyên nhân: dùng `setTimeout(0)`; `Modal` trả con trỏ về nút cũ muộn hơn vài mili giây.
+- Cách sửa: đặt con trỏ trong `useEffect`, luôn chạy sau phần dọn dẹp của `Modal`.
+- Phòng tránh: không dùng timer để giành con trỏ với `Modal`.
+
 ## 22/12/2026 · Trang quản trị tràn ngang ở 390px dù menu đã cuộn riêng
 
 - Triệu chứng: cả trang cuộn ngang thêm 16px trên điện thoại.

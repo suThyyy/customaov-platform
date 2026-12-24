@@ -114,6 +114,20 @@ function buildTeamViews(
   return swapSides ? { blue: bSide, red: aSide } : { blue: aSide, red: bSide }
 }
 
+function extractRoomSlots(match: BroadcastSourceMatch): DraftSlot[] {
+  return match.initialDraftSlots
+    ? match.initialDraftSlots.map((s) => ({
+        memberId: s.memberId,
+        lane: s.lane ?? null,
+        hero: s.hero ? s.hero.trim() : null,
+      }))
+    : match.members.map((m) => ({
+        memberId: m.memberId,
+        lane: m.lane ?? null,
+        hero: m.hero ? m.hero.trim() : null,
+      }))
+}
+
 function buildMigratedDraft(
   record: StoredChannel,
   match: BroadcastSourceMatch,
@@ -150,21 +164,15 @@ function migrateDraftInRecord(
   return true
 }
 
-function resolveInitialDraft(match: BroadcastSourceMatch, stored: LineupDraft | undefined): LineupDraft {
-  if (stored && stored.gameRef === match.context.gameRef) {
-    return stored
-  }
-  const slots: DraftSlot[] = match.initialDraftSlots
-    ? match.initialDraftSlots.map((s) => ({ ...s }))
-    : match.members.map((m) => ({
-        memberId: m.memberId,
-        lane: m.lane ?? null,
-        hero: m.hero ?? null,
-      }))
+function resolveInitialDraft(
+  match: BroadcastSourceMatch,
+  stored: LineupDraft | undefined,
+): LineupDraft {
+  if (stored) return stored
   return {
     gameRef: match.context.gameRef,
     version: 0,
-    slots,
+    slots: extractRoomSlots(match),
     updatedAt: null,
   }
 }
@@ -486,6 +494,11 @@ function isExpired(pres: Presentation | null, nowMs: number): boolean {
   return Date.parse(pres.expiresAt) <= nowMs
 }
 
+/** Như SQL: gỡ cảnh nhưng giữ context, nên kênh vẫn được tính là đã từng phát. */
+function clearedPublished(published: StoredPublished | null): StoredPublished | null {
+  return published && { ...published, presentation: null, replayPresentationId: null, replayPayload: null }
+}
+
 function pruneOutputs(outputs: OutputPresence[], nowMs: number): OutputPresence[] {
   return outputs
     .filter((o) => nowMs - Date.parse(o.lastSeenAt) <= OUTPUT_TTL_MS)
@@ -587,7 +600,7 @@ export function createMockBroadcast(
   function hideWhenSwitchedOff(record: StoredChannel): void {
     if (featureOn('obs') || !record.published?.presentation) return
     record.revision += 1
-    record.published = { ...record.published, presentation: null, replayPresentationId: null, replayPayload: null }
+    record.published = clearedPublished(record.published)
     saveChannel(record, record.grant)
   }
 
@@ -604,7 +617,7 @@ export function createMockBroadcast(
     source: BroadcastSource,
     roomId: string | null,
   ): BroadcastSourceMatch | null {
-    if (roomId === null) return source.editing
+    if (roomId === null) return source.kind === 'tournament' ? null : source.editing
     if (source.editing && source.editing.context.roomId === roomId) return source.editing
     const fromMap = source.matchesByRoomId?.[roomId]
     if (fromMap) return fromMap
@@ -645,15 +658,13 @@ export function createMockBroadcast(
 
     let published: ControlState['published'] = null
     if (record.published) {
-      const expired = isExpired(record.published.presentation, nowMs)
-      const activePres = expired ? null : record.published.presentation
       const sameReplayGame = editingMatch
         ? record.published.context.gameRef === editingMatch.context.gameRef
         : true
       const replayPresentationId = sameReplayGame ? record.published.replayPresentationId : null
       published = {
         context: record.published.context,
-        presentation: activePres,
+        presentation: record.published.presentation,
         replayPresentationId,
         stale: computeStale(source, record.published, nowMs),
       }
@@ -741,7 +752,7 @@ export function createMockBroadcast(
         if (dirty) {
           saveChannel(record, null)
         }
-        return buildControlState(record, source, source.editing, nowMs)
+        return buildControlState(record, source, record.kind === 'tournament' ? null : source.editing, nowMs)
       })
     },
 
@@ -857,7 +868,7 @@ export function createMockBroadcast(
             throw new BroadcastApiError('COMMAND_REUSED')
           }
           if (migrated) saveChannel(record, record.grant)
-          return buildControlState(record, source, match, nowMs)
+          return buildControlState(record, source, record.kind === 'tournament' ? null : match, nowMs)
         }
 
         if (record.status === 'ended' && cmd.action !== 'REOPEN' && cmd.action !== 'HIDE') {
@@ -875,21 +886,14 @@ export function createMockBroadcast(
         switch (cmd.action) {
           case 'HIDE': {
             record.revision += 1
-            record.published = record.published
-              ? {
-                  ...record.published,
-                  presentation: null,
-                  replayPresentationId: null,
-                  replayPayload: null,
-                }
-              : null
+            record.published = clearedPublished(record.published)
             break
           }
 
           case 'ISSUE_LINK': {
             record.revision += 1
             record.grant = uuid()
-            record.published = null
+            record.published = clearedPublished(record.published)
             record.outputs = []
             break
           }
@@ -897,7 +901,7 @@ export function createMockBroadcast(
           case 'REVOKE_LINK': {
             record.revision += 1
             record.grant = null
-            record.published = null
+            record.published = clearedPublished(record.published)
             record.outputs = []
             break
           }
@@ -906,7 +910,7 @@ export function createMockBroadcast(
             record.revision += 1
             record.status = 'ended'
             record.grant = null
-            record.published = null
+            record.published = clearedPublished(record.published)
             record.outputs = []
             break
           }

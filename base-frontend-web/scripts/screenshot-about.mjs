@@ -180,7 +180,7 @@ try {
     await dialog().getByRole('button', { name: 'Bắt đầu trận' }).click()
     const ingameSection = page.locator('section[aria-label="Đang đấu"]')
     await ingameSection.waitFor()
-    await btn('Xếp tự động').click()
+    await btn('Tướng ngẫu nhiên').click()
     await page.waitForTimeout(200)
     await page.getByPlaceholder('Ví dụ: 482913').fill('482913')
     await btn('Gửi ID').click()

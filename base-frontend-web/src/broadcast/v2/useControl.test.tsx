@@ -421,4 +421,76 @@ describe('useControl', () => {
 
     unmount()
   })
+
+  it('previewQuiet and publishQuiet return structured error codes without clobbering panel error or previewResult', async () => {
+    const api: BroadcastApi = {
+      open: vi.fn(async () => makeControlState(1)),
+      readControl: vi.fn(async () => makeControlState(1)),
+      preview: vi.fn(async (_ch, req: PreviewRequest) => {
+        if (req.scene === 'DRAFT_FRAME') {
+          throw new BroadcastApiError('CONTEXT_CHANGED')
+        }
+        return { sourceVersion: 'sv-panel', content: null, errors: [], warnings: [] }
+      }),
+      saveDraft: vi.fn(),
+      command: vi.fn(async () => {
+        throw new BroadcastApiError('REVISION_CONFLICT')
+      }),
+    }
+
+    const { result } = renderHook(() => useControl({ api, target: { roomId: 'r-1' } }))
+    await flush()
+
+    // Panel preview sets previewResult
+    await act(async () => {
+      await result.current.preview(samplePublishRequest)
+    })
+    expect(result.current.previewResult?.sourceVersion).toBe('sv-panel')
+
+    // previewQuiet fails with CONTEXT_CHANGED -> does not set control.error or overwrite previewResult
+    let quietPrev!: Awaited<ReturnType<typeof result.current.previewQuiet>>
+    await act(async () => {
+      quietPrev = await result.current.previewQuiet({
+        ...samplePublishRequest,
+        scene: 'DRAFT_FRAME',
+      })
+    })
+    expect(quietPrev).toEqual({ result: null, errorCode: 'CONTEXT_CHANGED' })
+    expect(result.current.error).toBeNull()
+    expect(result.current.previewResult?.sourceVersion).toBe('sv-panel')
+
+    // publishQuiet fails with REVISION_CONFLICT -> returns code quietly without setting control.error
+    let quietPub!: Awaited<ReturnType<typeof result.current.publishQuiet>>
+    await act(async () => {
+      quietPub = await result.current.publishQuiet(samplePublishRequest)
+    })
+    expect(quietPub).toEqual({ state: null, errorCode: 'REVISION_CONFLICT' })
+    expect(result.current.error).toBeNull()
+    expect(result.current.pendingCommand).toBeNull()
+  })
+
+  it('keeps the selected match and reads it again when open or HIDE replies with editing null', async () => {
+    const full = makeControlState(1, 'g-1', 'room-A')
+    const bare = (revision: number) => ({ ...makeControlState(revision, 'g-1', 'room-A'), editing: null })
+    const api: BroadcastApi = {
+      open: vi.fn(async () => bare(1)),
+      readControl: vi.fn(async () => full),
+      preview: vi.fn(),
+      saveDraft: vi.fn(),
+      command: vi.fn(async () => bare(2)),
+    }
+    const { result, unmount } = renderHook(() =>
+      useControl({ api, target: { tournamentId: 't-1' }, initialRoomId: 'room-A' }),
+    )
+    await flush()
+    expect(result.current.state?.editing?.context.roomId).toBe('room-A')
+    expect(api.readControl).toHaveBeenCalledTimes(1)
+
+    vi.mocked(api.readControl).mockImplementation(() => new Promise(() => {}))
+    await act(async () => { await result.current.hide() })
+    expect(result.current.state?.channel.revision).toBe(2)
+    expect(result.current.state?.editing?.context.roomId).toBe('room-A')
+    expect(api.readControl).toHaveBeenCalledTimes(2)
+    unmount()
+  })
 })

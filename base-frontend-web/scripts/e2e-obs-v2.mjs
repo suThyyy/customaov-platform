@@ -9,9 +9,16 @@ import { chromium } from 'playwright'
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
 const WEB_DIR = resolve(SCRIPT_DIR, '..')
-const ROOT_DIR = resolve(WEB_DIR, '..')
-const SHOTS_DIR = resolve(WEB_DIR, '.shots-obs/e1')
-const VITE_BIN = resolve(ROOT_DIR, 'node_modules/vite/bin/vite.js')
+const SHOTS_DIR = resolve(WEB_DIR, '.shots-obs/e2e-obs-v2')
+// Tắt theo dõi file và HMR: file khác trong worktree được lưu giữa chừng không được tải lại trang đang kiểm.
+const VITE_SERVER = `
+import { createServer } from 'vite'
+const server = await createServer({
+  mode: 'mock',
+  server: { host: '127.0.0.1', port: Number(process.argv[1]), strictPort: true, hmr: false, watch: null },
+})
+await server.listen()
+`
 
 const PORT_V2 = 5179
 const PORT_V1 = 5181
@@ -34,7 +41,7 @@ const CUTOUT_HOLES = [
   ]),
 ]
 
-const LANE_LABELS = ['Đường Caesar', 'Đi rừng', 'Đường giữa', 'Đường Rồng', 'Trợ thủ']
+const LANE_LABELS = ['Caesar', 'Rừng', 'Giữa', 'Rồng', 'Trợ thủ']
 const HERO_QUERIES = ['flo', 'nak', 'tulen', 'vio', 'alice', 'krixi', 'murad', 'lili', 'haya', 'thane']
 
 mkdirSync(SHOTS_DIR, { recursive: true })
@@ -105,7 +112,7 @@ function startVite(port, v2Enabled) {
   else env.VITE_BROADCAST_V2 = ''
   const child = spawn(
     process.execPath,
-    [VITE_BIN, '--mode', 'mock', '--host', '127.0.0.1', '--port', String(port), '--strictPort'],
+    ['--input-type=module', '-e', VITE_SERVER, String(port)],
     { cwd: WEB_DIR, env, stdio: ['ignore', 'pipe', 'pipe'] },
   )
   child.stderr.on('data', (chunk) => {
@@ -184,6 +191,16 @@ async function openObsPanel(page) {
   await panel.waitFor({ state: 'visible', timeout: 15_000 })
   await panel.getByRole('tablist', { name: 'Phần điều khiển OBS' }).waitFor({ state: 'visible', timeout: 15_000 })
   return panel
+}
+
+// Cảnh tự đổi được kiểm ở e2e-quick-pick.mjs; script này phát tay nên tắt công tắc trước khi OBS nối vào.
+async function turnOffAutoScene(panel) {
+  await panel.getByRole('tab', { name: 'Điều khiển' }).click()
+  const autoSwitch = panel.getByRole('switch', { name: 'Tự đổi cảnh' })
+  await autoSwitch.waitFor({ state: 'visible', timeout: 10_000 })
+  assert.equal(await autoSwitch.isChecked(), true, 'Tự đổi cảnh must be on by default')
+  await autoSwitch.click()
+  assert.equal(await autoSwitch.isChecked(), false, 'Tự đổi cảnh should turn off')
 }
 
 async function revealAndReadOverlayUrl(panel, origin) {
@@ -367,6 +384,101 @@ async function addGuests(page, count, startFrom = 1) {
   }
 }
 
+async function startMatch(page) {
+  await page.getByRole('button', { name: 'Chia đội', exact: true }).click()
+  await page.getByRole('button', { name: 'Bắt đầu trận', exact: true }).waitFor({ state: 'visible' })
+  await page.getByRole('button', { name: 'Bắt đầu trận', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Bắt đầu trận', exact: true }).click()
+  await page.getByRole('button', { name: 'Nhập kết quả', exact: true }).waitFor({ state: 'visible' })
+}
+
+function roomMatchStep(page) {
+  return page.getByRole('region', { name: 'Đang đấu', exact: true })
+}
+
+// Khai ở Quick Pick của phòng: chọn đường, gõ tìm + Enter lấy tướng đầu tiên, web tự chuyển sang người kế tiếp.
+async function declareInRoom(page, count) {
+  const step = roomMatchStep(page)
+  const picker = step.getByRole('region', { name: /^Chọn tướng cho / })
+  const heroGrid = picker.getByRole('group', { name: 'Danh sách tướng' })
+  await heroGrid.getByRole('button').first().waitFor({ state: 'visible', timeout: 10_000 })
+  await step.getByText('0/10 đã xếp', { exact: true }).waitFor({ state: 'visible' })
+  for (let i = 0; i < count; i++) {
+    const laneBtn = picker.getByRole('button', { name: LANE_LABELS[i % 5], exact: true })
+    if ((await laneBtn.getAttribute('aria-pressed')) !== 'true') await laneBtn.click()
+    const searchBox = picker.getByRole('searchbox', { name: 'Tìm tướng' })
+    await searchBox.fill(HERO_QUERIES[i])
+    await picker.getByText(/^Kết quả tìm kiếm/).waitFor({ state: 'visible' })
+    await searchBox.press('Enter')
+    await step.getByText(`${i + 1}/10 đã xếp`, { exact: true }).waitFor({ state: 'visible', timeout: 5000 })
+  }
+}
+
+async function readRoomLineup(page) {
+  const rows = []
+  for (const team of ['Đội Xanh', 'Đội Đỏ']) {
+    const cards = roomMatchStep(page).getByRole('region', { name: team, exact: true }).getByRole('button')
+    for (const label of await cards.evaluateAll((els) => els.map((el) => el.getAttribute('aria-label') ?? ''))) {
+      const [name, side, lane, hero] = label.split(', ')
+      rows.push({ name, side, lane, hero })
+    }
+  }
+  return rows
+}
+
+async function watchLineupHide(overlay) {
+  await overlay.evaluate(() => {
+    const onAir = () => document.querySelector('[data-scene="LINEUP"]') !== null
+    window.__lineupSeenAt = onAir() ? Date.now() : null
+    window.__lineupHiddenAt = null
+    const obs = new MutationObserver(() => {
+      if (onAir() && window.__lineupSeenAt === null) {
+        window.__lineupSeenAt = Date.now()
+      } else if (!onAir() && window.__lineupSeenAt !== null && window.__lineupHiddenAt === null) {
+        window.__lineupHiddenAt = Date.now()
+        obs.disconnect()
+      }
+    })
+    obs.observe(document.querySelector('main') ?? document.body, { childList: true, subtree: true })
+  })
+}
+
+// Đếm khung hình được vẽ mà không có cảnh nào, tức lúc người xem thấy game lộ ra.
+async function watchBlankFrames(overlay) {
+  await overlay.evaluate(() => {
+    let frames = 0
+    let ms = 0
+    let last = performance.now()
+    let running = true
+    const step = () => {
+      if (!running) return
+      const now = performance.now()
+      if (document.querySelector('[data-scene]') === null) {
+        frames += 1
+        ms += now - last
+      }
+      last = now
+      requestAnimationFrame(step)
+    }
+    requestAnimationFrame(step)
+    window.__blankFrames = () => {
+      running = false
+      return { frames, ms: Math.round(ms) }
+    }
+  })
+}
+
+async function readLineupHideMs(overlay) {
+  const timing = await overlay.evaluate(() => {
+    const chKey = Object.keys(localStorage).find((k) => k.startsWith('customaov.broadcast.v2.channel.'))
+    const rec = chKey ? JSON.parse(localStorage.getItem(chKey) ?? 'null') : null
+    const startsAt = rec?.published?.presentation?.startsAt ? Date.parse(rec.published.presentation.startsAt) : null
+    return { seenAt: window.__lineupSeenAt, hiddenAt: window.__lineupHiddenAt, startsAt }
+  })
+  assert.ok(timing.hiddenAt, 'Overlay hide moment was not observed')
+  return timing.hiddenAt - (timing.startsAt ?? timing.seenAt)
+}
+
 async function flowA(browser) {
   const { context, errors, forbidden, attachErrorListeners } = await createContext(browser)
   try {
@@ -376,6 +488,7 @@ async function flowA(browser) {
     await addGuests(page, 2)
 
     const panel = await openObsPanel(page)
+    await turnOffAutoScene(panel)
     const overlayUrl = await ensureObsLink(page, panel, URL_V2)
     const overlay = await openOverlayPage(context, attachErrorListeners, overlayUrl, 'A:overlay')
 
@@ -427,13 +540,10 @@ async function flowBCD(browser, parts) {
       attachErrorListeners(page, 'BCD:panel')
       await createRoom(page, URL_V2, 'Kèo BO3 Trực Tiếp', 3)
       await addGuests(page, 9)
-      await page.getByRole('button', { name: 'Chia đội', exact: true }).click()
-      await page.getByRole('button', { name: 'Bắt đầu trận', exact: true }).waitFor({ state: 'visible' })
-      await page.getByRole('button', { name: 'Bắt đầu trận', exact: true }).click()
-      await page.getByRole('dialog').getByRole('button', { name: 'Bắt đầu trận', exact: true }).click()
-      await page.getByRole('button', { name: 'Nhập kết quả', exact: true }).waitFor({ state: 'visible' })
+      await startMatch(page)
 
       panel = await openObsPanel(page)
+      await turnOffAutoScene(panel)
       const overlayUrl = await ensureObsLink(page, panel, URL_V2)
       overlay = await openOverlayPage(context, attachErrorListeners, overlayUrl, 'BCD:overlay')
       await waitForOutputConnected(panel)
@@ -502,114 +612,114 @@ async function flowBCD(browser, parts) {
       results.push({ id: 'B', ok: false, detail: err.message })
     }
 
-    // --- FLOW C: Đội hình ---
+    // --- FLOW C: Khai báo ở phòng, phát đội hình ---
     if (parts.includes('C')) try {
+      const room = roomMatchStep(page)
+      const airBtn = room.getByRole('button', { name: 'Phát đội hình', exact: true })
       await selectScene(panel, 'Đội hình')
       const pubBtn = panel.getByRole('button', { name: /^Phát Đội hình/ })
       await pubBtn.waitFor({ state: 'visible' })
       assert.equal(await pubBtn.isDisabled(), true, 'Publish LINEUP must be disabled when heroes/lanes are missing')
+      await airBtn.waitFor({ state: 'visible', timeout: 10_000 })
+      assert.equal(await airBtn.isDisabled(), true, 'Room Phát đội hình must be disabled when heroes/lanes are missing')
+      await room.getByText('Còn 10 người', { exact: true }).waitFor({ state: 'visible', timeout: 5000 })
 
-      // Điền đủ 10 ô bằng bộ chọn (đợi danh mục tướng tải xong, chọn đường nếu trống, gõ tìm + Enter chọn tướng đầu tiên)
-      const firstMissingSlot = panel.getByRole('button', { name: /Chưa chọn/i }).first()
-      await firstMissingSlot.click()
-      const picker = panel.getByRole('region', { name: /Chọn tướng/i })
-      await picker.waitFor({ state: 'visible', timeout: 5000 })
-      await picker.getByRole('list', { name: 'Tướng' }).waitFor({ state: 'visible', timeout: 10_000 })
+      // Thiếu đúng một người thì cả hai nút vẫn khóa
+      await declareInRoom(page, 9)
+      await room.getByText('Còn 1 người', { exact: true }).waitFor({ state: 'visible', timeout: 10_000 })
+      assert.equal(await airBtn.isDisabled(), true, 'Room Phát đội hình must stay disabled at 9/10')
+      assert.equal(await pubBtn.isDisabled(), true, 'Publish LINEUP must stay disabled at 9/10')
 
-      for (let i = 0; i < 10; i++) {
-        const pickerText = (await picker.textContent()) ?? ''
-        const slotMatch = pickerText.match(/Ô\s*(\d+)/)
-        const laneIdx = slotMatch ? Math.min(4, Math.max(0, Number(slotMatch[1]) - 1)) : i % 5
-        const laneBtn = picker.getByRole('button', { name: LANE_LABELS[laneIdx], exact: true })
-        if ((await laneBtn.getAttribute('aria-pressed')) !== 'true') {
-          await laneBtn.click()
-        }
-        const searchBox = picker.getByRole('searchbox', { name: 'Tìm tướng' })
-        await searchBox.fill(HERO_QUERIES[i])
-        await picker.getByRole('list', { name: 'Tướng' }).locator('button').first().waitFor({ state: 'visible', timeout: 5000 })
-        await searchBox.press('Enter')
-      }
-      await picker.waitFor({ state: 'hidden', timeout: 5000 })
-      await panel.getByText('Đã lưu', { exact: true }).waitFor({ state: 'visible', timeout: 5000 })
+      const picker = room.getByRole('region', { name: /^Chọn tướng cho / })
+      await picker.getByRole('button', { name: LANE_LABELS[4], exact: true }).click()
+      const searchBox = picker.getByRole('searchbox', { name: 'Tìm tướng' })
+      await searchBox.fill(HERO_QUERIES[9])
+      await searchBox.press('Enter')
+      await room.getByText('10/10 đã xếp', { exact: true }).waitFor({ state: 'visible', timeout: 5000 })
+
+      // Bảng OBS chỉ đọc lại từ phòng: đủ 10/10 nghĩa là khai báo đã lưu
+      await panel.getByText('Đủ 10/10', { exact: true }).waitFor({ state: 'visible', timeout: 10_000 })
+      await assertEnabled(airBtn, 'Room Phát đội hình should unlock once 10 players are saved')
+      await assertEnabled(pubBtn, 'Publish LINEUP should unlock once 10 players are saved')
       await assertPreviewIsRealScene(panel)
+      const declared = await readRoomLineup(page)
+      assert.equal(declared.length, 10, `Expected 10 Quick Pick cards, got ${declared.length}`)
 
-      // Phát 5 giây -> đo đúng thời điểm overlay tự ẩn bằng MutationObserver (không bị ảnh hưởng bởi chụp ảnh)
-      const durGroup = panel.getByRole('radiogroup', { name: 'Thời gian trình chiếu' })
-      await durGroup.getByRole('radio', { name: '5 giây', exact: true }).click()
-      await assertEnabled(pubBtn, 'Publish LINEUP should unlock once 10 slots saved')
-      await overlay.evaluate(() => {
-        window.__lineupSeenAt = null
-        window.__lineupHiddenAt = null
-        const main = document.querySelector('main')
-        if (!main) return
-        const obs = new MutationObserver(() => {
-          const hasLineup = document.querySelector('[data-scene="LINEUP"]') !== null
-          if (hasLineup && window.__lineupSeenAt === null) {
-            window.__lineupSeenAt = Date.now()
-          } else if (!hasLineup && window.__lineupSeenAt !== null && window.__lineupHiddenAt === null) {
-            window.__lineupHiddenAt = Date.now()
-            obs.disconnect()
-          }
-        })
-        obs.observe(main, { childList: true, subtree: true })
-      })
-      await pubBtn.click()
+      // Phát từ phòng: 30 giây, đúng 10 người với đúng tướng và đường vừa khai
+      await airBtn.click()
       await waitOverlayScene(overlay, 'LINEUP')
+      await room.getByText(/^Đang phát · \d+ giây$/).waitFor({ state: 'visible', timeout: 5000 })
+      const cards = await overlay.locator('article').allTextContents()
+      assert.equal(cards.length, 10, `Expected 10 lineup cards, got ${cards.length}`)
+      for (const row of declared) {
+        const matching = cards.filter((text) => [row.name, row.hero, row.lane].every((part) => text.includes(part)))
+        assert.equal(matching.length, 1, `Overlay must show ${JSON.stringify(row)} once in ${JSON.stringify(cards)}`)
+      }
 
-      const lineupCount = await overlay.locator('article').count()
-      assert.equal(lineupCount, 10, `Expected 10 lineup cards, got ${lineupCount}`)
-
-      await waitOverlayEmpty(overlay, 8000)
-      const timing5s = await overlay.evaluate(() => {
-        const chKey = Object.keys(localStorage).find((k) => k.startsWith('customaov.broadcast.v2.channel.'))
-        const rec = chKey ? JSON.parse(localStorage.getItem(chKey) ?? 'null') : null
-        const startsAt = rec?.published?.presentation?.startsAt ? Date.parse(rec.published.presentation.startsAt) : null
-        return { seenAt: window.__lineupSeenAt, hiddenAt: window.__lineupHiddenAt, startsAt }
-      })
-      const baseStart = timing5s.startsAt ?? timing5s.seenAt
-      const elapsedHideMs = (timing5s.hiddenAt ?? Date.now()) - baseStart
-      assert.ok(
-        elapsedHideMs >= 4000 && elapsedHideMs <= 6000,
-        `5s lineup should auto-hide at 5000ms (±1s), actual=${elapsedHideMs}ms`,
-      )
-
-      // Phát lại hoạt động
-      const replayBtn = panel.getByRole('button', { name: 'Phát lại', exact: true })
-      await replayBtn.waitFor({ state: 'visible', timeout: 5000 })
-      await replayBtn.click()
-      await waitOverlayScene(overlay, 'LINEUP')
-      await waitOverlayEmpty(overlay, 8000)
-
-      // 20 giây -> tải lại overlay giữa chừng đếm ngược chạy tiếp, không reset về 20; sau đó Bỏ qua phần mở
-      await durGroup.getByRole('radio', { name: '20 giây', exact: true }).click()
-      await assertEnabled(pubBtn, 'Publish 20s LINEUP enabled')
-      await pubBtn.click()
-      await waitOverlayScene(overlay, 'LINEUP')
+      // Tải lại overlay giữa chừng: đếm ngược chạy tiếp, không quay về 30
       await overlay.waitForTimeout(3000)
       const remBefore = Number((await overlay.locator('[data-remaining]').textContent())?.trim())
-      assert.ok(Number.isFinite(remBefore) && remBefore <= 18, `Expected remaining <= 18s before reload, got ${remBefore}`)
-
+      assert.ok(Number.isFinite(remBefore) && remBefore > 0 && remBefore <= 28, `Expected remaining <= 28s before reload, got ${remBefore}`)
       await overlay.reload({ waitUntil: 'networkidle' })
       await waitOverlayScene(overlay, 'LINEUP')
       const remAfter = Number((await overlay.locator('[data-remaining]').textContent())?.trim())
       assert.ok(
-        Number.isFinite(remAfter) && remAfter <= remBefore && remAfter < 18,
+        Number.isFinite(remAfter) && remAfter > 0 && remAfter <= remBefore && remAfter < 28,
         `Reload should keep countdown moving (before=${remBefore}, after=${remAfter})`,
       )
 
       // Bỏ qua phần mở -> chuyển thẳng sang thẻ hai đội (phase=team)
+      const phase = () => overlay.locator('[data-phase]').getAttribute('data-phase')
+      assert.notEqual(await phase(), 'team', 'Intro must still be running before Bỏ qua phần mở')
       const skipBtn = panel.getByRole('button', { name: 'Bỏ qua phần mở', exact: true })
       await skipBtn.waitFor({ state: 'visible', timeout: 5000 })
+      await watchBlankFrames(overlay)
       await skipBtn.click()
       await overlay.waitForFunction(
         () => document.querySelector('[data-phase]')?.getAttribute('data-phase') === 'team',
         { timeout: 5000 },
       )
       await overlay.waitForTimeout(500)
+      const skipBlank = await overlay.evaluate(() => window.__blankFrames())
+      await watchLineupHide(overlay)
       await shootPanel(page, 'panel-lineup-1440.png')
       await shootOverlay(overlay, 'overlay-lineup.png')
+      await room.screenshot({ path: resolve(SHOTS_DIR, 'room-lineup-on-air.png') })
 
-      results.push({ id: 'C', ok: true, detail: `Khóa khi thiếu, điền 10 ô Enter, 5s tự ẩn (${elapsedHideMs}ms), Phát lại, reload giữ nhịp (${remBefore}s→${remAfter}s), Bỏ qua phần mở` })
+      // Hết 30 giây tự ẩn, phòng trở lại nút Phát đội hình
+      await waitOverlayEmpty(overlay, 32_000)
+      const hide30Ms = await readLineupHideMs(overlay)
+      assert.ok(hide30Ms >= 29_000 && hide30Ms <= 31_000, `Room lineup should auto-hide at 30000ms (±1s), actual=${hide30Ms}ms`)
+      await assertEnabled(airBtn, 'Room Phát đội hình should return after the lineup expires')
+
+      // Hiện game ở phòng cắt cảnh ngay
+      await airBtn.click()
+      await waitOverlayScene(overlay, 'LINEUP')
+      await room.getByRole('button', { name: 'Hiện game', exact: true }).click()
+      await waitOverlayEmpty(overlay)
+      const cutShot = await shootOverlay(overlay, 'overlay-lineup-cut.png')
+      assert.equal(readPngAlpha(cutShot).alphaAt(960, 540), 0, 'After room Hiện game overlay must be alpha=0')
+
+      // Bảng OBS vẫn phát được với thời gian riêng: 5 giây tự ẩn, Phát lại
+      const durGroup = panel.getByRole('radiogroup', { name: 'Thời gian trình chiếu' })
+      await durGroup.getByRole('radio', { name: '5 giây', exact: true }).click()
+      await assertEnabled(pubBtn, 'Publish 5s LINEUP enabled')
+      await watchLineupHide(overlay)
+      await pubBtn.click()
+      await waitOverlayScene(overlay, 'LINEUP')
+      await waitOverlayEmpty(overlay, 8000)
+      const hide5Ms = await readLineupHideMs(overlay)
+      assert.ok(hide5Ms >= 4000 && hide5Ms <= 6000, `5s lineup should auto-hide at 5000ms (±1s), actual=${hide5Ms}ms`)
+
+      const replayBtn = panel.getByRole('button', { name: 'Phát lại', exact: true })
+      await replayBtn.waitFor({ state: 'visible', timeout: 5000 })
+      await replayBtn.click()
+      await waitOverlayScene(overlay, 'LINEUP')
+      await waitOverlayEmpty(overlay, 8000)
+
+      assert.equal(skipBlank.frames, 0, `Bỏ qua phần mở must not blank the overlay: ${skipBlank.frames} frames, ${skipBlank.ms}ms without a scene`)
+
+      results.push({ id: 'C', ok: true, detail: `Khóa khi thiếu (0/10, 9/10), khai 10 người ở phòng, phát từ phòng tự ẩn (${hide30Ms}ms), reload giữ nhịp (${remBefore}s→${remAfter}s), Bỏ qua phần mở, Hiện game, bảng OBS 5s (${hide5Ms}ms) và Phát lại` })
     } catch (err) {
       results.push({ id: 'C', ok: false, detail: err.message })
     }
@@ -664,10 +774,8 @@ async function flowBCD(browser, parts) {
     if (forbidden.length > 0 || errors.length > 0) {
       const msg = [...forbidden.map((u) => `forbidden ${u}`), ...errors].join('; ')
       for (const r of results) {
-        if (r.ok) {
-          r.ok = false
-          r.detail += ` | ERRORS: ${msg}`
-        }
+        r.ok = false
+        r.detail += ` | ERRORS: ${msg}`
       }
     }
   } finally {
@@ -706,6 +814,7 @@ async function flowEF(browser) {
       attachErrorListeners(page, 'E:panel')
       await createRoom(page, URL_V2, 'Phòng Đổi Link', null)
       const panel = await openObsPanel(page)
+      await turnOffAutoScene(panel)
       const url1 = await ensureObsLink(page, panel, URL_V2)
       const ov1 = await openOverlayPage(context, attachErrorListeners, url1, 'E:ov1')
       await waitForOutputConnected(panel)
@@ -741,10 +850,8 @@ async function flowEF(browser) {
     if (forbidden.length > 0 || errors.length > 0) {
       const msg = [...forbidden.map((u) => `forbidden ${u}`), ...errors].join('; ')
       for (const r of results) {
-        if (r.ok) {
-          r.ok = false
-          r.detail += ` | ERRORS: ${msg}`
-        }
+        r.ok = false
+        r.detail += ` | ERRORS: ${msg}`
       }
     }
   } finally {
@@ -780,6 +887,7 @@ async function flowH(browser) {
     await page.waitForURL(/\/tournaments\/[^/]+\/rooms\/[^/]+/, { timeout: 10_000 })
 
     const panel = await openObsPanel(page)
+    await turnOffAutoScene(panel)
     const overlayUrl = await ensureObsLink(page, panel, URL_V2)
     const overlay = await openOverlayPage(context, attachErrorListeners, overlayUrl, 'H:overlay')
     await waitForOutputConnected(panel)
@@ -836,28 +944,58 @@ async function flowG(browser) {
     const page = await context.newPage()
     attachErrorListeners(page, 'G:v1')
     const v2Requests = []
+    const sceneRequests = []
     page.on('request', (req) => {
-      if (/broadcast\/v2\/(control\/ControlPanel|api\/|scenes\/|useControl|useOutput)/i.test(req.url())) {
-        v2Requests.push(req.url())
+      const url = req.url()
+      if (/broadcast\/v2\/(control\/(ControlPanel|BroadcastControl|LineupAirButton)\.|api\/|useControl|useOutput)/i.test(url)) {
+        v2Requests.push(url)
       }
+      if (/broadcast\/v2\/scenes\//i.test(url)) sceneRequests.push(url)
     })
+    const assertNoV2 = async (when) => {
+      assert.equal(
+        await page.getByRole('region', { name: 'Điều khiển trình chiếu OBS' }).count(),
+        0,
+        `Broadcast v2 panel must not render when VITE_BROADCAST_V2 is unset (${when})`,
+      )
+      const v2Keys = await page.evaluate(() =>
+        Object.keys(localStorage).filter((k) => /^customaov\.(broadcast\.v2|obs-v2)\./.test(k)),
+      )
+      assert.deepEqual(v2Keys, [], `No broadcast v2 localStorage keys expected (${when}): ${v2Keys.join(', ')}`)
+      assert.deepEqual(v2Requests, [], `No broadcast v2 module requests expected (${when}): ${v2Requests.join(', ')}`)
+    }
     await createRoom(page, URL_V1, 'Phòng Cờ Tắt V1', null)
 
     // Studio v1 hiện summary "Trình chiếu OBS · Điều khiển", không hiện bảng v2
     await page.getByText('Trình chiếu OBS · Điều khiển').waitFor({ state: 'visible', timeout: 10_000 })
-    assert.equal(
-      await page.getByRole('region', { name: 'Điều khiển trình chiếu OBS' }).count(),
-      0,
-      'Broadcast v2 panel must not render when VITE_BROADCAST_V2 is unset',
-    )
-    const v2Keys = await page.evaluate(() =>
-      Object.keys(localStorage).filter((k) => k.startsWith('customaov.broadcast.v2.')),
-    )
-    assert.deepEqual(v2Keys, [], `No broadcast v2 localStorage keys expected: ${v2Keys.join(', ')}`)
-    assert.deepEqual(v2Requests, [], `No broadcast v2 module requests expected: ${v2Requests.join(', ')}`)
+    await assertNoV2('gather')
+    assert.deepEqual(sceneRequests, [], `No scene file expected before a match: ${sceneRequests.join(', ')}`)
+
+    // Khai báo và xem trước vẫn dùng được khi cờ tắt, chỉ không có nút phát
+    await addGuests(page, 9)
+    await startMatch(page)
+    await declareInRoom(page, 1)
+    const room = roomMatchStep(page)
+    const previewBtn = room.getByRole('button', { name: 'Xem đội hình', exact: true })
+    await assertEnabled(previewBtn, 'Xem đội hình should unlock after one player is declared')
+    assert.equal(await room.getByRole('button', { name: 'Phát đội hình', exact: true }).count(), 0, 'Phát đội hình must not render when the flag is off')
+    await page.waitForLoadState('networkidle')
+    await assertNoV2('playing')
+    const scenesBeforePreview = [...sceneRequests]
+
+    await previewBtn.click()
+    const preview = page.getByRole('dialog', { name: 'Xem trước đội hình' })
+    await preview.locator('[data-scene="LINEUP"]').waitFor({ state: 'visible', timeout: 10_000 })
+    assert.equal(await preview.locator('article').count(), 1, 'Preview must show the one declared player')
+    assert.ok(sceneRequests.length > 0, 'Preview should load the scene files')
+    await page.screenshot({ path: resolve(SHOTS_DIR, 'flag-off-preview.png') })
+    await preview.getByRole('button', { name: 'Đóng xem trước đội hình' }).click()
+    await preview.waitFor({ state: 'hidden', timeout: 5000 })
+    await assertNoV2('after preview')
     assert.deepEqual(forbidden, [], 'No Supabase requests allowed')
     assert.deepEqual(errors, [], `Console/page errors: ${errors.join('; ')}`)
-    return { id: 'G', ok: true, detail: 'Tắt VITE_BROADCAST_V2 -> hiện Studio v1, không tải hay ghi gì của v2' }
+    assert.deepEqual(scenesBeforePreview, [], `No scene file expected before Xem đội hình is opened: ${scenesBeforePreview.join(', ')}`)
+    return { id: 'G', ok: true, detail: 'Tắt VITE_BROADCAST_V2 -> hiện Studio v1, không gọi hay ghi gì của kênh v2; khai báo và Xem đội hình vẫn chạy, file cảnh chỉ tải khi mở xem trước' }
   } catch (err) {
     return { id: 'G', ok: false, detail: err.message }
   } finally {
@@ -874,16 +1012,23 @@ try {
   await Promise.all([waitForServer(`${URL_V2}/overlay`), waitForServer(`${URL_V1}/rooms`)])
   browser = await chromium.launch({ channel: 'msedge', headless: true })
 
-  const [resA, resB, resCD, resEF, resH, resG] = await Promise.all([
-    flowA(browser),
-    flowBCD(browser, ['B']),
-    flowBCD(browser, ['C', 'D']),
-    flowEF(browser),
-    flowH(browser),
-    flowG(browser),
-  ])
+  // Ba làn song song, mỗi làn chạy tuần tự: mở cả sáu context cùng lúc làm Edge hết bộ nhớ và sập trang.
+  const lanes = await Promise.all([
+    [() => flowBCD(browser, ['C'])],
+    [() => flowBCD(browser, ['B', 'D']), () => flowH(browser)],
+    [() => flowA(browser), () => flowG(browser), () => flowEF(browser)],
+  ].map(async (flows) => {
+    const laneResults = []
+    for (const run of flows) {
+      const startedAt = Date.now()
+      const flowResults = [await run()].flat()
+      console.log(`${flowResults.map((r) => r.id).join('+')} took ${((Date.now() - startedAt) / 1000).toFixed(1)}s`)
+      laneResults.push(...flowResults)
+    }
+    return laneResults
+  }))
 
-  const all = [resA, ...resB, ...resCD, ...resEF, resG, resH].sort((x, y) => x.id.localeCompare(y.id))
+  const all = lanes.flat().sort((x, y) => x.id.localeCompare(y.id))
   for (const r of all) {
     console.log(`${r.ok ? 'PASS' : 'FAIL'} [${r.id}] ${r.detail}`)
   }
