@@ -186,7 +186,7 @@ Owner yêu cầu 15/12/2026: trang kể chuyện dự án cho người ngoài, g
 - [x] **S4 — Giao diện:** bộ màu, logo, chữ, khối trang chủ, ảnh, chân trang; có xem trước và quay lại bản cũ (`_25`).
 - [x] **S5 — Kiểm duyệt:** báo cáo, khóa cộng đồng, đóng phòng, hủy giải, gán lại người phụ trách (`_26`).
 - [x] **S6 — Thông báo:** thông báo hệ thống, hộp thư ở nút chuông (`_26`).
-- [~] **S7 — Apply `_24`–`_26` lên Supabase** (đã apply 24/12/2026, postflight 221/221; đăng nhập, TOTP, sửa Giao diện đã chạy thật; tạm dừng, còn thử các màn khác và Preview)
+- [~] **S7 — Apply `_24`–`_26` lên Supabase** (đã apply 24/12/2026, postflight 221/221; đăng nhập, TOTP, sửa Giao diện đã chạy thật; PR FE #42, BE #28 chờ Owner merge; còn thử các màn khác và Preview)
   - Theo `docs/RELEASE_24_26.md` trong `customAOV` (preflight, postflight đã viết và test local 24/12/2026).
   - Xong khi: postflight PASS; Owner đăng nhập, cài TOTP và mở được `/platform-admin` trên Preview.
 
@@ -201,6 +201,7 @@ Owner yêu cầu 15/12/2026: trang kể chuyện dự án cho người ngoài, g
 
 ## Việc phát sinh
 
+- [ ] Migration `_27` (OBS, PR `customAOV` #27, chưa apply) tạo 4 bảng nhưng thiếu `select public.install_platform_write_guards();` trước `notify pgrst`: tài khoản bị khóa và chế độ bảo trì không chặn được lệnh OBS. Thêm dòng đó ở nhánh `feat/obs-v2`; danh sách migration của `broadcast-v2.postgres.mjs` cần thêm `_24`–`_26`, của `platform-admin.postgres.mjs` cần thêm `_27`. Đã thử ở bản sao tạm: cả hai test PASS.
 - [ ] Bốn kịch bản `e2e-community`, `e2e-quick-team`, `e2e-room-flow`, `e2e-room-modes-v2` FAIL cả ở `origin/dev` (040085a): kịch bản cũ hơn giao diện. Cần viết lại theo màn hiện tại.
 - [ ] User vẫn tạo được giải: `create_tournament` không kiểm tra vai nền tảng (Owner bảo làm sau).
 - [ ] Số liệu người chơi, phòng, giải ở trang chủ là số bịa (`src/mocks/home.ts`): đếm số thật hoặc ẩn.

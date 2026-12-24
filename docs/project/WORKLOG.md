@@ -2,6 +2,13 @@
 
 Mục mới thêm lên đầu.
 
+## 24/12/2026 · Claude (Opus 5.6) · S7 Mở PR Super Admin
+
+- Mở PR vào `dev`: FE `customaov-platform` #42, BE `customAOV` #28. Chưa merge.
+- Kiểm tra lại: typecheck PASS; lint 0 lỗi, 2 warning cũ; vitest 632 PASS; build mock PASS; `e2e-super-admin`, `e2e-roles`, `e2e-auth`, `e2e-invite` PASS (mock, Chrome cài sẵn). BE: `npm test` 47, `test:platform-admin` 506, `test:release-24-26` 18 PASS.
+- Thử gộp với OBS v2: FE trùng `src/main.tsx`; BE gộp sạch nhưng `_27` thiếu guard ghi (xem `TASKS.md`).
+- Đọc cấu hình thật bằng khóa công khai: tiêu đề trang chủ vẫn là chữ thử (bản 2). Các màn khác chưa thử trên Supabase thật.
+
 ## 24/12/2026 · Claude (Opus 5.6) · S7 Apply Supabase `_24`–`_26`
 
 - Backend: `db/verification/release_24_26_preflight.sql`, `release_24_26_postflight.sql`, `tests/release-24-26.postgres.mjs`, hướng dẫn `docs/RELEASE_24_26.md`. Test local PASS (18 lượt, 61 dòng preflight, 221 dòng postflight); `test:platform-admin` 506 và `npm test` 47 PASS.
