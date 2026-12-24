@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { execFileSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { beforeAll, describe, expect, it } from 'vitest'
 import catalog from '../../game-data/hero-catalog.json'
@@ -37,6 +38,12 @@ describe('dữ liệu game', () => {
     const known = new Set(Object.keys(imageSources).map(path => `/game-data/${path}`))
     expect(images.filter(image => !known.has(image))).toEqual([])
     expect(new Set(images)).toEqual(known)
+  })
+
+  it('ảnh chiêu, trang bị, ngọc, phù hiệu và phép có sẵn trong public', () => {
+    const files = Object.keys(imageSources).filter(path => !path.startsWith('heroes/'))
+    expect(files).toHaveLength(748)
+    expect(files.filter(path => !existsSync(fileURLToPath(new URL(`../../public/game-data/${path}`, import.meta.url))))).toEqual([])
   })
 
   it('mọi tên trong series_hero_catalog khớp đúng một tướng', () => {
