@@ -9,12 +9,12 @@ Mỗi task đi đủ bốn bước: ghi task → làm → review → cập nhậ
 | Task | Trạng thái | Người làm | Review | Commit |
 |---|---|---|---|---|
 | QP1 Ảnh 130 tướng | Owner làm ở agent khác | — | — | — |
-| QP2 Màn khai báo | Chưa làm | Neon | Claude | — |
+| QP2 Màn khai báo | **Đang làm** | Neon | Claude | — |
 | QP3 Gắn vào phòng | Chưa làm, chờ QP2 và QP4 | Neon | Claude | — |
-| QP4 OBS đọc từ phòng, nút Phát, tự đổi cảnh | Chưa làm | Neon | Claude | — |
+| QP4 OBS đọc từ phòng, nút Phát, tự đổi cảnh | **Đang làm** | Neon | Claude | — |
 | QP5 Gắn vào phòng giải | Chưa làm, chờ QP2 và QP4 | Neon | Claude | — |
 | QP6 Ghép, E2E, nghiệm thu | Chưa làm, chờ QP3 và QP5 | Claude | Owner, Huy Hoàng | — |
-| QP7 Bảng `hero_id` | Chưa làm | Claude | — | — |
+| QP7 Bảng `hero_id` | Xong 59/130, còn 71 tướng chờ API thật | Claude | Test đạt | 9b045b5 |
 | QP8 Case 1 | Chưa làm, chờ API thật | Hòa Bĩnh | — | — |
 | QP9 Bảng chỉ số trên live | Để sau QP8 | — | — | — |
 
@@ -97,7 +97,7 @@ Không khai thì mọi thứ vẫn chạy như hiện nay: nhập kết quả đ
 - [ ] **QP6 — Ghép và nghiệm thu**
   - File: `scripts/e2e-quick-pick.mjs` mới, `scripts/e2e-obs-v2.mjs`.
   - Xong khi: E2E mock đạt ba luồng: khai đủ theo đúng 5 bước ở mục 2 với `Tự đổi cảnh` bật, `/overlay` hiện đúng cảnh từng bước; không khai → kết quả; khai dở → bỏ khai báo → kết quả. Kiểm tra FE đạt, không tràn ngang ở 390/768/1280/1440. Owner và Huy Hoàng bấm thử một ván thật kèm OBS Studio.
-- [ ] **QP7 — Bảng `hero_id`**
+- [~] **QP7 — Bảng `hero_id`**
   - File: `game-data/hero-ids.json` và test.
   - Làm: nối `hero_id` của game với `catalogName`. Dữ liệu mẫu của Hòa Bĩnh có sẵn 59 tướng: 58 khớp danh mục, còn Evita chờ G7. 71 tướng còn lại lấy từ lịch sử trận thật (mỗi trận trả cả `hero_id` và `hero_name`), nên phải chờ API thật hoặc thêm dữ liệu mẫu từ Hòa Bĩnh. Không đoán số.
   - Xong khi: test bảo đảm không trùng số, không trùng tên, tên khớp danh mục; có danh sách tướng còn thiếu.
