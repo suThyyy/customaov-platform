@@ -9,9 +9,9 @@ Issue cha trên Linear: HUY-88. Mỗi task đi đủ bốn bước: ghi task →
 | Task | Linear | Trạng thái | Người làm | Review | Commit |
 |---|---|---|---|---|---|
 | QP1 Ảnh 130 tướng | HUY-86 | Owner làm ở agent khác | — | — | — |
-| QP2 Màn khai báo | HUY-89 | Xong | Neon | Claude, đạt | 2c43645 |
+| QP2 Màn khai báo | HUY-89 | Xong | Neon | Claude + Opus 5.6, đã sửa lỗi review | 2c43645, 4ed7953 |
 | QP3 Gắn vào phòng | HUY-92 | **Đang làm** | Opus 5.6 | Claude | — |
-| QP4 OBS đọc từ phòng, nút Phát, tự đổi cảnh | HUY-90 | **Đang review**, còn kiểm `/overlay` ở QP6 | Neon | Claude đạt, Opus 5.6 đang review chéo | b601519 |
+| QP4 OBS đọc từ phòng, nút Phát, tự đổi cảnh | HUY-90 | **Đang sửa lỗi review**, còn kiểm `/overlay` ở QP6 | Neon, sửa: Opus 5.6 | Opus 5.6 review, Claude kiểm lại | b601519 |
 | QP5 Gắn vào phòng giải | HUY-93 | **Đang làm** | Opus 5.6 | Claude | — |
 | QP6 Ghép, E2E, nghiệm thu | HUY-94 | Chưa làm, chờ QP3 và QP5 | Claude | Owner, Huy Hoàng | — |
 | QP7 Bảng `hero_id` | HUY-91 | Xong 59/130, còn 71 tướng chờ API thật | Claude | Test đạt | 9b045b5 |
@@ -91,6 +91,8 @@ Không khai thì mọi thứ vẫn chạy như hiện nay: nhập kết quả đ
   - Chú ý: khai báo đổi sau khi đã phát thì hiện `Phát lại`, không tự đổi cảnh đang lên sóng.
   - Xong khi: giao diện không còn chỗ nào gọi `saveDraft`; có test cho thiếu người, đổi sau khi phát, từng lần chuyển bước của D8, tải lại trang không phát lại, tắt công tắc.
   - Kênh giải dùng chung cho nhiều trận: trận khác đang giữ sóng thì không tự đổi cảnh, nút phát mờ và ghi lý do. Muốn chuyển sóng thì phát tay một lần từ bảng OBS.
+  - Tự đổi cảnh chỉ chạy theo thao tác vừa làm trên chính máy đó; máy khác mở cùng phòng không phát lại.
+  - Trước khi phát hành: `broadcast_v2_drafts` trên máy chủ phải còn trống (24/12: 0 dòng). Có bản nháp cũ thì OBS hiện nháp thay vì khai báo của phòng, khi đó hỏi Owner cách xử lý.
 - [ ] **QP5 — Gắn vào phòng giải**
   - File: `src/competition/Room.tsx` và test.
   - Làm: thay 20 ô `<select>` bằng `QuickPick`, nối provider và nút phát của QP4, giữ lệnh `assign` hiện có và quyền của ban tổ chức.
