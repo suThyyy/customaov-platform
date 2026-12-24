@@ -1,10 +1,38 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
+const DEFAULT_SITE_URL = 'https://customaov-platform.vercel.app'
+
+function resolveSiteOrigin(mode: string): string {
+  const env = loadEnv(mode, process.cwd(), 'VITE_')
+  const explicit = env.VITE_SITE_URL?.trim() || process.env.VITE_SITE_URL?.trim()
+  if (explicit) return explicit.replace(/\/+$/, '')
+  const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim()
+  if (vercelHost) {
+    const normalized = vercelHost.replace(/^https?:\/\//i, '').replace(/\/+$/, '')
+    if (normalized) return `https://${normalized}`
+  }
+  return DEFAULT_SITE_URL
+}
+
+function ogImageOriginPlugin(): Plugin {
+  let mode = 'production'
+  return {
+    name: 'customaov-og-image-origin',
+    configResolved(config) {
+      mode = config.mode
+    },
+    transformIndexHtml(html) {
+      const origin = resolveSiteOrigin(mode)
+      return html.replaceAll('content="/og/cover.jpg"', `content="${origin}/og/cover.jpg"`)
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), ogImageOriginPlugin()],
   server: {
     port: 5174,
     strictPort: true,
