@@ -4,7 +4,7 @@ Cập nhật: 24/12/2026 · Claude (Opus 5.6)
 
 ## Đang ở đâu
 
-- **Quick Pick (HUY-88):** code và kiểm tra tự động xong ở local, worktree `C:/Users/DELL/orca/workspaces/base-workspace/quick-pick`, nhánh `feat/quick-pick`, chưa push. Còn: Owner bấm thử bằng Mock (`VITE_BROADCAST_V2=1`), Huy Hoàng thử OBS Studio cùng HUY-85, rồi hỏi Owner về push. Chi tiết: `QUICK_PICK_TASKS.md`.
+- **Quick Pick (HUY-88):** vào `dev` qua PR `customaov-platform` #44 (24/12, Owner duyệt), chưa lên `main`. Còn: Huy Hoàng thử OBS Studio cùng HUY-85 và thử với Supabase thật. Trước khi lên `main`: kiểm `broadcast_v2_drafts` vẫn trống. Chi tiết: `QUICK_PICK_TASKS.md`.
 - Màn Super Admin (S1–S6, Giai đoạn 3E) code và kiểm tra xong ở local, **đã apply Supabase (24/12, postflight 221/221), đã merge vào `dev` (FE `customaov-platform` #42, BE `customAOV` #28), cùng OBS v2 (#41, #27)**. Chưa đưa lên `main`.
   - FE: worktree `C:/Users/DELL/orca/workspaces/base-workspace/super-admin`, nhánh `feat/super-admin`.
   - BE: worktree `C:/Users/DELL/orca/workspaces/ProjectCustom/super-admin-rpc`, nhánh `feat/super-admin-rpc`. `docs/` của repo này bị `.git/info/exclude` bỏ qua: commit contract bằng `git add -f docs/PLATFORM_ADMIN_CONTRACT.md`.

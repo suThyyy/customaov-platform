@@ -13,7 +13,7 @@ Issue cha trên Linear: HUY-88. Mỗi task đi đủ bốn bước: ghi task →
 | QP3 Gắn vào phòng | HUY-92 | Xong | Opus 5.6 | Claude, E2E 6/6 | 5de7bc7, 9fa8b1a |
 | QP4 OBS đọc từ phòng, nút Phát, tự đổi cảnh | HUY-90 | Xong | Neon, sửa: Opus 5.6 | Opus 5.6, Claude, E2E 8/8 | b601519, b306d23, 9fa8b1a |
 | QP5 Gắn vào phòng giải | HUY-93 | Xong | Opus 5.6 | Claude, E2E 7/7 | 9263739 |
-| QP6 Ghép, E2E, nghiệm thu | HUY-94 | **Chờ nghiệm thu bằng tay** (Tuấn Vũ với Mock, Huy Hoàng với OBS Studio) | Opus 5.6, Claude | Phần tự động đạt | f71f4fe, 7191aaf |
+| QP6 Ghép, E2E, nghiệm thu | HUY-94 | **Đang review**, Tuấn Vũ đã xem Mock, chờ Huy Hoàng thử OBS Studio. PR #44 | Opus 5.6, Claude | Phần tự động đạt | f71f4fe, 7191aaf |
 | QP7 Bảng `hero_id` | HUY-91 | Xong 59/130, còn 71 tướng chờ API thật | Claude | Test đạt | 9b045b5 |
 | QP8 Case 1 | HUY-74 | Chưa làm, chờ API thật | Hòa Bĩnh | — | — |
 | QP9 Bảng chỉ số trên live | HUY-95 | Để sau QP8 | — | — | — |
