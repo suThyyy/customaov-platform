@@ -41,10 +41,11 @@ export function collectSceneImageUrls(presentation: Presentation): string[] {
       urls.add(SCENE_ART.ice.src)
       urls.add(SCENE_ART.fire.src)
     } else if (payload.layoutProfile === 'cutout-16x9') {
-      urls.add(SCENE_ART.ice.src)
-      urls.add(SCENE_ART.fire.src)
-      urls.add(SCENE_ART.gate.src)
+      urls.add(SCENE_ART.draft.src)
     }
+  } else if (scene === 'IN_GAME') {
+    urls.add(SCENE_ART.ice.src)
+    urls.add(SCENE_ART.fire.src)
   } else if (scene === 'RESULT_FRAME') {
     if (payload.layoutProfile === 'safe-16x9') {
       urls.add(SCENE_ART.ice.src)

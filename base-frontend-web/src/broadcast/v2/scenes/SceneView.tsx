@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import type { SceneViewProps } from '../sceneRegistry'
 import { DraftFrameScene } from './DraftFrameScene'
+import { IN_GAME_INTRO_MS, InGameScene } from './InGameScene'
 import { LineupScene } from './LineupScene'
 import { ResultFrameScene } from './ResultFrameScene'
 import { WaitingScene } from './WaitingScene'
@@ -41,7 +42,8 @@ function SceneStage({
   const [mountElapsedMs] = useState(() =>
     Number.isFinite(elapsedMs) ? Math.max(0, Math.round(elapsedMs)) : 0,
   )
-  const settled = reducedMotion || mountElapsedMs >= SETTLED_THRESHOLD_MS
+  const settledAfterMs = presentation.scene === 'IN_GAME' ? IN_GAME_INTRO_MS : SETTLED_THRESHOLD_MS
+  const settled = reducedMotion || mountElapsedMs >= settledAfterMs
   const stageStyle = { '--obss-elapsed': `${mountElapsedMs}ms` } as CSSProperties
 
   return (
@@ -60,6 +62,7 @@ function SceneStage({
           reducedMotion={reducedMotion}
         />
       )}
+      {presentation.scene === 'IN_GAME' && <InGameScene payload={presentation.payload} />}
       {presentation.scene === 'RESULT_FRAME' && (
         <ResultFrameScene payload={presentation.payload} />
       )}

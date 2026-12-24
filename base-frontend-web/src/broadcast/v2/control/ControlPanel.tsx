@@ -114,12 +114,13 @@ type DialogState =
   | { kind: 'pick-match' }
   | { kind: 'confirm-switch'; match: MatchOption }
 
-const SCENE_ORDER: readonly Scene[] = ['WAITING', 'DRAFT_FRAME', 'LINEUP', 'RESULT_FRAME']
+const SCENE_ORDER: readonly Scene[] = ['WAITING', 'DRAFT_FRAME', 'LINEUP', 'IN_GAME', 'RESULT_FRAME']
 
 const SCENE_LABEL: Record<Scene, string> = {
   WAITING: 'Phòng chờ',
   DRAFT_FRAME: 'Cấm chọn',
   LINEUP: 'Đội hình',
+  IN_GAME: 'Trong trận',
   RESULT_FRAME: 'Kết quả',
 }
 
@@ -234,6 +235,9 @@ function buildThumbnailPresentation(
       expiresAt: null,
       payload: { ...base, layoutProfile: draftProfile },
     }
+  }
+  if (scene === 'IN_GAME') {
+    return { scene, presentationId: 'thumb-ingame', startsAt, expiresAt: null, payload: base }
   }
   if (scene === 'RESULT_FRAME') {
     const res = editing.result
@@ -387,6 +391,7 @@ function ControlPanelInner({
   const [tab, setTab] = useState<'control' | 'settings'>('control')
   const [scene, setScene] = useState<Scene>('LINEUP')
   const [swapSides, setSwapSides] = useState(false)
+  const [introSeq, setIntroSeq] = useState(0)
   const [draftProfile, setDraftProfile] = useState<DraftProfile>('cutout-16x9')
   const [resultProfile, setResultProfile] = useState<ResultProfile>('safe-16x9')
   const [duration, setDuration] = useState<Duration>(20)
@@ -401,6 +406,7 @@ function ControlPanelInner({
   const initialScenePickedRef = useRef(false)
   const chooseScene = useCallback((next: Scene) => {
     initialScenePickedRef.current = true
+    setIntroSeq(0)
     setScene(next)
   }, [])
 
@@ -725,6 +731,7 @@ function ControlPanelInner({
     }
     if (k === 'DRAFT_FRAME') return PROFILE_LABEL[draftProfile]
     if (k === 'LINEUP') return `Phủ kín, ${durLabel(duration)}`
+    if (k === 'IN_GAME') return 'Mở đầu 5 giây, rồi thanh tỷ số'
     if (!editing?.result || editing.result.status === 'pending') return 'Chưa có kết quả'
     return PROFILE_LABEL[resultProfile]
   }
@@ -977,6 +984,22 @@ function ControlPanelInner({
           <p className="obs-help">
             Khung không vẽ đồng hồ và không đoán tướng. Lượt cấm chọn xem trực tiếp trong game.
           </p>
+        </>
+      )
+    } else if (scene === 'IN_GAME') {
+      body = (
+        <>
+          <p className="obs-help">
+            Bấm Phát khi vào trận: hai tướng lao vào, hiện tên hai đội, rồi thu lại thành thanh tỷ số ở cạnh trên.
+          </p>
+          <button type="button" className="obs-btn obs-btn--sm obs-btn--outline" onClick={() => setIntroSeq((n) => n + 1)}>
+            Xem thử đoạn mở
+          </button>
+          <p className="obs-help">{profileObsHint('cutout-16x9')}</p>
+          <div>
+            {swapToggle('Dùng khi đội trong game ngồi ngược bên với phòng.')}
+            <p className="obs-help">Dùng khi đội trong game ngồi ngược bên với phòng.</p>
+          </div>
         </>
       )
     } else if (scene === 'RESULT_FRAME') {
@@ -1262,6 +1285,7 @@ function ControlPanelInner({
                         : 'Chưa chọn trận'
                   }
                   className="obs-mini--lg"
+                  introSeq={introSeq}
                 />
                 {scene === 'LINEUP' && !previewPresentation && (
                   <div className="obs-pv-overlay">

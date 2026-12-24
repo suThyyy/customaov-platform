@@ -357,10 +357,14 @@ describe('ControlPanel', () => {
     expect(await screen.findByRole('button', { name: /Tạo link OBS/ })).toBeTruthy()
     expect(screen.getByText('Mở link trong OBS để bật nút Phát.')).toBeTruthy()
 
-    // Phím mũi tên trên radiogroup Cảnh: LINEUP -> RESULT_FRAME -> safe-16x9 mặc định hiện đúng số đo.
+    // Phím mũi tên trên radiogroup Cảnh: LINEUP -> IN_GAME -> RESULT_FRAME -> safe-16x9 mặc định hiện đúng số đo.
     const lineupRadio = screen.getByRole('radio', { name: /Đội hình/ })
     expect(lineupRadio.getAttribute('tabindex')).toBe('0')
     fireEvent.keyDown(lineupRadio, { key: 'ArrowRight' })
+    const inGameRadio = screen.getByRole('radio', { name: /Trong trận/ })
+    expect(inGameRadio.getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Xem thử đoạn mở' })).toBeTruthy()
+    fireEvent.keyDown(inGameRadio, { key: 'ArrowRight' })
     const resultRadio = screen.getByRole('radio', { name: /Kết quả/ })
     expect(resultRadio.getAttribute('aria-checked')).toBe('true')
     expect(resultRadio.getAttribute('tabindex')).toBe('0')

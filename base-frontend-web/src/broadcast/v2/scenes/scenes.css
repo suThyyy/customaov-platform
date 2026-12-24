@@ -48,6 +48,15 @@
   display: block;
 }
 
+/* Chặn .cup b của trang giải tô vàng chữ trong ô xem trước. */
+.obss-stage b {
+  color: inherit;
+}
+
+.obss-stage :is(.obss-cx-name, .obss-cx-event, .obss-ig-name > b, .obss-ig-team > b, .obss-ig-event) {
+  text-wrap: balance;
+}
+
 .obss-stage .obss-sc {
   position: absolute;
   inset: 0;
@@ -963,35 +972,21 @@
   animation: obss-fade .45s var(--obss-ease) calc(0s - var(--obss-elapsed)) both;
 }
 
-.obss-stage .obss-cx-art {
+.obss-stage .obss-cx-bg {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 1080px;
+  inset: 0;
   overflow: hidden;
 }
 
-.obss-stage .obss-cx-art--ice {
-  left: 0;
-  -webkit-mask-image: linear-gradient(90deg, #000 48%, transparent);
-  mask-image: linear-gradient(90deg, #000 48%, transparent);
-}
-
-.obss-stage .obss-cx-art--fire {
-  right: 0;
-  -webkit-mask-image: linear-gradient(270deg, #000 48%, transparent);
-  mask-image: linear-gradient(270deg, #000 48%, transparent);
-}
-
-.obss-stage .obss-cx-art .obss-art {
+.obss-stage .obss-cx-bg .obss-art {
   animation: obss-drift 1.6s var(--obss-ease) calc(0s - var(--obss-elapsed)) both;
 }
 
-.obss-stage .obss-cx-art::after {
+.obss-stage .obss-cx-bg::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgb(7 19 36 / .55), rgb(7 19 36 / 0) 14% 70%, rgb(7 19 36 / .85) 84%);
+  background: linear-gradient(180deg, rgb(7 19 36 / .6), rgb(7 19 36 / 0) 16% 52%, rgb(7 19 36 / .9) 80%);
 }
 
 .obss-stage .obss-cx-plate {
@@ -1034,52 +1029,14 @@
   font-size: 19px;
 }
 
-.obss-stage .obss-cx-gate {
+.obss-stage .obss-cx-title {
   position: absolute;
-  left: 640px;
-  top: 236px;
-  width: 640px;
-  height: 628px;
-  padding: 2px;
-  background: linear-gradient(180deg, var(--obss-gold), rgb(247 201 116 / .3) 70%, var(--obss-gold));
-  clip-path: polygon(28px 0, calc(100% - 28px) 0, 100% 28px, 100% calc(100% - 28px), calc(100% - 28px) 100%, 28px 100%, 0 calc(100% - 28px), 0 28px);
-  animation: obss-rise .6s var(--obss-ease) calc(.25s - var(--obss-elapsed)) both;
-}
-
-.obss-stage .obss-cx-gate-in {
-  position: relative;
-  height: 100%;
-  overflow: hidden;
-  background: var(--obss-bg);
-  clip-path: inherit;
-}
-
-.obss-stage .obss-cx-gate-in .obss-art {
-  animation: obss-drift 1.8s var(--obss-ease) calc(.2s - var(--obss-elapsed)) both;
-}
-
-.obss-stage .obss-cx-gate-in::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgb(7 19 36 / .35), rgb(7 19 36 / 0) 18% 42%, rgb(7 19 36 / .86) 70%, var(--obss-bg) 92%);
-}
-
-.obss-stage .obss-cx-gate-text {
-  position: absolute;
-  z-index: 1;
-  left: 28px;
-  right: 28px;
-  bottom: 34px;
+  left: 584px;
+  right: 584px;
+  bottom: 216px;
   text-align: center;
-}
-
-.obss-stage .obss-cx-gate-text .obss-rule i {
-  width: 80px;
-}
-
-.obss-stage .obss-cx-gate-text .obss-rule span {
-  font-size: 20px;
+  text-shadow: 0 4px 24px rgb(7 19 36 / .9);
+  animation: obss-rise .6s var(--obss-ease) calc(.25s - var(--obss-elapsed)) both;
 }
 
 .obss-stage .obss-cx-event {
@@ -1096,26 +1053,6 @@
 
 .obss-stage .obss-cx-event.obss-fit-3 {
   font-size: 38px;
-}
-
-.obss-stage .obss-cx-duel {
-  position: absolute;
-  top: 560px;
-  display: grid;
-  place-items: center;
-  width: 170px;
-  height: 170px;
-  filter: drop-shadow(0 8px 18px rgb(7 19 36 / .9));
-}
-
-.obss-stage .obss-cx-duel--blue {
-  left: 600px;
-  animation: obss-slide-l .6s var(--obss-ease) calc(.45s - var(--obss-elapsed)) both;
-}
-
-.obss-stage .obss-cx-duel--red {
-  right: 600px;
-  animation: obss-slide-r .6s var(--obss-ease) calc(.45s - var(--obss-elapsed)) both;
 }
 
 .obss-stage .obss-cx-board {
@@ -1238,8 +1175,7 @@
   animation: obss-slide-r .6s var(--obss-ease) calc(.1s - var(--obss-elapsed)) both;
 }
 
-.obss-stage .obss-cx-f--gold,
-.obss-stage .obss-cx-neck {
+.obss-stage .obss-cx-f--gold {
   animation: obss-fade .5s var(--obss-ease) calc(.3s - var(--obss-elapsed)) both;
 }
 
@@ -2117,6 +2053,379 @@
 .obss-stage .obss-sc-lineup[data-phase="pair"][data-pair="3"] .obss-du[data-i="3"] .obss-du-lane,
 .obss-stage .obss-sc-lineup[data-phase="pair"][data-pair="4"] .obss-du[data-i="4"] .obss-du-lane {
   transform: translateX(-50%);
+}
+
+/* Trong trận: đoạn mở hai tướng, rồi thanh tỷ số. Hai dải cao 97px là phần thừa của game 19.5:9 rộng 1920 đặt giữa khung. */
+.obss-stage .obss-ig {
+  position: absolute;
+  inset: 0;
+}
+
+.obss-stage .obss-ig-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 97px;
+  background: linear-gradient(90deg, #0b2c50, var(--obss-bg) 34% 66%, #4a1628);
+}
+
+.obss-stage .obss-ig-bar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--obss-ice), rgb(101 220 255 / .25) 34%, var(--obss-gold) 44% 56%, rgb(255 101 92 / .25) 66%, var(--obss-fire));
+}
+
+.obss-stage .obss-ig-bar--top {
+  top: 0;
+  animation: obss-drop .55s var(--obss-ease) calc(4.75s - var(--obss-elapsed)) both;
+}
+
+.obss-stage .obss-ig-bar--top::after {
+  bottom: 0;
+}
+
+.obss-stage .obss-ig-bar--bottom {
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  animation: obss-ig-up .55s var(--obss-ease) calc(4.75s - var(--obss-elapsed)) both;
+}
+
+.obss-stage .obss-ig-bar--bottom::after {
+  top: 0;
+}
+
+.obss-stage .obss-ig-bar .obss-brand {
+  left: 36px;
+  top: 22px;
+}
+
+.obss-stage .obss-ig-bar .obss-brand svg {
+  width: 48px;
+  height: 48px;
+}
+
+.obss-stage .obss-ig-event {
+  position: absolute;
+  right: 36px;
+  top: 0;
+  display: grid;
+  align-content: center;
+  width: 330px;
+  height: 94px;
+  font: 700 21px/1.3 var(--obss-ui);
+  color: var(--obss-gold-3);
+  text-align: right;
+  text-transform: uppercase;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.obss-stage .obss-ig-event.obss-fit-2 {
+  font-size: 18px;
+}
+
+.obss-stage .obss-ig-event.obss-fit-3 {
+  font-size: 14px;
+}
+
+.obss-stage .obss-ig-score {
+  position: absolute;
+  left: 390px;
+  right: 390px;
+  top: 0;
+  height: 94px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 176px minmax(0, 1fr);
+}
+
+.obss-stage .obss-ig-team {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+  padding-left: 48px;
+  background: linear-gradient(90deg, #11508a, #0d3560);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 28px) 100%, 28px 100%);
+}
+
+.obss-stage .obss-ig-team--red {
+  flex-direction: row-reverse;
+  padding: 0 48px 0 0;
+  text-align: right;
+  background: linear-gradient(270deg, #96283e, #611c32);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 28px) 100%, 28px 100%);
+}
+
+.obss-stage .obss-ig-team > b {
+  flex: 1;
+  min-width: 0;
+  font: italic 700 46px/1.05 var(--obss-display);
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  padding: .08em .06em 0;
+}
+
+.obss-stage .obss-ig-team > b.obss-fit-2 {
+  font-size: 36px;
+}
+
+.obss-stage .obss-ig-team > b.obss-fit-3 {
+  font-size: 28px;
+}
+
+.obss-stage .obss-ig-team > b.obss-fit-4 {
+  font-size: 22px;
+}
+
+.obss-stage .obss-ig-wins {
+  flex: none;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  width: 124px;
+  padding-right: 14px;
+  background: var(--obss-blue);
+  color: var(--obss-bg);
+  font: italic 700 82px/1 var(--obss-display);
+  clip-path: polygon(28px 0, 100% 0, calc(100% - 28px) 100%, 0 100%);
+}
+
+.obss-stage .obss-ig-team--red .obss-ig-wins {
+  padding: 0 0 0 14px;
+  background: var(--obss-red);
+  clip-path: polygon(0 0, calc(100% - 28px) 0, 100% 100%, 28px 100%);
+}
+
+.obss-stage .obss-ig-mid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.obss-stage .obss-ig-mid b {
+  font: italic 700 42px/1.15 var(--obss-display);
+  color: var(--obss-gold-3);
+  white-space: nowrap;
+}
+
+.obss-stage .obss-ig-mid span {
+  padding: 0 14px;
+  background: var(--obss-gold);
+  color: var(--obss-bg);
+  font: 700 17px/26px var(--obss-ui);
+  letter-spacing: 1px;
+}
+
+.obss-stage .obss-ig-intro {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  animation: obss-ig-gone .01s linear calc(5.1s - var(--obss-elapsed)) forwards;
+}
+
+.obss-stage.obss-is-settled .obss-ig-intro {
+  display: none;
+}
+
+.obss-stage .obss-ig-half {
+  position: absolute;
+  top: 0;
+  width: 1134px;
+  height: 1080px;
+  overflow: hidden;
+  background: var(--obss-bg);
+}
+
+.obss-stage .obss-ig-half::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(7 19 36 / .25), rgb(7 19 36 / 0) 22% 48%, rgb(7 19 36 / .88) 88%);
+}
+
+.obss-stage .obss-ig-half--blue {
+  left: 0;
+  clip-path: polygon(0 0, 100% 0, 786px 100%, 0 100%);
+  animation:
+    obss-ig-in-l .5s cubic-bezier(.6, 0, .9, .5) calc(0s - var(--obss-elapsed)) both,
+    obss-ig-out-l .6s cubic-bezier(.7, 0, .84, 0) calc(4.35s - var(--obss-elapsed)) forwards;
+}
+
+.obss-stage .obss-ig-half--red {
+  right: 0;
+  clip-path: polygon(348px 0, 100% 0, 100% 100%, 0 100%);
+  animation:
+    obss-ig-in-r .5s cubic-bezier(.6, 0, .9, .5) calc(0s - var(--obss-elapsed)) both,
+    obss-ig-out-r .6s cubic-bezier(.7, 0, .84, 0) calc(4.35s - var(--obss-elapsed)) forwards;
+}
+
+.obss-stage .obss-ig-half .obss-art {
+  animation: obss-ig-push 4.6s cubic-bezier(.16, 1, .3, 1) calc(.4s - var(--obss-elapsed)) both;
+}
+
+.obss-stage .obss-ig-half--blue .obss-art {
+  transform-origin: 45% 35%;
+}
+
+.obss-stage .obss-ig-half--red .obss-art {
+  transform-origin: 60% 35%;
+}
+
+.obss-stage .obss-ig-seam {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #fff, var(--obss-gold) 40%, #fff);
+  clip-path: polygon(1130px 0, 1138px 0, 790px 100%, 782px 100%);
+  animation:
+    obss-fade .1s linear calc(.48s - var(--obss-elapsed)) both,
+    obss-ig-hide .15s linear calc(4.3s - var(--obss-elapsed)) forwards;
+}
+
+.obss-stage .obss-ig-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(60% 90% at 50% 50%, #fff, rgb(255 233 183 / .85) 45%, rgb(247 201 116 / 0));
+  animation: obss-ig-flash .55s ease-out calc(.46s - var(--obss-elapsed)) both;
+}
+
+.obss-stage .obss-ig-title {
+  position: absolute;
+  inset: 0;
+  animation: obss-ig-hide .3s ease-in calc(4.2s - var(--obss-elapsed)) forwards;
+}
+
+.obss-stage .obss-ig-name {
+  position: absolute;
+  top: 742px;
+  width: 850px;
+  height: 196px;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  background: linear-gradient(90deg, rgb(9 33 62 / .3), rgb(13 53 96 / .94) 40%, rgb(17 80 138 / .96));
+  box-shadow: inset 0 -4px 0 var(--obss-ice);
+}
+
+.obss-stage .obss-ig-name--blue {
+  left: 0;
+  padding: 0 84px 0 72px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 63px) 100%, 0 100%);
+  animation: obss-ig-name-l .5s var(--obss-ease) calc(.95s - var(--obss-elapsed)) both;
+}
+
+.obss-stage .obss-ig-name--red {
+  right: 0;
+  flex-direction: row-reverse;
+  padding: 0 72px 0 84px;
+  text-align: right;
+  background: linear-gradient(270deg, rgb(52 18 36 / .3), rgb(97 28 50 / .94) 40%, rgb(150 40 62 / .96));
+  box-shadow: inset 0 -4px 0 var(--obss-fire);
+  clip-path: polygon(63px 0, 100% 0, 100% 100%, 0 100%);
+  animation: obss-ig-name-r .5s var(--obss-ease) calc(.95s - var(--obss-elapsed)) both;
+}
+
+.obss-stage .obss-ig-name > b {
+  flex: 1;
+  min-width: 0;
+  font: italic 700 112px/1.05 var(--obss-display);
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  padding: .06em .06em 0;
+}
+
+.obss-stage .obss-ig-name > b.obss-fit-2 {
+  font-size: 84px;
+}
+
+.obss-stage .obss-ig-name > b.obss-fit-3 {
+  font-size: 66px;
+}
+
+.obss-stage .obss-ig-name > b.obss-fit-4 {
+  font-size: 48px;
+}
+
+.obss-stage .obss-ig-vs {
+  position: absolute;
+  left: 760px;
+  top: 716px;
+  width: 400px;
+  text-align: center;
+  font: italic 700 216px/1.15 var(--obss-display);
+  color: var(--obss-gold-3);
+  text-shadow: 0 0 44px rgb(247 201 116 / .65), 0 10px 0 rgb(7 19 36 / .85);
+  animation: obss-ig-slam .4s cubic-bezier(.2, 1.2, .4, 1) calc(1.3s - var(--obss-elapsed)) both;
+}
+
+.obss-stage .obss-ig-tag {
+  position: absolute;
+  left: 50%;
+  top: 972px;
+  transform: translateX(-50%);
+  padding: 0 28px;
+  background: var(--obss-gold);
+  color: var(--obss-bg);
+  font: 700 26px/50px var(--obss-ui);
+  letter-spacing: 2px;
+  white-space: nowrap;
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+  animation: obss-fade .35s linear calc(1.6s - var(--obss-elapsed)) both;
+}
+
+@keyframes obss-ig-in-l {
+  from { transform: translateX(-101%); }
+}
+
+@keyframes obss-ig-in-r {
+  from { transform: translateX(101%); }
+}
+
+@keyframes obss-ig-out-l {
+  to { transform: translateX(-101%); }
+}
+
+@keyframes obss-ig-out-r {
+  to { transform: translateX(101%); }
+}
+
+@keyframes obss-ig-push {
+  from { transform: scale(1.22); }
+  to { transform: scale(1.04); }
+}
+
+@keyframes obss-ig-flash {
+  0% { opacity: 0; }
+  15% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes obss-ig-name-l {
+  from { transform: translateX(-100%); }
+}
+
+@keyframes obss-ig-name-r {
+  from { transform: translateX(100%); }
+}
+
+@keyframes obss-ig-slam {
+  from { opacity: 0; transform: scale(2.2); }
+}
+
+@keyframes obss-ig-up {
+  from { opacity: 0; transform: translateY(100%); }
+}
+
+@keyframes obss-ig-hide {
+  to { opacity: 0; }
+}
+
+@keyframes obss-ig-gone {
+  to { visibility: hidden; }
 }
 
 @keyframes obss-sc-wipe {

@@ -1452,6 +1452,11 @@
   border-color: transparent;
 }
 
+.obs-shell .obs-btn--primary:hover:not(:disabled) {
+  background: var(--color-gold-300, #ffda8c);
+  color: var(--color-gold-ink, #071324);
+}
+
 .obs-shell .obs-btn--primary:disabled {
   background: var(--color-surface-3, #23466a);
   color: var(--color-fg-muted, #afc8e1);

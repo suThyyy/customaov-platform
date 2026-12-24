@@ -10,6 +10,8 @@ export interface SceneFrameProps {
   emptyLabel?: string
   className?: string
   live?: boolean
+  /** Tăng lên để chạy đoạn mở của cảnh Trong trận từ đầu. */
+  introSeq?: number
 }
 
 function computeTiming(presentation: Presentation, nowMs: number): {
@@ -41,6 +43,7 @@ export function SceneFrame({
   emptyLabel = 'Đang hiện game',
   className = '',
   live = false,
+  introSeq = 0,
 }: SceneFrameProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(0.2)
@@ -77,7 +80,8 @@ export function SceneFrame({
   }, [isLiveLineup, presentationId])
 
   const View = getSceneView()
-  const timing = presentation
+  const playsIntro = introSeq > 0 && presentation?.scene === 'IN_GAME'
+  const timing = presentation && !playsIntro
     ? isLiveLineup
       ? computeTiming(presentation, nowMs)
       : computeStillTiming(presentation)
@@ -95,6 +99,7 @@ export function SceneFrame({
           style={{ transform: `scale(${scale})` }}
         >
           <View
+            key={playsIntro ? introSeq : 'still'}
             presentation={presentation}
             elapsedMs={timing.elapsedMs}
             remainingMs={timing.remainingMs}

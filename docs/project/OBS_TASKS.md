@@ -44,6 +44,14 @@ Mục tiêu: Phòng chờ, Cấm chọn, Đội hình, Kết quả và Hiện ga
 CHECK bản ghép @2b85792: tsc 0 lỗi, eslint 0 lỗi và 2 cảnh báo cũ, vitest 74 file 625 test đạt, team-core 89 và contracts 18 đạt, build mock và supabase đạt. Sau đó chỉ sửa `SceneFrame.tsx` và script E2E: tsc, eslint, test `v2/control` 25/25 và E2E 8/8 chạy lại đều đạt.
 Test `team-core` và `contracts` xóa `dist`: đừng chạy cùng lúc với tsc, vitest hoặc vite build.
 
+## Góp ý của Owner sau khi xem giao diện thật (24/12)
+
+- [x] Cấm chọn: 4 lượt cấm mỗi đội, nền một ảnh, bỏ khung vuông ở giữa.
+- [x] Cảnh mới **Trong trận** (`IN_GAME`): hai tướng lao vào, tên hai đội, rồi thu thành thanh tỷ số trên và dải dưới. Migration 27 (chưa apply) đã thêm cảnh này.
+- [x] Sửa CSS trang giải (`.cup`) làm chữ nút Phát và tên đội trong ô xem trước bị vàng.
+
+CHECK: tsc 0 lỗi, eslint 0 lỗi và 2 cảnh báo cũ, vitest 74 file 626 test đạt, build mock đạt, E2E 8/8. Backend: `npm test` 47/47 và `test:broadcast-v2` đạt.
+
 ## Chưa kiểm
 
 - OBS Studio thật, Supabase thật, ảnh game thật. Vị trí 13 lỗ của Khung thi đấu đo từ hai ảnh Owner gửi (stream khán giả và máy người chơi, đều 19.5:9). Chưa thử màn tỷ lệ khác (16:9, iPad).

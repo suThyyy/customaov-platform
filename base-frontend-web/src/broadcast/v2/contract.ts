@@ -1,7 +1,7 @@
 // Contract OBS v2: docs/product/OBS_V2_CONTRACT.md. Chỉ đổi cùng lúc với tài liệu đó và RPC.
 
 export const SCHEMA_VERSION = 1
-export type Scene = 'WAITING' | 'DRAFT_FRAME' | 'LINEUP' | 'RESULT_FRAME'
+export type Scene = 'WAITING' | 'DRAFT_FRAME' | 'LINEUP' | 'IN_GAME' | 'RESULT_FRAME'
 export type Lane = 'top' | 'jungle' | 'mid' | 'adc' | 'support'
 /** Phía hiển thị sau khi áp dụng đổi bên. */
 export type DisplaySide = 'blue' | 'red'
@@ -29,6 +29,8 @@ export interface WaitingPayload extends PayloadBase {
   reserveCount: number
 }
 export interface DraftPayload extends PayloadBase { layoutProfile: LayoutProfile }
+/** Đoạn mở hai đội rồi thanh tỷ số; không có hạn, bỏ qua layoutProfile. */
+export type InGamePayload = PayloadBase
 export interface LineupSlot { key: string; side: DisplaySide; name: string; lane: Lane; hero: string }
 export interface LineupPayload extends PayloadBase {
   slots: LineupSlot[]
@@ -45,6 +47,7 @@ export type ScenePayload =
   | { scene: 'WAITING'; payload: WaitingPayload }
   | { scene: 'DRAFT_FRAME'; payload: DraftPayload }
   | { scene: 'LINEUP'; payload: LineupPayload }
+  | { scene: 'IN_GAME'; payload: InGamePayload }
   | { scene: 'RESULT_FRAME'; payload: ResultPayload }
 
 export type Presentation = ScenePayload & {

@@ -43,31 +43,15 @@ function CutoutDraftFrame({ payload }: { payload: DraftPayload }) {
   return (
     <section className="obss-sc obss-sc-frame obss-is-cutout obss-sc-frame--draft" data-layout="cutout-16x9">
       <div className="obss-cx-cover" style={{ clipPath: CUTOUT_CLIP_PATH }}>
-        <div className="obss-cx-art obss-cx-art--ice">
-          <StageImg src={SCENE_ART.ice.src} focus={SCENE_ART.ice.focus} />
-        </div>
-        <div className="obss-cx-art obss-cx-art--fire">
-          <StageImg src={SCENE_ART.fire.src} focus={SCENE_ART.fire.focus} />
+        <div className="obss-cx-bg">
+          <StageImg src={SCENE_ART.draft.src} focus={SCENE_ART.draft.focus} />
         </div>
         <i className="obss-cx-plate obss-cx-plate--blue" />
         <i className="obss-cx-plate obss-cx-plate--red" />
-        <div className="obss-cx-gate">
-          <div className="obss-cx-gate-in">
-            <StageImg src={SCENE_ART.gate.src} focus={SCENE_ART.gate.focus} />
-            <div className="obss-cx-gate-text">
-              <Rule text={payload.roundLabel || 'CẤM CHỌN'} />
-              <h2 className={`obss-cx-event ${fitClass(payload.eventLabel, [18, 30])}`}>
-                {payload.eventLabel}
-              </h2>
-            </div>
-          </div>
+        <div className="obss-cx-title">
+          <Rule text={payload.roundLabel || 'CẤM CHỌN'} />
+          <h2 className={`obss-cx-event ${fitClass(payload.eventLabel, [18, 30])}`}>{payload.eventLabel}</h2>
         </div>
-        <span className="obss-cx-duel obss-cx-duel--blue">
-          <TeamMark team={payload.blue} side="blue" size={150} />
-        </span>
-        <span className="obss-cx-duel obss-cx-duel--red">
-          <TeamMark team={payload.red} side="red" size={150} />
-        </span>
         <div className="obss-cx-top">
           <Brand />
           <MetaRight roundLabel={payload.roundLabel} bestOf={payload.bestOf} />
@@ -97,7 +81,6 @@ function CutoutDraftFrame({ payload }: { payload: DraftPayload }) {
         </defs>
         <path className="obss-cx-rail obss-cx-rail--blue" d="M30 108V808" stroke={`url(#${iceId})`} strokeWidth="3" />
         <path className="obss-cx-rail obss-cx-rail--red" d="M1890 108V808" stroke={`url(#${fireId})`} strokeWidth="3" />
-        <path className="obss-cx-neck" d="M772 215V236M1148 215V236" stroke="#f7c974" strokeWidth="2" />
         {CUTOUT_HOLES.map((hole) => {
           const d = pointsToSvgPath(getCutoutHolePoints(hole, 3))
           const cls = [

@@ -59,7 +59,7 @@ export const PARSE_LIMITS = {
   maxWarnings: 8,
 } as const
 
-const SCENES = new Set<Scene>(['WAITING', 'DRAFT_FRAME', 'LINEUP', 'RESULT_FRAME'])
+const SCENES = new Set<Scene>(['WAITING', 'DRAFT_FRAME', 'LINEUP', 'IN_GAME', 'RESULT_FRAME'])
 const LANES = new Set<Lane>(['top', 'jungle', 'mid', 'adc', 'support'])
 const DISPLAY_SIDES = new Set<DisplaySide>(['blue', 'red'])
 const SOURCE_SIDES = new Set<SourceSide>(['a', 'b'])
@@ -280,6 +280,8 @@ export function parseScenePayload(raw: unknown, path = 'scenePayload'): ScenePay
       return { scene, payload: parseDraftPayload(obj.payload, `${path}.payload`) }
     case 'LINEUP':
       return { scene, payload: parseLineupPayload(obj.payload, `${path}.payload`) }
+    case 'IN_GAME':
+      return { scene, payload: parsePayloadBase(asRecord(obj.payload, `${path}.payload`), `${path}.payload`) }
     case 'RESULT_FRAME':
       return { scene, payload: parseResultPayload(obj.payload, `${path}.payload`) }
   }

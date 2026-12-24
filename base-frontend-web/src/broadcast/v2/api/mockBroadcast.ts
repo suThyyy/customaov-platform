@@ -365,6 +365,10 @@ function buildPreview(
     }
   }
 
+  if (request.scene === 'IN_GAME') {
+    return { sourceVersion, content: { scene: 'IN_GAME', payload: base }, errors: [], warnings: [] }
+  }
+
   if (request.scene === 'RESULT_FRAME') {
     if (!match.result) {
       return {

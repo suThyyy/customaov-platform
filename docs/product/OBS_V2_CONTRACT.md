@@ -26,12 +26,13 @@ v1 thiếu: kênh cho cả giải, cảnh Cấm chọn, thời hạn cảnh, ch�
 
 ## 3. Cảnh
 
-`HIDDEN`, `WAITING` (phủ kín), `DRAFT_FRAME` (khung trong suốt), `LINEUP` (phủ kín, có hạn), `RESULT_FRAME` (khung trong suốt). Đi từ cảnh nào sang cảnh nào cũng được.
+`HIDDEN`, `WAITING` (phủ kín), `DRAFT_FRAME` (khung trong suốt), `LINEUP` (phủ kín, có hạn), `IN_GAME` (đoạn mở rồi thanh tỷ số), `RESULT_FRAME` (khung trong suốt). Đi từ cảnh nào sang cảnh nào cũng được.
 
 - **WAITING**: chưa chia đội thì `mode: 'neutral'`, không tự chia theo thứ tự vào phòng. Đã chia thì `mode: 'teams'`, dự bị chỉ là con số `reserveCount`. 0 người vẫn phát được.
 - **DRAFT_FRAME**: tên, logo, tỷ số, ván, vòng. Không vẽ đồng hồ, không suy ra tướng. `wins` là `null` thì ẩn cụm tỷ số, không hiện 0–0.
   - `cutout-16x9` (Owner yêu cầu 24/12, tên trên giao diện: **Khung thi đấu**, mặc định của cảnh này): nguồn game rộng đúng 1920, giữ tỷ lệ, đặt giữa khung (đo theo màn 19.5:9 của máy xem trận), lớp phủ che kín và chỉ khoét lỗ ở 4 lượt cấm mỗi đội (chế độ đấu giải; đấu rank có 5), năm dòng người chơi mỗi bên và đồng hồ. Tên, tướng, phép bổ trợ và giờ nhìn thấy trong lỗ là hình của game, không phải dữ liệu của ta. Mẫu này chỉ hợp lệ với DRAFT_FRAME; gửi kèm RESULT_FRAME thì `INVALID_REQUEST`. Các cảnh không có khung bỏ qua `layoutProfile`.
 - **LINEUP**: đủ 10 ô người, đường, tướng. Nhãn là "Đội hình xuất trận", không gọi là lịch sử cấm chọn.
+- **IN_GAME** (Owner yêu cầu 24/12, tên trên giao diện: **Trong trận**): payload chỉ có phần chung (tên, tỷ số, ván, vòng), không có hạn. Đoạn mở 5 giây phủ kín: hai tướng, rồi tên hai đội. Sau đó chỉ còn dải trên và dưới cao 97px, là phần thừa của nguồn game 19.5:9 rộng 1920 đặt giữa khung. Tải lại OBS sau đoạn mở thì vào thẳng thanh tỷ số.
 - **RESULT_FRAME**: chưa có kết quả thì `result: 'pending'`, chỉ hiện "Kết quả ván N". Có rồi thì `game_won` hoặc `series_won`. Thắng ván 1 của BO3 không phải thắng loạt.
   - Dùng `editing.result`, không dùng ván đang soạn: đang đấu thì là ván đang chạy (`pending`); giữa hai ván hoặc xong loạt thì là ván đã chốt gần nhất trong loạt.
   - Từng ván (`NORMAL`): ẩn BO, `wins = null`, kết quả là `game_won`. BO1 chốt xong là `series_won`.

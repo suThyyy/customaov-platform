@@ -389,6 +389,22 @@ describe('SceneView', () => {
     expect(cards[0].querySelector('.obss-lc-art .obss-art--name span')?.textContent).toBe('Florentino')
   })
 
+  it('plays the in-game intro once, then keeps only the score bars', () => {
+    const draft = makeDraftPresentation()
+    if (draft.scene !== 'DRAFT_FRAME') throw new Error('unexpected scene')
+    const inGame: Presentation = { ...draft, scene: 'IN_GAME', presentationId: 'p-ingame', payload: draft.payload }
+
+    const intro = render(<SceneView presentation={inGame} elapsedMs={2500} remainingMs={null} />)
+    expect(intro.container.querySelector('.obss-stage')?.classList.contains('obss-is-settled')).toBe(false)
+    expect(intro.container.querySelector('.obss-ig-intro')?.textContent).toContain('Lôi Đình')
+    intro.unmount()
+
+    const settled = render(<SceneView presentation={inGame} elapsedMs={6000} remainingMs={null} />)
+    expect(settled.container.querySelector('.obss-stage')?.classList.contains('obss-is-settled')).toBe(true)
+    expect(settled.container.querySelector('.obss-ig-bar--top')?.textContent).toContain('Sói Bạc')
+    expect(collectSceneImageUrls(inGame)).toHaveLength(2)
+  })
+
   it('uses single-source CUTOUT_HOLES and collects preload URLs per scene', () => {
     expect(CUTOUT_HOLES).toHaveLength(13)
     // Tâm ô cấm đo từ ảnh game: 4 ô đấu giải nằm trong lỗ, ô thứ 5 của đấu rank nằm ngoài.
@@ -402,7 +418,7 @@ describe('SceneView', () => {
     expect(clip.startsWith("path(evenodd,'M0 0H1920V1080H0Z")).toBe(true)
 
     const cutoutUrls = collectSceneImageUrls(makeDraftPresentation({ layoutProfile: 'cutout-16x9' }))
-    expect(cutoutUrls.length).toBeGreaterThanOrEqual(3)
+    expect(cutoutUrls).toHaveLength(1)
 
     const directUrls = collectSceneImageUrls(makeDraftPresentation({ layoutProfile: 'direct-16x9' }))
     expect(directUrls).toHaveLength(0)

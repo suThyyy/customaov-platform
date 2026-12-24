@@ -415,7 +415,7 @@ async function flowA(browser) {
   }
 }
 
-async function flowBCD(browser) {
+async function flowBCD(browser, parts) {
   const results = []
   const { context, errors, forbidden, attachErrorListeners } = await createContext(browser)
   try {
@@ -438,11 +438,11 @@ async function flowBCD(browser) {
       overlay = await openOverlayPage(context, attachErrorListeners, overlayUrl, 'BCD:overlay')
       await waitForOutputConnected(panel)
     } catch (setupErr) {
-      return ['B', 'C', 'D'].map((id) => ({ id, ok: false, detail: `Setup failed: ${setupErr.message}` }))
+      return parts.map((id) => ({ id, ok: false, detail: `Setup failed: ${setupErr.message}` }))
     }
 
     // --- FLOW B: Cấm chọn 3 mẫu + alpha 13 lỗ + đổi bên ---
-    try {
+    if (parts.includes('B')) try {
       await selectScene(panel, 'Cấm chọn')
       await assertPreviewIsRealScene(panel)
       const draftProfiles = panel.getByRole('radiogroup', { name: 'Mẫu khung Cấm chọn' })
@@ -503,7 +503,7 @@ async function flowBCD(browser) {
     }
 
     // --- FLOW C: Đội hình ---
-    try {
+    if (parts.includes('C')) try {
       await selectScene(panel, 'Đội hình')
       const pubBtn = panel.getByRole('button', { name: /^Phát Đội hình/ })
       await pubBtn.waitFor({ state: 'visible' })
@@ -615,7 +615,7 @@ async function flowBCD(browser) {
     }
 
     // --- FLOW D: Kết quả ---
-    try {
+    if (parts.includes('D')) try {
       await selectScene(panel, 'Kết quả')
       await assertPreviewIsRealScene(panel)
       await publishCurrentScene(panel)
@@ -807,9 +807,22 @@ async function flowH(browser) {
     await shootPanel(page, 'panel-tournament-1440.png')
     await shootOverlay(overlay, 'overlay-tournament-draft.png')
 
+    // Trong trận: đoạn mở phủ kín, sau đó chỉ còn hai dải 97px
+    await selectScene(panel, 'Trong trận')
+    await publishCurrentScene(panel)
+    await waitOverlayScene(overlay, 'IN_GAME')
+    await overlay.waitForTimeout(2300)
+    const introPng = readPngAlpha(await shootOverlay(overlay, 'overlay-ingame-intro.png'))
+    assert.equal(introPng.alphaAt(960, 540), 255, 'In-game intro must cover the game')
+    await overlay.waitForTimeout(3600)
+    const barPng = readPngAlpha(await shootOverlay(overlay, 'overlay-ingame-bar.png'))
+    for (const y of [100, 540, 980]) assert.equal(barPng.alphaAt(960, y), 0, `In-game y=${y} must be transparent`)
+    for (const y of [48, 1040]) assert.equal(barPng.alphaAt(960, y), 255, `In-game band y=${y} must be opaque`)
+    await shootPanel(page, 'panel-ingame-1440.png')
+
     assert.deepEqual(forbidden, [], 'No Supabase requests allowed')
     assert.deepEqual(errors, [], `Console/page errors: ${errors.join('; ')}`)
-    return { id: 'H', ok: true, detail: 'Phòng giải Đổi trận -> phát Cấm chọn có Hỏa Phượng vs Sóng Ngầm & nhãn vòng đấu' }
+    return { id: 'H', ok: true, detail: 'Phòng giải Đổi trận -> phát Cấm chọn có Hỏa Phượng vs Sóng Ngầm & nhãn vòng đấu; Trong trận có đoạn mở rồi thanh tỷ số' }
   } catch (err) {
     return { id: 'H', ok: false, detail: err.message }
   } finally {
@@ -861,15 +874,16 @@ try {
   await Promise.all([waitForServer(`${URL_V2}/overlay`), waitForServer(`${URL_V1}/rooms`)])
   browser = await chromium.launch({ channel: 'msedge', headless: true })
 
-  const [resA, resBCD, resEF, resH, resG] = await Promise.all([
+  const [resA, resB, resCD, resEF, resH, resG] = await Promise.all([
     flowA(browser),
-    flowBCD(browser),
+    flowBCD(browser, ['B']),
+    flowBCD(browser, ['C', 'D']),
     flowEF(browser),
     flowH(browser),
     flowG(browser),
   ])
 
-  const all = [resA, ...resBCD, ...resEF, resG, resH].sort((x, y) => x.id.localeCompare(y.id))
+  const all = [resA, ...resB, ...resCD, ...resEF, resG, resH].sort((x, y) => x.id.localeCompare(y.id))
   for (const r of all) {
     console.log(`${r.ok ? 'PASS' : 'FAIL'} [${r.id}] ${r.detail}`)
   }
