@@ -10,10 +10,10 @@ Issue cha trên Linear: HUY-88. Mỗi task đi đủ bốn bước: ghi task →
 |---|---|---|---|---|---|
 | QP1 Ảnh 130 tướng | HUY-86 | Owner làm ở agent khác | — | — | — |
 | QP2 Màn khai báo | HUY-89 | Xong | Neon | Claude + Opus 5.6, đã sửa lỗi review | 2c43645, 4ed7953 |
-| QP3 Gắn vào phòng | HUY-92 | **Đang làm** | Opus 5.6 | Claude | — |
-| QP4 OBS đọc từ phòng, nút Phát, tự đổi cảnh | HUY-90 | **Đang sửa lỗi review**, còn kiểm `/overlay` ở QP6 | Neon, sửa: Opus 5.6 | Opus 5.6 review, Claude kiểm lại | b601519 |
-| QP5 Gắn vào phòng giải | HUY-93 | **Đang làm** | Opus 5.6 | Claude | — |
-| QP6 Ghép, E2E, nghiệm thu | HUY-94 | Chưa làm, chờ QP3 và QP5 | Claude | Owner, Huy Hoàng | — |
+| QP3 Gắn vào phòng | HUY-92 | **Đang review**, còn chạy thử đủ 5 bước ở QP6 | Opus 5.6 | Claude đọc code đạt | 5de7bc7 |
+| QP4 OBS đọc từ phòng, nút Phát, tự đổi cảnh | HUY-90 | **Đang review**, đã sửa lỗi review, còn kiểm `/overlay` ở QP6 | Neon, sửa: Opus 5.6 | Opus 5.6 review, Claude kiểm lại | b601519, b306d23 |
+| QP5 Gắn vào phòng giải | HUY-93 | **Đang review**, còn chạy thử ở QP6 | Opus 5.6 | Claude đọc code đạt | 9263739 |
+| QP6 Ghép, E2E, nghiệm thu | HUY-94 | **Đang làm** | Opus 5.6 (3 script E2E), Claude | Owner, Huy Hoàng | — |
 | QP7 Bảng `hero_id` | HUY-91 | Xong 59/130, còn 71 tướng chờ API thật | Claude | Test đạt | 9b045b5 |
 | QP8 Case 1 | HUY-74 | Chưa làm, chờ API thật | Hòa Bĩnh | — | — |
 | QP9 Bảng chỉ số trên live | HUY-95 | Để sau QP8 | — | — | — |
