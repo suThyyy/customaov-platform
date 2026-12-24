@@ -1,0 +1,402 @@
+{
+  "aleister": {
+    "name": "Âm dương sư",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/861849048c3693ec9ae97da67335d7eb6594f756730241.jpg"
+  },
+  "amily": {
+    "name": "Võ thần thiên hà",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/0db9aaeb584e9fc8b692218f424759705fbcba42aef691.jpg"
+  },
+  "annette": {
+    "name": "Băng kỳ lâm",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/07/51911.jpg"
+  },
+  "arduin": {
+    "name": "Cự thần Biển Mây",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/12610.jpg"
+  },
+  "arthur": {
+    "name": "Tôn Hổ vô song",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/d3b9c45c33fb057a804456ca03d60bec65950f46f18a61.jpg"
+  },
+  "arum": {
+    "name": "Thần phong Thống lĩnh",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/18712.jpg"
+  },
+  "astrid": {
+    "name": "Nữ Hoàng Bất Bại",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2026/11/50211.jpg"
+  },
+  "ata": {
+    "name": "Giao long",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/51109.jpg"
+  },
+  "aya": {
+    "name": "Hỏa Hồ Tiên Ngư",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/54308.jpg"
+  },
+  "azzenka": {
+    "name": "Tông đồ thần miếu",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/12708.jpg"
+  },
+  "baldum": {
+    "name": "Thẩm Phán Lời Thề",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/50507.jpg"
+  },
+  "bijan": {
+    "name": "Kình thiên Long Kỵ",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/161ba6e5aebd3e834e17d3c8ad8323e06603970536e021.jpg"
+  },
+  "billow": {
+    "name": "Thiên Tướng - Độ Ách",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2025/01/59901.jpg"
+  },
+  "biron": {
+    "name": "Võ sĩ Giác đấu",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/10/59701.jpg"
+  },
+  "bolt-baron": {
+    "name": "Thiên Phủ - Tư Mệnh",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/11/59802.jpg"
+  },
+  "bonnie": {
+    "name": "Tân binh Pixel",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/54105.jpg"
+  },
+  "capheny": {
+    "name": "Càn Nguyên Điện Chủ",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/52414.jpg"
+  },
+  "celica": {
+    "name": "Băng lam pháo thủ",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/cd7b507f8f2963ef798659de68209b4765953a53c48591.jpg"
+  },
+  "charlotte": {
+    "name": "Hexsword",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/07/20601.jpg"
+  },
+  "chaugnar": {
+    "name": "Ác Mộng Arcade",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/11307.jpg"
+  },
+  "cresht": {
+    "name": "Caesar bão tố",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/17107.jpg"
+  },
+  "darcy": {
+    "name": "Chân nhân",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/7e5cdbbaa00e338ba8644a38550e9f7c6597b7a327e0e1.jpg"
+  },
+  "dextra": {
+    "name": "Băng Sa công chúa",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/cfa205fcb6cc99c688156931b43064b26597b8287483f1.jpg"
+  },
+  "dirak": {
+    "name": "Đường chủ yêu giới",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/91376ad2e960ef7f70bc230dd4ccaaf46597c3b3490781.jpg"
+  },
+  "dolia": {
+    "name": "Mã Khởi Thiên Ca",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/07/15905.jpg"
+  },
+  "dyadia": {
+    "name": null,
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2026/01/SeaTalk_IMG_20260119_104243.jpg"
+  },
+  "dieu-thuyen": {
+    "name": "Nhật Nguyệt Thánh Linh",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/15217-1.jpg"
+  },
+  "edras": {
+    "name": null,
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2025/10/59500.jpg"
+  },
+  "elandorr": {
+    "name": "Mộng giới thần chủ",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/19908.jpg"
+  },
+  "elsu": {
+    "name": "Xạ thần mộng giới",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/19614.jpg"
+  },
+  "enzo": {
+    "name": "Sát thần Bạch Hổ",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/7ff29e6bb69e73551993cb7f1fe23aa965b37e5c360c61.jpg"
+  },
+  "erin": {
+    "name": "Huyễn Ảnh Mị Điệp",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/56704.jpg"
+  },
+  "errol": {
+    "name": "Huyết thủ Tu La",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/17e729bb590d5f0233b8a785644c1c616597b67d4fc9a1.jpg"
+  },
+  "evita": {
+    "name": null,
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2026/10/SeaTalk_IMG_20261014_172710-1.jpeg"
+  },
+  "fennik": {
+    "name": "Phi hồ ẩn sĩ",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/1db6a74b4d1a58587d5fd3a6182e8801659514760dd841.jpg"
+  },
+  "flowborn": {
+    "name": null,
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2026/04/SeaTalk_IMG_20260403_100333.jpg"
+  },
+  "gildur": {
+    "name": "Xích long",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/9de5091d16bf4d3270e5426135a4195b65b37d9da36dc1.jpg"
+  },
+  "goverra": {
+    "name": "Swampseer",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2026/10/59602.jpg"
+  },
+  "heino": {
+    "name": "Nhật ký tình yêu",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2025/04/56301.jpg"
+  },
+  "helen": {
+    "name": "Cổ tích Biển xanh",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/18407.jpg"
+  },
+  "iggy": {
+    "name": "Bạch hồ ly",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/3ece94f35cc272aa7525d280d690ed6c6597b4df1ea3a1.jpg"
+  },
+  "ishar": {
+    "name": "Thuật Sư Săn Thẻ",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/52612.jpg"
+  },
+  "jinna": {
+    "name": "Hỏa nhãn ma vương",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/67f757989f518353c97583eb1f176ef15e4530ffd16701.jpg"
+  },
+  "kahlii": {
+    "name": "Linh Hoa thần nữ",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/11010.jpg"
+  },
+  "kaine": {
+    "name": "Thiếu chủ bóng đêm",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/06/ac00d3d0758ee1bde68ba76e341b4fed658d3c81d4d20-2.jpg"
+  },
+  "keera": {
+    "name": "Yêu Thần Nekomata",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/53113-1.jpg"
+  },
+  "kilgroth": {
+    "name": "Càn Nguyên thủ vệ",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/13904.jpg"
+  },
+  "kriknak": {
+    "name": "Tử trùng DDoS",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/14bfe9357d7c34406a9ad077c1c57be56595070c3ec8a1.jpg"
+  },
+  "krizzix": {
+    "name": "Trưởng lão",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/18905.jpg"
+  },
+  "lindis": {
+    "name": "Linh Hoa tiễn",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2026/10/17709.jpg"
+  },
+  "lorion": {
+    "name": "Quân vương bóng tối",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/7d7ff36118b6aaa0e3d634b05fe83c9b6597b44902ffb1.jpg"
+  },
+  "lumburr": {
+    "name": "Vệ binh hỏa diệm",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/a7f7dca9dd7959f386ff32b93b1369a36595124031d3e1.jpg"
+  },
+  "lu-bo": {
+    "name": "Cửu Thiên Lôi Thần",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/12812.jpg"
+  },
+  "maloch": {
+    "name": "Đao phủ Dạ Ưng",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/12310.jpg"
+  },
+  "marja": {
+    "name": "Phù Quang Mạc Ảnh",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/12106.jpg"
+  },
+  "max": {
+    "name": "Thần thoại Hy Lạp",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/0f1d185aa82623a8636f963ff277d2c265951f3cd7e881.jpg"
+  },
+  "mganga": {
+    "name": "Quái tặc không gian",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/2e3fc2be1ccb164d2a72f41b7d97d7fd660397461daba1.jpg"
+  },
+  "mina": {
+    "name": "Xích Huyết Diễm Quỷ",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/12011.jpg"
+  },
+  "ming": {
+    "name": "Đại học giả",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2026/11/56803.jpg"
+  },
+  "moren": {
+    "name": "Lính cứu hỏa",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/a7ab508a57bd572a8108695555166c095d3829b9d4f131.jpg"
+  },
+  "ngo-khong": {
+    "name": "Tề Thiên Võ Thánh",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/07/16712.jpg"
+  },
+  "omega": {
+    "name": "Samurai cơ hóa",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/11407.jpg"
+  },
+  "omen": {
+    "name": "Liệt Hỏa Thiên Cang",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/50613.jpg"
+  },
+  "ormarr": {
+    "name": "Quỷ vệ",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/11707.jpg"
+  },
+  "paine": {
+    "name": "Cửu Sơn Tương Liễu",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/13707.jpg"
+  },
+  "preyta": {
+    "name": "Băng Hỏa Long Sư",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/babe3eb47dc52d776d8ef4effcab0e4f5a6ec8598a5ca1.jpg"
+  },
+  "qi": {
+    "name": "Thần phong Hiệp nữ",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/52808.jpg"
+  },
+  "quillen": {
+    "name": "Nghịch thiên long đế",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/ae5e7bb06b439e470d4d885721662dd1659781a7afc111.jpg"
+  },
+  "raz": {
+    "name": "Mãnh lôi thần quyền",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/d11085e14e5a516d79c1330a8d3e23046594fcf4956231.jpg"
+  },
+  "richter": {
+    "name": "Kiếm thần Susanoo",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/e179f831b08782f4031695b47904822565977cc7be8711.jpg"
+  },
+  "rouie": {
+    "name": "Thụy mộc Thanh Long",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/cf2c28be41ec89301435842c4cbba01b65b38187376651.jpg"
+  },
+  "rourke": {
+    "name": "Thánh Vệ",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/51209.jpg"
+  },
+  "roxie": {
+    "name": "Hỏa thuật sư",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/3c0e96e7e364d7789004c9e06dd9523a65977805ea54e1.jpg"
+  },
+  "ryoma": {
+    "name": "Thống lãnh quỷ binh",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/16313.jpg"
+  },
+  "sephera": {
+    "name": "Thủy Liên Hoa",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/46213cd1a0750fa654e2bdf0a522482c6597bfb5b50001.jpg"
+  },
+  "sinestrea": {
+    "name": "Nữ quỷ say ngủ",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/53512.jpg"
+  },
+  "skud": {
+    "name": "Quái thần thủy vực",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/13410.jpg"
+  },
+  "slimz": {
+    "name": "Linh Hoa đạo sĩ",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/16910.jpg"
+  },
+  "stuart": {
+    "name": "Dạ Xoa thiếu chủ",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/17407.jpg"
+  },
+  "superman": {
+    "name": "Chúa Tể Công Lý",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/674b771ab988b9990cefd5ddebd375995a02b81944a591.jpg"
+  },
+  "taara": {
+    "name": "Huyết nộ cấm vệ",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/14413.jpg"
+  },
+  "tachi": {
+    "name": "Hỗn mang đao",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/54206.jpg"
+  },
+  "tamyn": {
+    "name": null,
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2026/07/Screenshot-2026-07-06-102529-1.png"
+  },
+  "teemee": {
+    "name": "Thần thoại Hy Lạp",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/50797b74812c17e4f1e700d6a71ba5536595200cd6e9f1.jpg"
+  },
+  "teeri": {
+    "name": "Vân Y Cẩm Tú",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/54607.jpg"
+  },
+  "the-flash": {
+    "name": "Tia chớp tương lai",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/0b12171834d2f648325336e88a167df25bad9a7d43f951.jpg"
+  },
+  "thorne": {
+    "name": "Giả kim thuật sư",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/8c1eb6a81c0021af791724d1ea1f29116117962cd70a11.png"
+  },
+  "toro": {
+    "name": "Tử Lôi Thần Ngưu",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/10506.jpg"
+  },
+  "valhein": {
+    "name": "Thứ nguyên vệ thần",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/13314.jpg"
+  },
+  "veera": {
+    "name": "Thất Sát - Thượng Sinh",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/10915.jpg"
+  },
+  "wiro": {
+    "name": null,
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/86f414b37cd13c697508282c15fa05805be3c49c7aa571.jpg"
+  },
+  "wisp": {
+    "name": "Tiểu Ronin",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/50809.jpg"
+  },
+  "wonder-woman": {
+    "name": "Thế Chiến",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/18abde8c293252543cd812e24abc1f5a5a8fc1c108fc11.jpg"
+  },
+  "xeniel": {
+    "name": "Tổng lãnh tinh hệ",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/1664dbc4dff5d89b02265d20e01717375d108525902c81.jpg"
+  },
+  "ybneth": {
+    "name": "Titan Băng giá",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/50905.jpg"
+  },
+  "yorn": {
+    "name": "Phá Vân tiễn",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/6f8581c8faede130c4367058230757436593c50200f2b1.jpg"
+  },
+  "yue": {
+    "name": "Hỗn Độn Thần Ma",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/54507.jpg"
+  },
+  "zephys": {
+    "name": "Kỷ Nguyên Hổ Phách",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/10714.jpg"
+  },
+  "zill": {
+    "name": "Phong thần Tu La",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/a02751e40e4cfb2e51c0e7c168f72a796594d930e0a6f1.jpg"
+  },
+  "zuka": {
+    "name": "Xích Hùng Chiến Giáp",
+    "url": "https://lienquan.garena.vn/wp-content/uploads/2024/05/50311.jpg"
+  }
+}

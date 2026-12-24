@@ -95,7 +95,7 @@ const room = await page.evaluate(id => JSON.parse(localStorage.getItem('customao
 verify([room.room.community_event_id, room.room.host_user_id, room.room.visibility], ['ev-tonight', 'a-linh', 'private'], 'Event room links the event and its host');
 const order = room.queue.map(q => room.members.find(m => m.id === q.member_id).user_id);
 verify([order[0], order[1], order.at(-1), order.length], ['a-linh', 'a-ha', 'a-tram', 18], 'Queue: host, going in RSVP order, then reserve');
-await page.getByRole('heading', { name: 'Cấu hình trận' }).waitFor(); checks++; // host controls with platform role user
+await page.getByRole('button', { name: 'Cấu hình phòng' }).waitFor(); checks++; // host controls with platform role user
 await shoot('c09-event-room');
 await go('/communities/arena');
 await tonight.getByText('Phòng đã mở').waitFor(); checks++;

@@ -1,23 +1,57 @@
-import { useCallback, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { openingEnabled, pendingContract } from './eligibility'
 import { Studio } from '../broadcast/Broadcast'
+import { BROADCAST_V2_ENABLED } from '../broadcast/v2/flags'
+import type { BroadcastControlProviderProps } from '../broadcast/v2/control/BroadcastControl'
+import { Presentation } from '../presentation/Presentation'
+import { Advanced } from '../presentation/Advanced'
+import { useStreamer } from '../presentation/Privacy'
+import { tournamentFeed } from '../presentation/model'
+import '../components/domain/room-modes/roomV3.css'
+import { type RoomStep } from '../broadcast/v2/control/broadcastControlContext'
+import { buildTournamentBroadcastSource } from '../broadcast/v2/control/sourceAdapters'
+
+const ControlPanelV2 = lazy(() =>
+  import('../broadcast/v2/control/ControlPanel').then((m) => ({ default: m.ControlPanel })),
+)
+const LineupAirButton = lazy(()=>broadcastControl().then(m=>({default:m.LineupAirButton})))
+const broadcastControl = () => import('../broadcast/v2/control/BroadcastControl')
+// Phần OBS tải lỗi thì phòng vẫn phải chạy.
+const BroadcastProvider = lazy(() =>
+  broadcastControl().then(
+    (m) => ({ default: m.BroadcastControlProvider }),
+    () => ({ default: ({ children }: BroadcastControlProviderProps) => <>{children}</> }),
+  ),
+)
 import { RoomStage } from '../components/domain/RoomStage'
 import { matchLabel } from './types'
 import { heroesRoomV2 } from '../api/roomModes'
-import type { GameAssignment, GameLane, Side } from '../api/supabase/series'
+import type { GameLane, Side } from '../api/supabase/series'
 import { LANES } from '../components/domain/room-modes/roomFlow'
+import { missingNames, QuickPick, type QuickPickPlayer, type QuickPickRow } from '../components/domain/quick-pick'
+import { useLineupAutosave, type LineupSaveResult } from '../components/domain/quick-pick/useLineupAutosave'
 import { Modal } from '../components/ui/Modal'
 import { Crest, Loading, Member, Persona } from './Shared'
 import { useData, type Api } from './useData'
 import { teamName, threshold, when, type Room, type Game, type Starter, type EventData } from './types'
 type Op = Parameters<Api['play']>[1]
 type Send = (a: Op) => Promise<unknown>
+type Result = Extract<Op, { type: 'result' }>
+type RoomData = { r: Room; t: EventData; offline?: boolean }
+const isOffline = (e: unknown) =>
+  !navigator.onLine || /failed to fetch|networkerror|load failed/i.test(e instanceof Error ? e.message : '')
 const sides = ['a', 'b'] as const
-function Preparation({ r, t, send }: { r: Room; t: EventData; send: Send }) {
+function roomStep(r: Room, preparing: boolean, entering: boolean): RoomStep {
+  if (r.active_game) return entering ? 'entering-result' : 'playing'
+  if (r.match.finalized_at) return 'result-saved'
+  return r.completed_games.length && !preparing ? 'result-saved' : 'waiting'
+}
+function Preparation({ r, t, send, onEdit }: { r: Room; t: EventData; send: Send; onEdit: () => void }) {
   const [line, set] = useState(r.preparation.players)
   const edit = r.preparation.editable
   function change(p: Starter) {
+    onEdit()
     const copy = line.filter((x) => x.account_id !== p.account_id && (x.side !== p.side || x.slot !== p.slot))
     set(p.account_id ? [...copy, p] : copy)
   }
@@ -109,80 +143,255 @@ function Lobby({ game }: { game: string }) {
     <small>{q.error || 'Chưa có mã phòng'}</small>
   )
 }
-function Snapshot({ g, send }: { g: Game; send?: Send }) {
-  const catalog = useData('heroes', async () => (send ? heroesRoomV2() : []), 60000)
-  const [draft, update] = useState<GameAssignment[]>(g.game.assignments || [])
-  function change(member_id: string, hero: string | null, lane: GameLane | null) {
-    update([...draft.filter((p) => p.member_id !== member_id), { member_id, hero, lane }])
+function Snapshot({ g }: { g: Game }) {
+  return (
+    <div className="duel snapshot-board">
+      {sides.map((side) => (
+        <div className="plate stack" key={side}>
+          <h3>{side === 'a' ? 'Bên xanh' : 'Bên đỏ'}</h3>
+          {g.roster.players
+            .filter((p) => p.team === side)
+            .map((p) => {
+              const a = (g.game.assignments || []).find((x) => x.member_id === p.member_id)
+              return (
+                <div key={p.member_id} className="line">
+                  <Member game p={{ ...p, account_id: p.account_id ?? p.member_id, captain: !!p.captain }} />
+                  <small>
+                    {a?.hero || 'Tướng: Chưa có dữ liệu'} · {LANES.find(([k]) => k === a?.lane)?.[1] || 'Đường: Chưa có dữ liệu'}
+                  </small>
+                </div>
+              )
+            })}
+        </div>
+      ))}
+    </div>
+  )
+}
+/** Rosters are snapshots per game, so a player is followed across games by account, not by member_id. */
+function lanesOfPreviousGame(g: Game, completed: Game[]): Record<string, GameLane> {
+  const previous = completed
+    .filter((x) => x.game.game_no < g.game.game_no)
+    .sort((x, y) => y.game.game_no - x.game.game_no)[0]
+  const byAccount = new Map(
+    previous?.roster.players.map((p) => [
+      p.account_id ?? p.member_id,
+      previous.game.assignments?.find((a) => a.member_id === p.member_id)?.lane,
+    ]),
+  )
+  return Object.fromEntries(
+    g.roster.players.flatMap((p) => {
+      const lane = byAccount.get(p.account_id ?? p.member_id)
+      return lane ? [[p.member_id, lane]] : []
+    }),
+  )
+}
+function LiveGame({ streamer, advanced, r, t, g, blocked, send, saveLineup, forfeit, focusLineup, onEntering }: {
+  streamer: boolean
+  advanced: ReactNode
+  r: Room
+  t: EventData
+  g: Game
+  blocked: boolean
+  send: Send
+  saveLineup: (gameId: string, rows: QuickPickRow[]) => Promise<LineupSaveResult>
+  forfeit: ReactNode
+  focusLineup: () => void
+  onEntering: (open: boolean) => void
+}) {
+  const editable = r.can_manage && openingEnabled
+  const lastHeroes = useRef<string[] | null>(null)
+  const catalog = useData('heroes', async () => {
+    if (!editable) return []
+    try {
+      return (lastHeroes.current = await heroesRoomV2())
+    } catch (e) {
+      if (lastHeroes.current) return lastHeroes.current
+      throw e
+    }
+  }, 60000)
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+  // Polling returns a new roster object every time; key it by content so the picker is not rebuilt.
+  const roster = JSON.stringify(g.roster.players)
+  const players = useMemo<QuickPickPlayer[]>(
+    () =>
+      (JSON.parse(roster) as Game['roster']['players']).map((p) => ({
+        id: p.member_id,
+        name: p.display_name,
+        side: p.team,
+        slot: p.slot,
+        avatar: p.avatar_url ?? undefined,
+      })),
+    [roster],
+  )
+  const { value, saveState, onChange, retry, flush } = useLineupAutosave({
+    gameId: g.game.id,
+    players,
+    serverRows: g.game.assignments || [],
+    save: saveLineup,
+  })
+  const rows = useRef(value)
+  useEffect(() => {
+    rows.current = value
+  })
+  const name = (s: Side) => teamName(t, s === 'a' ? r.match.team_a : r.match.team_b)
+
+  const [working, setWorking] = useState(false)
+  const workingRef = useRef(false)
+  const [ask, setAsk] = useState<{ result: Result; missing: number; saved: boolean } | null>(null)
+  const [askError, setAskError] = useState('')
+  const [notice, setNotice] = useState('')
+  const work = (on: boolean) => {
+    workingRef.current = on
+    setWorking(on)
   }
+  const closeAsk = useCallback(() => {
+    if (!workingRef.current) setAsk(null)
+  }, [])
+
+  async function submitResult(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (workingRef.current) return
+    const f = new FormData(e.currentTarget),
+      winner = f.get('winner') as Side
+    const result: Result = {
+      type: 'result',
+      game_id: g.game.id,
+      winner,
+      match_id: String(f.get('match')).trim() || null,
+      confirm: true,
+    }
+    setNotice('')
+    setAskError('')
+    onEntering(true)
+    work(true)
+    const saved = await flush()
+    if (!mounted.current) return
+    work(false)
+    const declared = rows.current.some((x) => x.hero || x.lane)
+    const missing = missingNames(players, rows.current).length
+    if (!saved || (declared && missing)) setAsk({ result, missing, saved })
+    else if (confirm('Xác nhận ' + name(winner) + ' thắng ván này?')) void send(result)
+  }
+  async function discardAndSave() {
+    if (!ask || workingRef.current) return
+    const before = rows.current
+    setAskError('')
+    work(true)
+    onChange([])
+    const cleared = await flush()
+    if (!mounted.current) return
+    if (!cleared) {
+      onChange(before)
+      setAskError('Chưa bỏ được khai báo nên chưa lưu kết quả. Thử lại.')
+      work(false)
+      return
+    }
+    const done = await send(ask.result)
+    if (!mounted.current) return
+    work(false)
+    setAsk(null)
+    if (!done) setNotice('Đã bỏ khai báo nhưng chưa lưu được kết quả. Hãy xác nhận lại kết quả.')
+  }
+
   return (
     <>
-      <div className="duel snapshot-board">
-        {sides.map((side) => (
-          <div className="plate stack" key={side}>
-            <h3>{side === 'a' ? 'Bên xanh' : 'Bên đỏ'}</h3>
-            {g.roster.players
-              .filter((p) => p.team === side)
-              .map((p) => {
-                const a = (send ? draft : g.game.assignments || []).find((x) => x.member_id === p.member_id)
-                return (
-                  <div key={p.member_id} className="line">
-                    <Member game p={{ ...p, account_id: p.account_id ?? p.member_id, captain: !!p.captain }} />
-                    {send ? (
-                      <>
-                        <select
-                          aria-label={'Tướng của ' + p.display_name}
-                          value={a?.hero || ''}
-                          onChange={(e) => change(p.member_id, e.target.value || null, a?.lane || null)}
-                        >
-                          <option value="">Tướng</option>
-                          {catalog.data?.map((h) => <option key={h}>{h}</option>)}
-                        </select>
-                        <select
-                          aria-label={'Đường của ' + p.display_name}
-                          value={a?.lane || ''}
-                          onChange={(e) =>
-                            change(p.member_id, a?.hero || null, (e.target.value || null) as GameLane | null)
-                          }
-                        >
-                          <option value="">Đường</option>
-                          {LANES.map(([k, v]) => (
-                            <option key={k} value={k}>
-                              {v}
-                            </option>
-                          ))}
-                        </select>
-                      </>
-                    ) : (
-                      <small>
-                        {a?.hero || 'Tướng: Chưa có dữ liệu'} · {LANES.find(([k]) => k === a?.lane)?.[1] || 'Đường: Chưa có dữ liệu'}
-                      </small>
-                    )}
-                  </div>
-                )
-              })}
+      <section id="tournament-lineup" tabIndex={-1} aria-label="Đường và tướng" className="tournament-lineup">
+        {catalog.error && !catalog.data && (
+          <p role="alert" className="text-sm text-danger">
+            Chưa tải được danh sách tướng.{' '}
+            <button type="button" className="underline" onClick={() => catalog.reload()}>
+              Thử lại
+            </button>
+          </p>
+        )}
+        <fieldset disabled={blocked || working} className="min-w-0">
+          <QuickPick
+            players={players}
+            value={value}
+            heroes={catalog.data ?? []}
+            previousLanes={lanesOfPreviousGame(g, r.completed_games)}
+            sideLabels={{ a: name('a'), b: name('b') }}
+            readOnly={!editable}
+            saveState={saveState}
+            onRetry={retry}
+            onChange={onChange}
+            resetKey={g.game.id}
+          />
+        </fieldset>
+      </section>
+      {advanced && <Advanced>
+        {BROADCAST_V2_ENABLED && <Suspense fallback={null}>
+          <LineupAirButton disabledReason={saveState === 'saving' ? 'Đang lưu khai báo' : saveState === 'error' ? 'Chưa lưu được khai báo' : null}/>
+        </Suspense>}
+        {advanced}
+      </Advanced>}
+      {r.can_manage && (
+        <fieldset disabled={blocked || working || !openingEnabled} className="cup stack tournament-desk">
+          <div className="stack match-live">
+          <div className="line match-outcome">
+            {forfeit}
+            <form className="line" onSubmit={(e) => void submitResult(e)}>
+              <input type={streamer?'password':'text'} autoComplete="off" name="match" placeholder="Mã trận (nếu có)" aria-label="Mã trận" />
+              <select
+                name="winner"
+                required
+                aria-label="Đội thắng"
+                onChange={(e) => onEntering(!!e.target.value)}
+              >
+                <option value="">Đội thắng</option>
+                {sides.map((s) => (
+                  <option key={s} value={s}>
+                    {name(s)}
+                  </option>
+                ))}
+              </select>
+              <button className="gold">Xác nhận kết quả</button>
+            </form>
           </div>
-        ))}
-      </div>
-      {send && (
-        <button
-          onClick={() =>
-            send({
-              type: 'assign',
-              players: draft.some((p) => p.hero || p.lane) ? g.roster.players.map(
-                (p) =>
-                  draft.find((d) => d.member_id === p.member_id) ?? {
-                    member_id: p.member_id,
-                    hero: null,
-                    lane: null,
-                  },
-              ) : [],
-            })
-          }
-        >
-          Lưu tướng và đường
-        </button>
+          {notice && <p role="alert" className="result-notice">{notice}</p>}
+          </div>
+        </fieldset>
       )}
+      <Modal
+        open={!!ask}
+        title={ask?.saved === false ? 'Chưa lưu được khai báo' : `Còn ${ask?.missing} người chưa khai`}
+        onClose={closeAsk}
+      >
+        {ask && (
+          <div className="cup stack">
+            <p>
+              {ask.saved
+                ? 'Kết quả chỉ lưu được khi khai đủ 10 người hoặc không khai ai.'
+                : 'Tướng và đường vừa chọn chưa được lưu. Khai tiếp để thử lưu lại.'}
+            </p>
+            <p>Đội thắng · {name(ask.result.winner)}</p>
+            {askError && <p role="alert" className="result-notice">{askError}</p>}
+            <button
+              type="button"
+              className="gold"
+              data-autofocus
+              disabled={working}
+              onClick={() => {
+                setAsk(null)
+                onEntering(false)
+                // Modal gives focus back to the submit button when it closes, so move it afterwards.
+                window.setTimeout(focusLineup, 0)
+              }}
+            >
+              Khai tiếp
+            </button>
+            <button type="button" disabled={working} onClick={() => void discardAndSave()}>
+              Bỏ khai báo và lưu kết quả
+            </button>
+          </div>
+        )}
+      </Modal>
     </>
   )
 }
@@ -234,12 +443,50 @@ function Forfeit({ r, t, send }: { r: Room; t: EventData; send: Send }) {
 }
 export function TournamentRoom() {
   const { roomId = '', slug = '' } = useParams()
-  const q = useData('room:' + roomId, async (api) => {
-    const r = await api.readRoom(roomId)
-    const t = await api.detail(slug)
-    if (!t.matches.some((m) => m.room_id === roomId)) throw Error('STALE_GRAPH')
-    return { r, t }
+  const held = useRef<{ actor?: string; data: RoomData } | null>(null)
+  const actorId = useRef<string | undefined>(undefined)
+  const q = useData<RoomData>('room:' + roomId, async (api) => {
+    try {
+      const r = await api.readRoom(roomId)
+      const t = await api.detail(slug)
+      if (!t.matches.some((m) => m.room_id === roomId)) throw Error('STALE_GRAPH')
+      return { r, t }
+    } catch (e) {
+      // A dropped connection must not unmount the page: that would lose the lineup being edited.
+      const last = held.current
+      if (isOffline(e) && last && last.actor === actorId.current && last.data.r.room_id === roomId)
+        return { ...last.data, offline: true }
+      throw e
+    }
   })
+  const actor = q.actor?.id
+  // Room re-read right after a lineup save; it stays in use until polling catches up.
+  const [saved, setSaved] = useState<{ actor?: string; room: Room } | null>(null)
+  const polled = q.data?.r
+  const current =
+    polled && saved && saved.actor === actor && saved.room.room_id === polled.room_id && saved.room.version > polled.version
+      ? saved.room
+      : polled
+  const latest = useRef<Room | undefined>(undefined)
+  const queue = useRef<Promise<unknown>>(Promise.resolve())
+  const [running, setRunning] = useState(0)
+  // Tells the broadcast provider that a step change came from this tab, not from polling.
+  const hostAction = useRef(0)
+  const [enteringGame, setEnteringGame] = useState<string | null>(null)
+  const [streamer, streamerToggle] = useStreamer()
+  const [preparedAfter, setPreparedAfter] = useState(-1)
+  useEffect(() => {
+    actorId.current = actor
+    held.current = q.data ? { actor, data: q.data } : null
+  }, [actor, q.data])
+  useEffect(() => {
+    latest.current = current
+  }, [current])
+  const focusLineup = useCallback(() => {
+    const node = document.getElementById('tournament-lineup')
+    node?.scrollIntoView?.({ block: 'start' })
+    node?.focus({ preventScroll: true })
+  }, [])
   const back = <Link to={'/tournaments/' + slug + '?view=bracket'}>← Sơ đồ thi đấu</Link>
   if (!q.data)
     return (
@@ -248,10 +495,57 @@ export function TournamentRoom() {
         <Loading {...q} />
       </div>
     )
-  const { r, t } = q.data,
+  const { t } = q.data,
+    base = current ?? q.data.r,
+    r = t.state === 'CANCELLED' ? { ...base, can_manage: false } : base,
     m = r.match,
     g = r.active_game
-  const send: Send = (a) => q.run([roomId, r.version, a], (api, id) => api.play(r, a, id))
+  // useData drops a command while another one runs, so autosaves and buttons take turns here.
+  function inTurn<R>(job: () => Promise<R>) {
+    const next = queue.current.then(job)
+    queue.current = next.catch(() => undefined)
+    return next
+  }
+  const send: Send = (a) => {
+    if (a.type !== 'lobby' && a.type !== 'lineup') hostAction.current = Date.now()
+    setRunning((n) => n + 1)
+    return inTurn(() => {
+      const at = latest.current ?? r
+      return q.run([roomId, at.version, a], (api, id) => api.play(at, a, id))
+    }).finally(() => setRunning((n) => n - 1))
+  }
+  const saveLineup = (gameId: string, rows: QuickPickRow[]) =>
+    inTurn(async (): Promise<LineupSaveResult> => {
+      const at = latest.current ?? r
+      const game = at.active_game
+      if (game?.game.id !== gameId) return 'error'
+      const a: Op = {
+        type: 'assign',
+        players: rows.length
+          ? game.roster.players.map(
+              ({ member_id }) => rows.find((x) => x.member_id === member_id) ?? { member_id, hero: null, lane: null },
+            )
+          : [],
+      }
+      let outcome: LineupSaveResult = 'error'
+      await q.run([roomId, at.version, a], async (api, id) => {
+        const stale = await api.play(at, a, id).then(
+          () => false,
+          (e: unknown) => {
+            if (e instanceof Error && e.message === 'STALE_VERSION') return true
+            throw e
+          },
+        )
+        if (!stale) outcome = 'ok'
+        // The next save needs the new version before polling brings it.
+        const fresh = await api.readRoom(roomId).catch(() => null)
+        if (!fresh) return
+        latest.current = fresh
+        setSaved({ actor, room: fresh })
+        if (stale && fresh.active_game?.game.id === gameId) outcome = { conflict: fresh.active_game.game.assignments || [] }
+      })
+      return outcome
+    })
   const name = (s: Side) => teamName(t, s === 'a' ? m.team_a : m.team_b)
   const forfeit = r.can_manage && !m.finalized_at && m.team_a && m.team_b && <Forfeit r={r} t={t} send={send} />
   const stageTeam = (side: Side) => ({
@@ -265,9 +559,19 @@ export function TournamentRoom() {
       name: r.live_roster.find(x => x.account_id === p.account_id)?.display_name ?? 'Tuyển thủ',
     })),
   })
-  return (
+  const source = r.can_manage && BROADCAST_V2_ENABLED ? buildTournamentBroadcastSource(t, r) : null
+  const target = { tournamentId: t.id }
+  const live = g && r.can_read_games
+  const advanced = !streamer && r.can_manage && (source ? <Suspense fallback={null}>
+          <ControlPanelV2 key={t.id} target={target} initialRoomId={r.room_id} mockSource={source}
+            onEditLineup={live ? focusLineup : undefined}/>
+        </Suspense> : <Studio key={r.room_id} input={{room:r.room_id,title:t.name+' · '+m.node_id,bo:m.best_of,
+          game:g?.game.game_no??r.completed_games.length,blue:r.official_score.a,red:r.official_score.b,playing:!!g,
+          winner:g?null:r.completed_games.at(-1)?.game.winner,a:stageTeam('a'),b:stageTeam('b'),cup:t}}/>)
+  const page = (
     <>
-    <fieldset disabled={q.busy||!openingEnabled} className="cup stack tournament-desk">
+    <fieldset disabled={running>0||!openingEnabled} className="cup stack tournament-desk">
+      {q.data.offline&&<p role="status" className="result-notice">Mất kết nối. Đang hiện dữ liệu gần nhất.</p>}
       {!openingEnabled&&r.can_manage&&<p role="status">{pendingContract}</p>}
       <div className="line spread">
         {back}
@@ -291,6 +595,8 @@ export function TournamentRoom() {
         </h2>
         {m.finalized_at
           ? 'Chiến thắng · ' + teamName(t, m.winner_id)
+          : r.phase === 'CLOSED'
+            ? t.state === 'CANCELLED' ? 'Giải đã bị hủy, phòng đã đóng' : 'Phòng đã đóng'
           : r.phase === 'IN_GAME'
             ? 'Đang thi đấu'
             : r.phase === 'BETWEEN_GAMES'
@@ -311,19 +617,24 @@ export function TournamentRoom() {
             ))}
         {t.champion_team_id && <b>🏆 Vô địch · {teamName(t, t.champion_team_id)}</b>}
       </header>
-      {r.can_manage&&<Studio key={r.room_id} input={{room:r.room_id,title:t.name+' · '+m.node_id,bo:m.best_of,
-        game:g?.game.game_no??r.completed_games.length,blue:r.official_score.a,red:r.official_score.b,playing:!!g,
-        winner:g?null:r.completed_games.at(-1)?.game.winner,a:stageTeam('a'),b:stageTeam('b'),cup:t}}/>}
-      <RoomStage title={t.name + ' · BO' + m.best_of}
+      {streamerToggle}
+      <RoomStage presentation={r.can_manage && r.can_read_games ?
+        <Presentation key={r.room_id} room={r.room_id} feed={tournamentFeed(r,stageTeam('a'),stageTeam('b'),
+          m.node_id === t.graph?.final ? t.champion_team_id : null, preparedAfter === r.completed_games.length)}/> : null} title={t.name + ' · BO' + m.best_of}
         phase={matchLabel({ ...m, room_phase: r.phase })} live={r.phase === 'IN_GAME' && !m.finalized_at}
         seriesLabel={`BO${m.best_of}` + (g ? ' · Ván ' + g.game.game_no : '')}
         score={r.official_score.a + ' – ' + r.official_score.b} blue={stageTeam('a')} red={stageTeam('b')} />
-      {!m.finalized_at && r.phase !== 'IN_GAME' && (
+      {!m.finalized_at && !['IN_GAME', 'CLOSED'].includes(r.phase) && (
         <Preparation
           key={JSON.stringify([r.room_id, r.version, r.preparation, r.live_roster.map((p) => p.account_id)])}
           r={r}
           t={t}
           send={send}
+          onEdit={() => {
+            if (preparedAfter === r.completed_games.length) return
+            hostAction.current = Date.now()
+            setPreparedAfter(r.completed_games.length)
+          }}
         />
       )}
       {g && (
@@ -343,7 +654,7 @@ export function TournamentRoom() {
           </div>
         </details>
       )}
-      {g && r.can_read_games && (
+      {!streamer && live && (
         <div key={g.game.id} className="stack match-live">
           <div className="line lobby-tools">
           <h2>Ván {g.game.game_no}</h2>
@@ -371,43 +682,30 @@ export function TournamentRoom() {
             </form>
           )}
           </div>
-          <Snapshot g={g} send={r.can_manage ? send : undefined} />
-          {r.can_manage && (
-            <div className="line match-outcome">
-            {forfeit}
-            <form
-              className="line"
-              onSubmit={(e) => {
-                e.preventDefault()
-                const f = new FormData(e.currentTarget),
-                  winner = f.get('winner') as Side
-                if (confirm('Xác nhận ' + name(winner) + ' thắng ván này?'))
-                  void send({
-                    type: 'result',
-                    game_id: g.game.id,
-                    winner,
-                    match_id: String(f.get('match')).trim() || null,
-                    confirm: true,
-                  })
-              }}
-            >
-              <input name="match" placeholder="Mã trận (nếu có)" aria-label="Mã trận" />
-              <select name="winner" required aria-label="Đội thắng">
-                <option value="">Đội thắng</option>
-                {sides.map((s) => (
-                  <option key={s} value={s}>
-                    {name(s)}
-                  </option>
-                ))}
-              </select>
-              <button className="gold">Xác nhận kết quả</button>
-            </form>
-            </div>
-          )}
         </div>
       )}
+      {!live && advanced && <Advanced>{advanced}</Advanced>}
+    </fieldset>
+    {live && (
+      <LiveGame streamer={streamer} advanced={advanced}
+        key={g.game.id}
+        r={r}
+        t={t}
+        g={g}
+        blocked={running > 0}
+        send={send}
+        saveLineup={saveLineup}
+        forfeit={forfeit}
+        focusLineup={focusLineup}
+        onEntering={(open) => {
+          hostAction.current = Date.now()
+          setEnteringGame(open ? g.game.id : null)
+        }}
+      />
+    )}
+    <fieldset disabled={running>0||!openingEnabled} className="cup stack tournament-desk">
       {!r.can_read_games && <p>Bạn chưa có quyền xem chi tiết các ván đấu.</p>}
-      {(!g || !r.can_read_games) && forfeit}
+      {!live && forfeit}
       {[...r.completed_games, ...r.cancelled_games].map((game) => (
         <details className="plate" key={game.game.id}>
           <summary>
@@ -419,4 +717,19 @@ export function TournamentRoom() {
     </fieldset>
     </>
   )
+  return source ? (
+    <Suspense fallback={<div className="cup"><Loading reload={q.reload} /></div>}>
+      <BroadcastProvider
+        key={t.id}
+        target={target}
+        initialRoomId={r.room_id}
+        mockSource={source}
+        step={roomStep(r, preparedAfter === r.completed_games.length, enteringGame === g?.game.id)}
+        refreshKey={r.room_id + ':' + r.version}
+        hostActionRef={hostAction}
+      >
+        {page}
+      </BroadcastProvider>
+    </Suspense>
+  ) : page
 }

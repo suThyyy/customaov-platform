@@ -1,45 +1,43 @@
 # HANDOFF
 
-Cập nhật: 15/12/2026 · Claude (Opus 5.5)
+Cập nhật: 24/12/2026 · Claude (Opus 5.6)
 
 ## Đang ở đâu
 
-- 15/12: trang `/gioi-thieu` và mock đại chiêu chia đội (A1–A3, Giai đoạn 3D) trên nhánh `feat/about-page`, worktree `C:/Users/DELL/orca/workspaces/base-workspace/about-page`. Chờ Owner cho push và mở PR. Xong PR thì xóa worktree này.
-- Ba luồng Chia đội nhanh, Phòng, Cộng đồng và G1 đã vào `dev` và `main` (PR #25, #26). Worktree `project-tracking` không cần nữa.
-- Backend `customAOV`: worktree `C:/Users/DELL/orca/workspaces/ProjectCustom/sql-test-env`, nhánh `feat/community-rpc` (đã vào `dev`). Tách nhánh mới từ `origin/dev`. Test chạy Postgres local.
-- 11/12: xong V6 (thẻ trang chủ), V1 (bỏ chuyển quyền chủ) và **G1 (làm sạch và chuẩn hóa dữ liệu game)**; test FE 384/384. Owner cho merge toàn bộ nhánh này vào `dev` rồi `main`.
+- **Quick Pick (HUY-88):** vào `dev` qua PR `customaov-platform` #44 (24/12, Owner duyệt), chưa lên `main`. Còn: Huy Hoàng thử OBS Studio cùng HUY-85 và thử với Supabase thật. Trước khi lên `main`: kiểm `broadcast_v2_drafts` vẫn trống. Chi tiết: `QUICK_PICK_TASKS.md`.
+- Màn Super Admin (S1–S6, Giai đoạn 3E) code và kiểm tra xong ở local, **đã apply Supabase (24/12, postflight 221/221), đã merge vào `dev` (FE `customaov-platform` #42, BE `customAOV` #28), cùng OBS v2 (#41, #27)**. Chưa đưa lên `main`.
+  - FE: worktree `C:/Users/DELL/orca/workspaces/base-workspace/super-admin`, nhánh `feat/super-admin`.
+  - BE: worktree `C:/Users/DELL/orca/workspaces/ProjectCustom/super-admin-rpc`, nhánh `feat/super-admin-rpc`. `docs/` của repo này bị `.git/info/exclude` bỏ qua: commit contract bằng `git add -f docs/PLATFORM_ADMIN_CONTRACT.md`.
 
 ## Bước kế tiếp
 
-A3 còn soát Playwright 4 khổ. A4 (đưa đại chiêu vào app thật) chờ Owner duyệt spec `docs/product/ULTIMATE_SPLIT_ANIMATION.md`. Sau đó làm **G2 (ảnh)** → G3 → G4 trong Giai đoạn 3C của `TASKS.md`, rồi mới tới V2 → V3 → V4 → V5. Mỗi lần một task. Đọc đặc tả trước khi code:
+1. Owner bấm thử ở mock: `npx vite --mode mock --port 5175`, đổi "Vai trò kiểm thử" sang Quản trị nền tảng, mở `/platform-admin`.
+2. Đưa `dev` lên `main` khi Owner duyệt. Trước khi bật `VITE_BROADCAST_V2`: apply `_28` (công tắc "Phát sóng OBS" cho v2, nhánh `fix/obs-v2-toggle` ở cả hai repo) khi Owner duyệt.
+3. S7: Owner đã đăng nhập, cài TOTP và sửa được Giao diện; còn thử các màn khác với Supabase thật. Tiêu đề trang chủ đã sửa về "Lập đội chơi" (bản 3). Không sửa, không chạy lại `_24`–`_27`.
+4. Sau đó G2 → G3 → G4 (`GAME_DATA.md`), rồi V2 → V3 (`EVENT_PROPOSAL_FLOW.md`). A4 chờ Owner duyệt `docs/product/ULTIMATE_SPLIT_ANIMATION.md`.
 
-- `GAME_DATA.md`: dữ liệu game và Bách khoa (G1–G7). D1–D4 đã chốt. Cách dùng file JSON: `GAME_DATA_HDSD.md`.
-- `EVENT_PROPOSAL_FLOW.md`: đề xuất kèo (V2–V3).
-- `PLATFORM_ADMIN_FLOW.md`: cấp quyền Admin (V4–V5).
-
-G2: `game-data/images.json` đã có sẵn đường dẫn ảnh và link gốc, chỉ việc tải và đổi sang WebP. G3: nạp `src/game-data` qua `React.lazy`, không import tĩnh (App không tách gói).
-
-Trước V2: Owner thử Phòng và Cộng đồng trên web thật. Repo `customAOV` chưa merge `dev` → `main`. **Supabase đã có `_10`–`_13` (11/12): không sửa các file đó nữa, V2 viết migration mới** (khác với mục 6 của `EVENT_PROPOSAL_FLOW.md`).
+G2: `game-data/images.json` đã có link ảnh gốc. G3: nạp `src/game-data` qua `React.lazy`. V2 viết migration mới, không sửa file đã apply.
 
 ## Còn dở
 
-- Supabase đã apply `_10`–`_13`, web mode Supabase dùng Cộng đồng thật. R7, C6 chờ Owner bấm thử; chưa ai thử luồng đăng nhập trên Supabase thật.
-- Supabase có dữ liệu mẫu (id `5eed0000-`), chi tiết ở đầu `WORKLOG.md`.
-- Mức chia đội và trạng thái đã xác nhận cấu hình của Phòng đang lưu ở trình duyệt.
-- Chưa có màn sửa rank/đường trong cộng đồng; CRE-13 chưa làm.
-- Dữ liệu game thiếu vài mục của bản 29/09/2026 (`Việc phát sinh` trong `TASKS.md`). Trang xem dữ liệu cho Owner: https://claude.ai/artifact/Md5b5Wg9Hi8ZY9WM8idtSq.
-- Chưa bàn với Huy Hoàng về nhánh `feat/community_mock_UI`. Owner chưa thử `ngame1137://` trên điện thoại.
+- R7, C6 chờ Owner bấm thử.
+- Supabase có dữ liệu mẫu (id `5eed0000-`), chi tiết ở `WORKLOG.md`.
+- Bốn kịch bản e2e cũ hỏng từ trước và các việc nhỏ khác: "Việc phát sinh" trong `TASKS.md`.
+- Owner chưa thử `ngame1137://` trên điện thoại.
 
 ## Quyết định còn hiệu lực
 
-- Vai trò (Owner và Huy Hoàng, 11/12): Super Admin quản lý hệ thống; Admin do Super Admin cấp, tạo phòng, cộng đồng, giải đấu; User đăng ký, đăng nhập, tham gia, **đề xuất kèo**. Bỏ chuyển quyền chủ cộng đồng.
-- Spec là mock `docs/flow-mock/`; chỗ nào khác các file đặc tả trên thì theo đặc tả. Dùng ảnh và nội dung game, ảnh để trong repo. Chữ theo `COPY-STANDARD.md`. Giữ màu, font hiện có.
-- Cộng đồng theo `COMMUNITY_SCOPE.md`. Phòng dùng `splitTeams5v5`, Chia đội nhanh dùng `splitOptimal5v5`. Match ID không bắt buộc.
+- Vai nền tảng giữ ba: Super Admin, Admin, User. Chỉ Admin tạo phòng, cộng đồng, giải; User đề xuất kèo. Super Admin can thiệp được mọi cộng đồng; chỉ cấp trong database.
+- Trong cộng đồng sẽ gọi là Trưởng và Phó cộng đồng; Owner bảo chưa đổi chữ ở web.
+- Khóa cộng đồng không dừng giải đã tạo. Bảo trì vẫn cho ghi kết quả ván đang đấu.
+- Spec là mock `docs/flow-mock/`, chỗ khác thì theo file đặc tả. Chữ theo `COPY-STANDARD.md`. Phòng dùng `splitTeams5v5`, Chia đội nhanh dùng `splitOptimal5v5`.
 - Không apply Supabase, không push, không merge `dev`/`main` khi chưa được Owner duyệt. Migration đã apply giữ nguyên byte.
 
 ## Lưu ý
 
+- Migration nào tạo bảng mới phải kết thúc bằng `select public.install_platform_write_guards();`.
 - Root checkout `D:\CustomAOV\base-workspace` luôn ở `main`. Không dùng `D:\ProjectCustom`, không dùng PostgreSQL 18 cài sẵn; đặt `HUY31_PG_BIN` như mục Stack trong `TASKS.md`.
-- Chạy thử: `npm.cmd run dev:mock`, cổng 5174. Server đang mở ở cổng này là của worktree `quick-team-flow` (code cũ): hỏi Owner rồi mới tắt, hoặc chạy code mới bằng `npx vite --mode mock --port 5175`. Ô "Vai trò kiểm thử" đổi vai nền tảng; ô "Xem với tư cách" ở trang Cộng đồng đổi vai cộng đồng.
-- `npm.cmd run build` không đặt `VITE_DATA_SOURCE` chỉ ra trang báo thiếu cấu hình; kiểm tra bundle thật bằng `npx vite build --mode mock`.
-- Không xóa các nhánh chưa push khác khi chưa hỏi.
+- Supabase MCP (chỉ đọc) từng cài nhưng 24/12 không còn trong cấu hình: chạy `claude mcp get supabase` trước, thiếu thì cài lại.
+- Máy thiếu Chromium của Playwright: `e2e-*` nào gọi `chromium.launch()` trống thì chạy bằng Chrome (`channel: 'chrome'`).
+- Cổng 5174 là server của Owner, không tắt. Build kiểm tra bằng `npx vite build --mode mock`.
+- Không xóa nhánh chưa push khi chưa hỏi.

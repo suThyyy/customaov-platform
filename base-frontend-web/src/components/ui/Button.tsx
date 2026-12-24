@@ -12,7 +12,7 @@ const base =
 
 const variants: Record<ButtonVariant, string> = {
   primary:
-    'bg-gold-gradient text-gold-ink shadow-[var(--shadow-gold)] hover:brightness-110 hover:shadow-[0_10px_28px_-10px_rgb(242_180_99/0.75)]',
+    'bg-gold-gradient text-gold-ink shadow-[var(--shadow-gold)] hover:brightness-110 hover:shadow-[0_10px_28px_-10px_color-mix(in_srgb,var(--color-gold)_75%,transparent)]',
   outline:
     'border border-line-strong bg-white/[0.03] text-fg hover:border-white/30 hover:bg-white/[0.07]',
   secondary: 'bg-surface-3 text-fg hover:bg-surface-4',

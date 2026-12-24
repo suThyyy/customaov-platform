@@ -2,6 +2,48 @@
 
 Mục mới thêm lên đầu.
 
+## 24/12/2026 · Claude + worker Opus 5.6, Neon · Quick Pick QP2–QP6
+
+- Khai tướng và đường ngay trong phòng thường và phòng giải, tự lưu; OBS đọc thẳng từ phòng, có `Phát đội hình`, `Xem đội hình`, `Hiện game`, tự đổi cảnh theo thao tác của chủ phòng. Nhánh `feat/quick-pick`, PR #44 vào `dev`.
+- Script mới `e2e-quick-pick.mjs`, `e2e-quick-pick-cup.mjs`; cập nhật `e2e-obs-v2.mjs`, `e2e-room-flow.mjs`.
+- Kiểm tra (Mock, Edge): typecheck PASS; lint 0 lỗi, 2 warning cũ; vitest 843 PASS; build mock và supabase (cấu hình giả) PASS; `e2e-quick-pick` 6/6, `e2e-quick-pick-cup` 7/7, `e2e-obs-v2` 8/8, `e2e-room-flow` PASS. Chưa thử Supabase thật, OBS Studio.
+
+## 24/12/2026 · Claude (Opus 5.6) · Công tắc "Phát sóng OBS" cho OBS v2
+
+- BE, nhánh `fix/obs-v2-toggle`: `_28` dùng hai trigger. Tắt công tắc thì ẩn ngay mọi kênh đang phát; phát mới báo `FEATURE_OFF`; Ẩn, Tắt link, Kết thúc vẫn dùng được. Bật lại không tự hiện cảnh cũ. Có preflight, postflight. Chưa apply Supabase.
+- FE, nhánh `fix/obs-v2-toggle`: khóa nút Phát kèm lý do, mock chạy giống database, sửa chữ mô tả ở Cài đặt.
+- Kiểm tra: BE `npm test` 47, `test:broadcast-v2`, `test:platform-admin` 506, `test:release-24-26` 18 PASS; hai bộ test nạp đủ `_24`–`_28`. FE typecheck PASS, lint 0 lỗi, 2 warning cũ, vitest 739 PASS, `e2e-obs-v2` 8/8, `e2e-super-admin` PASS (mock).
+
+## 24/12/2026 · Claude (Opus 5.6) · S7 Merge vào `dev`, sửa tiêu đề trang chủ
+
+- Owner duyệt merge vào `dev`: BE `customAOV` #28, #27; FE `customaov-platform` #41, #42. Chỗ trùng ở `src/main.tsx`: giữ cả `startAppConfig()` lẫn route `/overlay`. Chưa đưa lên `main`.
+- Theo yêu cầu của Owner, sửa tiêu đề trang chủ trên Supabase thật về "Lập đội chơi" bằng `commit_app_config` chạy qua database (bản 3, nhật ký đứng tên người đã áp dụng bản 2, lý do ghi rõ). Đọc lại đúng, các mục khác không đổi.
+- Kiểm tra bản gộp: typecheck PASS; lint 0 lỗi, 2 warning cũ; vitest 738 PASS; mock: `e2e-super-admin`, `e2e-roles`, `e2e-invite`, `e2e-obs-v2` (8/8) PASS.
+
+## 24/12/2026 · Claude (Opus 5.6) · S7 Mở PR Super Admin
+
+- Mở PR vào `dev`: FE `customaov-platform` #42, BE `customAOV` #28. Chưa merge.
+- Kiểm tra lại: typecheck PASS; lint 0 lỗi, 2 warning cũ; vitest 632 PASS; build mock PASS; `e2e-super-admin`, `e2e-roles`, `e2e-auth`, `e2e-invite` PASS (mock, Chrome cài sẵn). BE: `npm test` 47, `test:platform-admin` 506, `test:release-24-26` 18 PASS.
+- Thử gộp với OBS v2: FE trùng `src/main.tsx`; BE gộp sạch. Bản `_27` lúc thử thiếu guard ghi; nhánh OBS đã thêm (`8cd8a6f`) trước khi apply.
+- Đọc cấu hình thật bằng khóa công khai: tiêu đề trang chủ vẫn là chữ thử (bản 2). Các màn khác chưa thử trên Supabase thật.
+
+## 24/12/2026 · Claude (Opus 5.6) · S7 Apply Supabase `_24`–`_26`
+
+- Backend: `db/verification/release_24_26_preflight.sql`, `release_24_26_postflight.sql`, `tests/release-24-26.postgres.mjs`, hướng dẫn `docs/RELEASE_24_26.md`. Test local PASS (18 lượt, 61 dòng preflight, 221 dòng postflight); `test:platform-admin` 506 và `npm test` 47 PASS.
+- Supabase thật, chỉ đọc bằng khóa công khai: đã có `_14`–`_23`, chưa có `_24`–`_26`. Web nhánh `feat/super-admin` chạy với database này ở vai khách: trang công khai hiện đúng ở 390 và 1440, `/platform-admin` đưa về đăng nhập; console chỉ có lỗi 404 của hai RPC chưa apply.
+- Apply theo yêu cầu của Owner qua SQL Editor: preflight READY 61/61, postflight DONE 221/221, số liệu cũ không đổi. Cài Supabase MCP chỉ đọc cho dự án.
+- Có một chủ phòng đang mở 8 phòng, trên giới hạn mặc định 5: phòng cũ giữ nguyên, không mở thêm được cho tới khi đóng bớt hoặc nâng giới hạn ở Cài đặt.
+- Owner đăng nhập, cài TOTP (`aal2`) và đổi tiêu đề trang chủ trên Supabase thật: database lên bản 2, nhật ký đúng, bản chạy ở máy hiện chữ mới không cần build. Các màn khác chưa thử trên dữ liệu thật.
+
+## 22/12/2026 · Claude (Opus 5.6) · S1–S6 Màn Super Admin
+
+- Backend `customAOV`, nhánh `feat/super-admin-rpc`: `_24` tài khoản, quyền, nhật ký, bảo trì; `_25` cấu hình có phiên bản; `_26` kiểm duyệt, thông báo. Mọi lệnh quản trị đòi Super Admin và xác thực hai bước (`aal2`); khóa tài khoản, bảo trì, công tắc chặn bằng trigger nên áp dụng cho mọi đường ghi. Contract: `docs/PLATFORM_ADMIN_CONTRACT.md`. Chưa apply Supabase.
+- Frontend, nhánh `feat/super-admin`: 8 màn ở `/platform-admin`, trang nhận quyền, nút chuông thật, thanh thông báo và bảo trì, ẩn tính năng khi tắt công tắc. Màu viết cứng chuyển sang token để đổi bộ màu ăn toàn web.
+- Database chưa có RPC mới hoặc mất mạng thì web dùng cấu hình mặc định trong code, trang công khai vẫn chạy.
+- Kiểm tra FE: typecheck PASS; lint 0 lỗi, 2 warning cũ; vitest 64 file, 632 test PASS; build mode mock và supabase PASS. Trình duyệt (mock): `e2e-super-admin` (mới, 21 màn × 390/768/1280/1440), `e2e-roles`, `e2e-auth`, `e2e-invite` PASS. Bốn kịch bản e2e khác FAIL giống hệt ở `origin/dev`, ghi ở Việc phát sinh.
+- Kiểm tra BE trên Postgres local: `test:platform-admin` (506), `npm test`, `test:room-flow`, `test:community`, `test:room-discovery`, `test:release-10-12`, `test:foundation`, `test:admin-correction`, `test:room-modes`, `test:audit`, `test:concurrency`, `test:phase3` PASS.
+- Chưa kiểm: đăng nhập và TOTP trên Supabase thật.
+
 ## 15/12/2026 · Claude (Opus 5.5) + Codex + Antigravity · A1–A3 Trang giới thiệu và đại chiêu
 
 - Codex (A1): spec `docs/product/ULTIMATE_SPLIT_ANIMATION.md`, `src/components/domain/ultimate-split/` (Thần trận · Ilumia, Triệu hồi hắc ám · Evita; `splitOptimal5v5` seed cố định; Bỏ qua, autoplay, giảm chuyển động), khối CSS `ULTIMATE SPLIT (demo)` cuối `index.css`, `scripts/record-ultimate-gif.mjs`, 2 GIF 720px ~185KB.

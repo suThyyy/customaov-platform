@@ -5,6 +5,20 @@
     <link rel="icon" type="image/svg+xml" href="/src/brand/customaov.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Đấu Trường Lập Đội · customAOV</title>
+    <script>
+      if (location.pathname === '/overlay') {
+        document.documentElement.dataset.obsOverlay = '1';
+      }
+    </script>
+    <style>
+      html[data-obs-overlay="1"],
+      html[data-obs-overlay="1"] body,
+      html[data-obs-overlay="1"] #root {
+        background: transparent !important;
+        margin: 0;
+        overflow: hidden;
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>

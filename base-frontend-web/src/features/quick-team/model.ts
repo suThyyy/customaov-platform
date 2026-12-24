@@ -1,15 +1,8 @@
-import { DEFAULT_TIER_SCORES, splitOptimal5v5, type RandomSource, type TeamSplitMode } from '@customaov/team-core'
+import { splitOptimal5v5, type RandomSource, type TeamSplitMode } from '@customaov/team-core'
+import { rankScore, tierScore } from '../../platform/store'
+import { RANK_CATALOG } from './ranks'
 
-// Exact default RANK_CATALOG from the reference script.js; these are declared weights, not MMR.
-export const RANK_CATALOG = [
-  ['dong-iii', 'Đồng III', 1], ['dong-ii', 'Đồng II', 2], ['dong-i', 'Đồng I', 3],
-  ['bac-iii', 'Bạc III', 4], ['bac-ii', 'Bạc II', 5], ['bac-i', 'Bạc I', 6],
-  ['vang-iv', 'Vàng IV', 7], ['vang-iii', 'Vàng III', 8], ['vang-ii', 'Vàng II', 9], ['vang-i', 'Vàng I', 10],
-  ['bach-kim-v', 'Bạch Kim V', 11], ['bach-kim-iv', 'Bạch Kim IV', 12], ['bach-kim-iii', 'Bạch Kim III', 13], ['bach-kim-ii', 'Bạch Kim II', 14], ['bach-kim-i', 'Bạch Kim I', 15],
-  ['kim-cuong-v', 'Kim Cương V', 16], ['kim-cuong-iv', 'Kim Cương IV', 17], ['kim-cuong-iii', 'Kim Cương III', 18], ['kim-cuong-ii', 'Kim Cương II', 19], ['kim-cuong-i', 'Kim Cương I', 20],
-  ['tinh-anh-v', 'Tinh Anh V', 21], ['tinh-anh-iv', 'Tinh Anh IV', 22], ['tinh-anh-iii', 'Tinh Anh III', 23], ['tinh-anh-ii', 'Tinh Anh II', 24], ['tinh-anh-i', 'Tinh Anh I', 25],
-  ['cao-thu', 'Cao Thủ', 28], ['dai-cao-thu-iv', 'Đại Cao Thủ IV', 30], ['dai-cao-thu-iii', 'Đại Cao Thủ III', 32], ['dai-cao-thu-ii', 'Đại Cao Thủ II', 34], ['dai-cao-thu-i', 'Đại Cao Thủ I', 36], ['chien-tuong', 'Chiến Tướng', 40], ['chien-than', 'Chiến Thần', 45],
-] as const
+export { RANK_CATALOG }
 
 export const TIER_META = [
   { key: '1', label: 'Tier 1', desc: 'Mạnh nhất · gánh đội' },
@@ -50,7 +43,7 @@ export function rankDisplayLabel(value: string | number | null | undefined): str
 export const rankGroupOf = (id: string) => RANK_GROUPS.find(g => !g.single && g.items.some(([rank]) => rank === id))?.key ?? ''
 
 export function hasLevel(player: QuickPlayer, mode: TeamSplitMode): boolean {
-  if (mode === 'tier') return Object.prototype.hasOwnProperty.call(DEFAULT_TIER_SCORES, player.tier) && ['1', '2', '3', '4', '5'].includes(player.tier)
+  if (mode === 'tier') return tierScore(player.tier) !== null
   if (mode === 'rank') return RANK_CATALOG.some(r => r[0] === player.rank)
   return true
 }
@@ -93,7 +86,7 @@ export function nextMissing(players: QuickPlayer[], after: number, mode: 'tier' 
 }
 
 export function score(p: QuickPlayer, mode: TeamSplitMode): number {
-  return mode === 'tier' ? Number(DEFAULT_TIER_SCORES[p.tier]) : mode === 'rank' ? RANK_CATALOG.find(r => r[0] === p.rank)?.[2] ?? 0 : 0
+  return (mode === 'tier' ? tierScore(p.tier) : mode === 'rank' ? rankScore(p.rank) : null) ?? 0
 }
 
 /** Splits 5v5 with the smallest possible score gap; avoids repeating `previousTeamA` when possible. */

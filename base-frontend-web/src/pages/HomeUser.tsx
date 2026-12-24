@@ -32,6 +32,7 @@ import { Today } from '../components/domain/Today'
 import { useCommunityActor } from '../components/domain/community/useCommunity'
 import { ActivityList } from './Activities'
 import { SampleDataBadge } from '../components/ui/SampleDataBadge'
+import { useAppConfig } from '../platform/store'
 
 /** "Hoạt động gần đây": 5 mục mới nhất; xem đủ ở /activities */
 const RECENT_ACTIVITIES = { page: 1, pageSize: 5 }
@@ -64,6 +65,7 @@ export function Lobby({ roomsOnly = false }: { roomsOnly?: boolean }) {
   const navigate = useNavigate()
   const { notify } = useToast()
   const { user, canOrganize } = useAuth()
+  const canCreateRoom = useAppConfig().settings.room && canOrganize
   const isApi = roomsAdapter.persistsWrites
   const userId = isApi ? user?.username : currentUser.id
   const displayName = isApi ? (user?.displayName ?? '') : currentUser.name
@@ -106,20 +108,20 @@ export function Lobby({ roomsOnly = false }: { roomsOnly?: boolean }) {
       void join(room)
     },
     onWatch: openRoom,
-    onCreate: canOrganize ? () => navigate('/rooms/new') : undefined,
+    onCreate: canCreateRoom ? () => navigate('/rooms/new') : undefined,
   }
 
   return (
     <>
       {roomsOnly ? <PageHeader art="rooms" title="Tìm phòng đấu"
         description="Tìm phòng đang mở hoặc quay lại phòng bạn đã tham gia."
-        actions={canOrganize && <ButtonLink to="/rooms/new">Tạo phòng</ButtonLink>}
+        actions={canCreateRoom && <ButtonLink to="/rooms/new">Tạo phòng</ButtonLink>}
       /> : <PageHeader art="landing"
         eyebrow={`Chào ${displayName} · Sảnh custom`}
         title="Lập đội xuất trận"
         description="Vào phòng, chia đội và theo dõi các giải đấu cộng đồng."
         actions={
-          <>{canOrganize && <ButtonLink to="/rooms/new">Tạo phòng</ButtonLink>}
+          <>{canCreateRoom && <ButtonLink to="/rooms/new">Tạo phòng</ButtonLink>}
           <ButtonLink to="/quick-team" variant="gold-outline">Chia đội ngay</ButtonLink></>
         }
       />}
@@ -144,7 +146,7 @@ export function Lobby({ roomsOnly = false }: { roomsOnly?: boolean }) {
           className="flex min-w-0 flex-col gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1"
           aria-label="Thông tin của bạn"
         >
-          <MyRoomsCard rooms={myRooms} userId={isApi ? user?.id : actor?.id} status={roomLoad.status} onRetry={roomLoad.retry} canOrganize={canOrganize} />
+          <MyRoomsCard rooms={myRooms} userId={isApi ? user?.id : actor?.id} status={roomLoad.status} onRetry={roomLoad.retry} canOrganize={canCreateRoom} />
 
           {!roomsOnly && <>
           <Tournaments featured />
@@ -152,7 +154,7 @@ export function Lobby({ roomsOnly = false }: { roomsOnly?: boolean }) {
           <Card className="p-4">
             <SectionTitle size="sm" icon={<Zap size={20} />} title="Công cụ nhanh" />
             <ul className="mt-2 flex flex-col">
-              {[...QUICK_TOOLS.filter(t => canOrganize || !t.to.startsWith('/rooms/')), canOrganize ? ORGANIZE_TOURNAMENTS : JOIN_TOURNAMENTS].map((t, i) => (
+              {[...QUICK_TOOLS.filter(t => canCreateRoom ||!t.to.startsWith('/rooms/')), canOrganize ? ORGANIZE_TOURNAMENTS : JOIN_TOURNAMENTS].map((t, i) => (
                 <li key={t.title} className={cn(i > 0 && 'border-t border-line')}>
                   <Link
                     to={t.to}

@@ -1,0 +1,69 @@
+.room-desk:has(.v3-top){grid-template-columns:minmax(0,1fr);gap:.5rem}
+.room-desk>.v3-top,.v3-strip,.v3-faces,.v3-bench li{display:flex;align-items:center;gap:.75rem;min-width:0}
+.v3-top{flex-wrap:wrap;justify-content:space-between}
+.v3-top h1{font:800 1.25rem var(--font-display);overflow-wrap:anywhere}
+.v3-top small,.v3-bench small{color:var(--color-fg-muted)}
+.v3-top ol li span+span>span+span{display:none}
+:is(.room-desk,.tournament-desk) .arena-preview{margin:0;padding:.5rem;display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:.5rem}
+:is(.room-desk,.tournament-desk) .arena-preview .arena-duel{align-items:center}
+:is(.room-desk,.tournament-desk) .arena-preview .arena-center{padding:0;gap:0}
+:is(.room-desk,.tournament-desk) .arena-preview .arena-center b{font-size:2rem}
+:is(.room-desk,.tournament-desk) .arena-preview .arena-identity{min-height:0}
+:is(.room-desk,.tournament-desk) .arena-preview .arena-mark{width:clamp(2rem,5vw,4rem);max-height:4rem;object-fit:contain}
+:is(.room-desk,.tournament-desk) .arena-preview .arena-identity strong{font-size:clamp(1rem,2vw,1.5rem)}
+.arena-preview .v3-launch{display:grid;justify-items:center;gap:.25rem;text-align:center;margin-top:.32rem}
+:is(.room-desk,.tournament-desk) .arena-preview .arena-duel:has(.v3-launch){grid-template-columns:minmax(0,1fr) clamp(9rem,20%,15rem) minmax(0,1fr)}
+:is(.room-desk,.tournament-desk) .arena-preview .arena-duel .arena-center{display:flex;flex-direction:column;padding:0;justify-content:center}
+:is(.room-desk,.tournament-desk) .arena-preview .arena-center .v3-launch button{border:1px solid #f7c97485;background:#121e30;color:#ffdc95;gap:.45rem;font:700 .875rem var(--font-sans);border-radius:var(--radius-btn)}
+:is(.room-desk,.tournament-desk) .arena-preview .arena-center .v3-launch button:hover{background:#f7c974;color:#101b2b}
+@media(max-width:720px){
+ :is(.room-desk,.tournament-desk) .arena-preview .arena-duel .arena-identity{flex-direction:column;justify-content:center;text-align:center}
+}
+[data-tq] .arena-preview .v3-launch button,.arena-preview .v3-launch button{position:static;transform:none;min-height:2.75rem;width:auto;padding-inline:.75rem;white-space:nowrap}
+.v3-launch a{color:var(--color-gold);text-decoration:underline}
+.v3-bench{border:1px solid var(--color-line);border-radius:var(--radius-card);padding:.75rem;background:var(--color-surface);min-width:0}
+.v3-bench h2{font-weight:700}
+.v3-bench button,.v3-bench summary,.room-desk summary{cursor:pointer;min-height:2.75rem;align-content:center;font-weight:600}
+.v3-bench summary,.v3-strip>button{color:var(--color-gold)}
+.v3-add[open]{order:4;flex-basis:100%}
+.v3-add>div{display:grid;gap:.75rem}
+.v3-strip{flex-wrap:wrap}
+.v3-faces{overflow:hidden;gap:.25rem}
+.v3-faces button{width:5rem;display:grid;justify-items:center;gap:.25rem;flex:none;font-size:.875rem}
+.v3-faces button:last-child{flex-shrink:1;min-width:0}
+.v3-faces button>span:last-child{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v3-faces button:first-child,.v3-bench li[value="1"]{color:var(--color-gold)}
+.v3-bench ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.5rem}
+.v3-bench li{padding:.5rem;background:var(--color-surface-2);border-radius:var(--radius-btn);overflow-wrap:anywhere;font-size:.875rem;gap:.5rem}
+.v3-bench li button{min-width:2.75rem}
+.v3-bench input[type=search]{padding:.75rem;background:var(--color-bg);border:1px solid var(--color-line-strong);border-radius:var(--radius-btn);margin-bottom:.5rem;max-width:100%}
+.room-desk [aria-label="Đang đấu"]{padding:.5rem}
+.room-desk [aria-label="Hành động chính"]{position:static;padding:.5rem}
+.qp[data-collapsed=true] .qp-board{grid-template-columns:repeat(2,minmax(0,1fr))}
+.qp[data-collapsed=true] .qp-team{display:flex;flex-direction:column;min-width:0}
+.qp[data-collapsed=true] .qp-team-list{gap:.25rem}
+.qp[data-collapsed=true] .qp-card{min-height:3.5rem;height:auto}
+.qp[data-collapsed=true] .qp-card-desc{padding-block:0}
+.room-desk .qp-footer{padding:.5rem;gap:.5rem}
+.room-desk .qp-footer [aria-label="Hành động chính"]{padding:0;background:none;box-shadow:none;border:0;gap:.5rem}
+.room-desk .qp-footer [aria-label="Hành động chính"] p:empty{display:none}
+.room-desk .qp-footer .qp-status{flex:0 1 auto}
+.room-desk .qp[data-collapsed=true] .qp-card{padding-block:.25rem}
+.room-desk .qp-footer .qp-actions{flex-wrap:wrap;min-width:0}
+.room-desk .qp-footer .qp-actions button{white-space:normal}
+.room-desk .qp-footer details[open]{display:flex;align-items:center;gap:.5rem}
+@media(min-width:960px){
+ .v3-top ol{max-width:56%}
+}
+@media(max-width:720px){
+ .v3-top ol{width:100%;order:3;gap:.25rem}
+ .v3-top ol li>span:first-child,.v3-top ol li span+span>span+span{display:none}
+ .v3-strip{gap:.5rem}
+ .v3-strip>div{order:3;flex-basis:100%}
+ .v3-strip h2{margin-right:auto}
+ .v3-bench ol{grid-template-columns:minmax(0,1fr)}
+ .room-desk [aria-label="Hành động chính"]{position:static}
+ .qp[data-collapsed=true] .qp-board{grid-template-columns:minmax(0,1fr)}
+ :is(.room-desk,.tournament-desk) .arena-preview .arena-identity{flex-direction:column;gap:.25rem;text-align:center}
+ :is(.room-desk,.tournament-desk) .arena-preview .arena-duel{grid-template-columns:1fr 32% 1fr}
+}

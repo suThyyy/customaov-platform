@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowRight, Settings } from 'lucide-react'
 import { COMMUNITY_LIMITS, type CommunityAction, type CommunityActor, type CommunitySettings, type CommunitySnapshot } from '../../../api/communityTypes'
@@ -9,7 +9,9 @@ import { Modal } from '../../ui/Modal'
 import { Badge } from '../../ui/primitives'
 import { Tabs } from '../../ui/Tabs'
 import { CommunityNotice, field, JoinModeField, Monogram, panel } from './CommunityList'
-import { FeedTab } from './FeedTab'
+import { readCommunityLock } from '../../../api/platformPublic'
+import { FeedTab, ReportDialog } from './FeedTab'
+import { useSendReport } from './useSendReport'
 import { MembersTab, RankingTab } from './MembersTab'
 import { ScheduleTab } from './ScheduleTab'
 import { FORMAT_LABEL, formatWhen, isManagerRole, JOIN_MODE_LABEL, nameOf, pendingTasks, ROLE_LABEL } from './communityUi'
@@ -32,9 +34,10 @@ export function CommunityDetail({ actor, id }: { actor: CommunityActor | null; i
   const [params, setParams] = useSearchParams()
   const [leaving, setLeaving] = useState(false), [inbox, setInbox] = useState(false)
   const navigate = useNavigate()
+  const lock = useCommunityLock(id, snap?.version)
   if (error) return <div role="alert" className={cn(panel, 'mt-6 space-y-3')}><p>{error}</p><div className="flex gap-2"><Button variant="outline" onClick={() => void reload()}>Thử lại</Button><ButtonLink to="/communities" variant="ghost">Về danh sách</ButtonLink></div></div>
   if (!snap) return <p role="status" className="mt-6 text-fg-muted">Đang tải cộng đồng…</p>
-  if (!snap.my_role) return <Visitor snap={snap} actor={actor} run={run} busy={busy} />
+  if (!snap.my_role) return <Visitor snap={snap} actor={actor} run={run} busy={busy} lock={lock} />
   const manager = isManagerRole(snap.my_role), tasks = manager ? pendingTasks(snap) : 0
   const tabParam = params.get('tab')
   if (tabParam === 'settings' && manager) return <>
@@ -54,6 +57,7 @@ export function CommunityDetail({ actor, id }: { actor: CommunityActor | null; i
       </>}
     />
     <CommunityNotice actor={actor} />
+    <LockNotice reason={lock} />
     <Crumbs name={snap.name} />
     {snap.open_room_id && tab !== 'schedule' && <Link to={`/rooms/${snap.open_room_id}`} className="flex items-center justify-between gap-2 rounded-card border border-success/40 bg-success-bg p-4 text-success">
       <span className="flex items-center gap-2"><span aria-hidden className="size-2 rounded-full bg-success" />Phòng kèo đang mở</span><span className="flex items-center gap-1 font-semibold">Vào phòng<ArrowRight size={16} aria-hidden /></span></Link>}
@@ -67,7 +71,7 @@ export function CommunityDetail({ actor, id }: { actor: CommunityActor | null; i
         {tab === 'members' && <MembersTab snap={snap} actor={actor} run={run} busy={busy} onLeave={() => setLeaving(true)} />}
         {tab === 'feed' && <FeedTab snap={snap} actor={actor} run={run} busy={busy} />}
       </div>
-      <aside aria-label="Giới thiệu và nội quy" className="min-w-0 space-y-4"><About snap={snap} /></aside>
+      <aside aria-label="Giới thiệu và nội quy" className="min-w-0 space-y-4"><About snap={snap} /><ReportCommunity snap={snap} actor={actor} /></aside>
     </div>
     <Modal open={leaving} onClose={() => setLeaving(false)} title="Rời cộng đồng?">
       <p className="text-fg-muted">Bạn sẽ không thấy lịch kèo, bảng tin và xếp hạng của {snap.name}. Đăng ký kèo của bạn cũng bị hủy.</p>
@@ -76,6 +80,29 @@ export function CommunityDetail({ actor, id }: { actor: CommunityActor | null; i
     </Modal>
     {inbox && <Inbox snap={snap} run={run} busy={busy} onClose={() => setInbox(false)} />}
   </div>
+}
+
+/** Reason shown to everyone while Super Admin keeps the community locked. A failed read shows nothing; the server still refuses. */
+function useCommunityLock(id: string, version?: number): string | null {
+  const [lock, setLock] = useState<{ id: string; reason: string | null }>({ id, reason: null })
+  useEffect(() => {
+    if (version === undefined) return
+    let active = true
+    readCommunityLock(id).then(reason => { if (active) setLock({ id, reason }) }, () => undefined)
+    return () => { active = false }
+  }, [id, version])
+  return lock.id === id ? lock.reason : null
+}
+function LockNotice({ reason }: { reason: string | null }) {
+  if (!reason) return null
+  return <p role="status" className="rounded-card border border-danger/40 bg-danger-bg p-4 text-sm break-words text-danger"><strong>Cộng đồng này đang bị khóa.</strong> Thành viên chỉ xem được. Lý do: {reason}</p>
+}
+function ReportCommunity({ snap, actor }: { snap: CommunitySnapshot; actor: CommunityActor | null }) {
+  const [open, setOpen] = useState(false), report = useSendReport()
+  if (!actor || snap.owner_id === actor.id) return null
+  return <><Button size="sm" variant="ghost" onClick={() => setOpen(true)}>Báo cáo cộng đồng</Button>
+    {open && <ReportDialog title="Báo cáo cộng đồng" hint="Super Admin của CustomAOV sẽ xem báo cáo của bạn." busy={report.busy} onClose={() => setOpen(false)}
+      onSend={async reason => { if (await report.send('community', snap.id, reason)) setOpen(false) }} />}</>
 }
 
 function About({ snap, meta = true }: { snap: CommunitySnapshot; meta?: boolean }) {
@@ -95,7 +122,7 @@ function Welcome({ onTab, onDismiss }: { onTab: (t: Tab) => void; onDismiss: () 
   </section>
 }
 
-function Visitor({ snap, actor, run, busy }: { snap: CommunitySnapshot; actor: CommunityActor | null; run: Run; busy: boolean }) {
+function Visitor({ snap, actor, run, busy, lock }: { snap: CommunitySnapshot; actor: CommunityActor | null; run: Run; busy: boolean; lock: string | null }) {
   const next = snap.events[0]
   const action = !actor ? <><ButtonLink to={loginHref('login', `/communities/${snap.id}`)}>Đăng nhập để tham gia</ButtonLink><span className="text-sm text-fg-muted">Đăng nhập để gửi yêu cầu hoặc tham gia cộng đồng này.</span></>
     : snap.my_invite_id ? <><Button disabled={busy} onClick={() => void run({ type: 'respond_invite', invite_id: snap.my_invite_id!, accept: true }, `Đã tham gia ${snap.name}.`)}>Chấp nhận lời mời</Button>
@@ -109,6 +136,7 @@ function Visitor({ snap, actor, run, busy }: { snap: CommunitySnapshot; actor: C
       description={`Chủ cộng đồng: ${snap.owner_name} · ${snap.member_count} thành viên`}
       meta={<div><Badge>{JOIN_MODE_LABEL[snap.join_mode]}</Badge></div>} />
     <CommunityNotice actor={actor} />
+    <LockNotice reason={lock} />
     <Crumbs name={snap.name} />
     <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
       <section className={cn(panel, 'space-y-4')}>
@@ -116,9 +144,9 @@ function Visitor({ snap, actor, run, busy }: { snap: CommunitySnapshot; actor: C
           <div className="rounded-btn bg-surface-2 p-3"><p className="text-sm text-fg-muted">Hoạt động</p><p className="font-semibold">{snap.events_this_month ? `${snap.events_this_month} kèo tháng này` : 'Mới thành lập'}</p></div>
           <div className="rounded-btn bg-surface-2 p-3"><p className="text-sm text-fg-muted">Kèo gần nhất</p><p className="font-semibold break-words">{next ? `${formatWhen(next.starts_at)} · ${FORMAT_LABEL[next.format]} · Chủ phòng: ${nameOf(snap, next.host_id)}` : 'Chưa có lịch hẹn mới'}</p></div>
         </div>
-        <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">{action}</div>
+        {!lock && <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">{action}</div>}
       </section>
-      <aside className="min-w-0 space-y-3"><About snap={snap} meta={false} /><p className="text-sm text-fg-muted">Danh sách thành viên, bảng xếp hạng và bài viết chỉ hiển thị sau khi bạn tham gia.</p></aside>
+      <aside className="min-w-0 space-y-3"><About snap={snap} meta={false} /><ReportCommunity snap={snap} actor={actor} /><p className="text-sm text-fg-muted">Danh sách thành viên, bảng xếp hạng và bài viết chỉ hiển thị sau khi bạn tham gia.</p></aside>
     </div>
   </div>
 }

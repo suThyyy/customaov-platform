@@ -3,6 +3,8 @@ import { control, readSignal, scenes, type Op, type Scene, type Frame, type Sign
 import { Button } from '../components/ui/Button'
 import { Insignia } from '../components/domain/RoomStage'
 import { ArtBackdrop, type ArtPlacement } from '../components/domain/ArtBackdrop'
+import { getHeroPortrait } from './v2/lineup/heroArt'
+import { useAppConfig } from '../platform/store'
 
 const sceneArt: Partial<Record<Scene, ArtPlacement>> = {
   wait: 'obs-wait',
@@ -12,26 +14,9 @@ const sceneArt: Partial<Record<Scene, ArtPlacement>> = {
 
 const lanes: Record<string, string> = { top: 'Caesar', jungle: 'Rừng', mid: 'Giữa', adc: 'Rồng', support: 'Trợ thủ' }
 
-const portraits: Record<string, string> = {
-  airi: 'airi.jpg', alice: 'alice.png', allain: 'allain.jpg', aoi: 'aoi.jpg',
-  bright: 'bright.jpg', butterfly: 'butterfly.jpg', dieuthuyen: 'dieu-thuyen.jpg',
-  florentino: 'florentino.jpg', grakk: 'grakk.png', hayate: 'hayate.jpg', ignis: 'ignis.jpg',
-  krixi: 'krixi.png', lauriel: 'lauriel.jpg', laville: 'laville.jpg', liliana: 'liliana.jpg',
-  maloch: 'maloch.jpg', murad: 'murad.jpg', nakroth: 'nakroth.jpg', telannas: 'telannas.jpg',
-  thane: 'thane.png', tulen: 'tulen.jpg', valhein: 'valhein.jpg', veres: 'veres.jpg',
-  violet: 'violet.jpg', yena: 'yena.jpg', zata: 'zata.jpg', zip: 'zip.jpg',
-}
-
-const portraitUrls = import.meta.glob<string>([
-  '../../asset/reference/*.{jpg,png}',
-  '!../../asset/reference/*-splash.*',
-  '!../../asset/reference/gear*.png',
-], { eager: true, query: '?url', import: 'default' })
-
 function HeroPortrait({ hero }: { hero?: string }) {
   const [failed, setFailed] = useState('')
-  const key = hero?.normalize('NFD').toLowerCase().replace(/đ/g, 'd').replace(/[^a-z0-9]/g, '')
-  const src = key ? portraitUrls[`../../asset/reference/${portraits[key]}`] : undefined
+  const src = getHeroPortrait(hero)
   return src && src !== failed
     ? <img className="obs-portrait" alt="" src={src} onError={() => setFailed(src)} />
     : null
@@ -81,6 +66,7 @@ function Canvas({frame:f}:{frame:Frame}){
 }
 export function Source(){
   const [frame,set]=useState<Frame|null>(null)
+  const {obs}=useAppConfig().settings
   useEffect(()=>{
     let generation=0,timer=0
     async function poll(version:number){
@@ -96,6 +82,7 @@ export function Source(){
     window.addEventListener('hashchange',switchLink)
     return ()=>{generation++;clearTimeout(timer);window.removeEventListener('hashchange',switchLink)}
   },[])
+  if(!obs)return <main className="obs-source"><section className="tq-signal tq-art-panel wait"><ArtBackdrop placement="obs-wait"/><strong className="signal-title">Tạm dừng phát sóng</strong></section></main>
   return <main className="obs-source">{frame&&<Canvas key={frame.scene} frame={frame}/>}</main>
 }
 export function Studio({input}:{input:Input}){

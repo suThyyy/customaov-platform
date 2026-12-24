@@ -1,5 +1,6 @@
 import type { PostgrestError, SupabaseClient, User } from '@supabase/supabase-js'
 import { isAnonymousSupabaseUser } from './auth'
+import { platformMessage } from '../../platform/errors'
 import { getSupabaseClient } from './client'
 import type { OpenRoomMemberRow, OpenRoomRow, QueueEntryRow } from './types'
 
@@ -66,6 +67,8 @@ export function mapRoomMutationError(reason: unknown): RoomMutationError {
   const error = (reason ?? {}) as Partial<PostgrestError> & { status?: number }
   const sourceMessage = typeof error.message === 'string' ? error.message : String(reason ?? '')
   const code = typeof error.code === 'string' ? error.code : ''
+  const platform = platformMessage(sourceMessage)
+  if (platform) return new RoomMutationError('invalid_state', platform, sourceMessage)
 
   let kind: RoomMutationErrorKind = 'unknown'
   if (code === '40001' || messageMatches(sourceMessage, ['Room changed; refresh and retry', 'Queue changed; refresh and retry'])) {

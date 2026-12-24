@@ -7,6 +7,8 @@ import {
   searchInvitableDemo, seedCommunityDemo, type CommunityDemo,
 } from '../mocks/communityFlow'
 import type { CommunityAction, CommunityActor, CommunityPerson, CommunitySettings, CommunitySnapshot, CommunitySummary } from './communityTypes'
+import { platformMessage } from '../platform/errors'
+import { limitOf } from '../platform/store'
 
 const KEY = 'customaov.community-flow.v1'
 const PERSONA_KEY = 'customaov.community-persona'
@@ -42,12 +44,14 @@ const ERRORS: Record<string, string> = {
   owner_cannot_leave: 'Chủ cộng đồng không rời được. Muốn dừng thì xóa cộng đồng.',
   stale_version: 'Cộng đồng vừa thay đổi. Đã tải lại, hãy thử lại.',
   payload_mismatch: 'Mã thao tác đã được dùng cho dữ liệu khác.',
-  too_early: 'Phòng mở từ 15 phút trước giờ hẹn.',
   invalid_state: 'Trạng thái đã thay đổi. Hãy tải lại.',
   invalid_input: 'Thông tin chưa hợp lệ. Kiểm tra lại các ô.',
 }
 export const communityErrorText = (e: unknown) => {
-  const code = e instanceof CommunityError ? e.code : e instanceof Error ? Object.keys(ERRORS).find(k => e.message.includes(k)) : undefined
+  const platform = platformMessage(e)
+  if (platform) return platform
+  const code = e instanceof CommunityError ? e.code : e instanceof Error ? ['too_early', ...Object.keys(ERRORS)].find(k => e.message.includes(k)) : undefined
+  if (code === 'too_early') return `Phòng mở từ ${limitOf('early')} phút trước giờ hẹn.`
   return code ? ERRORS[code] : e instanceof Error ? e.message : 'Không thực hiện được. Hãy thử lại.'
 }
 export const isStale = (e: unknown) => e instanceof CommunityError ? e.code === 'stale_version' : e instanceof Error && e.message.includes('stale_version')
@@ -67,6 +71,9 @@ function save(store: CommunityDemo) {
   try { localStorage.setItem(KEY, JSON.stringify(store)) } catch { /* In-memory only. */ }
   window.dispatchEvent(new Event(EVENT))
 }
+/** Mock only: the Super Admin demo works on the same store. */
+export const communityDemoStore = { load, save }
+const guards = () => import('../mocks/platformAdmin')
 const outcome = (roomId: string) => demoRoomOutcome(roomId)
 
 /** Mock-only "Xem với tư cách": which demo account acts. Defaults to the signed-in mock user. */
@@ -101,13 +108,14 @@ export async function readCommunity(actor: CommunityActor | null, id: string): P
 export async function createCommunity(actor: CommunityActor | null, settings: CommunitySettings): Promise<string> {
   const commandId = crypto.randomUUID()
   if (!communityCanWrite) throw new CommunityError('not_allowed')
-  if (demo()) { const r = createCommunityDemo(load(), actor, commandId, settings); save(r.store); return r.id }
+  if (demo()) { (await guards()).assertCanCreateCommunity(actor?.id); const r = createCommunityDemo(load(), actor, commandId, settings); save(r.store); return r.id }
   return rpc('create_community', { p_command_id: commandId, p_settings: settings })
 }
 export async function commandCommunity(actor: CommunityActor | null, id: string, version: number, action: CommunityAction): Promise<void> {
   const commandId = crypto.randomUUID()
   if (!communityCanWrite) throw new CommunityError('not_allowed')
   if (demo()) {
+    (await guards()).assertCommunityAction(actor?.id, id, action)
     const next = changeCommunityDemo(load(), actor, id, version, commandId, action)
     if (action.type === 'leave' || action.type === 'kick' || action.type === 'delete_community') {
       const { removeCommunityMembership } = await import('../competition/mock')
@@ -121,13 +129,17 @@ export async function commandCommunity(actor: CommunityActor | null, id: string,
 export async function searchInvitable(actor: CommunityActor | null, id: string, query: string): Promise<CommunityPerson[]> {
   return demo() ? searchInvitableDemo(load(), actor, id, query) : rpc('search_invitable_users', { p_community_id: id, p_query: query })
 }
-/** Managers can open at any time. Other hosts and RSVPs open from 15 minutes before. */
+/** Managers can open at any time. Other hosts and RSVPs wait for the configured number of minutes before. */
 export async function openEventRoom(actor: CommunityActor | null, eventId: string): Promise<string> {
   const commandId = crypto.randomUUID()
   if (!communityCanWrite) throw new CommunityError('not_allowed')
   if (demo()) {
+    const { assertCanWrite, assertCommunityOpen, eventRoomMinutesDemo } = await guards()
     const open = () => {
-      const r = openEventRoomDemo(load(), actor, eventId, commandId)
+      const store = load(), event = store.events.find(e => e.id === eventId)
+      assertCanWrite(actor?.id)
+      if (event && !event.room_id) assertCommunityOpen(actor?.id, event.community_id)
+      const r = openEventRoomDemo(store, actor, eventId, commandId, new Date(), eventRoomMinutesDemo())
       if (r.plan) {
         createDemoEventRoom(r.plan)
         save(r.store)

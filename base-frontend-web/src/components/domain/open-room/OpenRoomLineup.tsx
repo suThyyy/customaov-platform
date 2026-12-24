@@ -15,7 +15,8 @@ import { buildLineupFromSelected, buildRandomLineup } from './helpers'
 import { ParticipantMenu } from './ParticipantMenu'
 import { TeamReveal } from './TeamReveal'
 import { revealKeyOf, type RevealEntry } from './revealPlan'
-import { DEFAULT_TIER_SCORES, splitTeams5v5 } from '@customaov/team-core'
+import { splitTeams5v5 } from '@customaov/team-core'
+import { tierScore } from '../../../platform/store'
 
 export function OpenRoomLineup({
   snapshot,
@@ -92,7 +93,7 @@ export function OpenRoomLineup({
     try {
       const entries = snapshot.selected.map(player => {
         const value = skills[player.memberId]?.value ?? player.skillValue ?? ''
-        const score = splitTool === 'tier' ? Number(DEFAULT_TIER_SCORES[value]) : Number(skills[player.memberId]?.score ?? player.skillScore)
+        const score = splitTool === 'tier' ? Number(tierScore(value) ?? NaN) : Number(skills[player.memberId]?.score ?? player.skillScore)
         if (!value.trim() || !Number.isFinite(score) || score <= 0) throw new Error('Nhập Tier/Rank và điểm hợp lệ cho đủ mười người.')
         return { id: player.memberId, value, score }
       })

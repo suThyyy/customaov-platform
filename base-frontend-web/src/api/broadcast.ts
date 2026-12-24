@@ -1,6 +1,7 @@
 import { DATA_SOURCE } from './source'
 import { getSupabaseClient } from './supabase/client'
 import { teamName, type EventData } from '../competition/types'
+import { platformMessage } from '../platform/errors'
 export const scenes={wait:'Sắp bắt đầu',lineup:'Đội hình',live:'LIVE',win:'Thắng ván',bracket:'Nhánh đấu',ranking:'Bảng xếp hạng',champion:'Vô địch',break:'Tạm nghỉ',overlay:'Tỷ số trong suốt'}
 export type Scene=keyof typeof scenes
 type Side={name:string;players:{name:string;hero?:string|null;lane?:string|null}[]}
@@ -28,10 +29,11 @@ const prefix='customaov.broadcast.'
 export async function control(input:Input,scene:Scene,op:Op,previous?:Signal):Promise<Signal>{
   if(DATA_SOURCE==='supabase'){
     const {data,error}=await getSupabaseClient().rpc('control_broadcast',{p_room:input.room,p_scene:scene,p_op:op,p_revision:previous?.revision??0,p_expected:previous?.preview??null})
-    if(error)throw Error('Không cập nhật được nguồn. Kiểm tra quyền, phiên bản máy chủ và tải lại xem trước.')
+    if(error)throw Error(platformMessage(error)??'Không cập nhật được nguồn.Kiểm tra quyền, phiên bản máy chủ và tải lại xem trước.')
     return data
   }
   if(DATA_SOURCE!=='mock')throw Error('Nguồn dữ liệu không hợp lệ.')
+  if(op==='publish'&&!(await import('../mocks/platformAdmin')).broadcastOnDemo())throw Error(platformMessage('feature_off')!)
   function apply(){
     const key=prefix+input.room
     const state:Signal=JSON.parse(localStorage.getItem(key)??'null')??{revision:0,link:null,live:null}
@@ -50,6 +52,7 @@ export async function control(input:Input,scene:Scene,op:Op,previous?:Signal):Pr
 export async function readSignal(link:string):Promise<Frame|null>{
   if(!/^[0-9a-f-]{36}$/i.test(link))return null
   if(DATA_SOURCE==='mock'){
+    if(!(await import('../mocks/platformAdmin')).broadcastOnDemo())return null
     for(const key of Object.keys(localStorage).filter(k=>k.startsWith(prefix))){
       const s:Signal=JSON.parse(localStorage.getItem(key)!)
       if(s.link===link)return s.live

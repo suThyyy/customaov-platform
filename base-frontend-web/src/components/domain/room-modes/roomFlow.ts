@@ -1,13 +1,16 @@
-import { DEFAULT_BALANCE_LEVEL, DEFAULT_TIER_SCORES, splitTeams5v5 } from '@customaov/team-core'
-import { RANK_CATALOG, rankLabel } from '../../../features/quick-team/model'
+import { DEFAULT_BALANCE_LEVEL, splitTeams5v5 } from '@customaov/team-core'
+import { rankLabel } from '../../../features/quick-team/model'
+import { rankScore, tierScore } from '../../../platform/store'
 import type { RoomV2State } from '../../../api/roomModesTypes'
-import type { GameLane, Side } from '../../../api/supabase/series'
+import type { GameAssignment, GameLane, Side } from '../../../api/supabase/series'
+import type { RoomStep } from '../../../broadcast/v2/control/broadcastControlContext'
+import { LANES as LANE_META } from '../../../broadcast/v2/control/lineup/lanes'
 
 export type SplitTool = 'random' | 'tier' | 'rank'
 export type Stage = 'gather' | 'split' | 'ingame' | 'result' | 'closed'
 export type Format = 1 | 3 | 5 | 7 | null
 
-export const LANES: [GameLane, string][] = [['top', 'Top'], ['jungle', 'Rừng'], ['mid', 'Mid'], ['adc', 'AD'], ['support', 'SP']]
+export const LANES: [GameLane, string][] = LANE_META.map(lane => [lane.key, lane.short])
 export const laneLabel = (lane: GameLane | null | undefined) => LANES.find(([id]) => id === lane)?.[1] ?? ''
 export const SPLIT_TOOLS: { key: SplitTool; label: string; desc: string }[] = [
   { key: 'random', label: 'Ngẫu nhiên', desc: 'Chia ngẫu nhiên hai đội 5v5' },
@@ -27,9 +30,7 @@ export const winTarget = (bo: number) => Math.floor(bo / 2) + 1
 /** Declared weight of a tier key ("1"–"5") or rank id; null when not chosen. */
 export function levelScore(mode: SplitTool, value: string | null | undefined): number | null {
   if (!value) return null
-  if (mode === 'tier') return ['1', '2', '3', '4', '5'].includes(value) ? (DEFAULT_TIER_SCORES as Record<string, number>)[value] ?? null : null
-  if (mode === 'rank') return RANK_CATALOG.find(r => r[0] === value)?.[2] ?? null
-  return null
+  return mode === 'tier' ? tierScore(value) : mode === 'rank' ? rankScore(value) : null
 }
 export const levelText = (mode: SplitTool, value: string | null | undefined) =>
   mode === 'tier' ? (levelScore(mode, value) !== null ? `Tier ${value}` : 'Chưa chọn') : rankLabel(value ?? '') || 'Chưa chọn'
@@ -75,6 +76,29 @@ export function stageOf(s: RoomV2State): Stage {
   // Teams stay split after a swap, requeue or kick; players without a team fill the shorter side on start.
   if (phase === 'PREPARING') return s.currentPlayers.some(p => p.team) ? 'split' : 'gather'
   return 'result'
+}
+
+/** Room step for automatic OBS scenes; undefined when the room is closed, so nothing is aired. */
+export function roomStepOf(s: RoomV2State, enteringResult: boolean): RoomStep | undefined {
+  const stage = stageOf(s)
+  if (stage === 'closed') return undefined
+  if (stage === 'ingame') return enteringResult ? 'entering-result' : 'playing'
+  if (stage !== 'result' || s.series?.aborted) return 'waiting'
+  return s.games.some(g => g.winner && !g.cancelled_at) ? 'result-saved' : 'waiting'
+}
+
+/** Rows with neither lane nor hero are not saved. */
+export const usedAssignments = (rows: readonly GameAssignment[]) => rows.filter(a => a.hero || a.lane)
+/** Players still missing a lane or hero; 0 when nothing is declared, because an empty lineup is allowed. */
+export function missingDeclarations(rows: readonly GameAssignment[]): number {
+  const used = usedAssignments(rows)
+  return used.length ? 10 - used.filter(a => a.hero && a.lane).length : 0
+}
+
+export function previousLanesOf(s: RoomV2State, gameId: string): Record<string, GameLane> {
+  const at = s.games.findIndex(g => g.id === gameId), current = s.games[at]
+  const previous = current && s.games.slice(0, at).reverse().find(g => g.series_id === current.series_id && g.winner && !g.cancelled_at)
+  return Object.fromEntries((previous?.assignments ?? []).flatMap(a => a.lane ? [[a.member_id, a.lane]] : []))
 }
 
 /** Number of the current or last Game inside the current Series; cancelled Games do not count. */

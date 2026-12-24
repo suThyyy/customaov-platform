@@ -389,7 +389,7 @@ export function Bracket({
                       key={i}
                       d={edge.path}
                       fill="none"
-                      stroke={involves(matches.get(edge.from))&&involves(matches.get(edge.to))?'#f7c974':edge.loss ? '#e39770' : '#8298b1'}
+                      stroke={involves(matches.get(edge.from))&&involves(matches.get(edge.to))?'var(--color-gold)':edge.loss ? '#e39770' : '#8298b1'}
                       strokeWidth={involves(matches.get(edge.from))&&involves(matches.get(edge.to))?4:2}
                       strokeDasharray={edge.loss ? '5 4' : undefined}
                     />

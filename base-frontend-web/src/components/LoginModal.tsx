@@ -4,6 +4,7 @@ import { LogIn, UserPlus } from 'lucide-react'
 import { cn } from '../lib/cn'
 import { useAuth, useToast } from '../context/AppContext'
 import { authAdapter, currentUser } from '../api'
+import { useAppConfig } from '../platform/store'
 import { Button } from './ui/Button'
 import { Modal } from './ui/Modal'
 import { Tabs } from './ui/Tabs'
@@ -16,6 +17,7 @@ const TITLES: Record<LoginIntent, string> = {
   register: 'Đăng ký tài khoản',
   start: 'Bắt đầu với customAOV',
 }
+const REGISTRATION_OFF = 'Đang tạm dừng nhận tài khoản mới. Bạn đã có tài khoản thì vẫn đăng nhập được.'
 
 function inputWrapCls(hasError: boolean): string {
   return cn(
@@ -58,12 +60,15 @@ function SupabaseLoginModal({
   const { notify } = useToast()
   const navigate = useNavigate()
   const uid = useId()
-  const [tab, setTab] = useState<AuthTab>(intent === 'register' ? 'register' : 'login')
+  const { reg } = useAppConfig().settings
+  const [chosenTab, setTab] = useState<AuthTab>(intent === 'register' ? 'register' : 'login')
   const [email, setEmail] = useState('')
   const [displayName, setDisplayName] = useState('')
   const [password, setPassword] = useState('')
   const [otp, setOtp] = useState('')
   const [needsOtp, setNeedsOtp] = useState(false)
+  // An account already waiting for its code may still finish after registration is turned off.
+  const tab: AuthTab = reg || needsOtp ? chosenTab : 'login'
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
@@ -114,7 +119,8 @@ function SupabaseLoginModal({
 
   return (
     <Modal open={intent !== null} onClose={onClose} title={needsOtp ? 'Xác minh email' : tab === 'register' ? TITLES.register : TITLES.login}>
-      {!needsOtp && (
+      {!reg && !needsOtp && <p className="text-sm text-fg-muted">{REGISTRATION_OFF}</p>}
+      {reg && !needsOtp && (
         <Tabs
           items={[{ id: 'login', label: 'Đăng nhập' }, { id: 'register', label: 'Đăng ký' }]}
           value={tab}
@@ -173,11 +179,14 @@ function MockLoginModal({
   const { login } = useAuth()
   const { notify } = useToast()
   const navigate = useNavigate()
+  const { reg } = useAppConfig().settings
+  const registering = intent === 'register' && reg
 
   return (
-    <Modal open={intent !== null} onClose={onClose} title={intent ? TITLES[intent] : ''}>
+    <Modal open={intent !== null} onClose={onClose} title={intent ? TITLES[intent === 'register' && !reg ? 'login' : intent] : ''}>
+      {!reg && <p className="mb-2 text-sm text-fg-muted">{REGISTRATION_OFF}</p>}
       <p className="text-sm leading-relaxed text-fg-muted">
-        Tính năng {intent === 'register' ? 'đăng ký' : 'đăng nhập'} thật đang phát triển. Bạn có thể vào bằng tài
+        Tính năng {registering ? 'đăng ký' : 'đăng nhập'} thật đang phát triển. Bạn có thể vào bằng tài
         khoản mẫu để xem giao diện người dùng.
       </p>
       <div className="mt-5 flex items-center gap-3 rounded-btn border border-line bg-surface-2 p-3">

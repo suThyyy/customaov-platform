@@ -4,6 +4,7 @@ import { ButtonLink } from '../components/ui/Button'
 import { Card } from '../components/ui/primitives'
 import UltimateSplitDemo from '../components/domain/ultimate-split/UltimateSplitDemo'
 import { PageHeader } from '../components/layout/PageHeader'
+import { limitOf } from '../platform/store'
 
 const shot = (name: string) => `/about/${name}`
 
@@ -67,7 +68,7 @@ const DISCIPLES = [
 const UNFINISHED = [
   ['Thiên Cơ Thuật & soi trình bằng dữ liệu thật', 'Chờ Thiên Đạo Garena mở API lịch sử đấu. Hiện kết quả là do chủ phòng tự báo, chưa được game xác minh.'],
   ['Đại chiêu chia đội', 'Bản mock ở trên. Đưa vào Chia đội nhanh, Phòng và Chế độ trình chiếu là bước sau.'],
-  ['Random tướng theo bể của từng đường, Hộp bí ẩn, Chế độ trình chiếu', 'Nút đã gắn trong phòng, linh lực chưa bơm vào. Phòng hiện mới có Xếp tự động: random đường và tướng trên toàn bộ bể tướng.'],
+  ['Random tướng theo bể của từng đường, Hộp bí ẩn, Chế độ trình chiếu', 'Nút đã gắn trong phòng, linh lực chưa bơm vào. Phòng hiện mới có Tướng ngẫu nhiên: random đường và tướng trên toàn bộ bể tướng.'],
   ['Tàng Kinh Các (Bách khoa Liên Quân)', 'Đã gom và làm sạch dữ liệu 130 tướng, trang bị, ngọc, phép bổ trợ, phù hiệu. Trang xem đang làm.'],
   ['Đề xuất kèo & cấp quyền Trưởng lão', 'Đệ tử đề xuất kèo trong cộng đồng, chủ cộng đồng duyệt. Chưởng môn cấp quyền Admin ngay trên web.'],
   ['Võ Lâm Đại Hội bản đầy đủ', 'Giải đấu hiện còn chạy dữ liệu mẫu.'],
@@ -210,7 +211,7 @@ export default function About() {
           <ul className="flex list-disc flex-col gap-2 pl-6">
             <li><strong>Từng ván</strong> hoặc <strong>BO3/BO5/BO7</strong>, mức độ Vui vẻ hoặc Nghiêm túc.</li>
             <li>Có <strong>hàng chờ</strong>: đánh xong một ván, chủ phòng chọn giữ đội chơi tiếp hoặc đổi người từ hàng chờ vào.</li>
-            <li>Bấm Bắt đầu trận là <strong>khóa đội hình</strong>. Đường và tướng vẫn sửa được, có nút Xếp tự động để random cả hai.</li>
+            <li>Bấm Bắt đầu trận là <strong>khóa đội hình</strong>. Khai tướng và đường ngay tại phòng cho tới lúc nhập kết quả, có nút Tướng ngẫu nhiên để random cả hai.</li>
             <li>Chủ phòng gửi <strong>ID phòng trong game</strong> cho đúng 10 người trong trận; trên điện thoại có nút <strong>Mở Liên Quân</strong>.</li>
             <li>Kết quả đã xác nhận thì không ai sửa được. Web ghi rõ là <em>chủ phòng tự báo, chưa được game xác minh</em>: lừa đạo hữu thì được, lừa Thiên Đạo thì không.</li>
           </ul>
@@ -227,7 +228,7 @@ export default function About() {
         >
           <ul className="flex list-disc flex-col gap-2 pl-6">
             <li>Lập bang, xin vào nhóm kín, duyệt thành viên, phân quyền quản trị.</li>
-            <li>Lên lịch kèo, đăng ký theo thứ tự, đủ chỗ thì vào dự bị. Người đầu tiên bấm Vào phòng từ 15 phút trước giờ hẹn sẽ mở phòng.</li>
+            <li>Lên lịch kèo, đăng ký theo thứ tự, đủ chỗ thì vào dự bị. Người đầu tiên bấm Vào phòng từ {limitOf('early')} phút trước giờ hẹn sẽ mở phòng.</li>
             <li>Bảng <strong>Xếp hạng</strong> và mục <strong>Đã đấu</strong> lấy từ các ván đã xác nhận.</li>
           </ul>
         </Feature>

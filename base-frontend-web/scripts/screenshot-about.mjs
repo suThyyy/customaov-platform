@@ -151,10 +151,10 @@ try {
     await hideDemoChrome(page)
     await page.getByLabel('Tên phòng').fill('Kèo BO3 Tối Thứ 6')
     await btn('Tạo phòng').click()
-    await page.getByRole('heading', { name: 'Cấu hình trận' }).waitFor()
+    await btn('Cấu hình phòng').click()
     await page.getByRole('radio', { name: /^BO3/ }).click()
     await page.getByRole('radio', { name: /^Vui vẻ/ }).click()
-    await btn('Xác nhận cấu hình').click()
+    await btn('Lưu cấu hình').click()
     await page.getByText('Danh sách ván này (1/10)').waitFor()
 
     const guests = [
@@ -180,7 +180,7 @@ try {
     await dialog().getByRole('button', { name: 'Bắt đầu trận' }).click()
     const ingameSection = page.locator('section[aria-label="Đang đấu"]')
     await ingameSection.waitFor()
-    await btn('Xếp tự động').click()
+    await btn('Tướng ngẫu nhiên').click()
     await page.waitForTimeout(200)
     await page.getByPlaceholder('Ví dụ: 482913').fill('482913')
     await btn('Gửi ID').click()
