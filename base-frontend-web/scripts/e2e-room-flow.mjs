@@ -106,7 +106,7 @@ try {
   verify((await state()).currentPlayers.length, 10, 'Quick add places the new player directly in the lineup');
   await addGuests(1, 11);
   await start();
-  await btn('Xếp tự động').click();
+  await btn('Tướng ngẫu nhiên').click();
   await page.waitForFunction(id => JSON.parse(localStorage.getItem('customaov.room-modes-demo.v2')).rooms[id].games[0].assignments.length === 10, room());
   await page.getByPlaceholder('Ví dụ: 482913').fill('482913');
   await btn('Gửi ID').click();

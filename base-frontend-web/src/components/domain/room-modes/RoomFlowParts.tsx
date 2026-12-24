@@ -2,11 +2,10 @@ import { useState, type DragEvent, type ReactNode } from 'react'
 import { MoreVertical } from 'lucide-react'
 import { RankName } from '../RankName'
 import { Avatar, Badge } from '../../ui/primitives'
-import { Button } from '../../ui/Button'
 import { cn } from '../../../lib/cn'
 import { RANK_GROUPS, rankGroupOf, rankLabel, TIER_META } from '../../../features/quick-team/model'
-import type { GameLane, Side } from '../../../api/supabase/series'
-import { FORMATS, LANES, laneLabel, levelScore, levelText, type Format, type SplitTool } from './roomFlow'
+import type { Side } from '../../../api/supabase/series'
+import { FORMATS, levelScore, levelText, type Format, type SplitTool } from './roomFlow'
 
 export const card = 'min-w-0 rounded-card border border-line bg-surface p-4 md:p-6'
 export const stickyBar = 'max-md:sticky max-md:bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom)+8px)] max-md:z-10 max-md:border-line-strong max-md:bg-surface-2 max-md:p-3 max-md:shadow-[0_-8px_24px_rgb(0_0_0/0.45)]'
@@ -167,30 +166,6 @@ export function LevelSheet({ mode, value, onPick }: { mode: SplitTool; value: st
       {active.items.map(([id, roman]) => <button key={id} type="button" role="radio" aria-checked={value === id} aria-label={rankLabel(id)} onClick={() => onPick(id)}
         className={cn('min-h-11 rounded-btn border px-2 text-sm font-bold', value === id ? 'border-gold bg-gold-tint text-gold' : 'border-line-strong bg-surface-3 hover:border-gold hover:text-gold')}>{roman}</button>)}
     </div>}
-  </div>
-}
-
-/** Lane and hero for one player; options already taken by a teammate are disabled. */
-export function AssignSheet({ lane, hero, heroes, takenLanes, takenHeroes, onChange, onDone }: {
-  lane: GameLane | null; hero: string | null; heroes: string[]; takenLanes: GameLane[]; takenHeroes: string[]
-  onChange: (patch: { lane?: GameLane | null; hero?: string | null }) => void; onDone: () => void
-}) {
-  const [query,search]=useState('')
-  const normalize=(s:string)=>s.normalize('NFD').replace(/\p{Mark}/gu,'').toLowerCase().replace(/đ/g,'d')
-  const visible=heroes.filter(h=>normalize(h).includes(normalize(query.trim())))
-  return <div className="flex flex-col gap-4">
-    <div role="radiogroup" aria-label="Đường" className="grid grid-cols-5 gap-2">
-      {LANES.map(([id, label]) => <button key={id} data-lane={id} type="button" role="radio" aria-checked={lane === id} disabled={lane !== id && takenLanes.includes(id)} onClick={() => onChange({ lane: lane === id ? null : id })}
-        className={cn('min-h-11 rounded-btn border text-sm font-semibold disabled:opacity-40', lane === id ? 'border-gold bg-gold-tint text-gold' : 'border-line-strong bg-surface-2 hover:bg-surface-3')}>{label}</button>)}
-    </div>
-    <input aria-label="Tìm tướng" className="rounded-btn bg-surface-2 p-3" value={query} placeholder="Tìm tên tướng" onChange={e=>search(e.target.value)}/>
-    {!visible.length&&<p role="status">Không tìm thấy tướng.</p>}
-    <div role="radiogroup" aria-label="Tướng" className="grid max-h-64 grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-4">
-      {visible.map(h => <button key={h} type="button" role="radio" aria-checked={hero === h} disabled={hero !== h && takenHeroes.includes(h)} onClick={() => onChange({ hero: hero === h ? null : h })}
-        className={cn('min-h-10 truncate rounded-btn border px-2 text-sm disabled:opacity-40', hero === h ? 'border-gold bg-gold-tint font-semibold text-gold' : 'border-line-strong bg-surface-2 hover:bg-surface-3')}>{h}</button>)}
-    </div>
-    <p className="text-xs text-fg-muted">{[laneLabel(lane), hero].filter(Boolean).join(' · ') || 'Chưa xếp đường và tướng.'}</p>
-    <div className="flex justify-end"><Button variant="outline" onClick={onDone}>Xong</Button></div>
   </div>
 }
 
