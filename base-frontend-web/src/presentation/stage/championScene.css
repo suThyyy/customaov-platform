@@ -1,0 +1,138 @@
+.st-stage .ch-scene {
+  background: var(--bg);
+}
+
+/* Đẩy ảnh tướng sang phần phải để khuôn mặt luôn thoáng khỏi khối chữ bên trái. */
+.st-stage .ch-art {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 520px;
+  overflow: hidden;
+}
+
+.st-stage .ch-art > img {
+  animation: ch-push 7s var(--ease) both;
+}
+
+.st-stage .ch-scrim {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  background:
+    linear-gradient(90deg, var(--bg) 0%, var(--bg) 28%, #071324e6 42%, #07132480 54%, transparent 68%),
+    linear-gradient(0deg, var(--bg) 6%, #071324d9 24%, transparent 46%);
+}
+
+.st-stage .ch-txt {
+  position: absolute;
+  z-index: 4;
+  left: 72px;
+  top: 170px;
+  width: 1050px;
+}
+
+.st-stage .ch-win {
+  font-size: 250px;
+  line-height: 1.16;
+  color: var(--gold);
+}
+
+.st-stage .ch-win span {
+  display: block;
+  animation: ch-wipe .7s var(--ease) .7s both;
+}
+
+.st-stage .ch-nm {
+  margin-top: 20px;
+  font-size: 140px;
+  line-height: 1.08;
+  animation: st-up .6s 1.15s var(--ease) both;
+}
+
+.st-stage .ch-vs {
+  margin-top: 28px;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  animation: st-up .6s 1.35s var(--ease) both;
+}
+
+.st-stage .ch-score {
+  flex: none;
+  font-size: 92px;
+  line-height: 1;
+  color: var(--fg);
+}
+
+.st-stage .ch-beat {
+  min-width: 0;
+  font: 700 30px/1.2 var(--ui);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.st-stage .ch-list {
+  position: absolute;
+  z-index: 4;
+  left: 72px;
+  right: 72px;
+  bottom: 64px;
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr));
+  gap: 26px;
+}
+
+.st-stage .ch-list li {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  min-width: 0;
+  animation: st-up .6s calc(1.6s + var(--i) * .12s) var(--ease) both;
+}
+
+.st-stage .ch-th {
+  position: relative;
+  flex: none;
+  width: 120px;
+  height: 150px;
+  overflow: hidden;
+  clip-path: polygon(24px 0, 100% 0, calc(100% - 24px) 100%, 0 100%);
+  background: var(--deep);
+}
+
+.st-stage .ch-player {
+  min-width: 0;
+  flex: 1;
+}
+
+.st-stage .ch-player-name {
+  font-size: 44px;
+  line-height: 1.1;
+}
+
+.st-stage .ch-player-hero {
+  display: block;
+  margin-top: 6px;
+  font: 700 24px/1.2 var(--ui);
+  text-transform: none;
+  color: var(--gold);
+  overflow-wrap: anywhere;
+}
+
+@keyframes ch-push {
+  from {
+    transform: scale(1.14);
+  }
+}
+
+@keyframes ch-wipe {
+  from {
+    clip-path: inset(-10% 100% -10% 0);
+    transform: translateX(-40px);
+  }
+  to {
+    clip-path: inset(-10% -10% -10% 0);
+  }
+}

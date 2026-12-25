@@ -1,0 +1,245 @@
+.st-stage .rs-scene {
+  background: var(--bg);
+}
+
+.st-stage .rs-crest {
+  position: absolute;
+  top: 0;
+  height: 912px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(65% 60% at 50% 46%, color-mix(in srgb, var(--t) 24%, transparent), transparent 72%),
+    linear-gradient(180deg, color-mix(in srgb, var(--deep) 82%, var(--bg)), var(--deep));
+  animation: st-rise .75s var(--ease) both;
+}
+
+.st-stage .rs-scene[data-win=a] .rs-crest {
+  left: 0;
+  width: 1242px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 68px) 100%, 0 100%);
+}
+
+.st-stage .rs-scene[data-win=b] .rs-crest {
+  left: 690px;
+  width: 1230px;
+  clip-path: polygon(68px 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.st-stage .rs-crest-mark {
+  width: 340px;
+  height: 318px;
+  color: var(--t);
+  filter: drop-shadow(0 24px 60px #071324);
+}
+
+.st-stage .rs-txt {
+  position: absolute;
+  z-index: 4;
+  top: 150px;
+  width: 560px;
+}
+
+.st-stage .rs-txt[data-noscore="true"] {
+  top: 124px;
+  bottom: 168px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.st-stage .rs-scene[data-win=a] .rs-txt {
+  right: 72px;
+}
+
+.st-stage .rs-scene[data-win=b] .rs-txt {
+  left: 72px;
+}
+
+.st-stage .rs-win {
+  font-size: 204px;
+  line-height: 1.1;
+  color: var(--gold);
+  letter-spacing: -.01em;
+}
+
+.st-stage .rs-win span {
+  display: block;
+  animation: rs-wipe .7s var(--ease) calc(.7s + var(--n, 0) * .16s) both;
+}
+
+.st-stage .rs-long .rs-win {
+  font-size: 172px;
+  line-height: 1.06;
+}
+
+.st-stage .rs-win .rs-sub {
+  margin-top: 6px;
+  font-size: 76px;
+  line-height: 1.1;
+  color: var(--gold2);
+  letter-spacing: .01em;
+}
+
+.st-stage .rs-nm {
+  margin-top: 18px;
+  font-size: 84px;
+  line-height: 1.08;
+  animation: st-up .6s 1.15s var(--ease) both;
+}
+
+.st-stage .rs-sc2 {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  margin-top: 20px;
+  animation: st-up .6s 1.35s var(--ease) both;
+}
+
+.st-stage .rs-score {
+  font-size: 128px;
+  line-height: 1;
+}
+
+.st-stage .rs-score i {
+  margin: 0 .18em;
+}
+
+.st-stage .rs-bar {
+  width: 160px;
+  height: 8px;
+  margin-top: 28px;
+  background: var(--t);
+  animation: st-up .6s 1.35s var(--ease) both;
+}
+
+.st-stage .rs-pips {
+  display: grid;
+  gap: 12px;
+}
+
+.st-stage .rs-pips > div {
+  display: flex;
+  gap: 8px;
+}
+
+.st-stage .rs-pip {
+  display: block;
+  width: 44px;
+  height: 14px;
+  background: var(--s2);
+  transform: skewX(-20deg);
+}
+
+.st-stage .rs-pip[data-on] {
+  background: var(--t);
+}
+
+.st-stage .rs-lose {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 168px;
+  padding: 0 72px;
+  display: grid;
+  grid-template-columns: 330px minmax(0, 1fr);
+  align-items: center;
+  gap: 32px;
+  background: var(--s1);
+  animation: rs-lose .7s 1.6s var(--ease) both;
+}
+
+.st-stage .rs-lose[data-empty="true"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.st-stage .rs-lose-head {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-width: 0;
+}
+
+.st-stage .rs-lose-mark {
+  width: 80px;
+  height: 75px;
+  color: var(--t);
+}
+
+.st-stage .rs-lose-name {
+  font-size: 52px;
+  line-height: 1.08;
+  color: var(--t);
+}
+
+.st-stage .rs-lose-list {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr));
+  gap: 20px;
+}
+
+.st-stage .rs-lose-list li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.st-stage .rs-th {
+  position: relative;
+  flex: none;
+  width: 96px;
+  height: 104px;
+  overflow: hidden;
+  clip-path: polygon(18px 0, 100% 0, calc(100% - 18px) 100%, 0 100%);
+  background: var(--deep);
+}
+
+.st-stage .rs-th img {
+  filter: saturate(.55) brightness(.85);
+}
+
+.st-stage .rs-lp {
+  min-width: 0;
+  flex: 1;
+}
+
+.st-stage .rs-lp-name {
+  font: 700 26px/1.2 var(--ui);
+  overflow-wrap: anywhere;
+}
+
+.st-stage .rs-lp-hero {
+  display: block;
+  margin-top: 2px;
+  font: 400 22px/1.2 var(--ui);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.st-stage .rs-scene .st-strip {
+  animation: st-rise .75s var(--ease) calc(var(--i) * .17s) both;
+}
+
+.st-stage .rs-scene .st-strip .st-cap {
+  animation: st-up .5s calc(var(--i) * .17s + .3s) var(--ease) both;
+}
+
+@keyframes rs-wipe {
+  from {
+    clip-path: inset(-10% 100% -10% 0);
+    transform: translateX(-40px);
+  }
+  to {
+    clip-path: inset(-10% -10% -10% 0);
+  }
+}
+
+@keyframes rs-lose {
+  from {
+    transform: translateY(100%);
+  }
+}

@@ -4,6 +4,7 @@ Cập nhật: 25/12/2026 · Claude (Opus 5.6)
 
 ## Đang ở đâu
 
+- **Cửa sổ Trình chiếu (HUY-139 đến HUY-144):** làm lại theo mock đã duyệt, nhánh `suThyyy/stage-thien-quang` (đã gồm `hotfix_room_obs` của Hoàng), xong ở local, chờ Owner duyệt push và mở PR vào `dev`. Còn: thử OBS Studio, nghe âm thanh, thử với Supabase thật.
 - **Chia đội nhanh (HUY-133):** sửa 5 lỗi, nhánh `fix/quick-team-recovery`, đã mở PR vào `dev`, chờ merge.
 - **Hiệu năng và phân trang (HUY-134):** PR `customaov-platform` #59 và `customAOV` #35 đã vào `dev`; migration 33 chờ Owner duyệt apply. Web chạy được cả khi chưa apply 33. Số đo ở `WORKLOG.md`.
 - **Video nền 1080p (HUY-132):** nhánh `feat/video-backgrounds-1080p`, xong ở local, chờ Owner duyệt để push và mở PR vào `dev`. File gốc của Owner ở Google Drive, thư mục `CustomAOV - Video Skin/Ready`. Thêm video mới: làm theo mục "Tranh động" trong `base-frontend-web/docs/THIEN_QUANG_IMPLEMENTATION.md`.
