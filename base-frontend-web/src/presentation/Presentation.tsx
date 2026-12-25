@@ -163,20 +163,24 @@ export function Stage({root, feed}: {root: HTMLElement; feed: Feed}) {
     setStart(now)
     setElapsed(0)
   }
-  useEffect(() => {
-    function press(e: KeyboardEvent) {
-      if (e.key === 'Escape' && doc.fullscreenElement) {
-        void doc.exitFullscreen?.().catch(()=>{})
-        return
-      }
-      const key = e.key.length === 1 ? e.key.toLowerCase() : e.key
-      if (e.altKey || e.ctrlKey || e.metaKey || !['1','2','3','ArrowLeft','ArrowRight',' ','f','r','h'].includes(key)) return
-      e.preventDefault()
-      if (!e.repeat) act(key)
+  function onKey(e: KeyboardEvent) {
+    if (e.key === 'Escape' && doc.fullscreenElement) {
+      void doc.exitFullscreen?.().catch(()=>{})
+      return
     }
+    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key
+    if (e.altKey || e.ctrlKey || e.metaKey || !['1','2','3','ArrowLeft','ArrowRight',' ','f','r','h'].includes(key)) return
+    e.preventDefault()
+    if (!e.repeat) act(key)
+  }
+  const latestKey = useRef(onKey)
+  useLayoutEffect(() => { latestKey.current = onKey })
+  // Gắn một lần: wake() vẽ lại ngay giữa lúc phím đang được xử lý, gỡ rồi gắn lại ở đó làm mất chính phím này.
+  useEffect(() => {
+    const press = (e: KeyboardEvent) => latestKey.current(e)
     win.addEventListener('keydown', press)
     return () => win.removeEventListener('keydown', press)
-  })
+  }, [win])
   const winner = scene === 3 ? frame.winner : undefined
   const players = frame.players.filter(p => p.side === winner)
   return createPortal(<>
