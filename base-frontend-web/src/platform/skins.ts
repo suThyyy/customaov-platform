@@ -17,6 +17,8 @@ const NAMES: Record<string, string> = {
   '31': 'Alice bé du xuân', '32': 'Yan Nghệ nhân trung thu', '33': 'Zip Dây tơ hồng', '34': 'Thane Dũng sĩ Diệt Yêu', '35': 'Hayate Tu Di Thánh Đế', '36': 'Ignis Vì sao con khóc',
   '37': 'Violet Thần long tỷ tỷ (động)', '38': 'Nakroth Thứ nguyên vệ thần (động)', '39': 'Veres Kimono (động)', '40': 'Hayate Tử thần vũ trụ (động)',
   '41': "Tel'Annas Lân quang thánh điệu (động)", '42': 'Lauriel Thứ nguyên vệ thần (động)', '43': "Tel'Annas Tân niên vệ thần (động)", '44': 'Điêu Thuyền Nhật nguyệt thánh linh (động)',
+  '45': 'Rouie Linh sứ thời không (động)', '46': 'Valhein Mã hành vạn lý (động)', '47': 'Violet Tiệc bãi biển (động)', '48': 'Capheny Càn nguyên điện chủ (động)',
+  '49': 'Airi Bích hải thánh nữ (động)', '50': 'Lauriel Lạc thần (động)',
 }
 const fileOf = (path: string) => path.split('/').pop() ?? ''
 export function skinName(path: unknown): string {
