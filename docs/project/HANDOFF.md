@@ -5,6 +5,7 @@ Cập nhật: 25/12/2026 · Claude (Opus 5.6)
 ## Đang ở đâu
 
 - **Chia đội nhanh (HUY-133):** sửa 5 lỗi, nhánh `fix/quick-team-recovery`, đã mở PR vào `dev`, chờ merge.
+- **Hiệu năng và phân trang (HUY-134):** PR `customaov-platform` #59 và `customAOV` #35 đã vào `dev`; migration 33 chờ Owner duyệt apply. Web chạy được cả khi chưa apply 33. Số đo ở `WORKLOG.md`.
 - **Video nền 1080p (HUY-132):** nhánh `feat/video-backgrounds-1080p`, xong ở local, chờ Owner duyệt để push và mở PR vào `dev`. File gốc của Owner ở Google Drive, thư mục `CustomAOV - Video Skin/Ready`. Thêm video mới: làm theo mục "Tranh động" trong `base-frontend-web/docs/THIEN_QUANG_IMPLEMENTATION.md`.
 - **Nền video và header (HUY-97, HUY-98):** đã lên `main` (PR #48, #49). Super Admin chọn được nền cho 10 trang; thêm trang khác cần migration mới.
 - **Quick Pick (HUY-88):** vào `dev` qua PR `customaov-platform` #44 (24/12, Owner duyệt), chưa lên `main`. Còn: Huy Hoàng thử OBS Studio cùng HUY-85 và thử với Supabase thật. Trước khi lên `main`: kiểm `broadcast_v2_drafts` vẫn trống. Chi tiết: `QUICK_PICK_TASKS.md`.

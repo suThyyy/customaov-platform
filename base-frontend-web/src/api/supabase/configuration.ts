@@ -18,6 +18,22 @@ export async function discoverSeriesRooms(): Promise<DiscoveredRoom[]> {
   if (!result.ok) throw result.error
   return result.data ?? []
 }
+export interface DiscoveredRoomsQuery { q?: string; style?: 'fun' | 'tryhard'; limit: number; offset: number }
+// Backend chưa có migration 33 thì đọc cả danh sách rồi chia trang tại trình duyệt như trước.
+let pagesAvailable = true
+export async function discoverRoomsPage({ q, style, limit, offset }: DiscoveredRoomsQuery): Promise<{ items: DiscoveredRoom[]; total: number }> {
+  const caps = await readRoomModesCapabilities()
+  if (pagesAvailable && caps.schema_version === 2 && caps.normal_enabled) {
+    const result = await rpc<{ items: DiscoveredRoom[]; total: number }>('discover_rooms_page_v2', { p_query: q ?? null, p_style: style ?? null, p_limit: limit, p_offset: offset })
+    if (result.ok) return result.data
+    if (!/could not find the function/i.test(result.error.sourceMessage ?? '')) throw result.error
+    pagesAvailable = false
+  }
+  const text = q?.toLocaleLowerCase()
+  const rows = (await discoverSeriesRooms()).filter(row => (!style || (row.play_style === 'fun') === (style === 'fun'))
+    && (!text || `${row.room_name} ${row.host_name ?? ''}`.toLocaleLowerCase().includes(text)))
+  return { items: rows.slice(offset, offset + limit), total: rows.length }
+}
 export async function updateConfiguredRoom(roomId: string, editable: RoomConfigEditable, expectedVersion?: number) {
   let snapshot = await readOpenRoomSnapshot(roomId)
   if (!snapshot) throw new Error('Không có quyền xem phòng.')

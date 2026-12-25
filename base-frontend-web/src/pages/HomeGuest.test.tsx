@@ -49,7 +49,7 @@ vi.mock('../components/layout/PageArt', () => ({
   PageArtHost: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   PageArt: () => null,
 }))
-vi.mock('../competition/Events', () => ({ Tournaments: () => <div data-testid="featured-tournament">Giải đấu nổi bật</div> }))
+vi.mock('../competition/TournamentList',() => ({ Tournaments: () => <div data-testid="featured-tournament">Giải đấu nổi bật</div> }))
 
 function setRecovery(status: RecoveryState['status'], email: string | null = null) {
   state.recovery = { status, email }

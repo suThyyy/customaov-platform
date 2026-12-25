@@ -5,6 +5,8 @@ import { LANE_BY_KEY, LANES } from '../broadcast/v2/control/lineup/lanes'
 import { getHeroPortrait, getHeroStage } from '../broadcast/v2/lineup/heroArt'
 import { normalizeHeroKey } from '../broadcast/v2/lineup/heroSearch'
 import type { GlobalBanResult } from '../components/domain/quick-pick/globalBan'
+import { GiveHeroMenu } from '../components/domain/quick-pick/GiveHero'
+import { useHeroDrag } from '../components/domain/quick-pick/useHeroDrag'
 import {
   filterQuickPickHeroes,
   sortQuickPickPlayers,
@@ -69,6 +71,12 @@ export function LiveDraft({
   const [holdingSwapId, setHoldingSwapId] = useState<string | null>(null)
   const [confirmingRestart, setConfirmingRestart] = useState(false)
   const [now, setNow] = useState(() => Date.now())
+
+  const giveHero = (from: QuickPickPlayer, mate: QuickPickPlayer) => {
+    session.swap(from.id, mate.id)
+    setHoldingSwapId(null)
+  }
+  const drag = useHeroDrag<QuickPickPlayer>(giveHero, () => setHoldingSwapId(null))
 
   const draft = session.draft
   const draftGameId = draft?.gameId ?? null
@@ -211,7 +219,6 @@ export function LiveDraft({
   const bannerLabel = turnLabel(bannerTurn, toneLabels)
 
   const swapPlayer = resolvedSwapId ? orderedPlayers.find(p => p.id === resolvedSwapId) ?? null : null
-  const swapHero = resolvedSwapId ? heroByPlayer.get(resolvedSwapId) ?? null : null
 
   const bansByTone = (tone: Tone): ({ hero: string | null; at: number } | undefined)[] => {
     const list = draft.entries
@@ -282,8 +289,7 @@ export function LiveDraft({
       }
       const held = orderedPlayers.find(p => p.id === resolvedSwapId)
       if (held && held.side === player.side) {
-        session.swap(resolvedSwapId, player.id)
-        setHoldingSwapId(null)
+        giveHero(held, player)
         return
       }
       setHoldingSwapId(null)
@@ -430,7 +436,7 @@ export function LiveDraft({
             const isSwapSource = resolvedSwapId === player.id
             const isSwapTeammate = Boolean(
               swapPlayer && swapPlayer.side === player.side && swapPlayer.id !== player.id,
-            )
+            ) || drag.isTarget(player)
             const canClick =
               Boolean(hero) ||
               isSwapTeammate ||
@@ -443,10 +449,11 @@ export function LiveDraft({
             const cardAriaLabel = `${player.name}, ${label}, ${hero ?? 'chưa chọn tướng'}`
 
             return (
-              <li key={player.id} className="ld-team-item">
+              <li key={player.id} className="ld-team-item" {...drag.targetProps(player)}>
                 <button
                   type="button"
-                  className={`ld-card${hero ? ' ld-card--filled' : ''}${isTarget ? ' ld-card--active' : ''}${isUpcoming ? ' ld-card--upcoming' : ''}${isSwapSource ? ' ld-card--swap' : ''}${isSwapTeammate ? ' ld-card--swap-target' : ''}`}
+                  className={`ld-card${hero ? ' ld-card--filled' : ''}${isTarget ? ' ld-card--active' : ''}${isUpcoming ? ' ld-card--upcoming' : ''}${isSwapSource ? ' ld-card--swap' : ''}${isSwapTeammate ? ' ld-card--swap-target' : ''}${drag.isOver(player) ? ' hero-drop-over' : ''}`}
+                  {...drag.sourceProps(player, Boolean(hero))}
                   disabled={!canClick}
                   aria-pressed={isTarget || isSwapSource}
                   aria-label={cardAriaLabel}
@@ -489,7 +496,7 @@ export function LiveDraft({
                       className="ld-tool"
                       aria-pressed={isSwapSource}
                       aria-label={`Đổi tướng của ${player.name}`}
-                      title="Đổi tướng với đồng đội"
+                      title={`Đổi người cầm ${hero}`}
                       onClick={() => setHoldingSwapId(isSwapSource ? null : player.id)}
                     >
                       <ArrowLeftRight aria-hidden="true" />
@@ -504,6 +511,16 @@ export function LiveDraft({
                       <X aria-hidden="true" />
                     </button>
                   </div>
+                )}
+                {isSwapSource && hero && (
+                  <GiveHeroMenu
+                    hero={hero}
+                    mates={teamPlayers
+                      .filter(mate => mate.id !== player.id)
+                      .map(mate => ({ id: mate.id, name: mate.name, hero: heroByPlayer.get(mate.id) ?? null }))}
+                    onGive={mateId => giveHero(player, teamPlayers.find(mate => mate.id === mateId)!)}
+                    onClose={() => setHoldingSwapId(null)}
+                  />
                 )}
               </li>
             )
@@ -541,17 +558,6 @@ export function LiveDraft({
           </div>
         )}
       </header>
-
-      {swapPlayer && swapHero && (
-        <div className="ld-swap-bar" role="status" aria-live="polite">
-          <span>
-            Đang giữ {swapPlayer.name} ({swapHero}). Bấm đồng đội muốn đổi tướng.
-          </span>
-          <button type="button" className="ld-btn ld-btn--sm" onClick={() => setHoldingSwapId(null)}>
-            Hủy đổi
-          </button>
-        </div>
-      )}
 
       <div className="ld-board">
         {renderTeamColumn('blue', bluePlayers)}
