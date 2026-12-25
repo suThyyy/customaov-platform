@@ -1,5 +1,6 @@
 // Turn-based ban and pick in Mock mode: host room and tournament room, each with the presentation window open.
-// Usage: node scripts/e2e-live-draft.mjs [room|cup]   (starts its own Vite on 5189, or set E2E_URL)
+// The `remote` flow drives that window from the room page: scenes, lane intro length and the break screen.
+// Usage: node scripts/e2e-live-draft.mjs [room|cup|remote]   (starts its own Vite on 5189, or set E2E_URL)
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
@@ -25,8 +26,8 @@ const button = (scope, name) => scope.getByRole('button', { name, exact: true })
 const grid = (page) => page.getByRole('group', { name: 'Danh sách tướng' })
 const turn = (page, text) => page.locator('.ld-turn-text').getByText(text, { exact: true }).waitFor()
 
-async function createSession(browser, persona) {
-  const context = await browser.newContext({ viewport: DESKTOP, reducedMotion: 'reduce' })
+async function createSession(browser, persona, reducedMotion = 'reduce') {
+  const context = await browser.newContext({ viewport: DESKTOP, reducedMotion })
   context.setDefaultTimeout(15_000)
   await context.addInitScript((id) => {
     if (location.origin === 'null') return
@@ -104,11 +105,10 @@ async function assertNoOverflow(page, name) {
   await page.setViewportSize(DESKTOP)
 }
 
-async function room(browser) {
-  const session = await createSession(browser)
+async function openRoom(session, roomName) {
   const page = await session.context.newPage()
   await page.goto(`${URL}/rooms/new`)
-  await page.getByLabel('Tên phòng').fill('Cấm chọn theo lượt')
+  await page.getByLabel('Tên phòng').fill(roomName)
   await page.getByText(/^Luật chơi ·/).click()
   await page.getByRole('radio', { name: /^BO3/ }).click()
   await button(page, 'Tạo phòng').click()
@@ -127,10 +127,85 @@ async function room(browser) {
     await button(page.getByRole('dialog'), 'Bắt đầu trận').click()
     await page.getByRole('dialog').waitFor({ state: 'hidden' })
   }
+  return { page, start }
+}
+
+async function confirmBlueWin(page) {
+  await button(page, 'Nhập kết quả').click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('radio', { name: 'Đội Xanh thắng' }).click()
+  await dialog.getByRole('checkbox').check()
+  await button(dialog, 'Xác nhận kết quả').click()
+  await dialog.waitFor({ state: 'hidden' })
+}
+
+async function remote(browser) {
+  const session = await createSession(browser, undefined, 'no-preference')
+  const { page, start } = await openRoom(session, 'Điều khiển trình chiếu')
+  const panel = page.getByRole('region', { name: 'Điều khiển trình chiếu' })
+  assert.equal(await panel.count(), 0, 'The remote needs an open presentation window')
+  const stage = await present(page)
+  await panel.waitFor()
+  await start()
+  for (let left = 10; left; left--) {
+    await grid(page).locator('button:enabled').first().click()
+    await page.getByText(`${11 - left}/10 đã xếp`, { exact: true }).waitFor()
+  }
+  const phase = (name) => stage.locator(`.obss-sc-lineup[data-phase="${name}"]`).waitFor()
+  const skip = button(panel, 'Bỏ qua giới thiệu')
+
+  await panel.getByRole('radio', { name: 'Nhanh' }).click()
+  await button(page, 'Chốt đội hình').click()
+  await scene(stage, 2)
+  await phase('pair')
+  const since = Date.now()
+  await phase('team')
+  assert.ok(Date.now() - since < 7_000, 'The fast intro takes about five seconds')
+
+  await panel.getByRole('radio', { name: 'Đầy đủ' }).click()
+  await button(panel, 'Phát lại').click()
+  await phase('overview')
+  await button(panel, 'Tạm nghỉ').click()
+  await assertNoOverflow(page, 'remote-panel')
+  await panel.getByLabel('Câu của bạn, mỗi dòng một câu').fill('Chờ xíu, đi lấy nước.')
+  await button(panel, 'Chiếu màn nghỉ').click()
+  await stage.locator('.bk-line').getByText('Chờ xíu, đi lấy nước.', { exact: true }).waitFor()
+  await page.waitForTimeout(1_300)
+  await stage.screenshot({ path: resolve(SHOTS_DIR, 'break-fun.png') })
+  await button(panel, 'Tiếp tục').click()
+  await stage.locator('.bk-stage').waitFor({ state: 'detached' })
+  await skip.click()
+  await phase('team')
+
+  await button(panel, 'Tạm nghỉ').click()
+  await panel.getByRole('radio', { name: 'Nghỉ giữa ván' }).click()
+  await panel.getByRole('radio', { name: '1 phút' }).click()
+  await button(panel, 'Chiếu màn nghỉ').click()
+  await stage.locator('.bk-clock').getByText(/^(01:00|00:5\d)$/).waitFor()
+  await button(panel, '+1 phút').click()
+  await stage.locator('.bk-clock').getByText(/^(02:00|01:\d\d)$/).waitFor()
+  await stage.screenshot({ path: resolve(SHOTS_DIR, 'break-rest.png') })
+  await assertNoOverflow(page, 'remote-paused')
+  await confirmBlueWin(page)
+  await stage.locator('.bk-stage').waitFor()
+  await button(panel, 'Tiếp tục').click()
+  await stage.locator('.bk-stage').waitFor({ state: 'detached' })
+  await scene(stage, 3)
+
+  await panel.getByRole('radio', { name: 'Tắt' }).click()
+  await button(panel, 'Đội hình').click()
+  await phase('team')
+  assert.equal(await skip.count(), 0, 'No intro to skip when it is off')
+  return session.problems
+}
+
+async function room(browser) {
+  const session = await createSession(browser)
+  const { page, start } = await openRoom(session, 'Cấm chọn theo lượt')
   const stage = await present(page)
   await start()
   await scene(stage, 1)
-  assert.equal(await page.getByRole('radio', { name: 'Nhanh' }).getAttribute('aria-checked'), 'true', 'Quick mode is the default')
+  assert.equal(await page.locator('.ld-mode-btn', { hasText: 'Nhanh' }).getAttribute('aria-checked'), 'true', 'Quick mode is the default')
   assert.equal(await button(stage, 'Cấm chọn · B').count(), 0, 'No draft scene before the draft starts')
 
   await page.getByRole('radio', { name: 'Chuẩn giải' }).click()
@@ -183,12 +258,7 @@ async function room(browser) {
   await button(page, 'Chốt đội hình').click()
   await scene(stageB, 2)
 
-  await button(page, 'Nhập kết quả').click()
-  const dialog = page.getByRole('dialog')
-  await dialog.getByRole('radio', { name: 'Đội Xanh thắng' }).click()
-  await dialog.getByRole('checkbox').check()
-  await button(dialog, 'Xác nhận kết quả').click()
-  await dialog.waitFor({ state: 'hidden' })
+  await confirmBlueWin(page)
   await scene(stageB, 3)
   await button(page, 'Ván tiếp theo').click()
   await button(page, 'Bắt đầu trận').waitFor()
@@ -298,7 +368,7 @@ try {
     }
   }
   browser = await chromium.launch({ channel: process.env.E2E_CHANNEL || 'msedge' })
-  for (const [name, flow] of Object.entries({ room, cup })) {
+  for (const [name, flow] of Object.entries({ room, cup, remote })) {
     if (process.argv[2] && process.argv[2] !== name) continue
     try {
       assert.deepEqual(await flow(browser), [], 'Browser problems')

@@ -7,6 +7,7 @@ import { LANES } from '../broadcast/v2/control/lineup/lanes'
 import { computeLineupTimeline } from '../broadcast/v2/lineupTimeline'
 import { formatLabel, formatOf, seriesGameNumber, stageOf } from '../components/domain/room-modes/roomFlow'
 import type { DraftView } from '../live-draft/state'
+import type { IntroMode } from './control'
 
 export type Player = Pick<GameAssignment, 'hero' | 'lane'> & { name: string; side: Side; avatar?: string }
 export type Team = { name: string; logo?: string }
@@ -111,9 +112,14 @@ export function pairs(players: Player[]) {
   })
 }
 
-export function intro(players: Player[], elapsed: number) {
+/** Bỏ đoạn vào cảnh của dòng thời gian OBS, vì cửa sổ trình chiếu đã chuyển cảnh xong. */
+export const INTRO_TIMING = { full: { seconds: 30, lead: 1000 }, fast: { seconds: 10, lead: 500 } } as const
+
+export function intro(players: Player[], elapsed: number, mode: IntroMode = 'full') {
+  if (mode === 'off') return 'team'
   const duels = pairs(players)
-  const timeline = computeLineupTimeline(elapsed + 1000, 30, !duels.length)
+  const { seconds, lead } = INTRO_TIMING[mode]
+  const timeline = computeLineupTimeline(elapsed + lead, seconds, !duels.length)
   if (timeline.phase === 'overview') return 'overview'
   return duels[timeline.pairIndex ?? -1] ?? 'team'
 }

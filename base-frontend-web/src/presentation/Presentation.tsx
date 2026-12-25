@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { MonitorPlay } from 'lucide-react'
 import { autoTransition, capture, initialScene, intro, type Feed, type Player, type Scene, type StepMemory, type Take } from './model'
@@ -7,8 +7,11 @@ import { Insignia } from '../components/domain/RoomStage'
 import { getHeroPortrait, getHeroStage } from '../broadcast/v2/lineup/heroArt'
 import { LANES } from '../broadcast/v2/control/lineup/lanes'
 import { SCENE_ART } from '../broadcast/v2/scenes/assets'
+import { BreakStage } from './BreakStage'
+import { readBreakLines, readIntroMode, StageDock, writeIntroMode, type BreakState, type IntroMode, type StageKey } from './control'
 import { DraftStage } from './DraftStage'
 import { LineupVideo } from './LineupVideo'
+import { StageRemote } from './StageRemote'
 import styles from './stage.css?inline'
 
 const url = '/presentation.html'
@@ -109,6 +112,7 @@ function Portrait({player}: {player: Player}) {
 type StageView = { scene: 1 | 'b' } | Take
 
 export function Stage({root, feed, draft, locked}: {root: HTMLElement; feed: Feed; draft?: DraftView | null; locked?: boolean}) {
+  const dock = useContext(StageDock)
   const doc = root.ownerDocument
   const win = doc.defaultView!
   const [accepted, setAccepted] = useState(feed)
@@ -129,8 +133,9 @@ export function Stage({root, feed, draft, locked}: {root: HTMLElement; feed: Fee
   const liveLineup = Boolean(take && take.scene === 2 && take.game === source.game && !take.result && !result)
   const frame = liveLineup ? source.current : (take?.frame ?? source.current)
   const scene: Scene = view.scene === 'b' && !draft ? 1 : view.scene
-  const [start, setStart] = useState(() => performance.now())
-  const [playKey, setPlayKey] = useState(0)
+  const [introMode, setIntroMode] = useState(readIntroMode)
+  const [play, setPlay] = useState(() => ({ key: 0, start: performance.now(), mode: introMode }))
+  const [paused, setPaused] = useState<{ state: BreakState; playKey: number } | null>(null)
   const [elapsed, setElapsed] = useState(0)
   const [hidden, hide] = useState(false)
   const [idle, setIdle] = useState(false)
@@ -143,7 +148,7 @@ export function Stage({root, feed, draft, locked}: {root: HTMLElement; feed: Fee
     results: source.results,
   })
   const reduced = Boolean(win.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
-  const phase = scene === 2 ? intro(frame.players, reduced ? END_OF_INTRO : elapsed) : 'team'
+  const phase = scene === 2 ? intro(frame.players, reduced ? END_OF_INTRO : elapsed, play.mode) : 'team'
   const finished = phase === 'team'
   const available = capture(source, take, 3)?.scene === 3
 
@@ -158,28 +163,26 @@ export function Stage({root, feed, draft, locked}: {root: HTMLElement; feed: Fee
       results: source.results,
     }
     if (nextScene !== null) {
+      const replay = () => {
+        setPlay(p => ({ key: p.key + 1, start: performance.now(), mode: introMode }))
+        setElapsed(0)
+      }
       if (nextScene === 1) {
         if (view.scene !== 1) {
           setView({ scene: 1 })
-          setStart(performance.now())
-          setElapsed(0)
-          setPlayKey(k => k + 1)
+          replay()
         }
       } else if (nextScene === 'b') {
         if (draft && view.scene !== 'b') {
           setView({ scene: 'b' })
-          setStart(performance.now())
-          setElapsed(0)
-          setPlayKey(k => k + 1)
+          replay()
         }
       } else {
         const base = nextScene === 2 && source.game && take?.game !== source.game ? null : take
         const next = capture(source, base, nextScene)
         if (next) {
           setView(next)
-          setStart(performance.now())
-          setElapsed(0)
-          setPlayKey(k => k + 1)
+          replay()
         }
       }
       return
@@ -195,7 +198,7 @@ export function Stage({root, feed, draft, locked}: {root: HTMLElement; feed: Fee
         setView({ ...take, frame: source.current })
       }
     }
-  }, [activeGame, autoActive, draft, liveLineup, locked, result, source, take, view.scene])
+  }, [activeGame, autoActive, draft, introMode, liveLineup, locked, result, source, take, view.scene])
 
   useEffect(() => {
     for (const p of frame.players) {
@@ -204,10 +207,10 @@ export function Stage({root, feed, draft, locked}: {root: HTMLElement; feed: Fee
     }
   }, [frame.players])
   useEffect(() => {
-    if (scene !== 2 || reduced || finished) return
-    const timer = win.setInterval(() => setElapsed(performance.now() - start), 100)
+    if (scene !== 2 || reduced || finished || paused) return
+    const timer = win.setInterval(() => setElapsed(performance.now() - play.start), 100)
     return () => win.clearInterval(timer)
-  }, [win, start, scene, reduced, finished])
+  }, [win, play.start, scene, reduced, finished, paused])
   useEffect(() => {
     let timer: number
     function wake() {
@@ -224,10 +227,33 @@ export function Stage({root, feed, draft, locked}: {root: HTMLElement; feed: Fee
       win.removeEventListener('keydown', wake)
     }
   }, [win])
+  function replay() {
+    setPlay(p => ({ key: p.key + 1, start: performance.now(), mode: introMode }))
+    setElapsed(0)
+  }
+  function changePause(next: BreakState | null) {
+    if (next) return setPaused(p => ({ state: next, playKey: p?.playKey ?? play.key }))
+    if (!paused) return
+    setPaused(null)
+    // Cảnh mới tới trong lúc nghỉ thì chiếu từ đầu, còn cảnh cũ chạy tiếp đúng chỗ đã dừng.
+    if (paused.playKey !== play.key) replay()
+    else setPlay(p => ({ ...p, start: performance.now() - elapsed }))
+  }
+  function changeIntro(next: IntroMode) {
+    writeIntroMode(next)
+    setIntroMode(next)
+    if (next === 'off' && !finished) setElapsed(END_OF_INTRO)
+  }
+  function remote(key: StageKey) {
+    if (key !== String(scene)) run(key)
+  }
   function act(key:string) {
     const now = performance.now()
     if (now - last.current < 300) return
     last.current = now
+    run(key)
+  }
+  function run(key:string) {
     if (key === 'h') return hide(v=>!v)
     if (key === 'a') {
       if (!autoCapable) return
@@ -241,6 +267,14 @@ export function Stage({root, feed, draft, locked}: {root: HTMLElement; feed: Fee
       void task?.catch(()=>{})
       return
     }
+    if (key === 'p') return changePause(paused ? null : { kind: 'fun', endsAt: null, lines: readBreakLines() })
+    if (paused) {
+      // Bấm nhầm vào màn hình không được làm mất màn nghỉ; chỉ phím chọn cảnh mới thoát.
+      if (!['1','b','2','3'].includes(key)) return
+      changePause(null)
+      if (key === String(scene)) return
+    }
+    if (key === 'skip') return finished ? undefined : setElapsed(END_OF_INTRO)
     if (key === 'ArrowRight' || key === ' ') {
       if (scene === 2 && phase !== 'team') return setElapsed(END_OF_INTRO)
       key = scene === 1 ? (draft ? 'b' : '2') : scene === 'b' ? '2' : scene === 2 ? '3' : '1'
@@ -259,9 +293,7 @@ export function Stage({root, feed, draft, locked}: {root: HTMLElement; feed: Fee
       if (!next || next === take) return
       setView(next)
     }
-    setStart(now)
-    setElapsed(0)
-    setPlayKey(k => k + 1)
+    replay()
   }
   function onKey(e: KeyboardEvent) {
     if (e.key === 'Escape' && doc.fullscreenElement) {
@@ -269,7 +301,7 @@ export function Stage({root, feed, draft, locked}: {root: HTMLElement; feed: Fee
       return
     }
     const key = e.key.length === 1 ? e.key.toLowerCase() : e.key
-    const allowed = ['1','2','3','ArrowLeft','ArrowRight',' ','f','r','h']
+    const allowed = ['1','2','3','ArrowLeft','ArrowRight',' ','f','r','h','p']
     if (draft) allowed.push('b')
     if (autoCapable) allowed.push('a')
     if (e.altKey || e.ctrlKey || e.metaKey || !allowed.includes(key)) return
@@ -295,15 +327,21 @@ export function Stage({root, feed, draft, locked}: {root: HTMLElement; feed: Fee
     ['ArrowRight', '›'],
     ['r', 'Phát lại · R'],
     ...(autoCapable ? [['a', 'Tự chuyển · A'] as [string, string]] : []),
+    ['p', 'Tạm nghỉ · P'],
     ['f', 'Toàn màn hình · F'],
     ['h', 'Ẩn / hiện · H'],
   ]
-  return createPortal(<>
+  return <>
+    {dock && createPortal(<StageRemote
+      status={{ scene, auto, autoCapable, introRunning: scene === 2 && !finished, hasDraft: Boolean(draft),
+        canLineup: Boolean(take || source.game), canResult: available }}
+      onKey={remote} introMode={introMode} onIntroMode={changeIntro} pause={paused?.state ?? null} onPause={changePause}/>, dock)}
+    {createPortal(<>
     <style>{styles}</style>
     <main data-scene={scene} data-hide={hidden || idle} onClick={e=>{if(e.detail<2) act('ArrowRight')}}>
-      {scene === 'b' && draft ? <DraftStage key={playKey} frame={source.current} view={draft} win={win} reduced={reduced}/> :
-      scene === 2 ? <LineupVideo key={playKey} frame={frame} elapsed={elapsed} finished={finished} win={win}/> :
-      <section key={playKey} className={winner ? 'victory' : ''}>
+      {scene === 'b' && draft ? <DraftStage key={play.key} frame={source.current} view={draft} win={win} reduced={reduced}/> :
+      scene === 2 ? <LineupVideo key={play.key} frame={frame} elapsed={elapsed} finished={finished} mode={play.mode} win={win}/> :
+      <section key={play.key} className={winner ? 'victory' : ''}>
         <img className="bg" src={SCENE_ART.ice.src} alt=""/><img className="bg fire" src={SCENE_ART.fire.src} alt=""/>
         <header>CustomAOV  /  {frame.format}  •  Ván {frame.number}</header>
         {winner ? <div className="crown" data-side={winner}>
@@ -321,16 +359,18 @@ export function Stage({root, feed, draft, locked}: {root: HTMLElement; feed: Fee
             {players.map((p,i)=><Portrait key={i} player={p}/>)}
           </div>}
       </section>}
+      {paused && <div className="pause"><BreakStage state={paused.state} frame={source.current} win={win} reduced={reduced}/></div>}
       {!hidden && <nav onClick={e=>e.stopPropagation()}>
         {buttons.map(([key,label])=>
           <button key={key} type="button" data-auto={key==='a' ? '' : undefined}
             disabled={key==='3' && !available || key==='2' && !take && !source.game}
-            aria-pressed={key==='a' ? auto : key===String(scene)}
+            aria-pressed={key==='a' ? auto : key==='p' ? Boolean(paused) : !paused && key===String(scene)}
             onClick={e=>{if(e.detail<2) act(key); e.currentTarget.blur()}}>{label}</button>)}
         {!available && <small>03 cần kết quả đã xác nhận</small>}
         {winner && players.length < 5 && <small>Thiếu dữ liệu đội hình đã lưu</small>}
       </nav>}
     </main>
-  </>, root)
+    </>, root)}
+  </>
 }
 const END_OF_INTRO = 30000

@@ -1,5 +1,6 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { MonitorPlay, RotateCcw, X, Crown } from 'lucide-react'
+import { StageDock } from '../../presentation/control'
 import './roomStage.css'
 
 type Player = { name: string; avatar?: string; detail?: string; captain?: boolean }
@@ -37,6 +38,7 @@ export function Insignia({ red, logo }: { red: boolean; logo?: string }) {
 export function RoomStage({ presentation, title, phase, score, live, blue, red, waiting, seriesLabel }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [take, setTake] = useState(0)
+  const [dock, setDock] = useState<HTMLElement | null>(null)
   function show() {
     const node = dialog.current!
     node.showModal()
@@ -65,11 +67,12 @@ export function RoomStage({ presentation, title, phase, score, live, blue, red, 
       </div>
     </div>
   }
-  return <>
+  return <StageDock value={dock}>
     <div className="room-arena arena-preview" data-playing={live}>
       {duel(false)}
       {presentation === undefined ? <button type="button" onClick={show} aria-label="Trình chiếu tại chỗ" title="Trình chiếu tại chỗ"><MonitorPlay size={16}/></button> : null}
     </div>
+    <div ref={setDock} className="col-span-full min-w-0 empty:hidden" />
     {presentation === undefined && <dialog ref={dialog} aria-label="Trình chiếu đội hình" className="room-arena arena-screen"
       onClose={() => { if (document.fullscreenElement === dialog.current) void document.exitFullscreen() }}>
       {take > 0 && <div className="arena-show" key={take}>
@@ -85,5 +88,5 @@ export function RoomStage({ presentation, title, phase, score, live, blue, red, 
         </div>
       </div>}
     </dialog>}
-  </>
+  </StageDock>
 }
