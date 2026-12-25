@@ -37,6 +37,7 @@ it.each([
  [{kind:'upgrade',bestOf:7},'upgrade_series_best_of_v2',{p_best_of:7}],
  [{kind:'cancel',gameId:'g'},'cancel_game_v2',{p_game_id:'g'}],
  [{kind:'abort'},'abort_series_v2',{}],
+ [{kind:'forfeit',loser:'b',reason:'AFK',confirm:true},'forfeit_series_v2',{p_loser:'b',p_reason:'AFK',p_confirm:true}],
  [{kind:'nextSeries',keepPlayers:true},'prepare_next_series_v2',{p_keep_players:true}],
  [{kind:'requeue',memberId:'m'},'requeue_room_member_v2',{p_member_id:'m'}],
  [{kind:'lobby',gameId:'g',code:'482913'},'set_game_lobby_code_v2',{p_game_id:'g',p_code:'482913'}],

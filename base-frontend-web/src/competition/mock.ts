@@ -15,6 +15,7 @@ import type {
   Match,
   Settings,
 } from './types'
+import { forfeitScore } from '../platform/forfeit'
 import { formats, isOver, threshold } from './types'
 import { visibleHeroes } from '../platform/store'
 import { generate, graphSize, resolve, tied } from './mockGraph'
@@ -879,8 +880,9 @@ export function mock(actor: CommunityActor | null) {
               'FORFEIT_CONFIRMATION_REQUIRED',
             )
             if (r.active_game) r.cancelled_games.push(r.active_game)
-            if (m.team_a === a.loser_team_id) m.score_b = target
-            else m.score_a = target
+            const official = forfeitScore(m.best_of, r.actual_score, m.team_a === a.loser_team_id ? 'a' : 'b')
+            m.score_a = official.a
+            m.score_b = official.b
             m.reason = a.reason
           }
           if (r.active_game) delete d.codes[r.active_game.game.id]
