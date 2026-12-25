@@ -11,6 +11,7 @@ Mục mới thêm lên đầu.
 - `stage/faces.ts` ghi vị trí khuôn mặt của 53 tướng cho dải tranh hẹp. Thêm tướng mới mà mặt bị cắt thì bổ sung ở đây.
 - Review chéo: Neon soi phần của Claude, báo 7 lỗi, sửa 6. Không sửa timer 40ms ngắt âm vì không ảnh hưởng người dùng.
 - Kiểm tra (Mock, Edge): typecheck PASS; lint 0 lỗi, 2 warning cũ; vitest 1185 PASS; build PASS; `e2e-live-draft` `room`, `cup` PASS, `remote` PASS 6/6 lần; `shot-stage.mjs` đủ 9 cảnh. Lúc kiểm lộ thêm lỗi trắng trang phòng khi đóng cửa sổ, có sẵn trên `main`, đã sửa (xem `BUGS.md`).
+- Đã lên `main` (PR #61 vào `dev`, #62 vào `main`), Vercel deploy xong.
 - Chưa kiểm: OBS Studio, nghe âm thanh thật, Supabase thật.
 
 ## 25/12/2026 · Claude (Opus 5.6) · HUY-133 Chia đội nhanh: không mất dữ liệu, quay lại được đội hình
