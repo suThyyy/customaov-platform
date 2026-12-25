@@ -2,6 +2,12 @@
 
 Mục mới thêm lên đầu. Tìm ở đây trước khi sửa lỗi.
 
+## 25/12/2026 · Chia đội nhanh mất danh sách khi sang trang khác, tên dài làm vỡ cột
+
+- Nguyên nhân: mọi dữ liệu chỉ nằm trong `useState`; cột `display:grid` không khai báo `grid-template-columns` nên giãn theo chữ `nowrap`.
+- Cách sửa: lưu vào `sessionStorage` (`features/quick-team/session.ts`); cột đội dùng `minmax(0,1fr)`.
+- Phòng tránh: màn cho nhập nhiều dữ liệu thì thử bấm sang trang khác rồi quay lại; thử tên 60 ký tự ở 390 và 768.
+
 ## 25/12/2026 · Realtime báo đã kết nối nhưng người xem không nhận tin
 
 - Triệu chứng: nếu giãn polling ngay khi kênh realtime kết nối, người xem phòng giải thấy kết quả chậm tới 20 giây.

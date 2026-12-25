@@ -13,10 +13,11 @@ import {
   analyze, emptyPlayers, fillNames, fmtNum, generate, MODE_LABEL, nextMissing, parseLines, pasteStart, RANK_GROUPS,
   rankGroupOf, rankLabel, scoreGap, shareText, swap, teamScore, TIER_META, type QuickPlayer, type QuickResult,
 } from '../features/quick-team/model'
+import { loadSession, saveSession, type Lineup } from '../features/quick-team/session'
 
 const MODES: TeamSplitMode[] = ['random', 'tier', 'rank']
 const TIERS = ['1', '2', '3', '4', '5']
-const isPhone = () => window.matchMedia?.('(max-width: 767px)')?.matches ?? false
+const usesTierSheet = () => window.matchMedia?.('(max-width: 1023px)')?.matches ?? false
 const focusById = (id: string) => window.setTimeout(() => document.getElementById(id)?.focus(), 0)
 const levelWord = (mode: TeamSplitMode) => (mode === 'tier' ? 'Tier' : 'rank')
 const levelOf = (p: QuickPlayer, mode: TeamSplitMode) => (mode === 'tier' ? `Tier ${p.tier}` : mode === 'rank' ? rankLabel(p.rank) : '')
@@ -90,14 +91,15 @@ function ShareDialog({ text, code, onCode, onClose, onCopied }: {
 
 export default function QuickTeam() {
   const { notify } = useToast()
-  const [players, setPlayers] = useState(emptyPlayers)
-  const [mode, setMode] = useState<TeamSplitMode>('tier')
-  const [result, setResult] = useState<QuickResult | null>(null)
-  const [manual, setManual] = useState(false)
-  const [stale, setStale] = useState(false)
+  const [saved] = useState(loadSession)
+  const [players, setPlayers] = useState(() => saved?.players ?? emptyPlayers())
+  const [mode, setMode] = useState<TeamSplitMode>(saved?.mode ?? 'tier')
+  const [lineup, setLineup] = useState<Lineup | null>(saved?.lineup ?? null)
+  const [previous, setPrevious] = useState<Lineup | null>(saved?.previous ?? null)
+  const { result, manual, stale } = lineup ?? { result: null, manual: false, stale: false }
   const [showValidation, setShowValidation] = useState(false)
   const [pasteNotice, setPasteNotice] = useState('')
-  const [view, setView] = useState<'list' | 'result'>('list')
+  const [view, setView] = useState<'list' | 'result'>(saved?.view ?? 'list')
   const [gameRoomCode, setGameRoomCode] = useState('')
   const [pasteOpen, setPasteOpen] = useState(false)
   const [tierIdx, setTierIdx] = useState<number | null>(null)
@@ -105,7 +107,7 @@ export default function QuickTeam() {
   const [swapFor, setSwapFor] = useState<string | null>(null)
   const [shareOpen, setShareOpen] = useState(false)
   const [clearOpen, setClearOpen] = useState(false)
-  const [undo, setUndo] = useState<{ result: QuickResult; manual: boolean; message: string } | null>(null)
+  const [undoMessage, setUndoMessage] = useState('')
   const undoTimer = useRef<number | undefined>(undefined)
   const info = analyze(players, mode)
   const reveal = useReveal()
@@ -119,7 +121,8 @@ export default function QuickTeam() {
     return ()=>{document.removeEventListener('keydown',exit);document.removeEventListener('fullscreenchange',sync)}
   },[])
 
-  const clearUndo = useCallback(() => { window.clearTimeout(undoTimer.current); setUndo(null) }, [])
+  useEffect(() => saveSession({ players, mode, view, lineup, previous }), [players, mode, view, lineup, previous])
+  const hideUndoBar = useCallback(() => { window.clearTimeout(undoTimer.current); setUndoMessage('') }, [])
   useEffect(() => () => window.clearTimeout(undoTimer.current), [])
   const closePaste = useCallback(() => setPasteOpen(false), [])
   const closeTier = useCallback(() => setTierIdx(null), [])
@@ -128,7 +131,8 @@ export default function QuickTeam() {
   const closeShare = useCallback(() => setShareOpen(false), [])
   const closeClear = useCallback(() => setClearOpen(false), [])
 
-  const markEdited = () => { clearUndo(); if (result) setStale(true) }
+  const asStale = (current: Lineup | null) => current && { ...current, stale: true }
+  const markEdited = () => { hideUndoBar(); setLineup(asStale); setPrevious(asStale) }
   const edit = (next: QuickPlayer[]) => { setPlayers(next); markEdited() }
   const update = (index: number, patch: Partial<QuickPlayer>) => edit(players.map((p, i) => (i === index ? { ...p, ...patch } : p)))
   const openRank = (idx: number) => setRankSheet({ idx, group: rankGroupOf(players[idx].rank) })
@@ -141,7 +145,6 @@ export default function QuickTeam() {
       setPasteNotice(`Đã điền ${filled.placed} người (tối đa 10). Bỏ qua ${filled.overflow.length} người thừa: ${sample}.`)
     } else {
       setPasteNotice('')
-      notify(`Đã điền ${filled.placed} tên vào danh sách.`)
     }
     focusById(`qk-name-${Math.min(9, start + filled.placed)}`)
   }
@@ -162,6 +165,7 @@ export default function QuickTeam() {
   const runSplit = () => {
     setShowValidation(true)
     if (!info.valid) {
+      setView('list')
       if (info.duplicates > 0) {
         focusById(`qk-name-${info.duplicate.findIndex(Boolean)}`)
         notify('Có tên trùng nhau. Hãy sửa lại trước khi chia đội.')
@@ -171,38 +175,49 @@ export default function QuickTeam() {
       } else {
         const first = info.missingLevel.findIndex(Boolean)
         if (mode === 'rank') openRank(first)
-        else if (isPhone()) setTierIdx(first)
+        else if (usesTierSheet()) setTierIdx(first)
         else focusById(`qk-tier-${first}-1`)
         notify(`Còn ${info.missingLevelAll} người chưa chọn ${levelWord(mode)}.`)
       }
       return
     }
-    clearUndo()
-    setResult(generate(players, mode, result?.teamA.map(p => p.id)))
-    setManual(false)
-    setStale(false)
+    hideUndoBar()
+    setPrevious(lineup)
+    setLineup({ result: generate(players, mode, result?.teamA.map(p => p.id)), manual: false, stale: false })
     setView('result')
     reveal.start()
   }
 
   const doSwap = (targetId: string) => {
-    if (!result || !swapFor) return
+    if (!lineup || !result || !swapFor) return
     const me = [...result.teamA, ...result.teamB].find(p => p.id === swapFor)
     const other = [...result.teamA, ...result.teamB].find(p => p.id === targetId)
-    const previous = { result, manual }
-    setResult(swap(result, swapFor, targetId))
-    setManual(true)
+    setPrevious(lineup)
+    setLineup({ ...lineup, result: swap(result, swapFor, targetId), manual: true })
     setSwapFor(null)
-    window.clearTimeout(undoTimer.current)
-    setUndo({ ...previous, message: `Đã đổi chỗ ${me?.name} và ${other?.name}.` })
-    undoTimer.current = window.setTimeout(() => setUndo(null), 6000)
+    hideUndoBar()
+    setUndoMessage(`Đã đổi chỗ ${me?.name} và ${other?.name}.`)
+    undoTimer.current = window.setTimeout(() => setUndoMessage(''), 6000)
+  }
+
+  const openView = (next: 'list' | 'result') => {
+    hideUndoBar()
+    setView(next)
+    if (window.scrollY) window.scrollTo(0, 0)
+  }
+
+  // Đổi chỗ hai đội hình cho nhau, nên bấm nhầm thì bấm lại lần nữa.
+  const showPrevious = () => {
+    hideUndoBar()
+    setLineup(previous)
+    setPrevious(lineup)
   }
 
   const clearAll = () => {
-    clearUndo()
+    hideUndoBar()
     setPlayers(emptyPlayers())
-    setResult(null)
-    setStale(false)
+    setLineup(null)
+    setPrevious(null)
     setShowValidation(false)
     setPasteNotice('')
     setView('list')
@@ -243,7 +258,9 @@ export default function QuickTeam() {
     {!full && !reveal.running && reveal.settings}
     {(!showResult || reveal.running) && <div className="assembly" inert={reveal.running}>
       <h1>Chia đội nhanh</h1>
-      <p>Tập hợp chiến hữu. Phân chia đội hình. Sẵn sàng giao chiến.</p>
+      {result && !reveal.running
+        ? <Button variant="outline" onClick={()=>openView('result')}>Xem lại đội hình</Button>
+        : <p>Tập hợp chiến hữu. Phân chia đội hình. Sẵn sàng giao chiến.</p>}
       <div role="radiogroup" aria-label="Cách chia đội" className="split-options">
         {MODES.map(m => (
           <button key={m} type="button" role="radio" aria-checked={mode === m}
@@ -282,7 +299,7 @@ export default function QuickTeam() {
                       onClick={() => { update(i, { name: '' }); focusById(`qk-name-${i}`) }}><X size={16} aria-hidden /></button>}
                   </div>
                   {mode === 'tier' && <>
-                    <div role="radiogroup" aria-label={`Tier cho người chơi ${i + 1}`} className={cn('flex shrink-0 overflow-hidden rounded-btn border bg-surface-2 max-md:hidden', missLevel ? 'border-warning' : 'border-line-strong')}>
+                    <div role="radiogroup" aria-label={`Tier cho người chơi ${i + 1}`} className={cn('flex shrink-0 overflow-hidden rounded-btn border bg-surface-2 max-lg:hidden', missLevel ? 'border-warning' : 'border-line-strong')}>
                       {TIERS.map(t => (
                         <button key={t} id={`qk-tier-${i}-${t}`} type="button" role="radio" aria-checked={p.tier === t} aria-label={`Tier ${t}`}
                           tabIndex={(p.tier ? p.tier === t : t === '1') ? 0 : -1}
@@ -290,7 +307,7 @@ export default function QuickTeam() {
                           onClick={() => update(i, { tier: t })} onKeyDown={e => tierKey(e, i, Number(t))}>{t}</button>
                       ))}
                     </div>
-                    <LevelChip className="md:hidden" set={Boolean(p.tier)} missing={missLevel} label={`Chọn Tier cho người chơi ${i + 1}`} onClick={() => setTierIdx(i)}>{p.tier ? `Tier ${p.tier}` : 'Chọn Tier'}</LevelChip>
+                    <LevelChip className="lg:hidden" set={Boolean(p.tier)} missing={missLevel} label={`Chọn Tier cho người chơi ${i + 1}`} onClick={() => setTierIdx(i)}>{p.tier ? `Tier ${p.tier}` : 'Chọn Tier'}</LevelChip>
                   </>}
                   {mode==='rank' && <button className="rank-choice" aria-label={'Chọn rank cho người chơi '+(i+1)} onClick={()=>openRank(i)}><RankIcon id={p.rank}/>{rankLabel(p.rank)||'Chọn rank'}</button>}
                 </li>
@@ -323,13 +340,15 @@ export default function QuickTeam() {
         <TeamColumn blue={false} team={result.teamB} mode={result.mode} disabled={full} onSwap={setSwapFor}/>
       </div>
       {!full && result.mode!=='random' && <BalanceStrip result={result}/>}
+      {stale && <p>Danh sách đã thay đổi. Bấm Chia lại để cập nhật đội hình.</p>}
       <div className="commands">
         {manual && <Badge>Chỉnh tay</Badge>}
         {!full && <>
-          <Button variant="ghost" onClick={()=>{clearUndo();setView('list')}}>Chỉnh danh sách</Button>
-          <Button variant="outline" onClick={()=>{clearUndo();reveal.start()}}>Phát lại</Button>
-          <Button onClick={runSplit}>Chia lại</Button>
-          <Button variant="outline" onClick={()=>setShareOpen(true)}>Chia sẻ đội hình</Button>
+          <Button onClick={()=>setShareOpen(true)}>Chia sẻ đội hình</Button>
+          <Button variant="outline" onClick={runSplit}>Chia lại</Button>
+          {previous && <Button variant="outline" onClick={showPrevious}>Đội hình trước</Button>}
+          <Button variant="ghost" onClick={()=>openView('list')}>Chỉnh danh sách</Button>
+          <Button variant="ghost" onClick={()=>{hideUndoBar();reveal.start()}}>Phát lại</Button>
         </>}
         <Button variant="ghost" onClick={()=>{
           if(full){setFull(false);if(document.fullscreenElement) void document.exitFullscreen()}
@@ -340,9 +359,9 @@ export default function QuickTeam() {
     {reveal.overlay}
     </div>
 
-    {undo && <div role="status" className="fixed top-[calc(var(--header-h)+8px)] left-1/2 z-[80] flex w-max max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-3 rounded-btn border border-gold bg-surface-4 py-2 pr-3 pl-4 text-sm shadow-[0_12px_32px_rgb(0_0_0/0.6)]">
-      <span className="min-w-0">{undo.message}</span>
-      <Button variant="ghost" size="sm" className="text-gold" onClick={() => { setResult(undo.result); setManual(undo.manual); clearUndo(); notify('Đã hoàn tác đổi chỗ.') }}>Hoàn tác</Button>
+    {undoMessage && <div role="status" className="fixed top-[calc(var(--header-h)+8px)] left-1/2 z-[80] flex w-max max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-3 rounded-btn border border-gold bg-surface-4 py-2 pr-3 pl-4 text-sm shadow-[0_12px_32px_rgb(0_0_0/0.6)]">
+      <span className="min-w-0">{undoMessage}</span>
+      <Button variant="ghost" size="sm" className="text-gold" onClick={() => { showPrevious(); notify('Đã hoàn tác đổi chỗ.') }}>Hoàn tác</Button>
     </div>}
 
     <Modal open={pasteOpen} onClose={closePaste} title="Dán danh sách người chơi" placement="sheet" className="md:max-w-lg">
