@@ -50,13 +50,14 @@ import {
   availableHeroesForSide,
   computeGlobalBan,
   drawUniqueHeroes,
-  QuickPick,
   readGlobalBanSetting,
   requiresUniqueHeroes,
   writeGlobalBanSetting,
   type GlobalBanGameInput,
   type QuickPickPlayer,
 } from '../quick-pick'
+import { DraftDesk } from '../../../live-draft/DraftDesk'
+import { useLiveDraft } from '../../../live-draft/useLiveDraft'
 import { lineupKey, useLineupAutosave, type LineupSaveResult } from '../quick-pick/useLineupAutosave'
 
 const LineupAirButton = lazy(() => import('../../../broadcast/v2/control/LineupAirButton').then(m=>({default:m.LineupAirButton})))
@@ -289,7 +290,14 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
   const broadcastTarget = useMemo(() => ({ roomId }), [roomId])
   const pickerRef = useRef<HTMLDivElement>(null)
   const [pickerFocus, setPickerFocus] = useState(0)
-  const [lineupLocked, setLineupLocked] = useState(false)
+  // Gắn với mã ván: dấu chốt của ván trước không được lọt sang ván mới.
+  const [lockedGame, setLockedGame] = useState('')
+  const lineupLocked = Boolean(liveGameId) && lockedGame === liveGameId
+  const setLineupLocked = useCallback((locked: boolean) => setLockedGame(locked ? liveGameId : ''), [liveGameId])
+  // Event rooms (Community) are run by the event host, who may be a plain member.
+  const host = Boolean(state) && (canOrganize || Boolean(state?.room.community_event_id) && loggedIn) && actor.id === state?.room.host_user_id
+  const draftSession = useLiveDraft({ roomId, gameId: liveGameId ?? null, players: pickPlayers, rows: autosave.value, onRows: autosave.onChange,
+    globalBan, globalBanEnabled, previousLanes: lastLanes, enabled: host && state?.room.status === 'open' })
   const focusPicker = useCallback(() => { setSheet(null); setPickerFocus(n => n + 1) }, [])
   // An effect, not a timer: the closing Modal gives focus back to its opener in its own effect cleanup, which runs first.
   useEffect(() => {
@@ -346,8 +354,6 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
     try { await navigator.clipboard.writeText(text); notify(done) } catch { notify('Không sao chép được.') }
   }
 
-  // Event rooms (Community) are run by the event host, who may be a plain member.
-  const host = Boolean(state) && (canOrganize || Boolean(state?.room.community_event_id) && loggedIn) && actor.id === state?.room.host_user_id
   useEffect(() => { declaringRef.current = host && Boolean(liveGameId) }, [host, liveGameId])
 
   if (!state) return <div className="mt-6 space-y-3" role={error ? 'alert' : 'status'}><p>{error || 'Đang tải phòng…'}</p>{error && <Button variant="outline" onClick={() => void refresh()}>Thử lại</Button>}</div>
@@ -651,11 +657,11 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
     </div> : null
 
   const heroPicker = () => live && <div ref={pickerRef} tabIndex={-1} className="grid min-w-0 scroll-mt-24 gap-2">
-    <QuickPick key={live.id} resetKey={live.id} players={pickPlayers} value={autosave.value} heroes={heroes} previousLanes={lastLanes}
+    <DraftDesk session={draftSession} key={live.id} resetKey={live.id} players={pickPlayers} value={autosave.value} heroes={heroes} previousLanes={lastLanes}
       readOnly={!host || !open} saveState={autosave.saveState} onChange={rows => { setRandomError(''); autosave.onChange(rows) }} onRetry={autosave.retry}
       globalBan={globalBan} globalBanEnabled={globalBanEnabled} onGlobalBanChange={toggleGlobalBan} uniqueAcrossTeams={uniqueHeroes} showFirstPick={uniqueHeroes} onLockedChange={setLineupLocked}
       actions={<>
-        {host && open && <><Button variant="ghost" size="sm" disabled={disabled || !declared} onClick={() => setSheet({kind:'confirm',title:'Xóa toàn bộ khai báo?',text:'Bỏ tướng và đường của cả hai đội.',danger:true,label:'Xác nhận xóa',run:()=>{setSheet(null); void declare([])}})}>Xóa hết</Button>
+        {host && open && !draftSession.running && <><Button variant="ghost" size="sm" disabled={disabled || !declared} onClick={() => setSheet({kind:'confirm',title:'Xóa toàn bộ khai báo?',text:'Bỏ tướng và đường của cả hai đội.',danger:true,label:'Xác nhận xóa',run:()=>{setSheet(null); void declare([])}})}>Xóa hết</Button>
           <Button variant="outline" size="sm" disabled={disabled || heroes.length < 5} onClick={askRandomHeroes}>Tướng ngẫu nhiên</Button></>}
         {actionBar}
       </>} />
@@ -811,7 +817,7 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
       <StepBar active={stepActive} />
       {open && <Button variant="outline" size="sm" onClick={() => void copy(inviteUrl, 'Đã sao chép link mời.')}>Mời người chơi</Button>}
     </header>
-    <RoomStage presentation={host ? <Presentation key={roomId} room={roomId} feed={roomFeed(s,stageTeam('a'),stageTeam('b'))}/> : null} title={s.room.room_name} phase={phaseLabel} live={!!live}
+    <RoomStage presentation={host ? <Presentation key={roomId} room={roomId} feed={roomFeed(s,stageTeam('a'),stageTeam('b'))} draft={live ? draftSession.view : null} locked={lineupLocked}/> : null} title={s.room.room_name} phase={phaseLabel} live={!!live}
       seriesLabel={`${formatLabel(bo)} · Ván ${gameNo}`}
       score={preparing && !midway ? undefined : series && (isBo||live||stage==='result') ? series.blue_wins + ' – ' + series.red_wins : undefined}
       blue={stageTeam('a')} red={stageTeam('b')} />

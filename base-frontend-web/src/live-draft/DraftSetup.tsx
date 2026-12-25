@@ -1,0 +1,197 @@
+import { useId, useRef, useState, type KeyboardEvent } from 'react'
+import { MAX_BANS, SECONDS_CHOICES, type DraftMode } from './order'
+import type { LiveDraftSession } from './useLiveDraft'
+import './liveDraft.css'
+
+export interface DraftSetupProps {
+  session: LiveDraftSession
+  hasHeroes: boolean
+}
+
+const MODE_OPTIONS: readonly { value: DraftMode; label: string; desc: string }[] = [
+  { value: 'quick', label: 'Nhanh', desc: 'Khai đội hình, không theo lượt.' },
+  { value: 'turns', label: 'Lần lượt', desc: 'Hai đội chọn 1-2-2-2-2-1, không cấm.' },
+  { value: 'standard', label: 'Chuẩn giải', desc: 'Mỗi đội cấm 4 tướng, chia hai giai đoạn.' },
+  { value: 'custom', label: 'Tùy chỉnh', desc: 'Tự đặt số lượt cấm và giai đoạn.' },
+]
+
+const BAN_COUNTS = Array.from({ length: MAX_BANS + 1 }, (_, i) => i)
+
+export function DraftSetup({ session, hasHeroes }: DraftSetupProps) {
+  const freeOrderId = useId()
+  const radioRefs = useRef<(HTMLButtonElement | null)[]>([])
+  const [confirmingStart, setConfirmingStart] = useState(false)
+
+  const locked = session.running
+  const activeConfig = locked && session.draft ? session.draft.config : session.config
+  const currentMode = MODE_OPTIONS.find(opt => opt.value === activeConfig.mode) ?? MODE_OPTIONS[0]
+  const showConfirm = confirmingStart && hasHeroes && !locked && activeConfig.mode !== 'quick'
+
+  const selectMode = (mode: DraftMode) => {
+    setConfirmingStart(false)
+    session.setConfig(prev => ({ ...prev, mode }))
+  }
+
+  const handleModeKeyDown = (index: number, event: KeyboardEvent<HTMLButtonElement>) => {
+    let nextIndex = -1
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      nextIndex = (index + 1) % MODE_OPTIONS.length
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      nextIndex = (index - 1 + MODE_OPTIONS.length) % MODE_OPTIONS.length
+    } else if (event.key === 'Home') {
+      nextIndex = 0
+    } else if (event.key === 'End') {
+      nextIndex = MODE_OPTIONS.length - 1
+    }
+    if (nextIndex < 0) return
+    event.preventDefault()
+    selectMode(MODE_OPTIONS[nextIndex].value)
+    radioRefs.current[nextIndex]?.focus()
+  }
+
+  const handleStartClick = () => {
+    if (hasHeroes) {
+      setConfirmingStart(true)
+      return
+    }
+    session.start()
+  }
+
+  return (
+    <section className="ld ld-setup" aria-label="Cài đặt cấm chọn" data-running={locked}>
+      {locked ? <p className="ld-mode-desc"><strong>{currentMode.label}</strong> · {currentMode.desc}</p> : <>
+      <div className="ld-setup-top">
+        <div className="ld-modes" role="radiogroup" aria-label="Chế độ cấm chọn">
+          {MODE_OPTIONS.map((option, index) => {
+            const selected = activeConfig.mode === option.value
+            return (
+              <button
+                key={option.value}
+                ref={el => {
+                  radioRefs.current[index] = el
+                }}
+                type="button"
+                role="radio"
+                className="ld-mode-btn"
+                aria-checked={selected}
+                tabIndex={selected ? 0 : -1}
+                onClick={() => selectMode(option.value)}
+                onKeyDown={event => handleModeKeyDown(index, event)}
+              >
+                {option.label}
+              </button>
+            )
+          })}
+        </div>
+
+        {activeConfig.mode !== 'quick' && !showConfirm && (
+          <button type="button" className="ld-start-btn" onClick={handleStartClick}>
+            Bắt đầu cấm chọn
+          </button>
+        )}
+      </div>
+
+      <p className="ld-mode-desc">{currentMode.desc}</p>
+      </>}
+
+      {activeConfig.mode !== 'quick' && (
+        <div className="ld-setup-opts">
+          {activeConfig.mode === 'custom' && !locked && (
+            <>
+              <div className="ld-opt-group" role="group" aria-label="Số lượt cấm mỗi đội">
+                <span className="ld-opt-label">Số lượt cấm mỗi đội</span>
+                <div className="ld-seg">
+                  {BAN_COUNTS.map(count => (
+                    <button
+                      key={count}
+                      type="button"
+                      className="ld-seg-btn"
+                      aria-pressed={activeConfig.bans === count}
+                      onClick={() => session.setConfig(prev => ({ ...prev, bans: count }))}
+                    >
+                      {count}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="ld-opt-group" role="group" aria-label="Giai đoạn cấm">
+                <span className="ld-opt-label">Giai đoạn</span>
+                <div className="ld-seg">
+                  {([1, 2] as const).map(phases => (
+                    <button
+                      key={phases}
+                      type="button"
+                      className="ld-seg-btn"
+                      aria-pressed={activeConfig.phases === phases}
+                      onClick={() => session.setConfig(prev => ({ ...prev, phases }))}
+                    >
+                      {phases === 1 ? '1 giai đoạn' : '2 giai đoạn'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+
+          <div className="ld-opt-group" role="group" aria-label="Đồng hồ mỗi lượt">
+            <span className="ld-opt-label">Đồng hồ</span>
+            <div className="ld-seg">
+              {SECONDS_CHOICES.map(sec => (
+                <button
+                  key={sec}
+                  type="button"
+                  className="ld-seg-btn"
+                  aria-pressed={activeConfig.seconds === sec}
+                  onClick={() => session.setConfig(prev => ({ ...prev, seconds: sec }))}
+                >
+                  {sec === 0 ? 'Tắt' : `${sec} giây`}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <label className="ld-switch" htmlFor={freeOrderId}>
+            <span>Đi lượt tự do</span>
+            <input
+              id={freeOrderId}
+              type="checkbox"
+              role="switch"
+              checked={activeConfig.freeOrder}
+              onChange={event =>
+                session.setConfig(prev => ({ ...prev, freeOrder: event.target.checked }))
+              }
+            />
+          </label>
+        </div>
+      )}
+
+      {showConfirm && (
+        <div className="ld-confirm" role="alert">
+          <p className="ld-confirm-text">
+            Đội hình đang có tướng. Bắt đầu sẽ xóa các tướng này.
+          </p>
+          <div className="ld-confirm-actions">
+            <button
+              type="button"
+              className="ld-start-btn"
+              onClick={() => {
+                setConfirmingStart(false)
+                session.start()
+              }}
+            >
+              Xóa và bắt đầu
+            </button>
+            <button
+              type="button"
+              className="ld-btn"
+              onClick={() => setConfirmingStart(false)}
+            >
+              Hủy
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}

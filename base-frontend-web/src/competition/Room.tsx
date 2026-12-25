@@ -32,13 +32,15 @@ import { LANES } from '../components/domain/room-modes/roomFlow'
 import {
   computeGlobalBan,
   missingNames,
-  QuickPick,
   readGlobalBanSetting,
   writeGlobalBanSetting,
   type GlobalBanGameInput,
   type QuickPickPlayer,
   type QuickPickRow,
 } from '../components/domain/quick-pick'
+import { DraftDesk } from '../live-draft/DraftDesk'
+import { useLiveDraft } from '../live-draft/useLiveDraft'
+import type { DraftView } from '../live-draft/state'
 import { useLineupAutosave, type LineupSaveResult } from '../components/domain/quick-pick/useLineupAutosave'
 import { Modal } from '../components/ui/Modal'
 import { Crest, Loading, Member, Persona } from './Shared'
@@ -195,7 +197,11 @@ function lanesOfPreviousGame(g: Game, completed: Game[]): Record<string, GameLan
     }),
   )
 }
-function LiveGame({ streamer, advanced, r, t, g, blocked, send, saveLineup, forfeit, focusLineup, onEntering, globalBanEnabled, onGlobalBanChange }: {
+/** Phần của ván đang đấu mà màn trình chiếu cần ngay, không chờ lưu. */
+type OnStage = { draft: DraftView | null; locked: boolean }
+const OFF_STAGE: OnStage = { draft: null, locked: false }
+
+function LiveGame({ streamer, advanced, r, t, g, blocked, send, saveLineup, forfeit, focusLineup, onEntering, globalBanEnabled, onGlobalBanChange, onStage }: {
   streamer: boolean
   advanced: ReactNode
   r: Room
@@ -209,6 +215,7 @@ function LiveGame({ streamer, advanced, r, t, g, blocked, send, saveLineup, forf
   onEntering: (open: boolean) => void
   globalBanEnabled: boolean
   onGlobalBanChange: (enabled: boolean) => void
+  onStage: (stage: OnStage) => void
 }) {
   const editable = r.can_manage && openingEnabled
   const lastHeroes = useRef<string[] | null>(null)
@@ -287,6 +294,25 @@ function LiveGame({ streamer, advanced, r, t, g, blocked, send, saveLineup, forf
   const [askError, setAskError] = useState('')
   const [notice, setNotice] = useState('')
   const [lineupLocked, setLineupLocked] = useState(false)
+  const blueSide = blueTeamOf(r, g.game.game_no)
+  const previousLanes = lanesOfPreviousGame(g, r.completed_games)
+  const draftSession = useLiveDraft({
+    roomId: r.room_id,
+    gameId: g.game.id,
+    players,
+    rows: value,
+    onRows: onChange,
+    blueSide,
+    globalBan,
+    globalBanEnabled,
+    previousLanes,
+    enabled: editable,
+  })
+  const draftView = draftSession.view
+  useEffect(() => {
+    onStage({ draft: draftView, locked: lineupLocked })
+  }, [onStage, draftView, lineupLocked])
+  useEffect(() => () => onStage(OFF_STAGE), [onStage])
   const work = (on: boolean) => {
     workingRef.current = on
     setWorking(on)
@@ -352,11 +378,12 @@ function LiveGame({ streamer, advanced, r, t, g, blocked, send, saveLineup, forf
           </p>
         )}
         <fieldset disabled={blocked || working} className="min-w-0">
-          <QuickPick
+          <DraftDesk
+            session={draftSession}
             players={players}
             value={value}
             heroes={catalog.data ?? []}
-            previousLanes={lanesOfPreviousGame(g, r.completed_games)}
+            previousLanes={previousLanes}
             sideLabels={{ a: name('a'), b: name('b') }}
             readOnly={!editable}
             saveState={saveState}
@@ -367,7 +394,7 @@ function LiveGame({ streamer, advanced, r, t, g, blocked, send, saveLineup, forf
             globalBanEnabled={globalBanEnabled}
             onGlobalBanChange={onGlobalBanChange}
             uniqueAcrossTeams
-            blueSide={blueTeamOf(r, g.game.game_no)}
+            blueSide={blueSide}
             showFirstPick
             onLockedChange={setLineupLocked}
           />
@@ -524,6 +551,7 @@ export function TournamentRoom() {
   const [streamer, streamerToggle] = useStreamer()
   const [preparedAfter, setPreparedAfter] = useState(-1)
   const [globalBanEnabled, setGlobalBanEnabled] = useState(() => readGlobalBanSetting(roomId))
+  const [onStage, setOnStage] = useState(OFF_STAGE)
   useEffect(() => {
     setGlobalBanEnabled(readGlobalBanSetting(roomId))
   }, [roomId])
@@ -682,7 +710,8 @@ export function TournamentRoom() {
       {streamerToggle}
       <RoomStage presentation={r.can_manage && r.can_read_games ?
         <Presentation key={r.room_id} room={r.room_id} feed={tournamentFeed(r,stageTeam('a'),stageTeam('b'),
-          m.node_id === t.graph?.final ? t.champion_team_id : null, preparedAfter === r.completed_games.length)}/> : null} title={t.name + ' · BO' + m.best_of}
+          m.node_id === t.graph?.final ? t.champion_team_id : null, preparedAfter === r.completed_games.length)}
+          draft={onStage.draft} locked={onStage.locked}/> : null} title={t.name + ' · BO' + m.best_of}
         phase={matchLabel({ ...m, room_phase: r.phase })} live={r.phase === 'IN_GAME' && !m.finalized_at}
         seriesLabel={`BO${m.best_of}` + (g ? ' · Ván ' + g.game.game_no : '')}
         score={r.official_score[blue] + ' – ' + r.official_score[red]} blue={stageTeam(blue)} red={stageTeam(red)} />
@@ -774,6 +803,7 @@ export function TournamentRoom() {
         }}
         globalBanEnabled={globalBanEnabled}
         onGlobalBanChange={toggleGlobalBan}
+        onStage={setOnStage}
       />
     )}
     <fieldset disabled={running>0||!openingEnabled} className="cup stack tournament-desk">

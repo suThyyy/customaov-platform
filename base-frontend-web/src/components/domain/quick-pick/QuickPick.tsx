@@ -60,6 +60,10 @@ export interface QuickPickProps {
   showFirstPick?: boolean
   /** Báo khi chủ phòng chốt hoặc mở lại đội hình. Chỉ là bước kiểm tra trên màn hình, tướng vẫn tự lưu từng lượt. */
   onLockedChange?: (locked: boolean) => void
+  /** Đủ 10 tướng ngay lúc mở vẫn chờ host bấm chốt, dùng khi vừa cấm chọn theo lượt xong. */
+  startOpen?: boolean
+  /** Tướng đã bị cấm trong ván này, hai đội đều không chọn được. */
+  bannedHeroes?: readonly string[]
 }
 
 function LaneSvg({ lane }: { lane: GameLane }) {
@@ -112,6 +116,8 @@ export function QuickPick({
   blueSide = 'a',
   showFirstPick = false,
   onLockedChange,
+  startOpen = false,
+  bannedHeroes,
 }: QuickPickProps) {
   const searchId = useId()
   const autoId = useId()
@@ -304,9 +310,10 @@ export function QuickPick({
   )
   const opponentLabel = activePlayer ? teamLabels[activePlayer.side === 'a' ? 'b' : 'a'] : ''
 
+  const bannedKeys = useMemo(() => new Set(bannedHeroes?.map(normalizeHeroKey)), [bannedHeroes])
   const activeBlockedHeroKeys = useMemo(
-    () => new Set([...activeGlobalUsedHeroes.keys(), ...opponentHeroes]),
-    [activeGlobalUsedHeroes, opponentHeroes],
+    () => new Set([...activeGlobalUsedHeroes.keys(), ...opponentHeroes, ...bannedKeys]),
+    [activeGlobalUsedHeroes, opponentHeroes, bannedKeys],
   )
 
   const currentRows = useMemo(
@@ -338,7 +345,7 @@ export function QuickPick({
   )
   const complete = doneCount === 10 && orderedPlayers.length === 10
   // Mở lại trang khi đã khai đủ thì coi như đã chốt.
-  const [locked, setLocked] = useState(complete)
+  const [locked, setLocked] = useState(complete && !startOpen)
   const [folded, setFolded] = useState(false)
   if (locked && !complete) {
     setLocked(false)
@@ -887,9 +894,11 @@ export function QuickPick({
                   const globalUsed = globalBanActive ? activeGlobalUsedHeroes.get(key) : undefined
                   const globalLabel = globalUsed ? formatUsedGamesLabel(globalUsed.gameNos) : null
                   const opponentHolds = opponentHeroes.has(key)
-                  const isDisabled = Boolean(heldBy || globalLabel || opponentHolds)
-                  const badgeText = [heldBy, opponentHolds && opponentLabel, globalLabel].filter(Boolean).join(' · ')
+                  const banned = bannedKeys.has(key) && 'Đã bị cấm'
+                  const isDisabled = Boolean(heldBy || globalLabel || opponentHolds || banned)
+                  const badgeText = [banned, heldBy, opponentHolds && opponentLabel, globalLabel].filter(Boolean).join(' · ')
                   const reasons = [
+                    banned,
                     heldBy && `${heldBy} đã chọn`,
                     opponentHolds && `${opponentLabel} đã chọn`,
                     globalLabel,
