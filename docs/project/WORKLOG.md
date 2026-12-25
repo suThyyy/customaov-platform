@@ -7,6 +7,7 @@ Mục mới thêm lên đầu.
 - Nhánh `feat/wiki-tier-list` từ `origin/dev` 25c0961, chưa push. Code ở `src/pages/wiki/`, nạp bằng `React.lazy`. Không thêm thư viện, không đổi backend.
 - Bách khoa: tướng và bộ chiêu, trang bị, ngọc, phù hiệu, phép bổ trợ; tìm không dấu, bộ lọc nằm trên URL.
 - Tier List có hai bảng riêng, Tướng (`/wiki/tier-list`) và Trang bị (`/wiki/tier-list/items`, mặc định lọc cấp III): kéo thả bằng chuột, giữ để kéo trên cảm ứng, hoặc chọn nhiều tướng rồi chọn hàng (dùng được bằng bàn phím); sửa hàng, hoàn tác, tự lưu ở `localStorage`, tải PNG. Link chia sẻ chứa cả bảng trong phần `#`, không gửi lên máy chủ; mở link không ghi đè bảng đang có.
+- Thêm 6 mục của bản 29/09/2026 mà trang học viện Garena chưa có, theo thông báo cập nhật và bản chỉnh 17/11/2026; giá hai trang bị (2040) lấy từ wiki Fandom vì Garena không ghi. Đã so tên trang bị và phép với hai nguồn khác, không còn thiếu.
 - Menu: header từ 1024px, menu tài khoản, chân trang. Thanh dưới trên điện thoại giữ nguyên 4 mục.
 - Kiểm tra (Mock, Edge): typecheck PASS; lint 0 lỗi, 2 warning cũ; vitest 872 PASS; build mock PASS, dữ liệu game không nằm trong gói trang chủ; `e2e-wiki.mjs` 105 PASS ở 390/768/1280/1440; `e2e-roles.mjs` 96 PASS (chạy khoảng 135 giây). Chưa thử trên điện thoại thật và chế độ Supabase.
 
