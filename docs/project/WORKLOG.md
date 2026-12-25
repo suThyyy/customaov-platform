@@ -2,6 +2,13 @@
 
 Mục mới thêm lên đầu.
 
+## 25/12/2026 · Claude (Opus 5.6) · HUY-133 Chia đội nhanh: không mất dữ liệu, quay lại được đội hình
+
+- Nhánh `fix/quick-team-recovery` từ `origin/dev` 66787f2, PR vào `dev`. File: `pages/QuickTeam.tsx`, `features/quick-team/session.ts` (mới), `arena.css` và test.
+- Danh sách, cách chia, đội hình lưu trong `sessionStorage` của tab; ID phòng trong game không lưu. Giữ một đội hình ngay trước đó, nút `Đội hình trước` bấm qua bấm lại được. Thêm `Xem lại đội hình` ở màn danh sách. Nút vàng ở kết quả đổi từ `Chia lại` sang `Chia sẻ đội hình`.
+- Tên dài xuống tối đa 2 dòng, cột không giãn. Dưới 1024px chọn Tier bằng bảng chọn như điện thoại. Bỏ thông báo sau khi dán đủ tên.
+- Kiểm tra (Mock, Chrome): typecheck PASS; lint 0 lỗi, 2 warning cũ; vitest 1096 PASS; build mock PASS; script đi hết các ca bấm nhầm ở 390/768/1024/1280/1440 PASS, không tràn ngang, không lỗi console. Chưa thử Safari iPhone. `e2e-quick-team.mjs` vẫn cũ (HUY-111).
+
 ## 25/12/2026 · Claude (Opus 5.6) · HUY-98 Làm gọn header và thanh dưới
 
 - Cùng nhánh `feat/video-backgrounds`, PR vào `dev`. Header còn 4 mục phẳng: Chia đội, Phòng, Giải đấu, Cộng đồng. Bỏ ô tìm kiếm (`SearchDialog`), menu "Thêm", mục Trang chủ và Bảng xếp hạng (chưa làm). Thanh dưới cùng 4 mục, Admin có thêm nút Tạo phòng ở giữa; Trang chủ vào bằng logo, Hồ sơ vào bằng avatar.

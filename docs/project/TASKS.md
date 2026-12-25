@@ -205,6 +205,7 @@ Trạng thái, quyết định và task QP1–QP9: `QUICK_PICK_TASKS.md`. Owner 
 
 ## Việc phát sinh
 
+- [~] Chia đội nhanh: không mất danh sách, quay lại đội hình trước, tên dài, thanh Tier (HUY-133, nhánh `fix/quick-team-recovery`): đã mở PR vào `dev`, chờ merge.
 - [~] Làm gọn header và thanh dưới (HUY-98, nhánh `feat/video-backgrounds`): đã mở PR vào `dev`, chờ merge.
 - [~] Nền các trang chạy video (HUY-97, nhánh `feat/video-backgrounds`): đã mở PR vào `dev`, chờ merge.
 - [~] Công tắc "Phát sóng OBS" tắt được OBS v2: migration `_28` và phần web đã code, test local PASS (24/12/2026, nhánh `fix/obs-v2-toggle` ở cả hai repo). Còn lại: apply `_28` trước khi bật `VITE_BROADCAST_V2`.
