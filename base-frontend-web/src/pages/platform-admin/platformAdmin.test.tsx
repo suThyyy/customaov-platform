@@ -231,7 +231,7 @@ describe('catalogue and look', () => {
     open('/giao-dien?tab=art')
     await press('Đổi nền Phòng')
     const dialog = within(await screen.findByRole('dialog')), names = (title: string) => within(dialog.getByRole('heading', { name: title }).parentElement!).getAllByRole('button').map(b => b.textContent)
-    expect(names('Video động')).toHaveLength(8)
+    expect(names('Video động')).toHaveLength(14)
     expect(names('Ảnh tĩnh').some(n => n?.includes('(động)'))).toBe(false)
     fireEvent.click(dialog.getByRole('button', { name: 'Veres Kimono (động)' }))
     await closed()

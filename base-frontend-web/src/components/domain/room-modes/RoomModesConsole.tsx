@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Eye, EyeOff, Settings } from 'lucide-react'
+import { ArrowLeftRight, Eye, EyeOff, Settings } from 'lucide-react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { currentUser } from '../../../api'
 import { communityPersona } from '../../../api/community'
@@ -41,12 +41,25 @@ type Sheet =
   | { kind: 'confirm'; title: string; text: string; label: string; run: () => void; danger?: boolean }
 
 import { turnPreview } from './roomFlow'
+import { stateAfterGame } from './historyResult'
+import { ShareImageButton } from './ShareImageButton'
 import { BatchAdd } from './BatchAdd'
 import { Studio } from '../../../broadcast/Broadcast'
 import { BROADCAST_V2_ENABLED } from '../../../broadcast/v2/flags'
 import { buildRoomBroadcastSource } from '../../../broadcast/v2/control/sourceAdapters'
 import type { BroadcastControlProviderProps } from '../../../broadcast/v2/control/BroadcastControl'
-import { QuickPick, type QuickPickPlayer } from '../quick-pick'
+import {
+  availableHeroesForSide,
+  computeGlobalBan,
+  drawUniqueHeroes,
+  readGlobalBanSetting,
+  requiresUniqueHeroes,
+  writeGlobalBanSetting,
+  type GlobalBanGameInput,
+  type QuickPickPlayer,
+} from '../quick-pick'
+import { DraftDesk } from '../../../live-draft/DraftDesk'
+import { useLiveDraft } from '../../../live-draft/useLiveDraft'
 import { lineupKey, useLineupAutosave, type LineupSaveResult } from '../quick-pick/useLineupAutosave'
 
 const LineupAirButton = lazy(() => import('../../../broadcast/v2/control/LineupAirButton').then(m=>({default:m.LineupAirButton})))
@@ -131,6 +144,8 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
   const [draggedPlayer, setDraggedPlayer] = useState<string | null>(null), [dropTarget, setDropTarget] = useState<string | null>(null)
   const [openingResult, setOpeningResult] = useState(false), [sheet, setSheet] = useState<Sheet | null>(null)
   const [levels, setLevels] = useState(() => readLevels(roomId))
+  const [globalBanEnabled, setGlobalBanEnabled] = useState(() => readGlobalBanSetting(roomId))
+  const [randomError, setRandomError] = useState('')
   const [params, setParams] = useSearchParams(), detailId = params.get('game')
 
   const reveal = useRoomReveal(state, online && connection === 'connected')
@@ -150,12 +165,19 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
     writes.current = run.catch(() => undefined)
     return run
   }, [])
+  /** Các ván đã có trong lịch sử đang hiện; lưu tướng, đường hay sửa hàng chờ không làm lịch sử đổi. */
+  const historyOf = useRef('')
   const refresh = useCallback(async (quiet = false) => {
     const seq=++request.current
     if(!quiet)setRefreshing(true)
     try {
-      const [s,h]=await Promise.all([readRoomV2(roomId),historyRoomV2(roomId)])
-      if(seq===request.current){accept(s);setHistory(h)}
+      const [s,first]=await Promise.all([readRoomV2(roomId),historyOf.current ? undefined : historyRoomV2(roomId)])
+      const games=JSON.stringify([roomId,s.games.map(g=>[g.id,g.ended_at,g.cancelled_at,g.winner,g.match_id])])
+      const h=first ?? (games===historyOf.current ? undefined : await historyRoomV2(roomId))
+      if(seq===request.current){
+        accept(s)
+        if(h){setHistory(h);historyOf.current=games}
+      }
     } catch (e) {
       if(seq===request.current){
         // Dropping the room would also drop picks the host has not saved yet.
@@ -175,7 +197,9 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
     void heroesRoomV2().then(setHeroes, () => setHeroes([]))
     return () => { off(); window.removeEventListener('online', network); window.removeEventListener('offline', network) }
   }, [roomId, refresh])
-  useEffect(() => { localStorage.setItem(levelsKey(roomId), JSON.stringify(levels)) }, [levels, roomId])
+  useEffect(() => {
+    try { localStorage.setItem(levelsKey(roomId), JSON.stringify(levels)) } catch { /* blocked storage */ }
+  }, [levels, roomId])
   // Levels saved with a lineup on the server seed the local picker (another device, reload).
   useEffect(() => {
     if (!state || state.room.allocation_mode === 'random') return
@@ -184,6 +208,12 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
     setLevels(l => { const add = known.filter(p => !l[mode][p.member_id]); return add.length ? { ...l, [mode]: { ...l[mode], ...Object.fromEntries(add.map(p => [p.member_id, p.skill_value!])) } } : l })
   }, [state])
   const liveGameId = state?.room.phase_v2 === 'IN_GAME' ? state.games.at(-1)?.id ?? '' : '', version = state?.version ?? 0
+  useEffect(() => { setGlobalBanEnabled(readGlobalBanSetting(roomId)) }, [roomId])
+  useEffect(() => { setRandomError('') }, [liveGameId, globalBanEnabled])
+  const toggleGlobalBan = useCallback((next: boolean) => {
+    setGlobalBanEnabled(next)
+    writeGlobalBanSetting(roomId, next)
+  }, [roomId])
   useEffect(() => { setLobby(null); setCodeEditing(false); setCodeDraft(''); setShowLobbyCode(false) }, [liveGameId, streamer])
   // An event room already has the event's format; the host only confirms it and picks the style.
   useEffect(() => {
@@ -237,9 +267,46 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
     [state?.gamePlayers, state?.members, liveGameId, actor.id, user?.avatarUrl])
   const autosave = useLineupAutosave({ gameId: liveGameId, serverRows: liveGame?.assignments ?? NO_ROWS, players: pickPlayers, save: saveLineupRows })
   const lastLanes = useMemo(() => state && liveGameId ? previousLanesOf(state, liveGameId) : undefined, [state, liveGameId])
+  const globalBan = useMemo(() => {
+    if (!state || !liveGame) return null
+    const bestOf = state.room.room_mode === 'COMPETITIVE' ? (state.series?.best_of ?? state.room.best_of) : null
+    const bySeriesCount = new Map<string, number>()
+    const earlierGames: GlobalBanGameInput[] = [...state.games]
+      .sort((a, b) => a.game_no - b.game_no)
+      .map(g => {
+        const cancelled = Boolean(g.cancelled_at)
+        const ordinal = cancelled ? g.game_no : (bySeriesCount.get(g.series_id) ?? 0) + 1
+        if (!cancelled) bySeriesCount.set(g.series_id, ordinal)
+        return {
+          id: g.id,
+          seriesId: g.series_id,
+          gameNo: ordinal,
+          cancelled,
+          assignments: g.assignments ?? [],
+          roster: state.gamePlayers
+            .filter(p => p.game_id === g.id)
+            .map(p => ({ member_id: p.member_id, side: p.team })),
+        }
+      })
+    return computeGlobalBan({
+      bestOf,
+      seriesId: liveGame.series_id,
+      currentGameNo: seriesGameNumber(state),
+      currentGameId: liveGame.id,
+      earlierGames,
+    })
+  }, [state, liveGame])
   const broadcastTarget = useMemo(() => ({ roomId }), [roomId])
   const pickerRef = useRef<HTMLDivElement>(null)
   const [pickerFocus, setPickerFocus] = useState(0)
+  // Gắn với mã ván: dấu chốt của ván trước không được lọt sang ván mới.
+  const [lockedGame, setLockedGame] = useState('')
+  const lineupLocked = Boolean(liveGameId) && lockedGame === liveGameId
+  const setLineupLocked = useCallback((locked: boolean) => setLockedGame(locked ? liveGameId : ''), [liveGameId])
+  // Event rooms (Community) are run by the event host, who may be a plain member.
+  const host = Boolean(state) && (canOrganize || Boolean(state?.room.community_event_id) && loggedIn) && actor.id === state?.room.host_user_id
+  const draftSession = useLiveDraft({ roomId, gameId: liveGameId ?? null, players: pickPlayers, rows: autosave.value, onRows: autosave.onChange,
+    globalBan, globalBanEnabled, previousLanes: lastLanes, enabled: host && state?.room.status === 'open' })
   const focusPicker = useCallback(() => { setSheet(null); setPickerFocus(n => n + 1) }, [])
   // An effect, not a timer: the closing Modal gives focus back to its opener in its own effect cleanup, which runs first.
   useEffect(() => {
@@ -296,8 +363,6 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
     try { await navigator.clipboard.writeText(text); notify(done) } catch { notify('Không sao chép được.') }
   }
 
-  // Event rooms (Community) are run by the event host, who may be a plain member.
-  const host = Boolean(state) && (canOrganize || Boolean(state?.room.community_event_id) && loggedIn) && actor.id === state?.room.host_user_id
   useEffect(() => { declaringRef.current = host && Boolean(liveGameId) }, [host, liveGameId])
 
   if (!state) return <div className="mt-6 space-y-3" role={error ? 'alert' : 'status'}><p>{error || 'Đang tải phòng…'}</p>{error && <Button variant="outline" onClick={() => void refresh()}>Thử lại</Button>}</div>
@@ -355,7 +420,7 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
   const startGame = () => perform(async (send, st) => {
     st = await saveLineup(send, st, Object.fromEntries(fillTeams(st.currentPlayers).map(p => [p.member_id, p.team])))
     await send({ kind: 'start', preparationId: st.preparation!.id })
-  }, `Ván ${gameNo} đã bắt đầu. Đội hình đã chốt.`).then(started => { if (started) focusPicker() })
+  }, `Ván ${gameNo} đã bắt đầu.`).then(started => { if (started) focusPicker() })
   const kick = (id: string) => setSheet({ kind: 'confirm', title: `Xóa ${nameOf(id)} khỏi phòng?`, label: 'Xóa khỏi phòng',
     text: 'Người chơi bị xóa sẽ không vào lại được bằng link mời. Nếu đã xếp đội, vị trí sẽ để trống.',
     done: `Đã xóa ${nameOf(id)} khỏi phòng.`,
@@ -365,6 +430,10 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
     return perform(send => send({ kind: 'swap', preparationId: s.preparation!.id, first, second }),
       `Đã đổi chỗ ${nameOf(first)} và ${nameOf(second)}.`).then(saved => { if (!saved) reveal.clearSwap() })
   }
+  // Tỉ số gắn với từng đội, nên có ván đã tính điểm trong loạt thì không đảo người nữa.
+  const canSwapSides = host && open && stage === 'split' && !(midway && score.a + score.b > 0)
+  const swapSides = () => perform((send, st) => saveLineup(send, st,
+    Object.fromEntries(fillTeams(st.currentPlayers).map(p => [p.member_id, p.team === 'a' ? 'b' : 'a']))), 'Đã đổi bên hai đội.')
   const requeue = (id: string) => perform(send => send({ kind: 'requeue', memberId: id }), `Đã chuyển ${nameOf(id)} xuống hàng chờ.`)
   const kickWithoutFill = (id: string) => setSheet({ kind: 'confirm', title: `Xóa ${nameOf(id)} khỏi phòng?`, label: 'Kick', danger: true,
     text: 'Người chơi sẽ bị xóa khỏi phòng và vị trí hiện tại sẽ để trống.', work: send => send({ kind: 'kick', memberId: id }), done: `Đã xóa ${nameOf(id)} khỏi phòng.` })
@@ -384,13 +453,50 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
     if (!added || !addedState.preparation) throw new Error('Không xác định được người chơi vừa thêm. Hãy tải lại rồi thử lại.')
     await send({ kind: 'fill', preparationId: addedState.preparation.id, slot: nextVacantRosterSlot(addedState) ?? nextVacantRosterSlot(current) ?? slot, memberId: added.id })
   }, `Đã thêm ${name} vào vị trí ${slot}.`)
-  const declare = (rows: GameAssignment[]) => { autosave.onChange(rows); return autosave.flush() }
-  const randomHeroes = () => void declare((['a', 'b'] as const).flatMap(team => {
-    const ids = shuffle(roster.filter(p => p.team === team).map(p => p.member_id)), pool = shuffle(heroes)
-    return ids.map((id, i) => ({ member_id: id, lane: LANES[i]?.[0] ?? null, hero: pool[i] ?? null }))
-  }))
-  const askRandomHeroes = () => declared ? setSheet({ kind: 'confirm', title: 'Thay khai báo hiện tại?', label: 'Chọn ngẫu nhiên',
-    text: 'Tướng và đường của cả 10 người sẽ được chọn lại ngẫu nhiên.', run: randomHeroes }) : randomHeroes()
+  const declare = (rows: GameAssignment[]) => { setRandomError(''); autosave.onChange(rows); return autosave.flush() }
+  const uniqueHeroes = requiresUniqueHeroes(s.room.play_style)
+  const randomPools = () => {
+    const pools = {
+      a: availableHeroesForSide(heroes, 'a', globalBan, globalBanEnabled),
+      b: availableHeroesForSide(heroes, 'b', globalBan, globalBanEnabled),
+    }
+    const needA = roster.filter(p => p.team === 'a').length
+    const needB = roster.filter(p => p.team === 'b').length
+    const shortA = pools.a.length < needA
+    const shortB = pools.b.length < needB
+    if (shortA || shortB) {
+      return {
+        pools: null,
+        error: shortA && shortB
+          ? 'Không đủ tướng chưa dùng cho hai đội để chọn ngẫu nhiên.'
+          : shortA
+            ? `Không đủ tướng chưa dùng cho ${sideName('a')} để chọn ngẫu nhiên (còn ${pools.a.length}/${needA}).`
+            : `Không đủ tướng chưa dùng cho ${sideName('b')} để chọn ngẫu nhiên (còn ${pools.b.length}/${needB}).`,
+      }
+    }
+    const drawn = uniqueHeroes
+      ? drawUniqueHeroes(pools, { a: needA, b: needB }, shuffle)
+      : { a: shuffle(pools.a), b: shuffle(pools.b) }
+    return drawn
+      ? { pools: drawn, error: '' }
+      : { pools: null, error: 'Không đủ tướng để hai đội chọn ngẫu nhiên mà không trùng nhau.' }
+  }
+  const randomHeroes = () => {
+    const { pools, error: poolError } = randomPools()
+    if (!pools) { setRandomError(poolError); return }
+    void declare((['a', 'b'] as const).flatMap(team => {
+      const ids = shuffle(roster.filter(p => p.team === team).map(p => p.member_id)), pool = pools[team]
+      return ids.map((id, i) => ({ member_id: id, lane: LANES[i]?.[0] ?? null, hero: pool[i] ?? null }))
+    }))
+  }
+  const askRandomHeroes = () => {
+    const { pools, error: poolError } = randomPools()
+    if (!pools) { setRandomError(poolError); return }
+    setRandomError('')
+    if (declared) setSheet({ kind: 'confirm', title: 'Thay khai báo hiện tại?', label: 'Chọn ngẫu nhiên',
+      text: 'Tướng và đường của cả 10 người sẽ được chọn lại ngẫu nhiên.', run: randomHeroes })
+    else randomHeroes()
+  }
   const openResult = async () => {
     setOpeningResult(true)
     await autosave.flush()
@@ -495,7 +601,7 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
         <span className="flex items-center justify-between gap-2"><strong className={cn('text-sm', tool === t.key && 'text-gold')}>{t.label}</strong>{tool === t.key && <Badge tone="gold-outline">Đang chọn</Badge>}</span><span className="text-xs text-fg-muted">{t.desc}</span>
       </button>)}
     </div>
-  </section> : host && midway ? <p className="text-sm text-fg-muted">Đang trong loạt {formatLabel(bo)}. Giữ nguyên hai đội, chọn tên để đổi chỗ nếu cần.</p>
+  </section> : host && midway ? <p className="text-sm text-fg-muted">Đang trong loạt {formatLabel(bo)}. Giữ nguyên hai đội, chọn tên để đổi chỗ nếu cần.{score.a + score.b > 0 && ' Đội đi trước chọn ở bước cấm chọn.'}</p>
     : <div className="flex flex-wrap items-center gap-2"><Badge>{SPLIT_TOOLS.find(t => t.key === tool)?.label}</Badge></div>
   const missingStrip = host && tool !== 'random' && missing.length > 0 && <p role="status" className="rounded-btn border border-warning/40 bg-warning-bg px-3 py-2 text-sm text-warning">Còn {missing.length} người chưa chọn {levelWord}. Điền đủ rồi bấm {stage === 'split' ? 'Chia lại' : 'Chia đội'}.</p>
 
@@ -545,6 +651,8 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
     {missingStrip}
     {s.currentPlayers.length < 10 && <p role="status" className="rounded-btn border border-warning/40 bg-warning-bg px-3 py-2 text-sm text-warning">Còn thiếu {10 - s.currentPlayers.length} người trong đội hình. Chọn người ở Hàng chờ để thay vào.</p>}
     {reveal.motion && (!host || midway) && <Button variant="outline" size="sm" className="justify-self-end" onClick={reveal.skip}>Bỏ qua</Button>}
+    {canSwapSides && <Button variant="outline" className="justify-self-center" disabled={disabled || s.currentPlayers.length !== 10 || missing.length > 0}
+      onClick={() => void swapSides()}><ArrowLeftRight size={18} aria-hidden /> Đổi bên</Button>}
     <div ref={reveal.board} className="rv-teams" onPointerDownCapture={reveal.skip} onKeyDownCapture={reveal.skip}>
       {splitSide('a', blueIds)}
       {splitSide('b', redIds)}
@@ -569,13 +677,15 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
     </div> : null
 
   const heroPicker = () => live && <div ref={pickerRef} tabIndex={-1} className="grid min-w-0 scroll-mt-24 gap-2">
-    <QuickPick key={live.id} resetKey={live.id} players={pickPlayers} value={autosave.value} heroes={heroes} previousLanes={lastLanes}
-      readOnly={!host || !open} saveState={autosave.saveState} onChange={autosave.onChange} onRetry={autosave.retry}
+    <DraftDesk session={draftSession} key={live.id} resetKey={live.id} players={pickPlayers} value={autosave.value} heroes={heroes} previousLanes={lastLanes}
+      readOnly={!host || !open} saveState={autosave.saveState} onChange={rows => { setRandomError(''); autosave.onChange(rows) }} onRetry={autosave.retry}
+      globalBan={globalBan} globalBanEnabled={globalBanEnabled} onGlobalBanChange={toggleGlobalBan} uniqueAcrossTeams={uniqueHeroes} showFirstPick={uniqueHeroes} onLockedChange={setLineupLocked}
       actions={<>
-        {host && open && <><Button variant="ghost" size="sm" disabled={disabled || !declared} onClick={() => setSheet({kind:'confirm',title:'Xóa toàn bộ khai báo?',text:'Bỏ tướng và đường của cả hai đội.',danger:true,label:'Xác nhận xóa',run:()=>{setSheet(null); void declare([])}})}>Xóa hết</Button>
+        {host && open && !draftSession.running && <><Button variant="ghost" size="sm" disabled={disabled || !declared} onClick={() => setSheet({kind:'confirm',title:'Xóa toàn bộ khai báo?',text:'Bỏ tướng và đường của cả hai đội.',danger:true,label:'Xác nhận xóa',run:()=>{setSheet(null); void declare([])}})}>Xóa hết</Button>
           <Button variant="outline" size="sm" disabled={disabled || heroes.length < 5} onClick={askRandomHeroes}>Tướng ngẫu nhiên</Button></>}
         {actionBar}
       </>} />
+    {host && randomError && <p role="alert" className="text-sm text-danger">{randomError}</p>}
     {host && autosave.saveState === 'error' && saveError && <p role="alert" className="text-sm text-danger">{saveError}</p>}
   </div>
   const ingameCard = () => <section aria-label="Đang đấu" className={cn(card, 'border-line-strong')}>
@@ -584,6 +694,7 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
     </section>
   </section>
 
+  const detailState = detail && detail.game.id === detailId ? stateAfterGame(s, detail, history) : null
   const resultRoster = lastPlayed ? s.gamePlayers.filter(p => p.game_id === lastPlayed.id) : []
   const aborted = Boolean(series?.aborted)
   const resultCard = <RoomResultBoard state={s} streamer={streamer} self={me?.id} avatar={user?.avatarUrl ?? undefined}
@@ -615,7 +726,7 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
       s.currentPlayers.length < 10 || missing.length > 0, <><Button variant="outline" size="lg" onClick={share}>Chia sẻ đội hình</Button>
         <Button size="lg" disabled={disabled || s.currentPlayers.length !== 10 || missing.length > 0} onClick={() => setSheet({ kind: 'start',version:s.version })}>Bắt đầu trận</Button></>)
     : stage === 'ingame' && live ? bar('', false,
-      <><Button variant="outline" size="lg" onClick={share}>Chia sẻ đội hình</Button><Button size="lg" disabled={disabled || openingResult} onClick={() => void openResult()}>Nhập kết quả</Button></>,
+      <><Button variant="outline" size="lg" onClick={share}>Chia sẻ đội hình</Button><Button variant={lineupLocked ? 'primary' : 'outline'} size="lg" disabled={disabled || openingResult} onClick={() => void openResult()}>Nhập kết quả</Button></>,
       <><details><summary>Quản lý</summary><Button variant="ghost" className="text-danger" disabled={disabled} onClick={() => setSheet({ kind: 'confirm', title: `Hủy ván ${gameNo}?`, label: 'Hủy ván', danger: true,
         text: 'Ván đang đấu sẽ không tính điểm và không ghi vào lịch sử. Hai đội hình được giữ nguyên để chỉnh lại hoặc bắt đầu lại.',
         work: send => send({ kind: 'cancel', gameId: live.id }), done: `Đã hủy ván ${gameNo} (không tính điểm).` })}>Hủy ván</Button></details>{openGame('Mở Liên Quân')}</>)
@@ -726,7 +837,7 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
       <StepBar active={stepActive} />
       {open && <Button variant="outline" size="sm" onClick={() => void copy(inviteUrl, 'Đã sao chép link mời.')}>Mời người chơi</Button>}
     </header>
-    <RoomStage presentation={host ? <Presentation key={roomId} room={roomId} feed={roomFeed(s,stageTeam('a'),stageTeam('b'))}/> : null} title={s.room.room_name} phase={phaseLabel} live={!!live}
+    <RoomStage presentation={host ? <Presentation key={roomId} room={roomId} feed={roomFeed(s,stageTeam('a'),stageTeam('b'))} draft={live ? draftSession.view : null} locked={lineupLocked}/> : null} title={s.room.room_name} phase={phaseLabel} live={!!live}
       seriesLabel={`${formatLabel(bo)} · Ván ${gameNo}`}
       score={preparing && !midway ? undefined : series && (isBo||live||stage==='result') ? score.a + ' – ' + score.b : undefined}
       blue={stageTeam('a')} red={stageTeam('b')} />
@@ -856,7 +967,7 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
         <ul className="grid gap-1 text-sm">{detail.roster.players.map(p => { const a = detail.game.assignments.find(x => x.member_id === p.member_id)
           return <li key={p.member_id} className="break-words">{p.display_name} · {sideName(p.team)} · {[laneLabel(a?.lane), a?.hero].filter(Boolean).join(' · ') || 'Chưa xếp'}</li> })}</ul>
         <p className="text-xs text-fg-muted">Kết quả do chủ phòng nhập, chưa xác minh từ game.</p>
-        <div><Button variant="ghost" onClick={() => { setSheet({ kind: 'history' }); setParams({}) }}>Quay lại danh sách</Button></div>
+        <div className="flex flex-wrap gap-2">{detailState && <ShareImageButton state={detailState} />}<Button variant="ghost" onClick={() => { setSheet({ kind: 'history' }); setParams({}) }}>Quay lại danh sách</Button></div>
       </div> : <p role="status" className="text-sm">Đang tải chi tiết…</p>
         : history.length ? <ul className="grid gap-2">{history.map(g => <li key={g.id}><button type="button" onClick={() => setParams({ game: g.id })}
           className="flex min-h-11 w-full items-center justify-between gap-2 rounded-btn border border-line bg-surface-2 px-3 text-left text-sm hover:bg-surface-3">

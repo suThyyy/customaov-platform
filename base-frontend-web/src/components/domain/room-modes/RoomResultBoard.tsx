@@ -6,7 +6,8 @@ import { getHeroPortrait, getHeroStage } from '../../../broadcast/v2/lineup/hero
 import { LANES } from '../../../broadcast/v2/control/lineup/lanes'
 import { officialScore } from '../../../platform/forfeit'
 import { Insignia } from '../RoomStage'
-import { formatLabel, formatOf, winTarget } from './roomFlow'
+import { ShareImageButton } from './ShareImageButton'
+import { formatLabel, formatOf, winTarget, type Format } from './roomFlow'
 
 function ResultArt({ hero, avatar, name }: { hero?: string | null; avatar?: string; name: string }) {
   const [failed, setFailed] = useState<string[]>([])
@@ -23,16 +24,25 @@ export function RoomResultBoard({ state, streamer, self, avatar, actions }: {
   const score = officialScore(series)
   const games = state.games.filter(g => g.ended_at && g.winner && !g.cancelled_at && (!series || g.series_id === series.id))
   const game = games.at(-1)
-  const bo = formatOf(state.room)
+  const gameNo = game ? games.length : null
+  const bo: Format = series
+    ? series.best_of > 1
+      ? series.best_of
+      : state.room.room_mode === 'NORMAL'
+        ? null
+        : series.best_of
+    : formatOf(state.room)
   const aborted = !!series?.aborted
   const final = !!bo && !!series?.complete && !aborted
+  const canShareImage = Boolean(game || series?.complete || aborted)
   const winner = aborted || !game ? null : final && series
     ? score.a >= winTarget(series.best_of) ? 'a' : score.b >= winTarget(series.best_of) ? 'b' : null
     : game.winner
   const title = aborted ? 'Loạt đấu đã dừng' : !winner ? 'Chưa có kết quả'
-    : final ? 'Chiến thắng chung cuộc' : bo ? 'Chiến thắng ván ' + game?.game_no : 'Chiến thắng'
+    : final ? 'Chiến thắng chung cuộc' : bo ? 'Chiến thắng ván ' + gameNo : 'Chiến thắng'
   const label = (side: Side) => side === 'a' ? 'Đội Xanh' : 'Đội Đỏ'
   const roster = game ? state.gamePlayers.filter(p => p.game_id === game.id) : []
+
   const team = (side: Side) => <section className="rv-squad" data-side={side} data-won={side === winner} aria-label={label(side)}>
     <h3><Insignia red={side === 'b'}/>{label(side)}{side === winner && <small>Thắng</small>}</h3>
     {roster.filter(p => p.team === side).sort((a,b) => a.slot - b.slot).map((p,i) => {
@@ -52,17 +62,18 @@ export function RoomResultBoard({ state, streamer, self, avatar, actions }: {
   return <section aria-label="Kết quả ván đấu" className="rv-result" data-winner={winner ?? 'none'} data-final={final}>
     <div className="rv-podium">
       {roster.length > 0 && team('a')}
-      <div className="rv-verdict" role="status">
-        <small>{formatLabel(bo)}{series?.forfeit_loser ? ' · XỬ THUA' : game && ' · Ván ' + game.game_no}</small>
+      <div className="rv-verdict" role="status" aria-atomic="false">
+        <small>{formatLabel(bo)}{series?.forfeit_loser ? ' · XỬ THUA' : gameNo && ' · Ván ' + gameNo}</small>
         {winner ? <Insignia red={winner === 'b'}/> : <ShieldOff size={48}/>}
-        <h2 aria-label={winner ? label(winner) + (final ? ' thắng chung cuộc' : bo ? ' thắng ván ' + game?.game_no : ' thắng') : title}>{title}</h2>
+        <h2 aria-label={winner ? label(winner) + (final ? ' thắng chung cuộc' : bo ? ' thắng ván ' + gameNo : ' thắng') : title}>{title}</h2>
         {winner && <strong>{label(winner)}</strong>}
         {series?.forfeit_loser && <p>{label(series.forfeit_loser)} bị xử thua<br/>Tỉ số chính thức</p>}
         {bo && series && <b>{score.a}–{score.b}</b>}
         {series?.forfeit_loser && <p>Tỉ số thực tế · {series.blue_wins}–{series.red_wins}</p>}
-        {bo && games.length > 0 && <ol aria-label="Lịch sử từng ván">{games.map(g =>
-          <li key={g.id} data-side={g.winner} title={label(g.winner!) + ' thắng'}>Ván {g.game_no}<span className="sr-only">{label(g.winner!)} thắng</span></li>)}</ol>}
+        {bo && games.length > 0 && <ol aria-label="Lịch sử từng ván">{games.map((g, index) =>
+          <li key={g.id} data-side={g.winner} title={label(g.winner!) + ' thắng'}>Ván {index + 1}<span className="sr-only">{label(g.winner!)} thắng</span></li>)}</ol>}
         {aborted && <p>Các ván đã đấu vẫn được giữ trong lịch sử.</p>}
+        {canShareImage && <ShareImageButton state={state} className="mt-2" />}
       </div>
       {roster.length > 0 && team('b')}
     </div>

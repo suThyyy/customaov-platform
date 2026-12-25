@@ -1,9 +1,9 @@
-import { fireEvent, render, screen, within, cleanup } from '@testing-library/react'
+import { act, fireEvent, render, screen, within, cleanup } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { AppProviders } from '../context/AppContext'
 import QuickTeam from './QuickTeam'
 
-afterEach(() => { cleanup(); vi.restoreAllMocks() })
+afterEach(() => { cleanup(); sessionStorage.clear(); vi.restoreAllMocks() })
 const name = (i: number) => screen.getByLabelText(`Tên người chơi ${i}`) as HTMLInputElement
 
 function fillTen() {
@@ -94,4 +94,92 @@ it('shares the lineup with the game room id and falls back to a selected preview
   writeText.mockRejectedValue(new Error('denied'))
   fireEvent.click(screen.getByRole('button', { name: 'Sao chép' }))
   expect(await screen.findByText(/Không thể tự sao chép/)).toBeTruthy()
+})
+
+const lineupIds = () => Array.from(document.querySelectorAll<HTMLElement>('[data-target]'), el => el.dataset.target)
+const press = (label: string) => fireEvent.click(screen.getByRole('button', { name: label }))
+function reopen() {
+  cleanup()
+  render(<AppProviders><QuickTeam /></AppProviders>)
+}
+
+it('keeps the list, mode and both lineups after leaving the page', () => {
+  fillTen()
+  press('Chia đội')
+  const first = lineupIds()
+  press('Chia lại')
+  const second = lineupIds()
+  expect(second).not.toEqual(first)
+  reopen()
+  expect(lineupIds()).toEqual(second)
+  press('Đội hình trước')
+  expect(lineupIds()).toEqual(first)
+  press('Chỉnh danh sách')
+  for (let i = 1; i <= 10; i++) expect(name(i).value).toBe(`Bạn ${i}`)
+  expect(screen.getByRole('radio', { name: 'Ngẫu nhiên' }).getAttribute('aria-checked')).toBe('true')
+})
+
+it('switches between the last two lineups after a mistaken split', () => {
+  fillTen()
+  press('Chia đội')
+  expect(screen.queryByRole('button', { name: 'Đội hình trước' })).toBeNull()
+  const first = lineupIds()
+  press('Chia lại')
+  const second = lineupIds()
+  press('Đội hình trước')
+  expect(lineupIds()).toEqual(first)
+  press('Đội hình trước')
+  expect(lineupIds()).toEqual(second)
+})
+
+it('can undo a swap after the message has disappeared', () => {
+  vi.useFakeTimers()
+  try {
+    fillTen()
+    press('Chia đội')
+    const before = lineupIds()
+    fireEvent.click(screen.getAllByRole('button', { name: /^Đổi chỗ/ })[0])
+    fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button').filter(b => b.textContent?.endsWith('Đổi chỗ'))[0])
+    act(() => { vi.advanceTimersByTime(7000) })
+    expect(screen.queryByRole('button', { name: 'Hoàn tác' })).toBeNull()
+    press('Đội hình trước')
+    expect(lineupIds()).toEqual(before)
+    expect(screen.queryByText('Chỉnh tay')).toBeNull()
+  } finally { vi.useRealTimers() }
+})
+
+it('goes back to the lineup from the list and warns when the list changed', () => {
+  fillTen()
+  press('Chia đội')
+  const before = lineupIds()
+  press('Chỉnh danh sách')
+  press('Xem lại đội hình')
+  expect(lineupIds()).toEqual(before)
+  expect(screen.queryByText(/Danh sách đã thay đổi/)).toBeNull()
+  press('Chỉnh danh sách')
+  fireEvent.change(name(1), { target: { value: '' } })
+  press('Xem lại đội hình')
+  expect(screen.getByText(/Danh sách đã thay đổi/)).toBeTruthy()
+  press('Chia lại')
+  expect(screen.queryByRole('region', { name: 'Kết quả chia đội' })).toBeNull()
+  expect(screen.getByText('Thiếu 1 người để đủ 10.')).toBeTruthy()
+})
+
+it('forgets everything once the list is cleared', () => {
+  fillTen()
+  press('Chia đội')
+  press('Chỉnh danh sách')
+  press('Xóa danh sách')
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Xóa danh sách' }))
+  reopen()
+  expect(name(1).value).toBe('')
+  expect(screen.queryByRole('button', { name: 'Xem lại đội hình' })).toBeNull()
+})
+
+it('does not cover the page with a message after pasting a full list', () => {
+  render(<AppProviders><QuickTeam /></AppProviders>)
+  const lines = Array.from({ length: 10 }, (_, i) => `Người ${i + 1}`).join('\n')
+  fireEvent.paste(name(1), { clipboardData: { getData: () => lines } })
+  expect(name(10).value).toBe('Người 10')
+  expect(screen.queryByRole('button', { name: 'Đóng thông báo' })).toBeNull()
 })

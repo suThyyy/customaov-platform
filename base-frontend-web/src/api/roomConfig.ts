@@ -62,8 +62,8 @@ export const ACCESS_DESCRIPTION: Record<RoomAccess, string> = {
 }
 
 export const PLAY_STYLE_LABEL: Record<RoomPlayStyle, string> = {
-  fun: 'Vui vẻ — Fun',
-  tryhard: 'Tryhard — Competitive',
+  fun: 'Vui vẻ',
+  tryhard: 'Nghiêm túc',
 }
 
 export const PLAY_STYLE_SHORT_LABEL: Record<RoomPlayStyle, string> = {

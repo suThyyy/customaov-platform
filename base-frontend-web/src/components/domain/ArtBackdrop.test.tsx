@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import art from '../../lib/thienQuangArt.json'
-import { SKIN_VIDEOS, SKINS } from '../../platform/skins'
+import { SKIN_VIDEOS, SKIN_VIDEOS_SMALL, SKINS } from '../../platform/skins'
 import { ArtBackdrop, type ArtPlacement } from './ArtBackdrop'
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
@@ -13,8 +13,17 @@ it.each(Object.keys(art) as ArtPlacement[])('loads the configured artwork for %s
 })
 
 it('pairs every clip with a still', () => {
-  expect(Object.keys(SKIN_VIDEOS)).toHaveLength(8)
+  expect(Object.keys(SKIN_VIDEOS)).toHaveLength(14)
   for (const path of Object.keys(SKIN_VIDEOS)) expect(SKINS[path], path).toBeTruthy()
+})
+
+it('has a 720p copy of every clip and uses it only on small screens', () => {
+  expect(Object.keys(SKIN_VIDEOS_SMALL)).toEqual(Object.keys(SKIN_VIDEOS))
+  const src = () => render(<ArtBackdrop placement="landing" priority />).container.querySelector('video')!.getAttribute('src')
+  const path = String(art.landing[0])
+  expect(src()).toBe(SKIN_VIDEOS[path])
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width') }))
+  expect(src()).toBe(SKIN_VIDEOS_SMALL[path])
 })
 
 it('swaps the still for the video only once it plays, and back when it fails', () => {

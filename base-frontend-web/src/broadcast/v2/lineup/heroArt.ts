@@ -55,7 +55,7 @@ const SKIN_BY_HERO_KEY: Readonly<Record<string, SkinMeta>> = {
   zata: { file: '03-Anh-trang/25-Zata-Chi-Ton-Ta-Phuong.jpg', skinName: 'Chí Tôn Tà Phượng', position: '50% 22%' },
   murad: { file: '03-Anh-trang/27-Murad-Thien-Luan-Kiem-Thanh.jpg', skinName: 'Thiên Luân Kiếm Thánh', position: '55% 16%' },
   allain: { file: '04-Dau-truong/30-Allain-Lan-Su-Vu-Than.jpg', skinName: 'Lân Sư Vũ Thần', position: '45% 12%' },
-  alice: { file: '04-Dau-truong/31-Alice-Be-Du-Xuan.png', skinName: 'Bé Du Xuân', position: '55% 32%' },
+  alice: { file: '04-Dau-truong/31-Alice-Be-Du-Xuan.webp', skinName: 'Bé Du Xuân', position: '55% 32%' },
   yan: { file: '04-Dau-truong/32-Yan-Nghe-Nhan-Trung-Thu.jpg', skinName: 'Nghệ Nhân Trung Thu', position: '45% 26%' },
   zip: { file: '04-Dau-truong/33-Zip-Day-To-Hong.jpg', skinName: 'Dây Tơ Hồng', position: '45% 40%' },
   thane: { file: '04-Dau-truong/34-Thane-Dung-Si-Diet-Yeu.jpg', skinName: 'Dũng Sĩ Diệt Yêu', position: '55% 30%' },
@@ -64,7 +64,7 @@ const SKIN_BY_HERO_KEY: Readonly<Record<string, SkinMeta>> = {
 }
 
 const skinGlob = import.meta.glob<string>(
-  ['../../../../asset/skins/*/*.{jpg,png}'],
+  ['../../../../asset/skins/*/*.jpg', '../../../../asset/skins/04-Dau-truong/*.webp'],
   { eager: true, query: '?url', import: 'default' },
 )
 

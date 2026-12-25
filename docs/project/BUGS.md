@@ -2,6 +2,26 @@
 
 Mục mới thêm lên đầu. Tìm ở đây trước khi sửa lỗi.
 
+## 25/12/2026 · Chia đội nhanh mất danh sách khi sang trang khác, tên dài làm vỡ cột
+
+- Nguyên nhân: mọi dữ liệu chỉ nằm trong `useState`; cột `display:grid` không khai báo `grid-template-columns` nên giãn theo chữ `nowrap`.
+- Cách sửa: lưu vào `sessionStorage` (`features/quick-team/session.ts`); cột đội dùng `minmax(0,1fr)`.
+- Phòng tránh: màn cho nhập nhiều dữ liệu thì thử bấm sang trang khác rồi quay lại; thử tên 60 ký tự ở 390 và 768.
+
+## 25/12/2026 · Realtime báo đã kết nối nhưng người xem không nhận tin
+
+- Triệu chứng: nếu giãn polling ngay khi kênh realtime kết nối, người xem phòng giải thấy kết quả chậm tới 20 giây.
+- Nguyên nhân: RLS của `rooms` chỉ gửi thay đổi cho chủ phòng và thành viên. Người khác vẫn ở trạng thái đã kết nối.
+- Cách sửa: `useData.ts` chỉ giãn nhịp sau khi đã nhận tin thật, và quay lại nhịp nhanh khi phát hiện sót tin.
+- Phòng tránh: không coi "đã kết nối" là "sẽ nhận tin". Test ở `useData.test.tsx`.
+
+## 25/12/2026 · `import { type X }` vẫn kéo thư viện vào gói chính
+
+- Triệu chứng: `zod` (30 KB đã nén) nằm trong gói chính dù không trang nào ở đó dùng.
+- Nguyên nhân: `import { type ErrorCode } from '@customaov/contracts'` bị xóa kiểu nhưng vẫn giữ lệnh import.
+- Cách sửa: viết `import type { ErrorCode } from ...`.
+- Phòng tránh: chỉ cần kiểu thì luôn dùng `import type`.
+
 ## 25/12/2026 · Nền video che mất thanh thông báo trên cùng
 
 - Triệu chứng: thanh demo và thanh thông báo biến mất sau khi thêm nền phủ màn hình.

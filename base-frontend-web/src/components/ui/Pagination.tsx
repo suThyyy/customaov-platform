@@ -1,6 +1,13 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '../../lib/cn'
 
+/** Trang đầu, trang cuối và các trang cạnh trang hiện tại; 0 là chỗ rút gọn. */
+function shownPages(page: number, total: number): number[] {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
+  const near = [1, page - 1, page, page + 1, total].filter((p, i, list) => p >= 1 && p <= total && list.indexOf(p) === i)
+  return near.flatMap((p, i) => (i === 0 || p === near[i - 1] + 1 ? [p] : p === near[i - 1] + 2 ? [p - 1, p] : [0, p]))
+}
+
 /**
  * Phân trang dạng số trang. Ẩn hoàn toàn khi chỉ có 1 trang.
  * Trang hiện tại có `aria-current="page"`.
@@ -20,13 +27,13 @@ export function Pagination({
   className?: string
 }) {
   if (totalPages <= 1) return null
-  const pages = Array.from({ length: totalPages }, (_, i) => i + 1)
+  const pages = shownPages(page, totalPages)
   const item =
     'inline-grid h-10 min-w-10 place-items-center rounded-btn px-3 text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-40'
 
   return (
     <nav aria-label={label} className={cn('flex justify-center', className)}>
-      <ul className="flex flex-wrap items-center gap-2">
+      <ul className="flex flex-wrap items-center justify-center gap-1 sm:gap-2">
         <li>
           <button
             type="button"
@@ -38,7 +45,9 @@ export function Pagination({
             <ChevronLeft size={18} aria-hidden />
           </button>
         </li>
-        {pages.map((p) => (
+        {pages.map((p, i) => p === 0 ? (
+          <li key={`gap-${i}`} aria-hidden className="text-sm text-fg-muted">…</li>
+        ) : (
           <li key={p}>
             <button
               type="button"

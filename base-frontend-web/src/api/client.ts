@@ -1,4 +1,4 @@
-import { type ErrorCode } from '@customaov/contracts'
+import type { ErrorCode } from '@customaov/contracts'
 
 /** Shared UI/domain error compatibility; the retired HTTP/CSRF client is absent. */
 export class ApiError extends Error {

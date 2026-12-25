@@ -50,14 +50,15 @@
 .pace select{background:var(--color-bg)}
 .versus{width:100%;display:grid;align-items:center;grid-template-columns:1fr 18% 1fr}
 .versus>div{min-width:0}
+.versus>:is(.azure,.ruby){align-self:start}
 .azure{--team:#57c9ff}
 .ruby{--team:#ff7286}
 .arena h3{color:var(--team);font-size:clamp(28px,4vh,48px);margin-bottom:16px}
-.versus ul{display:grid;gap:1vh}
+.versus ul{display:grid;grid-template-columns:minmax(0,1fr);gap:1vh}
 .versus button{display:flex;align-items:center;width:100%;gap:12px;padding:6px 18px;background:linear-gradient(105deg,color-mix(in srgb,var(--team) 22%,var(--color-bg)),color-mix(in srgb,var(--color-bg) 93%,transparent));border:1px solid var(--team);border-left-width:5px;border-radius:6px;min-height:9vh}
 .ruby button{flex-direction:row-reverse;border-width:1px 5px 1px 1px;background:linear-gradient(-105deg,#522237,color-mix(in srgb,var(--color-bg) 93%,transparent))}
 .versus button:enabled:hover{box-shadow:inset 0 0 20px var(--team)}
-.versus strong{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(16px,2.2vh,26px)}
+.versus strong{flex:1;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;line-height:1.25;font-size:clamp(16px,2.2vh,26px)}
 .versus small,.versus span{color:var(--team);font-size:13px;display:flex;align-items:center}
 .versus .duelist{width:6.7vh}
 .emblem{position:relative;font-size:clamp(58px,7vw,120px);color:#ffe19c}
@@ -69,7 +70,6 @@
  .versus span{display:none}
  .arena .split-options button{padding:6px}
  .assembly li{padding-inline:2px}
- .assembly li [role=radio]{max-width:17%}
 }
 @media(max-width:767px){
  .arena{padding:68px 12px 16px}

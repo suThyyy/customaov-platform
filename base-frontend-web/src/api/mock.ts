@@ -1,6 +1,5 @@
 import {
   activities,
-  communityStats,
   currentUser,
   getTournamentDetail,
   createMockRoomWithConfig,
@@ -33,7 +32,6 @@ const resolved = <T>(value: T, signal?: AbortSignal): Promise<T> =>
   signal?.aborted ? Promise.reject(new DOMException('Aborted', 'AbortError')) : Promise.resolve(value)
 
 export const mockCurrentUser = currentUser
-export const mockCommunityStats = communityStats
 export const mockPlayers = players
 
 export const readMockRooms = (params: RoomsParams = {}) => {

@@ -1,4 +1,5 @@
-import { useEffect, useId, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
+import { ArrowLeftRight, LayoutGrid, X } from 'lucide-react'
 import type { GameLane } from '../../../api/supabase/series'
 import { LANE_BY_KEY, LANES } from '../../../broadcast/v2/control/lineup/lanes'
 import { getHeroPortrait, getHeroStage } from '../../../broadcast/v2/lineup/heroArt'
@@ -6,9 +7,20 @@ import { buildHeroRoleMap, normalizeHeroKey } from '../../../broadcast/v2/lineup
 import { lineupDraftReducer } from '../../../broadcast/v2/lineup/lineupDraft'
 import type { HeroRole } from '../../../game-data'
 import {
+  findGlobalBanConflicts,
+  formatUndeclaredGamesNotice,
+  formatUsedGamesLabel,
+  GLOBAL_BAN_GAME7_LABEL,
+  type GlobalBanResult,
+  usedHeroesByGame,
+  type UsedHeroEntry,
+} from './globalBan'
+import { findMirrorConflicts, opponentHeroKeys } from './mirrorPick'
+import {
   applyClearSlot,
   applyPickHero,
   applyPickLane,
+  applySwapHeroes,
   applyUndo,
   completeCount,
   createDraftFromRows,
@@ -23,6 +35,8 @@ import {
   type QuickPickPlayer,
   type QuickPickRow,
 } from './quickPickLogic'
+import { GiveHeroMenu } from './GiveHero'
+import { useHeroDrag } from './useHeroDrag'
 import './quickPick.css'
 
 export type { QuickPickPlayer, QuickPickRow }
@@ -39,6 +53,22 @@ export interface QuickPickProps {
   onChange?: (rows: QuickPickRow[]) => void
   resetKey: string
   actions?: ReactNode
+  globalBan?: GlobalBanResult | null
+  globalBanEnabled?: boolean
+  onGlobalBanChange?: (enabled: boolean) => void
+  /** Tướng một đội đã chọn thì đội kia không chọn được. */
+  uniqueAcrossTeams?: boolean
+  /** Đội ở bên xanh: đứng cột trái và được chọn tướng trước. */
+  blueSide?: 'a' | 'b'
+  /** Đội có nhãn Chọn trước, mặc định là bên xanh. */
+  firstSide?: 'a' | 'b'
+  showFirstPick?: boolean
+  /** Báo khi chủ phòng chốt hoặc mở lại đội hình. Chỉ là bước kiểm tra trên màn hình, tướng vẫn tự lưu từng lượt. */
+  onLockedChange?: (locked: boolean) => void
+  /** Đủ 10 tướng ngay lúc mở vẫn chờ host bấm chốt, dùng khi vừa cấm chọn theo lượt xong. */
+  startOpen?: boolean
+  /** Tướng đã bị cấm trong ván này, hai đội đều không chọn được. */
+  bannedHeroes?: readonly string[]
 }
 
 function LaneSvg({ lane }: { lane: GameLane }) {
@@ -84,13 +114,27 @@ export function QuickPick({
   onChange,
   resetKey,
   actions,
+  globalBan,
+  globalBanEnabled,
+  onGlobalBanChange,
+  uniqueAcrossTeams = false,
+  blueSide = 'a',
+  firstSide = blueSide,
+  showFirstPick = false,
+  onLockedChange,
+  startOpen = false,
+  bannedHeroes,
 }: QuickPickProps) {
   const searchId = useId()
   const autoId = useId()
+  const globalBanId = useId()
+  const [localGlobalBan, setLocalGlobalBan] = useState(false)
 
-  const orderedPlayers = useMemo(() => sortQuickPickPlayers(players), [players])
-  const bluePlayers = useMemo(() => orderedPlayers.filter(p => p.side === 'a'), [orderedPlayers])
-  const redPlayers = useMemo(() => orderedPlayers.filter(p => p.side === 'b'), [orderedPlayers])
+  const redSide = blueSide === 'a' ? 'b' : 'a'
+  const toneOf = (side: 'a' | 'b') => (side === blueSide ? 'a' : 'b')
+  const orderedPlayers = useMemo(() => sortQuickPickPlayers(players, blueSide), [players, blueSide])
+  const bluePlayers = useMemo(() => orderedPlayers.filter(p => p.side === blueSide), [orderedPlayers, blueSide])
+  const redPlayers = useMemo(() => orderedPlayers.filter(p => p.side !== blueSide), [orderedPlayers, blueSide])
   const teamLabels = useMemo(
     () => ({
       a: sideLabels?.a ?? 'Đội Xanh',
@@ -106,12 +150,13 @@ export function QuickPick({
   )
 
   const [activeId, setActiveId] = useState<string | null>(() =>
-    initialActivePlayerId(state.draft.slots, orderedPlayers),
+    initialActivePlayerId(state.draft.slots, orderedPlayers, blueSide),
   )
   const [activeHistory, setActiveHistory] = useState<(string | null)[]>([])
+  const [swapId, setSwapId] = useState<string | null>(null)
   const [autoAdvance, setAutoAdvance] = useState(true)
   const [query, setQuery] = useState('')
-  const [showAll, setShowAll] = useState(false)
+  const [showAll, setShowAll] = useState(true)
   const [roleMap, setRoleMap] = useState<Map<string, HeroRole> | undefined>(() => cachedRoleMap)
   const [announcement, setAnnouncement] = useState('')
   const [failedAvatars, setFailedAvatars] = useState<Record<string, boolean>>({})
@@ -147,10 +192,10 @@ export function QuickPick({
       lastEmittedSigRef.current = null
       const fresh = createDraftFromRows(orderedPlayers, value, resetKey)
       dispatch({ type: 'RESET', draft: fresh.draft })
-      setActiveId(initialActivePlayerId(fresh.draft.slots, orderedPlayers))
+      setActiveId(initialActivePlayerId(fresh.draft.slots, orderedPlayers, blueSide))
       setActiveHistory([])
       setQuery('')
-      setShowAll(false)
+      setShowAll(true)
       setAnnouncement('')
       return
     }
@@ -168,8 +213,19 @@ export function QuickPick({
       const fresh = createDraftFromRows(orderedPlayers, value, resetKey)
       dispatch({ type: 'RESET', draft: fresh.draft })
       setActiveHistory([])
+      setAnnouncement('')
     }
-  }, [resetKey, value, saveState, orderedPlayers])
+  }, [resetKey, value, saveState, orderedPlayers, blueSide])
+
+  // Đổi bên khi chưa ai chọn gì thì lượt đầu chuyển sang đội vừa lên bên xanh.
+  const blueSideRef = useRef(blueSide)
+  useEffect(() => {
+    if (blueSideRef.current === blueSide) return
+    blueSideRef.current = blueSide
+    if (state.draft.slots.every(slot => !slot.hero && !slot.lane)) {
+      setActiveId(initialActivePlayerId(state.draft.slots, orderedPlayers, blueSide))
+    }
+  }, [blueSide, orderedPlayers, state.draft.slots])
 
   useEffect(() => {
     dispatch({ type: 'RECONCILE', members: toControlMembers(orderedPlayers) })
@@ -192,10 +248,20 @@ export function QuickPick({
     [state.draft.slots],
   )
 
+  const swapping = readOnly ? null : orderedPlayers.find(p => p.id === swapId && slotById.get(p.id)?.hero) ?? null
+  useEffect(() => {
+    if (!swapping) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSwapId(null)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [swapping])
+
   const resolvedActiveId = useMemo(() => {
     if (activeId && orderedPlayers.some(p => p.id === activeId)) return activeId
-    return initialActivePlayerId(state.draft.slots, orderedPlayers)
-  }, [activeId, orderedPlayers, state.draft.slots])
+    return initialActivePlayerId(state.draft.slots, orderedPlayers, blueSide)
+  }, [activeId, orderedPlayers, state.draft.slots, blueSide])
 
   const activePlayer = useMemo(
     () => orderedPlayers.find(p => p.id === resolvedActiveId) ?? null,
@@ -208,10 +274,10 @@ export function QuickPick({
 
   const activeTeamIndex = useMemo(() => {
     if (!activePlayer) return 1
-    const team = activePlayer.side === 'a' ? bluePlayers : redPlayers
+    const team = activePlayer.side === blueSide ? bluePlayers : redPlayers
     const idx = team.findIndex(p => p.id === activePlayer.id)
     return idx >= 0 ? idx + 1 : 1
-  }, [activePlayer, bluePlayers, redPlayers])
+  }, [activePlayer, bluePlayers, redPlayers, blueSide])
 
   const teammateUsedHeroes = useMemo(
     () => teammateUsedHeroMap(state.draft.slots, orderedPlayers, resolvedActiveId),
@@ -235,28 +301,85 @@ export function QuickPick({
     [heroes, query, activeSlot?.lane, showAll, roleMap],
   )
 
+  // Chỉ về đầu khi danh sách đổi; chọn tướng xong mà vẫn danh sách cũ thì giữ chỗ đang xem.
+  const heroListKey = filtered.heroes.join('|')
+  useLayoutEffect(() => {
+    if (heroGridRef.current) heroGridRef.current.scrollTop = 0
+  }, [heroListKey])
+
+  const showGlobalBanBar = !readOnly && Boolean(globalBan?.supported)
+  const globalBanOn = showGlobalBanBar && (globalBanEnabled ?? localGlobalBan)
+  const globalBanActive = globalBanOn && !globalBan?.isGame7Normal
+
+  const handleToggleGlobalBan = (next: boolean) => {
+    if (globalBanEnabled === undefined) setLocalGlobalBan(next)
+    onGlobalBanChange?.(next)
+  }
+
+  const activeGlobalUsedHeroes = useMemo<ReadonlyMap<string, UsedHeroEntry>>(() => {
+    if (!globalBanActive || !globalBan || !activePlayer) return new Map()
+    return globalBan.usedBySide[activePlayer.side]
+  }, [globalBanActive, globalBan, activePlayer])
+
+  const opponentHeroes = useMemo(
+    () => opponentHeroKeys(state.draft.slots, orderedPlayers, uniqueAcrossTeams ? activePlayer?.side : null),
+    [state.draft.slots, orderedPlayers, uniqueAcrossTeams, activePlayer?.side],
+  )
+  const opponentLabel = activePlayer ? teamLabels[activePlayer.side === 'a' ? 'b' : 'a'] : ''
+
+  const bannedKeys = useMemo(() => new Set(bannedHeroes?.map(normalizeHeroKey)), [bannedHeroes])
+  const activeBlockedHeroKeys = useMemo(
+    () => new Set([...activeGlobalUsedHeroes.keys(), ...opponentHeroes, ...bannedKeys]),
+    [activeGlobalUsedHeroes, opponentHeroes, bannedKeys],
+  )
+
   const currentRows = useMemo(
     () => slotsToQuickPickRows(state.draft.slots, orderedPlayers),
     [state.draft.slots, orderedPlayers],
   )
+  const globalBanConflicts = useMemo(
+    () => findGlobalBanConflicts(orderedPlayers, currentRows, globalBan, globalBanOn),
+    [orderedPlayers, currentRows, globalBan, globalBanOn],
+  )
+  const mirrorConflicts = useMemo(
+    () => (uniqueAcrossTeams ? findMirrorConflicts(orderedPlayers, currentRows) : new Set<string>()),
+    [uniqueAcrossTeams, orderedPlayers, currentRows],
+  )
+  const warningOf = (playerId: string) => {
+    const used = globalBanConflicts.get(playerId)
+    const side = orderedPlayers.find(p => p.id === playerId)?.side
+    return [
+      used && formatUsedGamesLabel(used.gameNos),
+      mirrorConflicts.has(playerId) && `${teamLabels[side === 'a' ? 'b' : 'a']} cũng chọn`,
+    ].filter(Boolean).join(' · ')
+  }
+  const undeclaredNotice =
+    globalBanActive && globalBan ? formatUndeclaredGamesNotice(globalBan.undeclaredGameNos) : null
+  const activeWarning = resolvedActiveId ? warningOf(resolvedActiveId) : ''
   const doneCount = useMemo(
     () => completeCount(orderedPlayers, currentRows),
     [orderedPlayers, currentRows],
   )
   const complete = doneCount === 10 && orderedPlayers.length === 10
-  const [collapsed, collapse] = useState(complete)
+  // Mở lại trang khi đã khai đủ thì coi như đã chốt.
+  const [locked, setLocked] = useState(complete && !startOpen)
+  const [folded, setFolded] = useState(false)
+  if (locked && !complete) {
+    setLocked(false)
+    setFolded(false)
+  }
+  const collapsed = readOnly ? complete : locked || folded
   const toggle = useRef<HTMLButtonElement>(null)
-  const restoreFocus = useRef(false)
-  useEffect(()=>{
-    if (collapsed && restoreFocus.current) toggle.current?.focus({preventScroll:true})
-    restoreFocus.current = false
-  },[collapsed])
-  const [editingFull, setEditingFull] = useState(false)
-  const [wasComplete, setComplete] = useState(complete)
-  if (complete !== wasComplete) {
-    setComplete(complete)
-    if (!complete) collapse(false)
-    else if (!editingFull) collapse(true)
+  const lockedHere = useRef(false)
+  useEffect(() => {
+    if (locked && lockedHere.current) toggle.current?.focus({ preventScroll: true })
+    lockedHere.current = false
+    onLockedChange?.(locked)
+  }, [locked, onLockedChange])
+  const reopen = () => {
+    setLocked(false)
+    setFolded(false)
+    setAnnouncement('')
   }
   const blueDone = useMemo(
     () => completeCount(bluePlayers, currentRows),
@@ -273,24 +396,20 @@ export function QuickPick({
     onChange?.(rows)
   }
 
-  const resetPickerFilter = () => {
-    setQuery('')
-    setShowAll(false)
-    if (heroGridRef.current) heroGridRef.current.scrollTop = 0
-  }
-
   const handleSelectPlayer = (playerId: string) => {
     if (readOnly) return
-    if (complete) setEditingFull(true)
-    collapse(false)
+    setSwapId(null)
+    reopen()
     setActiveId(playerId)
-    resetPickerFilter()
+    setQuery('')
     const target = orderedPlayers.find(p => p.id === playerId)
     if (target) setAnnouncement(`Đang chọn cho ${target.name}`)
   }
 
   const handlePickLane = (lane: GameLane) => {
     if (readOnly || !resolvedActiveId || !activePlayer) return
+    setQuery('')
+    setShowAll(false)
     const result = applyPickLane({
       state,
       memberId: resolvedActiveId,
@@ -306,7 +425,6 @@ export function QuickPick({
     })
     setActiveHistory(prev => [...prev.slice(-49), resolvedActiveId])
     emitSlots(result.state.draft.slots)
-    resetPickerFilter()
     const swappedWith = laneHolders.get(lane)
     setAnnouncement(
       swappedWith
@@ -316,7 +434,6 @@ export function QuickPick({
   }
 
   const handlePickHero = (heroName: string) => {
-    restoreFocus.current = doneCount === 9
     if (readOnly || !resolvedActiveId || !activePlayer) return
     const result = applyPickHero({
       state,
@@ -325,6 +442,7 @@ export function QuickPick({
       players: orderedPlayers,
       previousLanes,
       roleMap,
+      blockedHeroes: activeBlockedHeroKeys,
       autoAdvance,
     })
     if (!result.changed) return
@@ -339,44 +457,63 @@ export function QuickPick({
     if (result.nextActiveId && result.nextActiveId !== resolvedActiveId) {
       setActiveId(result.nextActiveId)
     }
-    resetPickerFilter()
+    setQuery('')
+    // Chọn tướng tự gán đường; không để danh sách đang xem đầy đủ tự thu về gợi ý của đường đó.
+    if (!activeSlot?.lane) setShowAll(true)
     const laneText = result.assignedLane ? ` · ${LANE_BY_KEY[result.assignedLane].short}` : ''
     setAnnouncement(`${activePlayer.name} · ${heroName}${laneText}`)
   }
 
-  const handleClearActive = () => {
-    if (readOnly || !resolvedActiveId || !activePlayer) return
-    const result = applyClearSlot(state, resolvedActiveId)
+  const handleClear = (player: QuickPickPlayer, byKeyboard = false) => {
+    if (readOnly) return
+    const result = applyClearSlot(state, player.id)
     if (!result.changed) return
-    dispatch({ type: 'CLEAR_SLOT', memberId: resolvedActiveId })
+    dispatch({ type: 'CLEAR_SLOT', memberId: player.id })
+    setActiveHistory(prev => [...prev.slice(-49), resolvedActiveId])
+    setActiveId(player.id)
+    setSwapId(null)
+    emitSlots(result.state.draft.slots)
+    setQuery('')
+    setAnnouncement(`Đã xóa tướng của ${player.name}`)
+    if (byKeyboard) searchInputRef.current?.focus()
+  }
+
+  const giveHero = (from: QuickPickPlayer, mate: QuickPickPlayer) => {
+    setSwapId(null)
+    if (readOnly || from.id === mate.id || from.side !== mate.side) return
+    const result = applySwapHeroes({ state, memberIdA: from.id, memberIdB: mate.id, players: orderedPlayers, previousLanes })
+    if (!result.changed) return
+    dispatch({ type: 'SWAP_HEROES', memberIdA: from.id, memberIdB: mate.id, carryLanes: result.carryLanes })
     setActiveHistory(prev => [...prev.slice(-49), resolvedActiveId])
     emitSlots(result.state.draft.slots)
-    resetPickerFilter()
-    setAnnouncement(`Đã bỏ chọn cho ${activePlayer.name}`)
+    setAnnouncement(`${mate.name} cầm ${slotById.get(from.id)?.hero}`)
   }
+  const drag = useHeroDrag<QuickPickPlayer>(giveHero, () => setSwapId(null))
 
   const handleUndo = () => {
     if (readOnly || state.history.length === 0) return
     const result = applyUndo(state)
     if (!result.changed) return
     dispatch({ type: 'UNDO' })
+    setSwapId(null)
     const previousActive = activeHistory[activeHistory.length - 1]
     setActiveHistory(prev => prev.slice(0, -1))
     if (previousActive && orderedPlayers.some(p => p.id === previousActive)) {
       setActiveId(previousActive)
     }
     emitSlots(result.state.draft.slots)
-    resetPickerFilter()
+    setQuery('')
     setAnnouncement('Đã hoàn tác')
   }
 
   const renderTeamColumn = (side: 'a' | 'b', teamPlayers: QuickPickPlayer[]) => {
     const label = teamLabels[side]
-    const teamDone = side === 'a' ? blueDone : redDone
+    const teamDone = side === blueSide ? blueDone : redDone
     return (
-      <section className={`qp-team qp-team--${side}`} aria-label={label}>
+      <section className={`qp-team qp-team--${toneOf(side)}`} aria-label={label}>
         <div className="qp-team-head">
           <h3 className="qp-team-title">{label}</h3>
+          {showFirstPick && side === firstSide && <span className="qp-first-pick">Chọn trước</span>}
           <span className="qp-team-count">
             {teamDone}/{teamPlayers.length}
           </span>
@@ -389,6 +526,10 @@ export function QuickPick({
             const laneMeta = lane ? LANE_BY_KEY[lane] : null
             const stage = getHeroStage(hero)
             const isActive = !readOnly && resolvedActiveId === player.id
+            const conflict = !readOnly ? warningOf(player.id) : ''
+            const warnId = conflict ? `${globalBanId}-warn-${player.id}` : undefined
+            const isSwapSource = swapping?.id === player.id
+            const isSwapMate = Boolean(swapping && !isSwapSource && swapping.side === player.side) || drag.isTarget(player)
             const slotNumber = String(index + 1).padStart(2, '0')
             const heroText = hero ?? (isActive ? 'Chọn tướng' : 'Chưa xếp')
             const cardAriaLabel = `${player.name}, ${label}, ${laneMeta ? laneMeta.short : 'chưa chọn đường'}, ${hero ?? 'chưa chọn tướng'}`
@@ -423,6 +564,11 @@ export function QuickPick({
                     {heroText}
                     {laneMeta && <span className="qp-card-lane-name"> · {laneMeta.short}</span>}
                   </span>
+                  {conflict && (
+                    <span id={warnId} className="qp-card-warn">
+                      {conflict}
+                    </span>
+                  )}
                 </div>
                 <span
                   className="qp-card-lane"
@@ -435,7 +581,7 @@ export function QuickPick({
             )
 
             return (
-              <li key={player.id} className="qp-team-item">
+              <li key={player.id} className="qp-team-item" {...drag.targetProps(player)}>
                 {readOnly ? (
                   <div className="qp-card" role="group" aria-label={cardAriaLabel}>
                     {inner}
@@ -443,13 +589,50 @@ export function QuickPick({
                 ) : (
                   <button
                     type="button"
-                    className={`qp-card${isActive ? ' qp-card--active' : ''}`}
+                    className={`qp-card${hero ? ' qp-card--filled' : ''}${isActive ? ' qp-card--active' : ''}${conflict ? ' qp-card--warn' : ''}${isSwapMate ? ' qp-card--swap-target' : ''}${drag.isOver(player) ? ' hero-drop-over' : ''}`}
+                    {...drag.sourceProps(player, Boolean(hero))}
                     aria-pressed={isActive}
                     aria-label={cardAriaLabel}
-                    onClick={() => handleSelectPlayer(player.id)}
+                    aria-describedby={warnId}
+                    onClick={() => (swapping ? giveHero(swapping, player) : handleSelectPlayer(player.id))}
                   >
                     {inner}
                   </button>
+                )}
+                {!readOnly && hero && (
+                  <div className="qp-card-tools">
+                    <button
+                      type="button"
+                      className="qp-tool"
+                      aria-pressed={isSwapSource}
+                      aria-label={`Đổi tướng của ${player.name}`}
+                      title={`Đổi người cầm ${hero}`}
+                      onClick={() => setSwapId(isSwapSource ? null : player.id)}
+                    >
+                      <ArrowLeftRight aria-hidden="true" />
+                    </button>
+                    {!collapsed && (
+                      <button
+                        type="button"
+                        className="qp-tool qp-tool--remove"
+                        aria-label={`Xóa tướng của ${player.name}`}
+                        title={`Xóa ${hero}, chọn lại`}
+                        onClick={event => handleClear(player, event.detail === 0)}
+                      >
+                        <X aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                )}
+                {isSwapSource && hero && (
+                  <GiveHeroMenu
+                    hero={hero}
+                    mates={teamPlayers
+                      .filter(mate => mate.id !== player.id)
+                      .map(mate => ({ id: mate.id, name: mate.name, hero: slotById.get(mate.id)?.hero ?? null, lane: slotById.get(mate.id)?.lane }))}
+                    onGive={mateId => giveHero(player, teamPlayers.find(mate => mate.id === mateId)!)}
+                    onClose={() => setSwapId(null)}
+                  />
                 )}
               </li>
             )
@@ -473,44 +656,137 @@ export function QuickPick({
       ? 'Đang lưu…'
       : saveState === 'error'
         ? 'Chưa lưu được'
-        : announcement ||
-          (doneCount === orderedPlayers.length && orderedPlayers.length > 0
-            ? 'Đã xếp đủ đội hình'
-            : activePlayer && !readOnly
-              ? `Chọn tướng cho ${activePlayer.name}`
-              : '')
+        : complete && !readOnly
+          ? locked
+            ? 'Đã chốt đội hình'
+            : [announcement, 'Đã đủ 10 người, kiểm tra rồi bấm Chốt đội hình'].filter(Boolean).join('. ')
+          : announcement ||
+            (complete
+              ? 'Đã xếp đủ đội hình'
+              : activePlayer && !readOnly
+                ? `Chọn tướng cho ${activePlayer.name}`
+                : '')
 
   const statusTone =
     saveState === 'saving'
       ? ' qp-status--saving'
       : saveState === 'error'
         ? ' qp-status--error'
-        : doneCount === orderedPlayers.length && orderedPlayers.length > 0 && !readOnly
+        : complete && !readOnly
           ? ' qp-status--ok'
           : ''
 
+  const hasGlobalUsedHeroes = Boolean(
+    globalBan && (globalBan.usedListBySide.a.length > 0 || globalBan.usedListBySide.b.length > 0),
+  )
+
   return (
     <div data-collapsed={collapsed} className={`qp${readOnly ? ' qp--readonly' : ''}`}>
+      {showGlobalBanBar && globalBan && (
+        <section className="qp-gb" aria-label="Cấm chọn quốc tế">
+          <div className="qp-gb-head">
+            <label className="qp-switch" htmlFor={globalBanId}>
+              <span>Cấm chọn quốc tế</span>
+              <input
+                id={globalBanId}
+                type="checkbox"
+                role="switch"
+                checked={globalBanOn}
+                onChange={event => handleToggleGlobalBan(event.target.checked)}
+              />
+            </label>
+            {globalBanOn && globalBan.isGame7Normal && (
+              <span className="qp-gb-badge" role="status">
+                {GLOBAL_BAN_GAME7_LABEL}
+              </span>
+            )}
+          </div>
+
+          {globalBanActive && (
+            <div className="qp-gb-body">
+              {undeclaredNotice && (
+                <p className="qp-gb-notice" role="status">
+                  {undeclaredNotice}
+                </p>
+              )}
+              {hasGlobalUsedHeroes ? (
+                <div className="qp-gb-games">
+                  <div className="qp-gb-row qp-gb-row--head">
+                    {([blueSide, redSide] as const).map(side => (
+                      <span key={side} className={`qp-gb-team-name qp-gb-team-name--${toneOf(side)}`}>
+                        {teamLabels[side]} ({globalBan.usedListBySide[side].length})
+                      </span>
+                    ))}
+                  </div>
+                  {usedHeroesByGame(globalBan).map(({ gameNo, heroes: used }) => (
+                    <div key={gameNo} className="qp-gb-row">
+                      <span className="qp-gb-game">Ván {gameNo}</span>
+                      {([blueSide, redSide] as const).map(side => (
+                        <ul
+                          key={side}
+                          className={`qp-gb-list qp-gb-list--${toneOf(side)}`}
+                          aria-label={`Tướng đã dùng của ${teamLabels[side]} ở ván ${gameNo}`}
+                        >
+                          {used[side].map(item => {
+                            const portrait = getHeroPortrait(item.hero) ?? getHeroStage(item.hero)?.src
+                            return (
+                              <li key={item.key} className="qp-gb-hero" title={item.hero}>
+                                <span className="qp-gb-face" aria-hidden="true">
+                                  {initialsOf(item.hero)}
+                                  {portrait && (
+                                    <img
+                                      src={portrait}
+                                      alt=""
+                                      onError={event => {
+                                        event.currentTarget.style.display = 'none'
+                                      }}
+                                    />
+                                  )}
+                                </span>
+                                <span className="qp-gb-hero-name">{item.hero}</span>
+                              </li>
+                            )
+                          })}
+                        </ul>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                !undeclaredNotice && (
+                  <p className="qp-gb-hint">Chưa có tướng nào bị khóa từ các ván trước.</p>
+                )
+              )}
+            </div>
+          )}
+        </section>
+      )}
+
+      {uniqueAcrossTeams && !readOnly && !collapsed && (
+        <p className="qp-rule">Hai đội không được chọn trùng tướng.</p>
+      )}
+
       <div className="qp-board">
-        {renderTeamColumn('a', bluePlayers)}
+        {renderTeamColumn(blueSide, bluePlayers)}
 
         {!readOnly && !collapsed && activePlayer && (
           <nav className="qp-mobile-strip" aria-label="Chuyển nhanh người chơi">
-            {([['a', bluePlayers], ['b', redPlayers]] as const).map(([side, list]) => (
-              <div key={side} className={`qp-strip-row qp-strip-row--${side}`}>
+            {([[blueSide, bluePlayers], [redSide, redPlayers]] as const).map(([side, list]) => (
+              <div key={side} className={`qp-strip-row qp-strip-row--${toneOf(side)}`}>
                 {list.map(player => {
                   const slot = slotById.get(player.id)
                   const done = Boolean(slot?.hero && slot?.lane)
                   const active = resolvedActiveId === player.id
+                  const hasWarn = Boolean(warningOf(player.id))
                   return (
                     <button
                       key={player.id}
                       type="button"
-                      className={`qp-strip-btn${done ? ' qp-strip-btn--done' : ''}`}
+                      className={`qp-strip-btn${done ? ' qp-strip-btn--done' : ''}${hasWarn ? ' qp-strip-btn--warn' : ''}${swapping && swapping.id !== player.id && swapping.side === side ? ' qp-strip-btn--swap' : ''}`}
                       aria-pressed={active}
                       aria-label={`Chọn nhanh ${player.name}${done ? ', đã xếp' : ''}`}
                       title={player.name}
-                      onClick={() => handleSelectPlayer(player.id)}
+                      onClick={() => (swapping ? giveHero(swapping, player) : handleSelectPlayer(player.id))}
                     >
                       <span className="qp-strip-name">{player.name}</span>
                       <span className="qp-strip-dot" aria-hidden="true" />
@@ -560,7 +836,59 @@ export function QuickPick({
               </label>
             </div>
 
+            <div className="qp-sub">
+              <button
+                type="button"
+                className="qp-sub-btn qp-sub-btn--edit"
+                disabled={!activeSlot?.hero}
+                onClick={() => setSwapId(swapping ? null : activePlayer.id)}
+              >
+                <ArrowLeftRight className="qp-sub-ic" aria-hidden="true" />
+                <span>Đổi tướng</span>
+              </button>
+              <button
+                type="button"
+                className="qp-sub-btn qp-sub-btn--edit"
+                disabled={!activeHasAssignment}
+                onClick={event => handleClear(activePlayer, event.detail === 0)}
+              >
+                <X className="qp-sub-ic" aria-hidden="true" />
+                <span>Xóa tướng</span>
+              </button>
+              <button
+                type="button"
+                className="qp-sub-btn qp-sub-btn--edit"
+                disabled={state.history.length === 0}
+                onClick={handleUndo}
+              >
+                <svg className="qp-undo-ic" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M9 14 4 9l5-5" />
+                  <path d="M4 9h11a5 5 0 0 1 0 10h-3" />
+                </svg>
+                <span>Hoàn tác</span>
+              </button>
+            </div>
+
+            {activeWarning && activeSlot?.hero && (
+              <p className="qp-picker-warn" role="status">
+                {activePlayer.name} đang dùng {activeSlot.hero} ({activeWarning}).
+              </p>
+            )}
+
             <div className="qp-lanes" role="group" aria-label={`Chọn đường cho ${activePlayer.name}`}>
+              <button
+                type="button"
+                className="qp-lane-btn qp-lane-btn--view"
+                aria-pressed={!filtered.isSearching && !filtered.isSuggestedView}
+                title="Xem tất cả tướng"
+                onClick={() => {
+                  setQuery('')
+                  setShowAll(true)
+                }}
+              >
+                <LayoutGrid className="qp-lane-all" aria-hidden="true" />
+                <span>Tất cả</span>
+              </button>
               {LANES.map(lane => {
                 const holder = laneHolders.get(lane.key)
                 const isSelected = activeSlot?.lane === lane.key
@@ -568,7 +896,7 @@ export function QuickPick({
                   <button
                     key={lane.key}
                     type="button"
-                    className="qp-lane-btn"
+                    className={`qp-lane-btn${filtered.isSuggestedView ? ' qp-lane-btn--view' : ''}`}
                     aria-pressed={isSelected}
                     title={holder ? `Đổi đường với ${holder}` : lane.long}
                     onClick={() => handlePickLane(lane.key)}
@@ -608,9 +936,10 @@ export function QuickPick({
                   if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
                     // Giữ phím hoặc bấm đúp Enter không được chọn luôn cho người kế tiếp.
                     if (event.repeat || !query.trim()) return
-                    const firstEnabled = filtered.heroes.find(
-                      heroName => !teammateUsedHeroes.has(normalizeHeroKey(heroName)),
-                    )
+                    const firstEnabled = filtered.heroes.find(heroName => {
+                      const key = normalizeHeroKey(heroName)
+                      return !teammateUsedHeroes.has(key) && !activeBlockedHeroKeys.has(key)
+                    })
                     if (firstEnabled) {
                       event.preventDefault()
                       handlePickHero(firstEnabled)
@@ -639,16 +968,6 @@ export function QuickPick({
 
             <div className="qp-strip">
               <span className="qp-strip-label">{stripLabel}</span>
-              {!filtered.isSearching && filtered.hasSuggestionsForLane && (
-                <button
-                  type="button"
-                  className="qp-strip-toggle"
-                  aria-pressed={showAll}
-                  onClick={() => setShowAll(prev => !prev)}
-                >
-                  {showAll ? 'Gợi ý' : `Tất cả (${filtered.totalCount})`}
-                </button>
-              )}
             </div>
 
             <div
@@ -677,6 +996,20 @@ export function QuickPick({
                 filtered.heroes.map(heroName => {
                   const key = normalizeHeroKey(heroName)
                   const heldBy = teammateUsedHeroes.get(key)
+                  const globalUsed = globalBanActive ? activeGlobalUsedHeroes.get(key) : undefined
+                  const globalLabel = globalUsed ? formatUsedGamesLabel(globalUsed.gameNos) : null
+                  const opponentHolds = opponentHeroes.has(key)
+                  const banned = bannedKeys.has(key) && 'Đã bị cấm'
+                  const isDisabled = Boolean(heldBy || globalLabel || opponentHolds || banned)
+                  const badgeText = [banned, heldBy, opponentHolds && opponentLabel, globalLabel].filter(Boolean).join(' · ')
+                  const reasons = [
+                    banned,
+                    heldBy && `${heldBy} đã chọn`,
+                    opponentHolds && `${opponentLabel} đã chọn`,
+                    globalLabel,
+                  ].filter(Boolean)
+                  const heroAriaLabel = [heroName, ...reasons].join(', ')
+                  const heroTitle = [heroName, ...reasons].join(' · ')
                   const isSelected = Boolean(
                     activeSlot?.hero && normalizeHeroKey(activeSlot.hero) === key,
                   )
@@ -689,10 +1022,10 @@ export function QuickPick({
                       key={heroName}
                       type="button"
                       className={`qp-hero${!imgSrc ? ' qp-hero--text' : ''}`}
-                      disabled={Boolean(heldBy)}
+                      disabled={isDisabled}
                       aria-pressed={isSelected}
-                      aria-label={heldBy ? `${heroName}, ${heldBy} đã chọn` : heroName}
-                      title={heldBy ? `${heroName} · ${heldBy} đã chọn` : heroName}
+                      aria-label={heroAriaLabel}
+                      title={heroTitle}
                       onClick={event => {
                         handlePickHero(heroName)
                         // Bấm bằng phím: tướng vừa chọn sẽ mờ với đồng đội kế tiếp nên mất focus.
@@ -710,7 +1043,13 @@ export function QuickPick({
                           style={stage ? { objectPosition: stage.position } : undefined}
                         />
                       )}
-                      {heldBy && <span className="qp-hero-holder">{heldBy}</span>}
+                      {badgeText && (
+                        <span
+                          className={`qp-hero-holder${globalLabel ? ' qp-hero-holder--ban' : ''}`}
+                        >
+                          {badgeText}
+                        </span>
+                      )}
                       <span className="qp-hero-name">{heroName}</span>
                       {!imgSrc && role && <span className="qp-hero-role">{role}</span>}
                     </button>
@@ -718,33 +1057,10 @@ export function QuickPick({
                 })
               )}
             </div>
-
-            <div className="qp-sub">
-              <button
-                type="button"
-                className="qp-sub-btn"
-                disabled={!activeHasAssignment}
-                onClick={handleClearActive}
-              >
-                Bỏ chọn
-              </button>
-              <button
-                type="button"
-                className="qp-sub-btn"
-                disabled={state.history.length === 0}
-                onClick={handleUndo}
-              >
-                <svg className="qp-undo-ic" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M9 14 4 9l5-5" />
-                  <path d="M4 9h11a5 5 0 0 1 0 10h-3" />
-                </svg>
-                <span>Hoàn tác</span>
-              </button>
-            </div>
           </section>
         )}
 
-        {renderTeamColumn('b', redPlayers)}
+        {renderTeamColumn(redSide, redPlayers)}
       </div>
 
       <footer className="qp-footer">
@@ -759,7 +1075,7 @@ export function QuickPick({
               return (
                 <span
                   key={player.id}
-                  className={`qp-tick${done ? ` qp-tick--${player.side}` : ''}`}
+                  className={`qp-tick${done ? ` qp-tick--${toneOf(player.side)}` : ''}`}
                 />
               )
             })}
@@ -775,8 +1091,21 @@ export function QuickPick({
           )}
         </div>
 
-        {!readOnly && <button ref={toggle} type="button" className="qp-sub-btn" aria-expanded={!collapsed}
-          onClick={()=>{setEditingFull(collapsed && complete); collapse(!collapsed)}}>{collapsed?'Mở Quick Pick':'Thu gọn Quick Pick'}</button>}
+        {!readOnly && <button ref={toggle} type="button" className={`qp-sub-btn${locked ? ' qp-sub-btn--edit' : ''}`} aria-expanded={!collapsed}
+          onClick={() => (locked ? reopen() : setFolded(!folded))}>{locked ? 'Sửa đội hình' : folded ? 'Mở Quick Pick' : 'Thu gọn Quick Pick'}</button>}
+        {!readOnly && !locked && (
+          <button
+            type="button"
+            className="qp-lock-btn"
+            disabled={!complete || saveState === 'error'}
+            onClick={() => {
+              lockedHere.current = true
+              setLocked(true)
+            }}
+          >
+            Chốt đội hình
+          </button>
+        )}
         {actions && <div className="qp-actions">{actions}</div>}
       </footer>
     </div>

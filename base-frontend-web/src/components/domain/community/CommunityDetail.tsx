@@ -25,7 +25,7 @@ TABS.push({id:'teams',label:'Đội tuyển'})
 type Run = (action: CommunityAction, ok?: string) => Promise<boolean>
 
 function Crumbs({ name, sub }: { name: string; sub?: string }) {
-  return <nav aria-label="Đường dẫn" className="flex min-w-0 flex-wrap gap-1 pt-6 text-sm text-fg-muted"><Link to="/communities" className="hover:text-fg">Cộng đồng</Link><span aria-hidden>/</span>
+  return <nav aria-label="Đường dẫn" className="flex min-w-0 flex-wrap gap-1 text-sm text-fg-muted"><Link to="/communities" className="hover:text-fg">Cộng đồng</Link><span aria-hidden>/</span>
     {sub ? <><Link to="?" className="break-words hover:text-fg">{name}</Link><span aria-hidden>/</span><span className="text-fg">{sub}</span></> : <span className="break-words text-fg">{name}</span>}</nav>
 }
 
@@ -47,7 +47,7 @@ export function CommunityDetail({ actor, id }: { actor: CommunityActor | null; i
   </>
   const tab: Tab = TABS.some(t => t.id === tabParam) ? tabParam as Tab : 'schedule'
   const setTab = (t: Tab) => setParams(t === 'schedule' ? {} : { tab: t }, { replace: true })
-  return <div className="min-w-0 space-y-6">
+  return <div className="min-w-0 space-y-3 md:space-y-4">
     <PageHeader variant={tabParam ? 'desk' : 'cover'} art="community" title={snap.name} leading={<Monogram name={snap.name} large />}
       description={<>{snap.member_count} thành viên{snap.events_this_month > 0 && ` · ${snap.events_this_month} kèo tháng này`}</>}
       actions={<>
@@ -62,7 +62,7 @@ export function CommunityDetail({ actor, id }: { actor: CommunityActor | null; i
     {snap.open_room_id && tab !== 'schedule' && <Link to={`/rooms/${snap.open_room_id}`} className="flex items-center justify-between gap-2 rounded-card border border-success/40 bg-success-bg p-4 text-success">
       <span className="flex items-center gap-2"><span aria-hidden className="size-2 rounded-full bg-success" />Phòng kèo đang mở</span><span className="flex items-center gap-1 font-semibold">Vào phòng<ArrowRight size={16} aria-hidden /></span></Link>}
     {params.get('welcome') && snap.my_role === 'owner' && <Welcome onTab={setTab} onDismiss={() => setParams({}, { replace: true })} />}
-    <Tabs items={TABS} value={tab} onChange={setTab} label="Mục trong cộng đồng" idPrefix="community" itemClassName="max-md:flex-1 max-md:px-2 max-md:text-sm" />
+    <Tabs items={TABS} value={tab} onChange={setTab} label="Mục trong cộng đồng" idPrefix="community" itemClassName="max-md:flex-1 max-md:px-1 max-md:text-xs" />
     <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div id="community-panel" role="tabpanel" aria-labelledby={`community-tab-${tab}`} className="min-w-0">
         {tab === 'schedule' && <ScheduleTab snap={snap} actor={actor} run={run} busy={busy} focusEvent={params.get('event')} />}

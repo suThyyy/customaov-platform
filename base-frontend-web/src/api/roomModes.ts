@@ -1,6 +1,6 @@
 import { DATA_SOURCE } from './source'
 import { getSupabaseClient } from './supabase/client'
-import { throwSupabase } from './supabase/errors'
+import { SupabaseAdapterError, throwSupabase } from './supabase/errors'
 import { readRoomModesCapabilities } from './supabase/roomModesFoundation'
 import { readHeroCatalog } from './supabase/series'
 import { changeRoomModesDemo, createEventRoomDemo, createRoomModesDemo, createSampleRoomDemo, emptyRoomModesDemo, invitePreviewDemo, lobbyCodeDemo, participateRoomModesDemo, ROOM_DEMO_HEROES, roomModesHistory, type RoomModesDemo } from '../mocks/roomModes'
@@ -190,9 +190,20 @@ export async function commandRoomV2(actor: RoomV2Actor, roomId: string, version:
 export async function lobbyCodeRoomV2(actor: RoomV2Actor, gameId: string): Promise<RoomV2LobbyCode> {
   return DATA_SOURCE === 'mock' ? lobbyCodeDemo(load(),actor,gameId) : rpc('read_game_lobby_code_v2',{p_game_id:gameId})
 }
-/** Room summary for an invite link, before joining. Accounts only; never the member list. */
+/** Room summary for an invite link, before joining. Never exposes member list or user ids. */
 export async function invitePreviewRoomV2(actor: RoomV2Actor, invite: string): Promise<RoomV2InvitePreview> {
-  return DATA_SOURCE === 'mock' ? invitePreviewDemo(load(),actor,invite) : rpc('read_room_invite_preview_v2',{p_invite_code:invite})
+  if (DATA_SOURCE === 'mock') return invitePreviewDemo(load(), actor, invite)
+  const { data, error } = await getSupabaseClient().rpc('read_room_invite_preview_v2', { p_invite_code: invite.trim() })
+  if (error) {
+    const platform = platformMessage(error)
+    if (platform) throw new SupabaseAdapterError(platform, error.code)
+    if (error.code === '42501') throw new SupabaseAdapterError('Đăng nhập để xem thông tin và vào phòng.', '42501')
+    if (error.code === 'P0002') throw new SupabaseAdapterError('Link mời không đúng hoặc đã hết hiệu lực.', 'P0002')
+    if (error.code === 'PGRST202') throw new SupabaseAdapterError('Máy chủ chưa hỗ trợ xem trước lời mời.', 'PGRST202')
+    throwSupabase(error)
+  }
+  if (!data) throw new SupabaseAdapterError('Link mời không đúng hoặc đã hết hiệu lực.', 'P0002')
+  return data as RoomV2InvitePreview
 }
 export async function historyRoomV2(roomId: string): Promise<RoomV2History[]> {
   return DATA_SOURCE === 'mock' ? roomModesHistory(load(),roomId) : rpc('read_room_history_v2',{p_room_id:roomId,p_limit:50})
@@ -207,17 +218,19 @@ export async function detailGameV2(gameId: string): Promise<RoomV2Detail> {
   return {game,series:state.series,roster:{game_id:gameId,room_id:state.room.id,source_version:2,snapshot_origin:'game_start_v2',players:state.gamePlayers.filter(p=>p.game_id===gameId)},provenance:'HOST_REPORTED',verification:'UNVERIFIED',revisions:[]}
 }
 export const heroesRoomV2=async():Promise<string[]>=>DATA_SOURCE==='mock' ? visibleHeroes(ROOM_DEMO_HEROES) : readHeroCatalog()
-export function subscribeRoomV2(roomId: string, refresh:()=>void,connection?:(status:'connecting'|'connected'|'disconnected')=>void):()=>void {
+/** `changed` chỉ là true khi phòng thật sự có thay đổi, không phải lúc vừa kết nối hay có mạng lại. */
+export function subscribeRoomV2(roomId: string, refresh:(changed?:boolean)=>void,connection?:(status:'connecting'|'connected'|'disconnected')=>void):()=>void {
   const reconnect=()=>refresh()
+  const changed=()=>refresh(true)
   window.addEventListener('online',reconnect)
   if (DATA_SOURCE==='mock') {
     connection?.('connected')
-    const storage=(event: StorageEvent)=>{if (event.key===KEY) refresh()}
-    window.addEventListener(EVENT,refresh); window.addEventListener('storage',storage)
-    return ()=>{window.removeEventListener(EVENT,refresh);window.removeEventListener('storage',storage);window.removeEventListener('online',reconnect)}
+    const storage=(event: StorageEvent)=>{if (event.key===KEY) changed()}
+    window.addEventListener(EVENT,changed); window.addEventListener('storage',storage)
+    return ()=>{window.removeEventListener(EVENT,changed);window.removeEventListener('storage',storage);window.removeEventListener('online',reconnect)}
   }
   const client=getSupabaseClient()
-  const channel=client.channel(`room-v2:${roomId}:${crypto.randomUUID()}`).on('postgres_changes',{event:'UPDATE',schema:'public',table:'rooms',filter:`id=eq.${roomId}`},refresh)
+  const channel=client.channel(`room-v2:${roomId}:${crypto.randomUUID()}`).on('postgres_changes',{event:'UPDATE',schema:'public',table:'rooms',filter:`id=eq.${roomId}`},changed)
     .subscribe(status=>{if(status==='SUBSCRIBED'){connection?.('connected');refresh()}else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status))connection?.('disconnected');else connection?.('connecting')})
   return ()=>{void client.removeChannel(channel);window.removeEventListener('online',reconnect)}
 }

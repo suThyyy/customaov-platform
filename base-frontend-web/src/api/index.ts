@@ -1,10 +1,4 @@
-import {
-  CreateTournamentBodySchema,
-  UpdateMeBodySchema,
-  type CreateRoomBody,
-  type CreateTournamentBody,
-  type UpdateMeBody,
-} from '@customaov/contracts'
+import type { CreateRoomBody, CreateTournamentBody, UpdateMeBody } from '@customaov/contracts'
 import { profileAdapter, roomsAdapter, tournamentsAdapter } from './adapters'
 import { clearDataCache } from './hooks'
 import {
@@ -24,7 +18,7 @@ export { authAdapter, profileAdapter, roomsAdapter, chatAdapter, tournamentsAdap
 export { timeAgo } from './time'
 export type { ActivitiesParams, ActivityPage } from './adapter'
 export { WINS_NEEDED, organizerErrorMessage, seriesOf, vietnamIso } from './organizer'
-export { mockCommunityStats as communityStats, mockCurrentUser as currentUser, mockPlayers as players } from './mock'
+export { mockCurrentUser as currentUser, mockPlayers as players } from './mock'
 export * from './hooks'
 export * from './types'
 export type { RoomsPage, RoomsPageParams } from './adapter'
@@ -32,11 +26,13 @@ export * from './roomConfig'
 export * from './supabase'
 
 export async function createTournament(body: CreateTournamentBody, signal?: AbortSignal): Promise<{ slug: string }> {
+  const { CreateTournamentBodySchema } = await import('@customaov/contracts')
   const parsed = CreateTournamentBodySchema.parse(body)
   return tournamentsAdapter.create(parsed, signal)
 }
 
 export async function updateProfile(body: UpdateMeBody, signal?: AbortSignal): Promise<void> {
+  const { UpdateMeBodySchema } = await import('@customaov/contracts')
   const parsed = UpdateMeBodySchema.parse(body)
   await profileAdapter.update(parsed, signal)
 }

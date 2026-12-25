@@ -1,21 +1,43 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { commandRoomV2, createRoomV2, readRoomV2 } from '../../../api/roomModes'
+import { commandRoomV2, createRoomV2, heroesRoomV2, historyRoomV2, readRoomV2 } from '../../../api/roomModes'
 import type { RoomV2Action } from '../../../api/roomModesTypes'
 import { fillResult, HEROES, HOST, liveRoom, openRoom, pick, signIn } from './roomConsoleTestKit'
 
 type Api = typeof import('../../../api/roomModes')
 vi.mock('../../../api/roomModes', async load => {
   const real = await load<Api>()
-  return { ...real, commandRoomV2: vi.fn(real.commandRoomV2) }
+  return { ...real, commandRoomV2: vi.fn(real.commandRoomV2), heroesRoomV2: vi.fn(real.heroesRoomV2), historyRoomV2: vi.fn(real.historyRoomV2), readRoomV2: vi.fn(real.readRoomV2) }
 })
 const real = await vi.importActual<Api>('../../../api/roomModes')
 const command = vi.mocked(commandRoomV2)
+const heroesApi = vi.mocked(heroesRoomV2)
 const sent = (kind: RoomV2Action['kind']) => command.mock.calls.filter(call => call[4].kind === kind)
 const status = () => document.querySelector('.qp-status')?.textContent
 
 beforeEach(() => { localStorage.clear(); sessionStorage.clear(); signIn('admin') })
-afterEach(() => { cleanup(); command.mockReset(); command.mockImplementation(real.commandRoomV2) })
+afterEach(() => {
+  cleanup()
+  command.mockReset(); command.mockImplementation(real.commandRoomV2)
+  heroesApi.mockReset(); heroesApi.mockImplementation(real.heroesRoomV2)
+})
+
+it('reloads the game history only when a game starts or ends', async () => {
+  const room = await liveRoom(3)
+  openRoom(room.id)
+  const history = vi.mocked(historyRoomV2), read = vi.mocked(readRoomV2)
+  await waitFor(() => expect(document.querySelector('.room-desk')).toBeTruthy())
+  const gameId = (await room.game()).id
+  const { version } = await room.state()
+  history.mockClear(); read.mockClear()
+  await commandRoomV2(HOST, room.id, version, crypto.randomUUID(), { kind: 'lobby', gameId, code: 'ABC123' })
+  await waitFor(() => expect(read).toHaveBeenCalled())
+  await new Promise(done => setTimeout(done, 50))
+  expect(history).not.toHaveBeenCalled()
+  await room.act({ kind: 'confirm', winner: 'a', matchId: '', confirm: true, gameId })
+  await screen.findByRole('button', { name: 'Lịch sử ván (1)' })
+  expect(history).toHaveBeenCalled()
+})
 
 it.each([null, 3] as const)('unlocks split and settings on a zero-score cancellation (%s)', async bestOf => {
   const room = await liveRoom(bestOf)
@@ -247,6 +269,8 @@ it('asks before random heroes replace a declaration', async () => {
   const dialog = within(await screen.findByRole('dialog'))
   fireEvent.click(dialog.getByRole('button', { name: 'Hủy' }))
   expect(JSON.stringify((await room.game()).assignments)).toBe(before)
+  expect(screen.getByLabelText('Tìm tướng')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Chốt đội hình' }))
   expect(screen.queryByLabelText('Tìm tướng')).toBeNull()
   fireEvent.click(document.querySelector('button.qp-card')!)
   expect(screen.getByLabelText('Tìm tướng')).toBeTruthy()
@@ -284,4 +308,141 @@ it('keeps the picks another device saved first, and does not call a merged lineu
   fireEvent.click(form.getByRole('button', { name: 'Bỏ khai báo và lưu kết quả' }))
   await screen.findByLabelText('Kết quả ván đấu')
   expect(await room.game()).toMatchObject({ winner: 'b', assignments: [] })
+})
+
+it('wires global ban in BO3 rooms: hides in NORMAL/viewer, persists per room, excludes used heroes in random, and warns on insufficient pool', async () => {
+  // NORMAL room: toggle hidden.
+  const normal = await liveRoom(null)
+  openRoom(normal.id)
+  await screen.findByLabelText('Tìm tướng')
+  expect(screen.queryByRole('switch', { name: 'Cấm chọn quốc tế' })).toBeNull()
+  cleanup()
+
+  // BO3 room: game 1 with distinct heroes for team A and team B.
+  const room = await liveRoom(3), g1 = await room.game()
+  const g1Players = (await room.state()).gamePlayers.filter(p => p.game_id === g1.id)
+  const lanes = ['top', 'jungle', 'mid', 'adc', 'support'] as const
+  const heroesA = ['Heino', 'Krixi', 'Yorn', 'Violet', 'Valhein']
+  const heroesB = ['Alice', 'Thane', 'Mina', 'Zuka', 'Nakroth']
+  await room.act({
+    kind: 'assign',
+    gameId: g1.id,
+    mode: 'manual',
+    players: [
+      ...g1Players.filter(p => p.team === 'a').map((p, i) => ({ member_id: p.member_id, hero: heroesA[i], lane: lanes[i] })),
+      ...g1Players.filter(p => p.team === 'b').map((p, i) => ({ member_id: p.member_id, hero: heroesB[i], lane: lanes[i] })),
+    ],
+  })
+  await room.act({ kind: 'confirm', gameId: g1.id, matchId: '', winner: 'a', confirm: true })
+  await room.act({ kind: 'prepare' }); await room.start()
+
+  // Viewer cannot see the switch.
+  signIn('user')
+  openRoom(room.id)
+  await screen.findByText('0/10 đã xếp')
+  expect(screen.queryByRole('switch', { name: 'Cấm chọn quốc tế' })).toBeNull()
+  cleanup()
+
+  // Host turns switch on: persists in localStorage, disables team A's game 1 heroes, keeps team B's enabled.
+  signIn('admin')
+  openRoom(room.id)
+  const sw = (await screen.findByRole('switch', { name: 'Cấm chọn quốc tế' })) as HTMLInputElement
+  expect(sw.checked).toBe(false)
+  fireEvent.click(sw)
+  expect(sw.checked).toBe(true)
+  expect(localStorage.getItem(`customaov.quick-pick.global-ban.room:${room.id}`)).toBe('1')
+
+  const grid = screen.getByRole('group', { name: 'Danh sách tướng' })
+  const heinoBtn = within(grid).getByRole('button', { name: 'Heino, Đã dùng ván 1' }) as HTMLButtonElement
+  expect(heinoBtn.disabled).toBe(true)
+  expect((within(grid).getByRole('button', { name: 'Alice' }) as HTMLButtonElement).disabled).toBe(false)
+
+  // Random heroes excludes each side's game 1 heroes.
+  fireEvent.click(screen.getByRole('button', { name: 'Tướng ngẫu nhiên' }))
+  await waitFor(async () => expect((await room.game()).assignments).toHaveLength(10), { timeout: 3000 })
+  const g2 = await room.game(), g2Roster = (await room.state()).gamePlayers.filter(p => p.game_id === g2.id)
+  const g2A = g2.assignments.filter(a => g2Roster.find(p => p.member_id === a.member_id)?.team === 'a').map(a => a.hero)
+  const g2B = g2.assignments.filter(a => g2Roster.find(p => p.member_id === a.member_id)?.team === 'b').map(a => a.hero)
+  for (const h of heroesA) expect(g2A).not.toContain(h)
+  for (const h of heroesB) expect(g2B).not.toContain(h)
+  cleanup()
+
+  // Remount remembers toggle ON; with too few unused heroes, random shows clear message.
+  heroesApi.mockResolvedValue(['Heino', 'Krixi', 'Yorn', 'Violet', 'Valhein', 'Omen', 'Richter'])
+  openRoom(room.id)
+  const swAgain = (await screen.findByRole('switch', { name: 'Cấm chọn quốc tế' })) as HTMLInputElement
+  expect(swAgain.checked).toBe(true)
+  fireEvent.click(screen.getByRole('button', { name: 'Tướng ngẫu nhiên' }))
+  const alert = await screen.findByRole('alert')
+  expect(alert.textContent).toMatch(/Không đủ tướng chưa dùng/)
+})
+
+it('shows undeclared earlier game notice and allows saving result with pre-existing global ban conflict', async () => {
+  const room = await liveRoom(3), g1 = await room.game()
+  // Confirm game 1 with no declaration.
+  await room.act({ kind: 'confirm', gameId: g1.id, matchId: '', winner: 'a', confirm: true })
+  await room.act({ kind: 'prepare' }); await room.start()
+  const g2 = await room.game()
+  await room.act({ kind: 'assign', gameId: g2.id, mode: 'automatic' })
+  await room.act({ kind: 'confirm', gameId: g2.id, matchId: '', winner: 'b', confirm: true })
+  await room.act({ kind: 'prepare' }); await room.start()
+
+  // In game 3, pick game 2's full lineup BEFORE turning global ban on.
+  const g3 = await room.game()
+  await room.act({ kind: 'assign', gameId: g3.id, mode: 'automatic' })
+
+  openRoom(room.id)
+  const sw = (await screen.findByRole('switch', { name: 'Cấm chọn quốc tế' })) as HTMLInputElement
+  fireEvent.click(sw)
+
+  expect(screen.getByText('Ván 1 chưa khai tướng nên chưa tính được.')).toBeTruthy()
+  expect(screen.getAllByText('Đã dùng ván 2').length).toBeGreaterThan(0)
+  // Picks are NOT auto-deleted and result can still be confirmed.
+  expect(screen.getByText('10/10 đã xếp')).toBeTruthy()
+  const form = await fillResult('Đội Xanh')
+  fireEvent.click(form.getByRole('button', { name: 'Xác nhận kết quả' }))
+  await screen.findByLabelText('Kết quả ván đấu')
+  expect((await room.game()).winner).toBe('a')
+})
+
+it('tolerates blocked localStorage when rendering and toggling global ban', async () => {
+  const room = await liveRoom(3)
+  const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked') })
+  try {
+    openRoom(room.id)
+    const sw = (await screen.findByRole('switch', { name: 'Cấm chọn quốc tế' })) as HTMLInputElement
+    expect(sw.checked).toBe(false)
+    fireEvent.click(sw)
+    expect(sw.checked).toBe(true)
+  } finally {
+    spy.mockRestore()
+  }
+})
+
+it('offers the result image for an older game in the history dialog', async () => {
+  const room = await liveRoom(3), g1 = await room.game()
+  await room.act({ kind: 'confirm', gameId: g1.id, matchId: '', winner: 'a', confirm: true })
+  await room.act({ kind: 'prepare' }); await room.start()
+  openRoom(room.id)
+  fireEvent.click((await screen.findAllByRole('button', { name: /Lịch sử/ }))[0])
+  const dialog = within(await screen.findByRole('dialog', { name: /Lịch sử ván/ }))
+  fireEvent.click(dialog.getByRole('button', { name: /Loạt 1 · Ván 1/ }))
+  expect(await dialog.findByText(/Ván 1 · Đội Xanh thắng/)).toBeTruthy()
+  expect(dialog.getByRole('button', { name: 'Chia sẻ ảnh' })).toBeTruthy()
+})
+
+it('keeps random heroes different for both teams in a serious room', async () => {
+  const room = await liveRoom(null, 'tryhard')
+  openRoom(room.id)
+  await screen.findByText('Hai đội không được chọn trùng tướng.')
+  fireEvent.click(screen.getByRole('button', { name: 'Tướng ngẫu nhiên' }))
+  await waitFor(async () => expect(new Set((await room.game()).assignments.map(a => a.hero)).size).toBe(10), { timeout: 3000 })
+  cleanup()
+
+  heroesApi.mockResolvedValue(['Heino', 'Krixi', 'Yorn', 'Violet', 'Valhein', 'Omen'])
+  openRoom(room.id)
+  await screen.findByText('10/10 đã xếp')
+  await waitFor(() => expect((screen.getByRole('button', { name: 'Tướng ngẫu nhiên' }) as HTMLButtonElement).disabled).toBe(false))
+  fireEvent.click(screen.getByRole('button', { name: 'Tướng ngẫu nhiên' }))
+  expect((await screen.findByRole('alert')).textContent).toBe('Không đủ tướng để hai đội chọn ngẫu nhiên mà không trùng nhau.')
 })

@@ -21,6 +21,16 @@ async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
     throw Error(error.code === '40001' ? 'STALE_VERSION' : error.code === '23505' ? 'DUPLICATE' : error.message)
   return data as T
 }
+// Backend chưa có migration 30 thì phòng vẫn chạy như trước, chỉ không có chọn bên.
+let sidesAvailable = true
+async function readGameSides(p_room_id: string): Promise<Room['game_sides']> {
+  if (!sidesAvailable) return undefined
+  const { data, error } = await getSupabaseClient().rpc('read_competition_game_sides', { p_room_id })
+  if (!error) return data as Room['game_sides']
+  if (error.code !== 'PGRST202' && error.code !== '42883') throw Error(error.message)
+  sidesAvailable = false
+  return undefined
+}
 export function competition(actor: CommunityActor | null): ReturnType<typeof mock> {
   if (DATA_SOURCE === 'mock') return mock(actor)
   if (DATA_SOURCE !== 'supabase') throw Error('INVALID_SOURCE')
@@ -38,7 +48,13 @@ export function competition(actor: CommunityActor | null): ReturnType<typeof moc
       if(!openingEnabled) throw Error('CONTRACT_PENDING')
       return rpc<string>('open_competition_room', { p_tournament_id, p_node_id })
     },
-    readRoom: (p_room_id) => rpc<Room>('read_competition_room', { p_room_id }),
+    readRoom: async (p_room_id) => {
+      const [room, game_sides] = await Promise.all([
+        rpc<Room>('read_competition_room', { p_room_id }),
+        readGameSides(p_room_id),
+      ])
+      return { ...room, game_sides }
+    },
     lobby: (p_game_id) => rpc('read_game_lobby_code_v2', { p_game_id }),
     async play(room, a, p_command_id) {
       if(!openingEnabled) throw Error('CONTRACT_PENDING')
@@ -49,7 +65,8 @@ export function competition(actor: CommunityActor | null): ReturnType<typeof moc
         if (a.type === 'assign')
           await rpc('assign_game_v2', { ...args, p_game_id, p_mode: 'manual', p_players: a.players })
         else await rpc('set_game_lobby_code_v2', { ...args, p_game_id, p_code: a.code })
-      } else await rpc('command_competition_room', { ...args, p_action: a })
+      } else if (a.type === 'side') await rpc('set_competition_game_side', { ...args, p_blue_side: a.blue_side })
+      else await rpc('command_competition_room', { ...args, p_action: a })
     },
   }
 }

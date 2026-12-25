@@ -1,7 +1,7 @@
-@font-face{font-family:Inter;src:url('./brand/fonts/inter/Inter_400Regular.ttf');font-display:swap}
-@font-face{font-family:Inter;src:url('./brand/fonts/inter/Inter_700Bold.ttf');font-weight:700;font-display:swap}
-@font-face{font-family:Barlow Condensed;src:url('./brand/fonts/barlow-condensed/BarlowCondensed_700Bold_Italic.ttf');font-style:italic;font-weight:700;font-display:swap}
-@font-face{font-family:Barlow Condensed;src:url('./brand/fonts/barlow-condensed/BarlowCondensed_700Bold.ttf');font-weight:700;font-display:swap}
+@font-face{font-family:Inter;src:url('./brand/fonts/inter/Inter_400Regular.woff2') format("woff2");font-display:swap}
+@font-face{font-family:Inter;src:url('./brand/fonts/inter/Inter_700Bold.woff2') format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:Barlow Condensed;src:url('./brand/fonts/barlow-condensed/BarlowCondensed_700Bold_Italic.woff2') format("woff2");font-style:italic;font-weight:700;font-display:swap}
+@font-face{font-family:Barlow Condensed;src:url('./brand/fonts/barlow-condensed/BarlowCondensed_700Bold.woff2') format("woff2");font-weight:700;font-display:swap}
 body:has([data-tq]),.obs-source{
   --color-bg:#071324;--color-sidebar:#102540;--color-surface:#102540;--color-surface-2:#193657;
   --color-surface-3:#23466a;--color-surface-4:#325273;--color-line:#274564;--color-line-strong:#42678b;
@@ -354,6 +354,8 @@ body:has([data-tq]) #mock-persona{min-height:44px}
 .event-order b{color:var(--color-team-blue);font:italic 700 1.25rem var(--font-display)}
 .event-order small{margin-left:auto;color:var(--color-gold)}
 [data-tq=communities] #community-panel article[id^=event-]{scroll-margin-top:6rem}
+[data-tq=communities] .tq-page-header[data-layout=cover]{--banner-size:clamp(7.5rem,14dvh,9rem);padding:.75rem 0 .25rem}
+@media(max-width:767px){[data-tq=communities] .tq-page-header[data-layout=cover]{--banner-size:0px;min-block-size:0;padding:.5rem 0 .25rem}}
 @media(max-width:540px){.event-order ol{grid-template-columns:1fr}}
 .tq-signal header,.signal-title,.broadcast-lines p,.broadcast-players p small{max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
 .broadcast-lines p{-webkit-line-clamp:1}

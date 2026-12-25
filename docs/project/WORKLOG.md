@@ -2,6 +2,40 @@
 
 Mục mới thêm lên đầu.
 
+## 25/12/2026 · Claude (Opus 5.6) · HUY-133 Chia đội nhanh: không mất dữ liệu, quay lại được đội hình
+
+- Nhánh `fix/quick-team-recovery` từ `origin/dev` 66787f2, PR vào `dev`. File: `pages/QuickTeam.tsx`, `features/quick-team/session.ts` (mới), `arena.css` và test.
+- Danh sách, cách chia, đội hình lưu trong `sessionStorage` của tab; ID phòng trong game không lưu. Giữ một đội hình ngay trước đó, nút `Đội hình trước` bấm qua bấm lại được. Thêm `Xem lại đội hình` ở màn danh sách. Nút vàng ở kết quả đổi từ `Chia lại` sang `Chia sẻ đội hình`.
+- Tên dài xuống tối đa 2 dòng, cột không giãn. Dưới 1024px chọn Tier bằng bảng chọn như điện thoại. Bỏ thông báo sau khi dán đủ tên.
+- Kiểm tra (Mock, Chrome): typecheck PASS; lint 0 lỗi, 2 warning cũ; vitest 1096 PASS; build mock PASS; script đi hết các ca bấm nhầm ở 390/768/1024/1280/1440 PASS, không tràn ngang, không lỗi console. Chưa thử Safari iPhone. `e2e-quick-team.mjs` vẫn cũ (HUY-111).
+
+## 25/12/2026 · Claude (Opus 5.6) · HUY-134 Tối ưu hiệu năng và phân trang
+
+- Nhánh `perf/web-performance` từ `origin/dev` a5f9ffa; backend nhánh `perf/room-discovery-page` trong `customAOV`. PR #59 và `customAOV` #35, migration 33 chưa apply.
+- **Tải trang (HUY-135):** mỗi trang một gói JS; thiếu file cũ sau deploy thì tự tải lại một lần rồi mới báo lỗi (`PageBoundary.tsx`); `/assets/*` cache 1 năm; Tulen, Alice sang WebP; font WOFF2. Link có `#mục` chờ trang tải xong rồi mới cuộn.
+- **Video (HUY-136):** 14 clip 720p trong `asset/skins-mobile/` cho màn hẹp hơn 768px hoặc thấp hơn 500px.
+- **Polling (HUY-137):** phòng giải hỏi lại mỗi 4 giây, chỉ giãn ra 20 giây khi tab đã thật sự nhận tin realtime. Phòng thường chỉ tải lại lịch sử khi danh sách ván đổi.
+- **Phân trang (HUY-138):** giải và cộng đồng 12, thành viên và bảng xếp hạng 20, bài viết 10 mục mỗi trang, chia ở trình duyệt. Phòng công khai chia ở máy chủ bằng `discover_rooms_page_v2` (migration 33), chưa có hàm này thì chạy như cũ.
+
+| Thử | Trước → sau | Kết quả |
+|---|---|---|
+| Tách gói JS, font WOFF2 (chữ hiện, 390px, 4G chậm, CPU chậm 4 lần) | Trang chủ 3,9–4,3 → 2,9–3,1 giây | Giữ |
+| Bỏ `zod` khỏi gói chính | JS 272 → 243 KB; trang chủ → 2,8 giây, Chia đội nhanh 4,0 → 2,45 giây | Giữ |
+| `modulepreload` cho gói App | Trong mức dao động | Bỏ |
+| Nhịp hỏi phòng giải khi không có thay đổi | 120 → 12 lượt gọi mỗi phút (người trong phòng), 48 (người xem) | Giữ |
+| Danh sách 2.007 phòng (PostgreSQL tạm) | 591 KB, 33 ms → 15 KB, 5 ms mỗi trang | Giữ |
+
+- Kiểm tra: typecheck PASS; lint 0 lỗi, 2 warning cũ; vitest 1.104 PASS; build production, mock và supabase (cấu hình giả) PASS; Chrome 13 trang ở 390/768/1280/1440 không tràn, không lỗi console. Backend 47 test và `test:rooms-page` PASS.
+- Một lượt trước đó `broadcast/v2/control/integration.test.tsx` trượt 1 lần khi máy tải nặng; chạy riêng 3 lần và chạy lại cả nhóm đều qua.
+- Chưa kiểm: Supabase thật nhiều người, bản deploy, video 720p trên điện thoại thật.
+
+## 25/12/2026 · Claude (Opus 5.6) · HUY-132 Video nền 1080p
+
+- Nhánh `feat/video-backgrounds-1080p` từ `origin/dev` ff94057. Thay 8 video 720p trong `asset/skins/05-Tranh-dong/` bằng bản 1080p của Owner, giữ tên file; thêm 6 video `45`–`50`. Không đổi trang nào dùng video nào, không đổi SQL.
+- Nén bằng ffmpeg: H.264 CRF 23, trần 4.5 Mbps, bỏ tiếng, 3–7 MB mỗi video. Ảnh khung đầu `.webp` xuất lại ở 1920×1080.
+- Lauriel Lạc thần không lặp khớp vì máy quay zoom dần: hòa 1 giây cuối vào đầu, còn 9 giây.
+- Kiểm tra (Mock, Chrome): typecheck PASS; lint 0 lỗi, 2 warning cũ; vitest 872 PASS (chạy lại màn Super Admin sau khi sửa số video trong test); build mock PASS; `shot-video-backgrounds.mjs` PASS 60 lượt ở 390/768/1280/1440. Tương phản chữ phụ trên lớp tối 72% (tính trên điểm ảnh thu nhỏ): 99% diện tích đạt từ 4.57:1 ở cả 14 video. Chưa thử Safari iPhone.
+
 ## 25/12/2026 · Claude (Opus 5.6) · HUY-98 Làm gọn header và thanh dưới
 
 - Cùng nhánh `feat/video-backgrounds`, PR vào `dev`. Header còn 4 mục phẳng: Chia đội, Phòng, Giải đấu, Cộng đồng. Bỏ ô tìm kiếm (`SearchDialog`), menu "Thêm", mục Trang chủ và Bảng xếp hạng (chưa làm). Thanh dưới cùng 4 mục, Admin có thêm nút Tạo phòng ở giữa; Trang chủ vào bằng logo, Hồ sơ vào bằng avatar.

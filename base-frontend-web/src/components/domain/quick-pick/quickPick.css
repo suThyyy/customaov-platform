@@ -20,6 +20,8 @@
   --qp-red-bg: var(--color-team-red-bg, #392338);
   --qp-red-body: var(--color-team-red-body, #1c192f);
   --qp-success: var(--color-success, #61e6ca);
+  --qp-warning: var(--color-warning, #f0b35e);
+  --qp-warning-bg: var(--color-warning-bg, #3a2c18);
   --qp-danger: var(--color-danger, #ff97a5);
   --qp-display: var(--font-display, 'Barlow Condensed', Inter, sans-serif);
   --qp-card-r: var(--radius-card, 12px);
@@ -115,6 +117,17 @@
   overflow-wrap: anywhere;
 }
 
+.qp-first-pick {
+  flex: none;
+  margin-inline-end: auto;
+  padding: 0 8px;
+  border-radius: var(--qp-btn-r);
+  background: var(--qp-side-bg);
+  color: var(--qp-side-fg);
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: 700;
+}
+
 .qp-team-count {
   flex: none;
   font-size: var(--text-xs, 0.75rem);
@@ -135,6 +148,7 @@
 }
 
 .qp-team-item {
+  position: relative;
   min-width: 0;
   display: flex;
 }
@@ -449,7 +463,7 @@ button.qp-card.qp-card--active:hover {
 /* ---------- 5 Lane buttons ---------- */
 .qp-lanes {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 6px;
 }
 
@@ -480,10 +494,15 @@ button.qp-card.qp-card--active:hover {
 
 .qp-lane-btn[aria-pressed='true'] {
   border-color: var(--qp-gold);
-  background: color-mix(in srgb, var(--qp-gold) 18%, var(--qp-s1));
   color: var(--qp-gold);
 }
 
+/* Tô nền cho tab đang xem; đường đã gán nhưng không phải tab đang xem thì chỉ có viền. */
+.qp-lane-btn--view[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--qp-gold) 18%, var(--qp-s1));
+}
+
+.qp-lane-btn .qp-lane-all,
 .qp-lane-btn .qp-lane-svg {
   width: 20px;
   height: 20px;
@@ -724,6 +743,251 @@ button.qp-card.qp-card--active:hover {
   line-height: 1.2;
 }
 
+.qp-hero-holder--ban {
+  white-space: normal;
+  text-overflow: clip;
+  text-align: center;
+  border-color: color-mix(in srgb, var(--qp-warning) 50%, transparent);
+  background: color-mix(in srgb, var(--qp-warning-bg) 92%, var(--qp-bg));
+  color: var(--qp-warning);
+}
+
+/* ---------- Global ban bar & warnings ---------- */
+.qp-gb {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--qp-line);
+  border-radius: var(--qp-card-r);
+  background: var(--qp-s1);
+}
+
+.qp-gb-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.qp-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: var(--text-sm, 0.875rem);
+  font-weight: 600;
+  color: var(--qp-fg);
+  cursor: pointer;
+  user-select: none;
+}
+
+.qp-switch input {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 44px;
+  min-width: 44px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--qp-line-2);
+  cursor: pointer;
+  transition: background-color 180ms var(--qp-ease);
+}
+
+.qp-switch input::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--qp-fg);
+  transition: transform 180ms var(--qp-ease);
+}
+
+.qp-switch input:checked {
+  background: var(--qp-gold);
+}
+
+.qp-switch input:checked::before {
+  background: var(--qp-gold-ink);
+  transform: translateX(20px);
+}
+
+.qp-gb-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border: 1px solid color-mix(in srgb, var(--qp-gold) 45%, transparent);
+  border-radius: 999px;
+  background: var(--qp-gold-tint);
+  color: var(--qp-gold);
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: 700;
+}
+
+.qp-gb-body {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--qp-line);
+}
+
+.qp-gb-notice {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--qp-warning) 40%, transparent);
+  border-radius: var(--qp-btn-r);
+  background: var(--qp-warning-bg);
+  color: var(--qp-warning);
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: 600;
+}
+
+.qp-rule,
+.qp-gb-hint {
+  margin: 0;
+  font-size: var(--text-xs, 0.75rem);
+  color: var(--qp-muted);
+}
+
+.qp-gb-games {
+  display: grid;
+  min-width: 0;
+}
+
+.qp-gb-row {
+  display: grid;
+  grid-template-columns: 56px repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  padding: 4px 0;
+}
+
+.qp-gb-row + .qp-gb-row {
+  border-top: 1px solid var(--qp-line);
+}
+
+.qp-gb-row--head > :first-child {
+  grid-column: 2;
+}
+
+.qp-gb-team-name {
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: 700;
+  color: var(--qp-blue-fg);
+}
+
+.qp-gb-team-name--b {
+  color: var(--qp-red-fg);
+}
+
+.qp-gb-game {
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--qp-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.qp-gb-list {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.qp .qp-gb-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  color: var(--qp-fg);
+  font-size: var(--text-xs, 0.75rem);
+}
+
+.qp-gb-face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  overflow: hidden;
+  border: 1px solid var(--qp-blue);
+  border-radius: var(--qp-btn-r);
+  background: var(--qp-s2);
+  color: var(--qp-muted);
+  font-weight: 700;
+}
+
+.qp-gb-list--b .qp-gb-face {
+  border-color: var(--qp-red);
+}
+
+.qp-gb-face img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.qp-gb-hero-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qp-card--warn {
+  border-color: color-mix(in srgb, var(--qp-warning) 70%, transparent);
+}
+
+.qp-card-warn {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  margin-top: 2px;
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--qp-warning) 45%, transparent);
+  border-radius: var(--qp-btn-r);
+  background: var(--qp-warning-bg);
+  color: var(--qp-warning);
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.qp-picker-warn {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--qp-warning) 45%, transparent);
+  border-radius: var(--qp-btn-r);
+  background: var(--qp-warning-bg);
+  color: var(--qp-warning);
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: 600;
+}
+
+.qp-strip-btn--warn {
+  border-color: color-mix(in srgb, var(--qp-warning) 75%, transparent);
+}
+
 .qp-empty {
   grid-column: 1 / -1;
   display: flex;
@@ -737,15 +1001,80 @@ button.qp-card.qp-card--active:hover {
   font-size: var(--text-sm, 0.875rem);
 }
 
-/* ---------- Centre panel sub-footer ---------- */
+/* ---------- Sửa lượt chọn ---------- */
 .qp-sub {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  margin-top: auto;
-  padding-top: 8px;
-  border-top: 1px solid var(--qp-line);
+}
+
+.qp-sub .qp-sub-btn {
+  justify-content: center;
+  padding: 0 4px;
+}
+
+.qp-sub-ic {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.qp-card-tools {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  display: flex;
+  gap: 6px;
+  transform: translateY(-50%);
+}
+
+.qp-team--b .qp-card-tools {
+  right: 12px;
+  left: auto;
+  flex-direction: row-reverse;
+}
+
+.qp button.qp-card--filled {
+  padding-left: 100px;
+}
+
+.qp .qp-team--b button.qp-card--filled {
+  padding-right: 100px;
+  padding-left: 12px;
+}
+
+.qp-tool {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--qp-line-2);
+  border-radius: var(--qp-btn-r);
+  background: color-mix(in srgb, var(--qp-bg) 80%, transparent);
+  color: var(--qp-fg);
+  cursor: pointer;
+}
+
+.qp-tool svg {
+  width: 16px;
+  height: 16px;
+}
+
+.qp-tool:hover,
+.qp-tool[aria-pressed='true'] {
+  border-color: var(--qp-gold);
+  color: var(--qp-gold);
+}
+
+.qp-tool--remove:hover {
+  border-color: var(--color-danger, #f07a73);
+  background: var(--color-danger-bg, #3b1a1c);
+  color: var(--color-danger, #f07a73);
+}
+
+.qp button.qp-card--swap-target {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--qp-gold) 65%, transparent);
 }
 
 .qp-sub-btn {
@@ -769,7 +1098,33 @@ button.qp-card.qp-card--active:hover {
   color: var(--qp-fg);
 }
 
+.qp .qp-sub-btn--edit {
+  border-color: var(--qp-line-2);
+  color: var(--qp-fg);
+}
+
 .qp-sub-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.qp-lock-btn {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--qp-btn-r);
+  background: var(--qp-gold);
+  color: var(--qp-gold-ink);
+  font-size: var(--text-sm, 0.875rem);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.qp-lock-btn:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.qp-lock-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
@@ -916,6 +1271,15 @@ button.qp-card.qp-card--active:hover {
     grid-row: 2;
   }
 
+  .qp .qp-gb-hero {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .qp-gb-hero-name {
+    max-width: 100%;
+  }
+
   .qp-grid {
     height: 248px;
   }
@@ -981,6 +1345,38 @@ button.qp-card.qp-card--active:hover {
   .qp-card-lane .qp-plus-svg {
     width: 14px;
     height: 14px;
+  }
+
+  /* Thẻ hẹp: lúc đang khai thì dùng hàng nút trong khung chọn tướng, thu gọn rồi mới hiện nút đổi trên thẻ. */
+  .qp-card-tools {
+    left: 6px;
+  }
+
+  .qp-team--b .qp-card-tools {
+    right: 6px;
+  }
+
+  .qp-tool {
+    width: 32px;
+    height: 40px;
+  }
+
+  .qp[data-collapsed='false'] .qp-card-tools {
+    display: none;
+  }
+
+  .qp button.qp-card--filled {
+    padding-left: 44px;
+  }
+
+  .qp .qp-team--b button.qp-card--filled {
+    padding-right: 44px;
+    padding-left: 8px;
+  }
+
+  .qp[data-collapsed='false'] button.qp-card--filled {
+    padding-right: 8px;
+    padding-left: 8px;
   }
 
   /* Sticky 10-player switcher above the picker so switching never needs scrolling back up */
@@ -1102,12 +1498,48 @@ button.qp-card.qp-card--active:hover {
   .qp-tick {
     width: 12px;
   }
+
+  /* Đủ chỗ cho 5 ảnh mỗi đội trên một dòng; tên tướng vẫn đọc được bằng trình đọc màn hình. */
+  .qp-gb-row {
+    grid-template-columns: 40px repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .qp-gb-list {
+    gap: 4px;
+  }
+
+  .qp-gb-face {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .qp-gb-hero-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .qp-card,
   .qp-lane-btn,
-  .qp-hero {
+  .qp-hero,
+  .qp-switch input,
+  .qp-switch input::before {
     transition: none;
+  }
+}
+
+.qp .qp-strip-btn--swap {
+  border: 1px dashed var(--qp-gold);
+}
+
+@media (max-width: 767px) {
+  .qp .qp-sub .qp-sub-btn {
+    font-size: var(--text-xs, 0.75rem);
+    white-space: nowrap;
   }
 }

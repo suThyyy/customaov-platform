@@ -2,9 +2,12 @@ import { officialScore } from '../platform/forfeit'
 import type { GameAssignment, Side } from '../api/supabase/series'
 import type { RoomV2State } from '../api/roomModesTypes'
 import type { Room } from '../competition/types'
+import { blueTeamOf, otherSide } from '../competition/sides'
 import { LANES } from '../broadcast/v2/control/lineup/lanes'
 import { computeLineupTimeline } from '../broadcast/v2/lineupTimeline'
 import { formatLabel, formatOf, seriesGameNumber, stageOf } from '../components/domain/room-modes/roomFlow'
+import type { DraftView } from '../live-draft/state'
+import type { IntroMode } from './control'
 
 export type Player = Pick<GameAssignment, 'hero' | 'lane'> & { name: string; side: Side; avatar?: string }
 export type Team = { name: string; logo?: string }
@@ -70,26 +73,35 @@ export function roomFeed(s: RoomV2State, a: Team, b: Team): Feed {
     players: game && latest ? lineup(s.gamePlayers.filter(p => p.game_id === game), latest.assignments) : [] } }
 }
 
+/** Màn trình chiếu luôn vẽ `a` ở bên xanh, nên đổi chỗ hai đội khi đội b ở bên xanh. */
+function mirrored(frame: Frame): Frame {
+  return { ...frame, a: frame.b, b: frame.a, score: frame.score?.split(' – ').reverse().join(' – '),
+    wins: frame.wins && { a: frame.wins.b, b: frame.wins.a },
+    winner: frame.winner && otherSide(frame.winner),
+    players: frame.players.map(p => ({ ...p, side: otherSide(p.side) })) }
+}
+
 export function tournamentFeed(r: Room, a: Team, b: Team, champion?: string | null, preparing = false): Feed {
   const base = { a: {name:a.name, logo:publicImage(a.logo)}, b: {name:b.name, logo:publicImage(b.logo)}, format: 'BO' + r.match.best_of, bestOf: r.match.best_of }
   const results = new Map<string, Frame>()
   const wins = { a: 0, b: 0 }
   const score = r.official_score.a + ' – ' + r.official_score.b
   const last = r.completed_games.at(-1)
+  const onSides = (frame: Frame) => (blueTeamOf(r, frame.number) === 'a' ? frame : mirrored(frame))
   for (const {game, roster} of r.completed_games) {
     if (!game.winner) continue
     wins[game.winner]++
     const team = game.winner === 'a' ? r.match.team_a : r.match.team_b
     const final = team && r.match.finalized_at && r.match.winner_id === team && last?.game.id === game.id && r.match.result_type === 'PLAYED'
-    results.set(game.id, { ...base, number: game.game_no, winner: game.winner,
+    results.set(game.id, onSides({ ...base, number: game.game_no, winner: game.winner,
       title: final && champion === team ? 'NHÀ VÔ ĐỊCH' : final ? 'CHIẾN THẮNG CHUNG CUỘC' : 'CHIẾN THẮNG',
       score: last?.game.id === game.id ? score : wins.a + wins.b === game.game_no ? wins.a + ' – ' + wins.b : undefined,
-      players: lineup(roster.players, game.assignments) })
+      players: lineup(roster.players, game.assignments) }))
   }
   const current = r.active_game ?? (r.match.finalized_at || (!preparing && r.phase === 'BETWEEN_GAMES') ? last : undefined)
-  return { revision: r.version, results, game: current?.game.id, current: { ...base, score, wins: {...r.official_score},
+  return { revision: r.version, results, game: current?.game.id, current: onSides({ ...base, score, wins: {...r.official_score},
     number: current?.game.game_no ?? r.completed_games.length + 1,
-    players: current ? lineup(current.roster.players, current.game.assignments) : [] } }
+    players: current ? lineup(current.roster.players, current.game.assignments) : [] }) }
 }
 
 export function pairs(players: Player[]) {
@@ -100,12 +112,19 @@ export function pairs(players: Player[]) {
   })
 }
 
-export function intro(players: Player[], elapsed: number) {
+/** Bỏ đoạn vào cảnh của dòng thời gian OBS, vì cửa sổ trình chiếu đã chuyển cảnh xong. */
+export const INTRO_TIMING = { full: { seconds: 30, lead: 1000 }, fast: { seconds: 10, lead: 500 } } as const
+
+export function intro(players: Player[], elapsed: number, mode: IntroMode = 'full') {
+  if (mode === 'off') return 'team'
   const duels = pairs(players)
-  const timeline = computeLineupTimeline(elapsed + 1000, 30, !duels.length)
+  const { seconds, lead } = INTRO_TIMING[mode]
+  const timeline = computeLineupTimeline(elapsed + lead, seconds, !duels.length)
   if (timeline.phase === 'overview') return 'overview'
   return duels[timeline.pairIndex ?? -1] ?? 'team'
 }
+
+export type Scene = 1 | 'b' | 2 | 3
 
 export type Take = { scene: 2 | 3; game: string; frame: Frame; result?: Frame }
 export function capture(feed: Feed, take: Take | null, scene: 1 | 2 | 3): Take | null {
@@ -114,5 +133,40 @@ export function capture(feed: Feed, take: Take | null, scene: 1 | 2 | 3): Take |
   if (!game) return take
   const result = take?.result ?? feed.results.get(game)
   if (scene === 3) return result ? { scene, game, frame: result, result } : take
-  return { scene, game, frame: take?.frame ?? feed.current, result }
+  // Ván đang đấu chưa có kết quả thì lấy bản mới nhất, tránh kẹt thiếu tướng khi chốt sớm.
+  const frame = take && (take.game !== feed.game || result) ? take.frame : feed.current
+  return { scene, game, frame, result }
+}
+
+export interface StepMemory {
+  game?: string
+  hasDraft: boolean
+  hasTurn: boolean
+  locked: boolean
+  results: ReadonlyMap<string, Frame>
+}
+
+export function initialScene(feed: Feed, draft?: DraftView | null, locked?: boolean): Scene {
+  if (feed.game && feed.results.has(feed.game)) return 3
+  if (locked && feed.game) return 2
+  if (draft) return 'b'
+  return 1
+}
+
+export function autoTransition(
+  prev: StepMemory,
+  feed: Feed,
+  draft: DraftView | null | undefined,
+  locked: boolean | undefined,
+  activeGame: string | undefined,
+): Scene | null {
+  const hasDraft = Boolean(draft)
+  const hasTurn = Boolean(draft?.turn)
+  const isLocked = Boolean(locked)
+
+  if (activeGame && feed.results.has(activeGame) && !prev.results.has(activeGame)) return 3
+  if (!prev.locked && isLocked && (feed.game || activeGame)) return 2
+  if (hasDraft && (!prev.hasDraft || (!prev.hasTurn && hasTurn))) return 'b'
+  if (feed.game && feed.game !== prev.game && !feed.results.has(feed.game)) return 1
+  return null
 }

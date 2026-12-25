@@ -6,27 +6,39 @@ import { useToast } from '../context/AppContext'
 import { competition, message, subscribeCompetition } from './api'
 import type { Action } from './types'
 export type Api = ReturnType<typeof competition>
-export function useData<T>(key: string, load: (api: Api) => Promise<T>, delay = 2000) {
+/** Nhịp hỏi lại khi tab đã nhận được tin realtime; lúc này polling chỉ còn để dự phòng. */
+export const LIVE_DELAY = 20_000
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+/**
+ * `live` trả về phần dữ liệu mà realtime có báo khi đổi. Người không phải thành viên phòng vẫn kết nối được
+ * nhưng không nhận tin nào (RLS của `rooms`), nên chỉ giãn nhịp sau khi đã nhận tin, và quay lại `delay` khi tin bị sót.
+ */
+export function useData<T>(key: string, load: (api: Api) => Promise<T>, delay = 10_000, live?: (data: T) => unknown) {
   const actor = useCommunityActor(),
     scope = JSON.stringify([actor?.id, key])
   const [snapshot, set] = useState<{ scope: string; data?: T; error?: string }>()
   const [busy, pending] = useState(false)
-  const current = useRef({ scope, load, actor })
+  const current = useRef({ scope, load, actor, live })
   const refresh = useRef(() => {})
   const retry = useRef({ body: '', id: '' })
   const lock = useRef(false)
   const mounted = useRef(false)
   const { notify } = useToast()
   useEffect(() => {
-    current.current = { scope, load, actor }
+    current.current = { scope, load, actor, live }
   })
   useEffect(() => {
     let alive = true,
       running = false,
       again = false,
-      forceAgain = false
+      forceAgain = false,
+      connected = false,
+      hearing = false,
+      heard = false,
+      seen: unknown,
+      timer = 0
     mounted.current = true
-    async function fetchData(force = false) {
+    async function fetchData(force = false, polled = false) {
       if (!alive || (document.hidden && !force)) return
       if (running) {
         again = true
@@ -36,7 +48,17 @@ export function useData<T>(key: string, load: (api: Api) => Promise<T>, delay = 
       running = true
       try {
         const value = await current.current.load(competition(current.current.actor))
-        if (alive && !again) set({ scope, data: value })
+        if (alive && !again) {
+          const version = current.current.live?.(value)
+          if (polled && hearing && !heard && version !== seen) {
+            hearing = false
+            schedule()
+          }
+          seen = version
+          heard = false
+          set((old) =>
+            old?.scope === scope && old.data !== undefined && same(old.data, value) ? old : { scope, data: value })
+        }
       } catch (e) {
         if (alive && !again) set({ scope, error: message(e) })
       } finally {
@@ -51,20 +73,38 @@ export function useData<T>(key: string, load: (api: Api) => Promise<T>, delay = 
     }
     refresh.current = fetchData
     void fetchData()
-    const timer = window.setInterval(() => {
-      if (!running) void fetchData()
-    }, delay)
+    const schedule = () => {
+      clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        if (!running) void fetchData(false, true)
+        schedule()
+      }, connected && hearing ? LIVE_DELAY : delay)
+    }
+    schedule()
     const onVisibleOrOnline = () => void fetchData()
     const off = subscribeCommunity(onVisibleOrOnline)
     const offCompetition = subscribeCompetition(() => void fetchData(true))
-    const unsub = key.startsWith('room:') ? subscribeRoomV2(key.slice(5), onVisibleOrOnline) : undefined
+    const unsub = key.startsWith('room:') ? subscribeRoomV2(key.slice(5), (changed) => {
+      if (changed) {
+        heard = true
+        if (!hearing) {
+          hearing = true
+          schedule()
+        }
+      }
+      void fetchData()
+    }, (status) => {
+      if (connected === (status === 'connected')) return
+      connected = !connected
+      schedule()
+    }) : undefined
     document.addEventListener('visibilitychange', onVisibleOrOnline)
     window.addEventListener('online', onVisibleOrOnline)
     return () => {
       alive = false
       mounted.current = false
       retry.current = { body: '', id: '' }
-      clearInterval(timer)
+      clearTimeout(timer)
       off()
       offCompetition?.()
       unsub?.()
