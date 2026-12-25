@@ -110,8 +110,8 @@ describe('Tự chuyển cảnh và cảnh cấm chọn', () => {
     expect(root.querySelector('.ds-stage')).not.toBeNull()
     expect(root.querySelector('.ds-last-name')?.textContent).toBe(HERO_POOL[0])
     const labels = navLabels(root)
-    expect(labels.indexOf('Cấm chọn · B')).toBe(labels.indexOf('01') + 1)
-    expect(labels.indexOf('02')).toBe(labels.indexOf('Cấm chọn · B') + 1)
+    expect(labels.indexOf('Cấm chọn · B')).toBe(labels.indexOf('01 · Mở trận') + 1)
+    expect(labels.indexOf('02 · Kết quả')).toBe(labels.indexOf('Cấm chọn · B') + 1)
 
     // Cảnh cấm chọn luôn theo bản draft mới nhất, không đóng băng.
     const d2 = toView(makeDraftState(2))
@@ -122,7 +122,7 @@ describe('Tự chuyển cảnh và cảnh cấm chọn', () => {
     // Bước 3: locked từ false thành true -> sang cảnh 2.
     view.rerender(<Stage root={root} feed={f1} draft={toView(makeDraftState(10))} locked={true} />)
     expect(sceneOf(root)).toBe('2')
-    expect(root.querySelector('.obss-sc-lineup')?.getAttribute('data-phase')).toBe('overview')
+    expect(root.querySelector('.ready')).not.toBeNull()
 
     // Bước 4: ván đang chiếu vừa có kết quả -> sang cảnh 3.
     const r1 = makeFeed({
@@ -133,7 +133,7 @@ describe('Tự chuyển cảnh và cảnh cấm chọn', () => {
     })
     view.rerender(<Stage root={root} feed={r1} draft={toView(makeDraftState(10))} locked={true} />)
     expect(sceneOf(root)).toBe('3')
-    expect(root.querySelectorAll('article')).toHaveLength(5)
+    expect(root.querySelectorAll('article')).toHaveLength(10)
 
     // Sang chuẩn bị giữa ván (game = undefined): giữ cảnh 3, không giật về cảnh 1.
     const prep = makeFeed({
@@ -169,7 +169,7 @@ describe('Tự chuyển cảnh và cảnh cấm chọn', () => {
 
     now.mockReturnValue(2000)
     fireEvent.keyDown(window, { key: '1' })
-    expect(sceneOf(root)).toBe('1')
+    expect(sceneOf(root)).toBe('2')
 
     const undoneView = toView(undoLast(doneState, 2000))
     expect(undoneView.turn).not.toBeNull()
@@ -198,7 +198,7 @@ describe('Tự chuyển cảnh và cảnh cấm chọn', () => {
     now.mockReturnValue(3000)
     view.rerender(<Stage root={root} feed={f2} draft={null} locked={true} />)
     expect(sceneOf(root)).toBe('2')
-    expect(root.querySelector('.obss-sc-lineup')?.getAttribute('data-phase')).toBe('overview')
+    expect(root.querySelector('.ready')).not.toBeNull()
     const duelHeroes = Array.from(root.querySelectorAll('.obss-du-meta span'), el => el.textContent)
     expect(duelHeroes).toContain(HERO_POOL[15])
     expect(duelHeroes).not.toContain(HERO_POOL[0])
@@ -242,7 +242,7 @@ describe('Tự chuyển cảnh và cảnh cấm chọn', () => {
 
     view.rerender(<Stage root={root} feed={fEmpty} draft={null} locked={true} />)
     expect(sceneOf(root)).toBe('2')
-    expect(root.querySelector('.obss-sc-lineup')?.getAttribute('data-phase')).toBe('team')
+    expect(root.querySelector('.ready')).not.toBeNull()
 
     const fFull = makeFeed({
       revision: 2,
@@ -250,7 +250,7 @@ describe('Tự chuyển cảnh và cảnh cấm chọn', () => {
       current: makeFrame({ players: makePlayers(HERO_POOL.slice(0, 10)) }),
     })
     view.rerender(<Stage root={root} feed={fFull} draft={null} locked={true} />)
-    expect(root.querySelector('.obss-sc-lineup')?.getAttribute('data-phase')).toBe('overview')
+    expect(root.querySelector('.ready')).not.toBeNull()
     expect(root.querySelectorAll('.obss-du')).toHaveLength(5)
   })
 
@@ -264,13 +264,13 @@ describe('Tự chuyển cảnh và cảnh cấm chọn', () => {
 
     // Host bấm tay về 1 trong lúc đang cấm chọn.
     fireEvent.keyDown(window, { key: '1' })
-    expect(sceneOf(root)).toBe('1')
+    expect(sceneOf(root)).toBe('2')
 
     // Poll và cập nhật lượt cấm chọn kế tiếp không kéo về B.
     const d2 = toView(makeDraftState(2))
     const fPoll = makeFeed({ revision: 2, game: 'g1' })
     view.rerender(<Stage root={root} feed={fPoll} draft={d2} locked={false} />)
-    expect(sceneOf(root)).toBe('1')
+    expect(sceneOf(root)).toBe('2')
 
     // Ngay trong 300ms sau lần bấm tay (t=1050), đổi bước locked=true vẫn tự chuyển sang 2.
     now.mockReturnValue(1050)
@@ -288,12 +288,12 @@ describe('Tự chuyển cảnh và cảnh cấm chọn', () => {
     expect(sceneOf(root)).toBe('3')
 
     now.mockReturnValue(2000)
-    fireEvent.keyDown(window, { key: '2' })
+    fireEvent.keyDown(window, { key: '1' })
     expect(sceneOf(root)).toBe('2')
 
     // Bấm tay trong vòng 300ms vẫn bị chặn.
     now.mockReturnValue(2100)
-    fireEvent.keyDown(window, { key: '1' })
+    fireEvent.keyDown(window, { key: '2' })
     expect(sceneOf(root)).toBe('2')
 
     // Poll thêm khi đã có kết quả không kéo về 3.
@@ -371,17 +371,17 @@ describe('Tự chuyển cảnh và cảnh cấm chọn', () => {
     const root2 = document.createElement('div')
     render(<Stage root={root2} feed={f1} draft={d1} locked={true} />)
     expect(sceneOf(root2)).toBe('2')
-    expect(root2.querySelector('.obss-sc-lineup')?.getAttribute('data-phase')).toBe('overview')
+    expect(root2.querySelector('.ready')).not.toBeNull()
     cleanup()
 
     // 4. Đã có kết quả -> cảnh 3.
     const root3 = document.createElement('div')
     render(<Stage root={root3} feed={r1} draft={d1} locked={true} />)
     expect(sceneOf(root3)).toBe('3')
-    expect(root3.querySelectorAll('article')).toHaveLength(5)
+    expect(root3.querySelectorAll('article')).toHaveLength(10)
   })
 
-  it('mũi tên phải/cách đi 1 -> B -> 2 -> 3 -> 1 và mũi tên trái đi ngược lại', () => {
+  it('điều hướng giữa mở trận và kết quả, cấm chọn có phím riêng', () => {
     const root = document.createElement('div')
     const now = vi.spyOn(performance, 'now').mockReturnValue(1000)
     const f1 = makeFeed({ revision: 1, game: 'g1' })
@@ -400,8 +400,7 @@ describe('Tự chuyển cảnh và cảnh cấm chọn', () => {
     }
 
     press('ArrowRight')
-    expect(sceneOf(root)).toBe('b')
-    press(' ')
+    expect(root.querySelector('.ready')).not.toBeNull()
     expect(sceneOf(root)).toBe('2')
     // Ở cảnh 2 đang chạy intro: phím cách/phải bỏ qua intro trước, bấm lần nữa mới sang 3.
     press('ArrowRight')
@@ -409,18 +408,12 @@ describe('Tự chuyển cảnh và cảnh cấm chọn', () => {
     expect(root.querySelector('.obss-sc-lineup')?.getAttribute('data-phase')).toBe('team')
     press('ArrowRight')
     expect(sceneOf(root)).toBe('3')
-    press(' ')
-    expect(sceneOf(root)).toBe('1')
-
-    // Ngược lại với mũi tên trái: 1 -> 3 -> 2 -> B -> 1.
-    press('ArrowLeft')
-    expect(sceneOf(root)).toBe('3')
     press('ArrowLeft')
     expect(sceneOf(root)).toBe('2')
-    press('ArrowLeft')
-    expect(sceneOf(root)).toBe('b')
-    press('ArrowLeft')
-    expect(sceneOf(root)).toBe('1')
+    press(' ')
+    expect(root.querySelector('[data-intro=team]')).not.toBeNull()
+    press('>')
+    expect(sceneOf(root)).toBe('3')
 
     // Phím B nhảy thẳng sang cấm chọn.
     press('b')

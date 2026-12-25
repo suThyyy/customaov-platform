@@ -4,7 +4,7 @@ import type { Scene } from './model'
 /** Chỗ đặt bảng điều khiển trình chiếu trong trang phòng, nằm dưới khung hai đội. */
 export const StageDock = createContext<HTMLElement | null>(null)
 
-/** Giới thiệu từng lane khi chốt đội hình: đủ 25 giây, lướt khoảng 5 giây, hoặc vào thẳng bảng đội hình. */
+/** Intro đầy đủ dài tối đa 27 giây. */
 export type IntroMode = 'full' | 'fast' | 'off'
 export type BreakKind = 'fun' | 'rest' | 'issue'
 
@@ -29,9 +29,10 @@ export interface StageStatus {
 }
 
 /** Phím mà cửa sổ trình chiếu hiểu; bảng điều khiển gửi đúng các phím này. */
-export type StageKey = '1' | 'b' | '2' | '3' | 'r' | 'a' | 'skip'
+export type StageKey = '1' | 'b' | '2' | 'r' | 'a' | 'skip' | 'm'
 
 export interface StageRemoteProps {
+  muted?: boolean
   status: StageStatus
   onKey: (key: StageKey) => void
   introMode: IntroMode

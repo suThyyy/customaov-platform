@@ -1,19 +1,16 @@
 import { useLayoutEffect, useState } from 'react'
 import { LineupScene } from '../broadcast/v2/scenes/LineupScene'
 import sceneStyles from '../broadcast/v2/scenes/scenes.css?inline'
-import type { IntroMode } from './control'
-import { INTRO_TIMING, pairs, type Frame } from './model'
+import { pairs, type Frame, type IntroFrame } from './model'
 
 interface Props {
   frame: Frame
-  elapsed: number
-  finished: boolean
-  mode: IntroMode
+  timing: IntroFrame
   win: Window
 }
 
-export function LineupVideo({ frame, elapsed, finished, mode, win }: Props) {
-  const { seconds, lead } = INTRO_TIMING[mode === 'fast' ? 'fast' : 'full']
+export function LineupVideo({ frame, timing, win }: Props) {
+  const phase = timing.phase === 'assembly' || timing.phase === 'ready' ? 'team' : timing.phase
   const measure = () => Math.min(win.innerWidth / 1920, win.innerHeight / 1080)
   const [scale, setScale] = useState(measure)
   useLayoutEffect(() => {
@@ -27,7 +24,7 @@ export function LineupVideo({ frame, elapsed, finished, mode, win }: Props) {
   })
   return <>
     <style>{sceneStyles}</style>
-    <div className="obss-stage" data-scene="LINEUP"
+    <div className="obss-stage" data-scene="LINEUP" data-intro={timing.phase}
       style={{ transform: `translate(-50%, -50%) scale(${scale})` }}>
       <LineupScene
         payload={{
@@ -38,10 +35,11 @@ export function LineupVideo({ frame, elapsed, finished, mode, win }: Props) {
             key: String(index), name: player.name, side: player.side === 'a' ? 'blue' : 'red',
             hero: player.hero ?? '', lane: player.lane ?? undefined, avatar: player.avatar,
           })),
-          durationSeconds: seconds, showCountdown: false, introSkipped: finished,
+          durationSeconds: null, showCountdown: false, introSkipped: false,
         }}
         duelLanes={pairs(frame.players).map(pair => pair.lane.key)}
-        elapsedMs={finished ? 0 : elapsed + lead}
+        presentationFrame={{ phase, pairIndex: timing.pairIndex }}
+        elapsedMs={0}
         remainingMs={null}
         reducedMotion={false}
       />
