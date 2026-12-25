@@ -13,7 +13,7 @@ it.each(Object.keys(art) as ArtPlacement[])('loads the configured artwork for %s
 })
 
 it('pairs every clip with a still', () => {
-  expect(Object.keys(SKIN_VIDEOS)).toHaveLength(8)
+  expect(Object.keys(SKIN_VIDEOS)).toHaveLength(14)
   for (const path of Object.keys(SKIN_VIDEOS)) expect(SKINS[path], path).toBeTruthy()
 })
 
