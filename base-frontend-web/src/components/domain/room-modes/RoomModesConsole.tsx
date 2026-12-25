@@ -165,12 +165,19 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
     writes.current = run.catch(() => undefined)
     return run
   }, [])
+  /** Các ván đã có trong lịch sử đang hiện; lưu tướng, đường hay sửa hàng chờ không làm lịch sử đổi. */
+  const historyOf = useRef('')
   const refresh = useCallback(async (quiet = false) => {
     const seq=++request.current
     if(!quiet)setRefreshing(true)
     try {
-      const [s,h]=await Promise.all([readRoomV2(roomId),historyRoomV2(roomId)])
-      if(seq===request.current){accept(s);setHistory(h)}
+      const [s,first]=await Promise.all([readRoomV2(roomId),historyOf.current ? undefined : historyRoomV2(roomId)])
+      const games=JSON.stringify([roomId,s.games.map(g=>[g.id,g.ended_at,g.cancelled_at,g.winner,g.match_id])])
+      const h=first ?? (games===historyOf.current ? undefined : await historyRoomV2(roomId))
+      if(seq===request.current){
+        accept(s)
+        if(h){setHistory(h);historyOf.current=games}
+      }
     } catch (e) {
       if(seq===request.current){
         // Dropping the room would also drop picks the host has not saved yet.

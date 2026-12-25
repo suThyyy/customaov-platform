@@ -1,13 +1,13 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { commandRoomV2, createRoomV2, heroesRoomV2, readRoomV2 } from '../../../api/roomModes'
+import { commandRoomV2, createRoomV2, heroesRoomV2, historyRoomV2, readRoomV2 } from '../../../api/roomModes'
 import type { RoomV2Action } from '../../../api/roomModesTypes'
 import { fillResult, HEROES, HOST, liveRoom, openRoom, pick, signIn } from './roomConsoleTestKit'
 
 type Api = typeof import('../../../api/roomModes')
 vi.mock('../../../api/roomModes', async load => {
   const real = await load<Api>()
-  return { ...real, commandRoomV2: vi.fn(real.commandRoomV2), heroesRoomV2: vi.fn(real.heroesRoomV2) }
+  return { ...real, commandRoomV2: vi.fn(real.commandRoomV2), heroesRoomV2: vi.fn(real.heroesRoomV2), historyRoomV2: vi.fn(real.historyRoomV2), readRoomV2: vi.fn(real.readRoomV2) }
 })
 const real = await vi.importActual<Api>('../../../api/roomModes')
 const command = vi.mocked(commandRoomV2)
@@ -20,6 +20,23 @@ afterEach(() => {
   cleanup()
   command.mockReset(); command.mockImplementation(real.commandRoomV2)
   heroesApi.mockReset(); heroesApi.mockImplementation(real.heroesRoomV2)
+})
+
+it('reloads the game history only when a game starts or ends', async () => {
+  const room = await liveRoom(3)
+  openRoom(room.id)
+  const history = vi.mocked(historyRoomV2), read = vi.mocked(readRoomV2)
+  await waitFor(() => expect(document.querySelector('.room-desk')).toBeTruthy())
+  const gameId = (await room.game()).id
+  const { version } = await room.state()
+  history.mockClear(); read.mockClear()
+  await commandRoomV2(HOST, room.id, version, crypto.randomUUID(), { kind: 'lobby', gameId, code: 'ABC123' })
+  await waitFor(() => expect(read).toHaveBeenCalled())
+  await new Promise(done => setTimeout(done, 50))
+  expect(history).not.toHaveBeenCalled()
+  await room.act({ kind: 'confirm', winner: 'a', matchId: '', confirm: true, gameId })
+  await screen.findByRole('button', { name: 'Lịch sử ván (1)' })
+  expect(history).toHaveBeenCalled()
 })
 
 it.each([null, 3] as const)('unlocks split and settings on a zero-score cancellation (%s)', async bestOf => {
