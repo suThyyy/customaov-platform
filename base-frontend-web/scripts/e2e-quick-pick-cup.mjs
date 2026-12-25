@@ -605,7 +605,7 @@ async function flowG(browser) {
   await page.getByText(`Ván 1 · ${first} chọn trước`, { exact: true }).waitFor()
   await lineup(page).getByRole('region', { name: first, exact: true }).getByText('Chọn trước', { exact: true }).waitFor()
 
-  await button(page, 'Đổi bên').click()
+  await button(page, 'Đổi bên').press('Enter')
   await page.getByText(`Ván 1 · ${second} chọn trước`, { exact: true }).waitFor()
   assert.deepEqual(await teamOrder(), [second, first], 'The team on the blue side moves to the left')
 
@@ -622,6 +622,16 @@ async function flowG(browser) {
   await declare(page, [...HEROES_G1, ...RED_G1], 5)
   await waitSaved(page)
   await assertNoOverflow(page, 'G1-sides')
+
+  // A player sees the same sides, without the button.
+  const persona = page.getByLabel('Xem với tư cách')
+  await persona.selectOption(PLAYER)
+  await lineup(page).getByRole('listitem').getByRole('group').first().waitFor()
+  await page.getByText(`Ván 1 · ${second} chọn trước`, { exact: true }).waitFor()
+  assert.deepEqual(await teamOrder(), [second, first], 'Player sees the same sides')
+  assert.equal(await button(page, 'Đổi bên').count(), 0, 'Player cannot swap sides')
+  await persona.selectOption(ORGANIZER)
+  await button(page, 'Đổi bên').waitFor()
   await airLineup(page)
   await assertOverlayLineup(overlay, page, { teams: [second, first], score: [0, 0], tag: 'VÁN 1 / BO5' })
   await shootOverlay(overlay, 'G2-overlay-swapped')
