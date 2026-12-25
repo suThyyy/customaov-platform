@@ -1,6 +1,6 @@
 # ENTRY_TASKS — Đường vào cho người mới và tiện ích trận đấu
 
-Linear: HUY-100 (cha), HUY-101 đến HUY-109, HUY-113 đến HUY-116. File riêng để không đụng `TASKS.md`, `HANDOFF.md`, `WORKLOG.md`, `BUGS.md` mà nhánh Bách khoa (HUY-99) đang sửa.
+Linear: HUY-100 (cha), HUY-101 đến HUY-109, HUY-113 đến HUY-116, HUY-119 đến HUY-129. File riêng để không đụng `TASKS.md`, `HANDOFF.md`, `WORKLOG.md`, `BUGS.md` mà nhánh Bách khoa (HUY-99) đang sửa.
 
 - Web: nhánh `suThyyy/entry-and-match-tools`, tách từ `origin/dev` 25c0961.
 - Backend: nhánh `suThyyy/guest-invite-rpc` trong repo `customAOV`, commit 9333e5e (`_29`), fb082f8 (`_30`).
@@ -15,7 +15,7 @@ Linear: HUY-100 (cha), HUY-101 đến HUY-109, HUY-113 đến HUY-116. File riê
 | HUY-103 | Quên mật khẩu, đăng nhập Google | a92dcad | `[~]` review | Thư thật, Google thật, Redirect URLs |
 | HUY-104 | Thẻ xem trước khi gửi link | 5319db7 | `[~]` review | Xem trên Zalo, Facebook sau khi deploy |
 | HUY-105 | Bỏ số liệu mẫu ở trang chủ | a92dcad, ac2d689 | `[x]` xong | |
-| HUY-106 | Cấm chọn quốc tế trong Quick Pick | 296b976 | `[~]` review | Owner xác nhận luật ván 7 của BO7 năm 2026 |
+| HUY-106 | Cấm chọn quốc tế trong Quick Pick | 296b976 | `[x]` xong | Owner xác nhận ván 7 của BO7 bỏ giới hạn (25/12/2026) |
 | HUY-107 | Ảnh kết quả trận để chia sẻ, cả ván cũ trong Lịch sử ván | e4fffb1, 54f64f8, e75a873 | `[~]` review | Bảng chia sẻ trên điện thoại thật |
 | HUY-108 | Sửa giao diện trang cộng đồng, nhãn tiếng Việt | 7e042ee | `[x]` xong | |
 | HUY-109 | Ghép, chạy đủ kiểm tra, nghiệm thu | a7f024b, 5ae1d66, 13345db | `[~]` đang làm | Owner bấm thử, duyệt push và PR |
@@ -23,6 +23,16 @@ Linear: HUY-100 (cha), HUY-101 đến HUY-109, HUY-113 đến HUY-116. File riê
 | HUY-114 | Migration `_30`: lưu bên xanh của từng ván giải | fb082f8 (backend) | `[~]` review | Owner chạy trong SQL Editor, rồi chạy postflight |
 | HUY-115 | Phòng giải: đổi bên, hiện đội chọn trước | bea0b1b, 0ee9e18 | `[~]` review | Thử với Supabase thật sau khi apply `_30` |
 | HUY-116 | Tướng đã dùng theo ván, tab Tất cả, chốt đội hình | f479336, 38bd46b | `[~]` review | Owner bấm thử |
+| HUY-119 | Cấm chọn trực tiếp cho host bình luận (cha của 120 đến 124) | | `[~]` đang làm | Owner bấm thử |
+| HUY-120 | Màn trình chiếu tự chuyển cảnh | bec608d, 348c92c | `[~]` review | Owner bấm thử |
+| HUY-121 | Luật lượt và bốn chế độ | ac07b36 | `[~]` review | Owner xác nhận thứ tự lượt `Chuẩn giải` |
+| HUY-122 | Bảng cấm chọn theo lượt cho host | 348c92c, 8744889 | `[~]` review | Owner bấm thử |
+| HUY-123 | Cảnh cấm chọn xếp dọc trên trình chiếu | bec608d | `[~]` review | Owner xem |
+| HUY-124 | Đội trưởng tự cấm chọn, người xem thấy trong phòng | | `[ ]` chưa duyệt | Cần phần máy chủ |
+| HUY-126 | Hai luồng live tách riêng (cha của 128, 129) | | `[ ]` chưa duyệt | Owner chọn kiểu live trên web |
+| HUY-127 | Chế độ đơn giản và chuyên nghiệp cho cả web | | `[ ]` chưa duyệt | Owner duyệt bảng trong issue |
+| HUY-128 | Live trên kênh khác qua OBS | | `[ ]` chưa duyệt | |
+| HUY-129 | Live ngay trên web | | `[ ]` chưa duyệt | |
 
 ## Kiểm tra (25/12/2026, trên bản ghép với `feat/wiki-tier-list` 5b57f2e)
 
@@ -37,8 +47,19 @@ Chạy lại sau HUY-113 đến HUY-116: unit test 985/985 trong 96 file, `e2e-q
 
 `e2e-room-flow`, `e2e-quick-team`, `e2e-room-modes-v2` không đạt. Chạy trên đúng `dev` 25c0961 cũng dừng ở cùng chỗ: script cũ hơn giao diện, không do đợt này. Theo dõi ở HUY-111.
 
+### Sau HUY-120 đến HUY-123 (25/12/2026)
+
+- Unit test 1035/1035 trong 101 file, typecheck sạch, lint 0 lỗi và 2 warning cũ, build Mock và build Supabase đạt. Sau bản sửa 8744889 chỉ chạy lại 87 test của `live-draft` và `quick-pick`, typecheck, build Mock.
+- Trình duyệt: `e2e-live-draft` (mới) đạt ở phòng thường và phòng giải, `e2e-quick-pick` 7/7, `e2e-quick-pick-cup` 9 luồng, `e2e-entry` 296/296.
+- `e2e-quick-pick-cup` chạy trước 8744889 (chỉ đổi CSS thanh chế độ trên điện thoại).
+- Ghép với `feat/wiki-tier-list` không xung đột. Ghép với `origin/dev` ff94057 (PR #52, xử thua) **xung đột ở** `competition/Room.tsx` và `RoomResultBoard.tsx`, chưa ghép.
+- Chưa kiểm: cửa sổ trình chiếu trong OBS Studio, Supabase thật.
+
 ## Quyết định còn hiệu lực
 
+- Cấm chọn theo lượt chạy trên máy host, lượt cấm không lưu lên máy chủ. Mặc định là `Nhanh`, giữ nguyên Quick Pick cũ.
+- Đồng hồ mỗi lượt chỉ để hiển thị, hết giờ không tự chọn thay host.
+- Màn trình chiếu tự chuyển cảnh theo bước của trận, bấm tay vẫn được, phím A để tắt.
 - Khách ở `/rooms/<id>` chỉ thấy lời mời đăng nhập, vì link này không có mã mời. Thông tin phòng chỉ hiện qua `/join/<mã>`.
 - Nút Google chỉ hiện khi Supabase Auth báo đã bật Google. Tắt đăng ký ở Super Admin cũng chặn tài khoản Google mới.
 - Chỉ tab mở link trong thư mới được form đặt mật khẩu mới. Tài khoản có hai lớp phải nhập mã trước khi đổi.
@@ -51,6 +72,8 @@ Chạy lại sau HUY-113 đến HUY-116: unit test 985/985 trong 96 file, `e2e-q
 
 ## Lỗi đã sửa đáng nhớ
 
+- **Thanh chế độ đẩy bảng chọn tướng khỏi màn hình điện thoại** (do HUY-122): cao 169px ở 390. Sửa ở 8744889 còn 66px. Thêm gì phía trên Quick Pick thì chạy `e2e-quick-pick` luồng F.
+- **Dấu chốt đội hình của ván trước lọt sang ván mới**: màn trình chiếu nhảy thẳng sang cảnh đội hình. Dấu chốt giờ gắn với mã ván.
 - **Hộp thoại không giữ focus** (có từ trước): `Modal.tsx` khai `aria-modal` nhưng Tab chạy ra trang phía sau. Sửa ở 5ae1d66, có unit test và e2e.
 - **Nút Chia sẻ ảnh khó thấy và không tải ảnh trên máy tính** (Owner báo): nút nằm dưới mép màn hình; Chrome và Edge trên Windows cũng có `navigator.share` nên mở bảng chia sẻ thay vì tải file. Sửa ở 54f64f8: nút nằm trong thẻ Chiến thắng, chỉ thiết bị cảm ứng mới dùng bảng chia sẻ.
 - **Màn trình chiếu mất phím đầu tiên** (có từ trước): thanh nút ẩn sau 2 giây, phím kế tiếp làm React vẽ lại và gỡ đúng listener đang chờ nhận phím đó. Listener trên window phải gắn một lần và đọc hàm mới nhất qua ref.
