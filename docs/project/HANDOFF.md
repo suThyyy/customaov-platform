@@ -4,6 +4,7 @@ Cập nhật: 25/12/2026 · Claude (Opus 5.6)
 
 ## Đang ở đâu
 
+- **Video nền Murad (HUY-154):** nhánh `feat/murad-video`, xong ở local, chờ Owner duyệt để push và mở PR vào `dev`. Lên web rồi thì chọn trang dùng ở Super Admin, mục Giao diện.
 - **Đợt gom 25/12:** Bách khoa và Tier List (HUY-99, PR #50), bộ ảnh thương hiệu và avatar (HUY-110, 112, 117, 118, PR #51), Super Admin gỡ ảnh (HUY-125, PR #54). Đã gộp `dev` mới, lên `main` cùng một lượt.
 - **Chờ apply Supabase:** migration `_29` rồi `_30` (backend PR #30, #33), Owner đã duyệt 25/12, chưa chạy vì kết nối Supabase chỉ đọc. Chưa chạy thì web hiện avatar mặc định, chưa tải ảnh lên được. Kịch bản kiểm trước và sau ở `db/verification/release_29_*`, `release_30_*`.
 - **Cửa sổ Trình chiếu (HUY-139 đến HUY-144):** đã lên `main` (PR #61, #62), gồm cả `hotfix_room_obs`. Còn: thử OBS Studio, nghe âm thanh, thử với Supabase thật.

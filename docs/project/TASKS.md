@@ -205,6 +205,7 @@ Trạng thái, quyết định và task QP1–QP9: `QUICK_PICK_TASKS.md`. Owner 
 
 ## Việc phát sinh
 
+- [~] Thêm video nền Murad Chí tôn thần kiếm (HUY-154, nhánh `feat/murad-video`): xong ở local, chờ Owner duyệt để push.
 - [~] Làm lại cửa sổ Trình chiếu theo Thiên Quang (HUY-139, gồm HUY-140 đến HUY-144): đã lên `main` 25/12/2026 (PR #61, #62).
   - Còn kiểm: OBS Studio thật, nghe âm thanh, Supabase thật.
 - [ ] Trình chiếu dùng ảnh người chơi thật thay ảnh tướng: cảnh đã nhận `Player.photo`, còn phần gửi ảnh và duyệt ảnh.
