@@ -208,10 +208,10 @@ Trạng thái, quyết định và task QP1–QP9: `QUICK_PICK_TASKS.md`. Owner 
 - [~] Làm lại cửa sổ Trình chiếu theo Thiên Quang (HUY-139, gồm HUY-140 đến HUY-144): đã lên `main` 25/12/2026 (PR #61, #62).
   - Còn kiểm: OBS Studio thật, nghe âm thanh, Supabase thật.
 - [ ] Trình chiếu dùng ảnh người chơi thật thay ảnh tướng: cảnh đã nhận `Player.photo`, còn phần gửi ảnh và duyệt ảnh.
-- [~] Chia đội nhanh: không mất danh sách, quay lại đội hình trước, tên dài, thanh Tier (HUY-133, nhánh `fix/quick-team-recovery`): đã mở PR vào `dev`, chờ merge.
-- [~] Tối ưu hiệu năng và phân trang (HUY-134, gồm HUY-135 đến HUY-138): PR `customaov-platform` #59 và `customAOV` #35 đã vào `dev` (25/12/2026), chờ Owner duyệt apply migration 33.
+- [~] Chia đội nhanh: không mất danh sách, quay lại đội hình trước, tên dài, thanh Tier (HUY-133): đã lên `main` 25/12/2026.
+- [~] Tối ưu hiệu năng và phân trang (HUY-134, gồm HUY-135 đến HUY-138): PR `customaov-platform` #59 và `customAOV` #35 đã lên `main` 25/12/2026, migration 33 đã apply.
   - Còn kiểm: nhiều người cùng một phòng giải trên Supabase thật; độ nét video 720p trên điện thoại.
-- [~] Video nền 1080p, 14 video (HUY-132, nhánh `feat/video-backgrounds-1080p`): xong ở local, chờ Owner duyệt để push.
+- [~] Video nền 1080p, 14 video (HUY-132): đã lên `main` 25/12/2026.
 - [x] Làm gọn header và thanh dưới (HUY-98): đã lên `main` (PR #48, #49).
 - [x] Nền các trang chạy video (HUY-97): đã lên `main` (PR #48, #49).
 - [~] Công tắc "Phát sóng OBS" tắt được OBS v2: migration `_28` và phần web đã code, test local PASS (24/12/2026, nhánh `fix/obs-v2-toggle` ở cả hai repo). Còn lại: apply `_28` trước khi bật `VITE_BROADCAST_V2`.
@@ -233,9 +233,9 @@ Trạng thái, quyết định và task QP1–QP9: `QUICK_PICK_TASKS.md`. Owner 
 ## Bộ ảnh thương hiệu (HUY-110)
 
 - [~] **BA1 — Bộ ảnh gốc:** 6 cúp pixel, logo đội dựng từ chữ cái trong tên, hai cánh chữ V cho bên xanh và bên đỏ. Xem nhanh: `docs/brand-assets/tong-quan.webp`. Owner chọn hướng 2 (chữ số áo đấu) và 4 (pixel) ngày 25/12, sau khi loại bộ động vật cắt mảng và bộ tranh 3D. Ảnh pixel tạo bằng AI, chưa chốt quyền sử dụng; logo đội và hai cánh vẽ tay bằng SVG. Avatar: Owner loại 12 mặt pixel tự nghĩ ra vì không liên quan tướng Liên Quân, giữ 40 chibi cũ và thêm 40 tướng kiểu pixel (Owner duyệt kiểu 25/12); ảnh mặc định lấy từ cả hai bộ. Cúp và logo đội Owner tạm dùng.
-- [~] **BA2 — Gắn làm ảnh mặc định (HUY-112):** code và kiểm tra xong ở local 25/12, chờ Owner xem trước khi commit. Gồm cả biểu tượng bên xanh, bên đỏ thay con sói và con chim. Ảnh trong app ở `base-frontend-web/src/brand/`, chọn ảnh ở `defaults.ts`.
-- [~] **BA3 — Màn chọn avatar (HUY-117):** xong ở local 25/12, chờ Owner xem. Hộp Sửa hồ sơ chọn Tướng pixel hoặc Chibi; lưu mã `avatar:<tên file>` vào `profiles.avatar_url`, không cần migration. Không đổi tên file ảnh vì mã nằm trong hồ sơ người dùng.
-- [~] **BA3b — Tải ảnh lên, người khác thấy avatar (HUY-118):** code và test local xong 25/12. Backend nhánh `feat/avatars`, migration `20261225_29_avatars.sql` chưa apply, chờ Owner duyệt; apply trước rồi mới đưa web lên. Còn: thử hai tài khoản thật.
-- [ ] **BA3d — Super Admin gỡ ảnh vi phạm:** hiện chỉ có cách khóa tài khoản, khi đó ảnh tải lên tự ẩn.
+- [~] **BA2 — Gắn làm ảnh mặc định (HUY-112):** đã vào `dev` 25/12 (PR #51). Gồm cả biểu tượng bên xanh, bên đỏ thay con sói và con chim. Ảnh trong app ở `base-frontend-web/src/brand/`, chọn ảnh ở `defaults.ts`.
+- [~] **BA3 — Màn chọn avatar (HUY-117):** đã vào `dev` 25/12 (PR #51), chờ Owner bấm thử. Hộp Sửa hồ sơ chọn Tướng pixel hoặc Chibi; lưu mã `avatar:<tên file>` vào `profiles.avatar_url`, không cần migration. Không đổi tên file ảnh vì mã nằm trong hồ sơ người dùng.
+- [~] **BA3b — Tải ảnh lên, người khác thấy avatar (HUY-118):** code và test local xong 25/12. Backend nhánh `feat/avatars`, migration `20261225_29_avatars.sql` Owner đã duyệt nhưng chưa apply vì kết nối Supabase đang chỉ đọc; chưa apply thì web chạy với avatar mặc định, chưa tải ảnh lên được. PR: web #51, backend #30. Còn: thử hai tài khoản thật.
+- [~] **BA3d — Super Admin gỡ ảnh vi phạm (HUY-125):** code và test local xong 25/12, PR web #54, backend #33. Migration `20261225_30_avatar_takedown.sql` Owner đã duyệt, chưa apply, chạy sau `_29`.
 - [ ] **BA3c — Màn chọn logo đội:** chưa kiểm RPC đội có nhận mã ảnh có sẵn không.
 - [ ] **BA4 — Dọn ảnh cũ:** thay phù hiệu Garena trên OBS (`TEAM_CREST`), chờ Owner duyệt.

@@ -5,6 +5,7 @@ import type { CommunityAction } from '../api/communityTypes'
 import type { Account, AccountDetail, AccountRole, AdminConfig, AuditArea, AuditEntry, Page, PlatformAdmin, Report, Revision, RoleInvite, Target } from '../api/platformAdmin'
 import { PlatformError } from '../api/platformAdmin'
 import type { Announcement, AnnouncementInput, Inbox, Maintenance, Notice, Restriction, RestrictionKind } from '../api/platformPublic'
+import { defaultAvatar, sampleUploads } from '../brand/defaults'
 import { roomDemoStore } from '../api/roomModes'
 import { competitionDemo } from '../competition/mock'
 import { normalizeVi } from '../lib/text'
@@ -14,6 +15,9 @@ import { MOCK_SELF, type CommunityDemo } from './communityFlow'
 
 const KEY = 'customaov.platform-admin.v1', ASSET = 'customaov.platform-asset.'
 const MINUTE = 60_000, DAY = 86_400_000
+/** Stands in for a picture that Phúc T uploaded. */
+const SAMPLE_AVATAR = { id: 'a-phuc', code: 'upload:00000000-0000-4000-8000-0000000000f1/00000000-0000-4000-8000-0000000000f2.jpg' }
+sampleUploads.set(SAMPLE_AVATAR.code, defaultAvatar(SAMPLE_AVATAR.code))
 type StoredRestriction = Restriction & { user_id: string; lifted_at: string | null }
 type StoredAnnouncement = Omit<Announcement, 'state' | 'community_name'> & { stopped: boolean }
 interface Demo {
@@ -21,6 +25,7 @@ interface Demo {
   extra: { id: string; name: string; handle: string }[]
   roles: Record<string, AccountRole>
   restrictions: StoredRestriction[]
+  avatarRemoved?: boolean
   invites: (RoleInvite & { token: string; reason: string; created_by: string; closed: boolean })[]
   config: { [K in ConfigKey]: { value: ConfigValues[K]; version: number; revisions: Revision<K>[] } }
   maintenance: Maintenance | null
@@ -91,6 +96,7 @@ const roleOf = (d: Demo, id: string): AccountRole => (id === MOCK_SELF ? myRole(
 const people = (d: Demo, c: CommunityDemo) => [...c.accounts.map(a => ({ id: a.id, name: a.name, handle: a.handle })), ...d.extra.filter(x => !c.accounts.some(a => a.id === x.id))]
 const nameOf = (d: Demo, id: string) => people(d, communityDemoStore.load()).find(p => p.id === id)?.name ?? id
 const restrictionOf = (d: Demo, id: string) => d.restrictions.find(r => r.user_id === id && !r.lifted_at && (!r.until || Date.parse(r.until) > Date.now()))
+const avatarOf = (d: Demo, id: string) => (id === SAMPLE_AVATAR.id && !d.avatarRemoved ? SAMPLE_AVATAR.code : null)
 const publicRestriction = (r?: StoredRestriction): Restriction | null => (r ? { kind: r.kind, days: r.days, until: r.until, reason: r.reason, since: r.since } : null)
 const restrictionLabel = (r: Pick<Restriction, 'kind' | 'days'>) => (r.kind === 'mute' ? 'Cấm đăng' : r.days ? `Khóa ${r.days} ngày` : 'Khóa vĩnh viễn')
 const maintenanceOn = (d: Demo) => Boolean(d.maintenance && Date.parse(d.maintenance.starts_at) <= Date.now())
@@ -199,7 +205,7 @@ const demo = {
   },
   async accounts(query, filter, limit, offset) {
     const d = begin(), rows = people(d, communityDemoStore.load()).map<Account>(p => ({
-      user_id: p.id, display_name: p.name, handle: p.handle, avatar_url: null, role: roleOf(d, p.id), joined_at: iso(-30 * DAY), restriction: publicRestriction(restrictionOf(d, p.id)) }))
+      user_id: p.id, display_name: p.name, handle: p.handle, avatar_url: avatarOf(d, p.id), role: roleOf(d, p.id), joined_at: iso(-30 * DAY), restriction: publicRestriction(restrictionOf(d, p.id)) }))
     return paged(rows.filter(a => (filter === 'all' || filter === a.role || filter === 'restricted' && a.restriction) && matches(query, a.display_name, a.handle))
       .sort((a, b) => a.display_name.localeCompare(b.display_name, 'vi')), limit, offset)
   },
@@ -207,7 +213,7 @@ const demo = {
     const d = begin(), c = communityDemoStore.load(), p = people(d, c).find(x => x.id === id) ?? fail('not_found')
     const named = (x: { id: string; name: string }) => ({ id: x.id, name: x.name }), groups = c.communities.filter(x => !x.deleted)
     return {
-      user_id: p.id, display_name: p.name, handle: p.handle, avatar_url: null, role: roleOf(d, id), joined_at: iso(-30 * DAY), restriction: publicRestriction(restrictionOf(d, id)), is_me: id === MOCK_SELF,
+      user_id: p.id, display_name: p.name, handle: p.handle, avatar_url: avatarOf(d, id), role: roleOf(d, id), joined_at: iso(-30 * DAY), restriction: publicRestriction(restrictionOf(d, id)), is_me: id === MOCK_SELF,
       open_rooms: targetRows(d, 'room').filter(r => r.lead_id === id).map(named), leads: groups.filter(x => x.owner_id === id).map(named),
       deputies: groups.filter(x => x.members.some(m => m.user_id === id && m.role === 'admin')).map(named),
       tournaments: competitionDemo.list().filter(t => t.btc_id === id && !cancelledOrDone(t.state)).map(named),
@@ -239,6 +245,16 @@ const demo = {
     row.lifted_at = iso()
     log(d, 'acc', `Mở khóa tài khoản ${nameOf(d, id)}`, restrictionLabel(row), 'Hoạt động', note)
     notify(d, id, 'restriction', 'Tài khoản của bạn đã được mở lại')
+    save(d)
+  },
+  async removeAvatar(id, code, why) {
+    const d = begin(), note = reason(why)
+    target(d, id)
+    if (!code.startsWith('upload:')) fail('invalid_input')
+    if (avatarOf(d, id) !== code) fail('avatar_changed')
+    d.avatarRemoved = true
+    log(d, 'acc', `Gỡ ảnh đại diện của ${nameOf(d, id)}`, 'Ảnh tự tải', 'Ảnh mặc định', note)
+    notify(d, id, 'restriction', 'Ảnh đại diện của bạn đã bị gỡ', `Lý do: ${note}`)
     save(d)
   },
   async invites() { return begin().invites.filter(i => !i.closed && Date.parse(i.expires_at) > Date.now()).map(({ id, email, expires_at, created_at }) => ({ id, email, expires_at, created_at })) },

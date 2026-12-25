@@ -57,6 +57,12 @@ Mục mới thêm lên đầu.
 - Menu: header từ 1024px, menu tài khoản, chân trang. Thanh dưới trên điện thoại giữ nguyên 4 mục.
 - Kiểm tra (Mock, Edge): typecheck PASS; lint 0 lỗi, 2 warning cũ; vitest 872 PASS; build mock PASS, dữ liệu game không nằm trong gói trang chủ; `e2e-wiki.mjs` 105 PASS ở 390/768/1280/1440; `e2e-roles.mjs` 96 PASS (chạy khoảng 135 giây). Chưa thử trên điện thoại thật và chế độ Supabase.
 
+## 25/12/2026 · Claude (Opus 5.6) · Super Admin gỡ ảnh đại diện vi phạm (HUY-125)
+
+- Backend, migration `_30` (chưa apply): Super Admin đã xác thực hai lớp xóa được file trong kho `avatars`, trừ ảnh của Super Admin khác. RPC `remove_account_avatar` chỉ gỡ đúng ảnh đang xem, từ chối khi file chưa xóa, ghi nhật ký và báo lý do cho người bị gỡ.
+- Web: nút "Gỡ ảnh đại diện" trong chi tiết tài khoản, chỉ hiện với ảnh tự tải. Bản mock có Phúc T dùng ảnh tự tải.
+- Kiểm tra: 877 test web, 47 test backend, `test:avatars` và 506 kiểm tra Super Admin đạt; typecheck đạt, lint 0 lỗi (2 cảnh báo cũ), build mock và build chế độ Supabase đạt. Bấm thử bằng Chrome ở mock tại 390, 768, 1280, 1440. Chưa thử với Supabase thật.
+
 ## 25/12/2026 · Claude (Opus 5.6) · Tải avatar lên và thấy avatar của nhau (HUY-118)
 
 - Backend, migration `_29` (chưa apply): kho ảnh `avatars` chỉ nhận JPEG tới 200 KB, mỗi người ghi và xóa trong thư mục của mình, tối đa 5 file. RPC `read_avatars` trả mã `avatar:` hoặc `upload:`, không trả link ngoài; tài khoản bị khóa thì ảnh tải lên bị ẩn.
