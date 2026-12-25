@@ -4,7 +4,7 @@ Mục mới thêm lên đầu.
 
 ## 25/12/2026 · Claude (Opus 5.6) · HUY-134 Tối ưu hiệu năng và phân trang
 
-- Nhánh `perf/web-performance` từ `origin/dev` a5f9ffa; backend nhánh `perf/room-discovery-page` trong `customAOV`. Chưa push, migration 33 chưa apply.
+- Nhánh `perf/web-performance` từ `origin/dev` a5f9ffa; backend nhánh `perf/room-discovery-page` trong `customAOV`. PR #59 và `customAOV` #35, migration 33 chưa apply.
 - **Tải trang (HUY-135):** mỗi trang một gói JS; thiếu file cũ sau deploy thì tự tải lại một lần rồi mới báo lỗi (`PageBoundary.tsx`); `/assets/*` cache 1 năm; Tulen, Alice sang WebP; font WOFF2. Link có `#mục` chờ trang tải xong rồi mới cuộn.
 - **Video (HUY-136):** 14 clip 720p trong `asset/skins-mobile/` cho màn hẹp hơn 768px hoặc thấp hơn 500px.
 - **Polling (HUY-137):** phòng giải hỏi lại mỗi 4 giây, chỉ giãn ra 20 giây khi tab đã thật sự nhận tin realtime. Phòng thường chỉ tải lại lịch sử khi danh sách ván đổi.
