@@ -26,7 +26,7 @@ Linear: HUY-100 (cha), HUY-101 đến HUY-109, HUY-113 đến HUY-116, HUY-119 �
 | HUY-119 | Cấm chọn trực tiếp cho host bình luận (cha của 120 đến 124) | | `[~]` đang làm | Owner bấm thử |
 | HUY-120 | Màn trình chiếu tự chuyển cảnh | bec608d, 348c92c | `[~]` review | Owner bấm thử |
 | HUY-121 | Luật lượt và bốn chế độ | ac07b36 | `[~]` review | Owner xác nhận thứ tự lượt `Chuẩn giải` |
-| HUY-122 | Bảng cấm chọn theo lượt cho host | 348c92c, 8744889 | `[~]` review | Owner bấm thử |
+| HUY-122 | Bảng cấm chọn theo lượt cho host | 348c92c, 8744889, ec81dbb | `[~]` review | Owner bấm thử |
 | HUY-123 | Cảnh cấm chọn xếp dọc trên trình chiếu | bec608d | `[~]` review | Owner xem |
 | HUY-124 | Đội trưởng tự cấm chọn, người xem thấy trong phòng | | `[ ]` chưa duyệt | Cần phần máy chủ |
 | HUY-126 | Hai luồng live tách riêng (cha của 128, 129) | | `[ ]` chưa duyệt | Owner chọn kiểu live trên web |
@@ -47,6 +47,11 @@ Chạy lại sau HUY-113 đến HUY-116: unit test 985/985 trong 96 file, `e2e-q
 
 `e2e-room-flow`, `e2e-quick-team`, `e2e-room-modes-v2` không đạt. Chạy trên đúng `dev` 25c0961 cũng dừng ở cùng chỗ: script cũ hơn giao diện, không do đợt này. Theo dõi ở HUY-111.
 
+### Sau khi thêm xóa, đổi tướng và cấm lại (25/12/2026)
+
+- Unit test 1043/1043 trong 101 file, typecheck sạch, lint 0 lỗi và 2 warning cũ, build Mock và build Supabase đạt.
+- Trình duyệt: `e2e-live-draft` (thêm xóa, đổi, hoàn tác, cấm lại, đổi khi đã chốt; cả phòng thường và phòng giải), `e2e-quick-pick` 7/7, `e2e-quick-pick-cup` 9 luồng đều đạt.
+
 ### Sau HUY-120 đến HUY-123 (25/12/2026)
 
 - Unit test 1035/1035 trong 101 file, typecheck sạch, lint 0 lỗi và 2 warning cũ, build Mock và build Supabase đạt. Sau bản sửa 8744889 chỉ chạy lại 87 test của `live-draft` và `quick-pick`, typecheck, build Mock.
@@ -58,6 +63,9 @@ Chạy lại sau HUY-113 đến HUY-116: unit test 985/985 trong 96 file, `e2e-q
 ## Quyết định còn hiệu lực
 
 - Cấm chọn theo lượt chạy trên máy host, lượt cấm không lưu lên máy chủ. Mặc định là `Nhanh`, giữ nguyên Quick Pick cũ.
+- Xóa một lượt thì chỉ lượt đó mở lại, các lượt sau giữ nguyên. Hoàn tác được mọi thao tác, kể cả sau khi tải lại trang.
+- Đổi tướng giữa đồng đội: đường đi theo tướng, trừ khi có người đang đúng đường quen từ ván trước thì cả hai giữ đường.
+- Đã chốt đội hình thì chỉ còn đổi tướng; muốn xóa hoặc cấm lại phải bấm `Sửa đội hình`, tránh mở lại lượt khi đang lên hình.
 - Đồng hồ mỗi lượt chỉ để hiển thị, hết giờ không tự chọn thay host.
 - Màn trình chiếu tự chuyển cảnh theo bước của trận, bấm tay vẫn được, phím A để tắt.
 - Khách ở `/rooms/<id>` chỉ thấy lời mời đăng nhập, vì link này không có mã mời. Thông tin phòng chỉ hiện qua `/join/<mã>`.
@@ -72,6 +80,7 @@ Chạy lại sau HUY-113 đến HUY-116: unit test 985/985 trong 96 file, `e2e-q
 
 ## Lỗi đã sửa đáng nhớ
 
+- **Chức năng có mà host không thấy** (Owner báo): bản đầu chỉ có `Hoàn tác` lượt cuối, đổi tướng phải tự đoán là bấm vào thẻ, đi hết lượt thì không đổi hay sửa ô cấm được. Trước khi báo xong một màn thao tác, rà từng thao tác theo ba câu: bấm sai thì sửa ở đâu, có nút nhìn thấy không, sau bước kế tiếp còn sửa được không.
 - **Thanh chế độ đẩy bảng chọn tướng khỏi màn hình điện thoại** (do HUY-122): cao 169px ở 390. Sửa ở 8744889 còn 66px. Thêm gì phía trên Quick Pick thì chạy `e2e-quick-pick` luồng F.
 - **Dấu chốt đội hình của ván trước lọt sang ván mới**: màn trình chiếu nhảy thẳng sang cảnh đội hình. Dấu chốt giờ gắn với mã ván.
 - **Hộp thoại không giữ focus** (có từ trước): `Modal.tsx` khai `aria-modal` nhưng Tab chạy ra trang phía sau. Sửa ở 5ae1d66, có unit test và e2e.
