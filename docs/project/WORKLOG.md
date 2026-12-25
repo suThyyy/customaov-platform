@@ -2,6 +2,13 @@
 
 Mục mới thêm lên đầu.
 
+## 25/12/2026 · Claude (Opus 5.6) · HUY-132 Video nền 1080p
+
+- Nhánh `feat/video-backgrounds-1080p` từ `origin/dev` ff94057. Thay 8 video 720p trong `asset/skins/05-Tranh-dong/` bằng bản 1080p của Owner, giữ tên file; thêm 6 video `45`–`50`. Không đổi trang nào dùng video nào, không đổi SQL.
+- Nén bằng ffmpeg: H.264 CRF 23, trần 4.5 Mbps, bỏ tiếng, 3–7 MB mỗi video. Ảnh khung đầu `.webp` xuất lại ở 1920×1080.
+- Lauriel Lạc thần không lặp khớp vì máy quay zoom dần: hòa 1 giây cuối vào đầu, còn 9 giây.
+- Kiểm tra (Mock, Chrome): typecheck PASS; lint 0 lỗi, 2 warning cũ; vitest 872 PASS (chạy lại màn Super Admin sau khi sửa số video trong test); build mock PASS; `shot-video-backgrounds.mjs` PASS 60 lượt ở 390/768/1280/1440. Tương phản chữ phụ trên lớp tối 72% (tính trên điểm ảnh thu nhỏ): 99% diện tích đạt từ 4.57:1 ở cả 14 video. Chưa thử Safari iPhone.
+
 ## 25/12/2026 · Claude (Opus 5.6) · HUY-98 Làm gọn header và thanh dưới
 
 - Cùng nhánh `feat/video-backgrounds`, PR vào `dev`. Header còn 4 mục phẳng: Chia đội, Phòng, Giải đấu, Cộng đồng. Bỏ ô tìm kiếm (`SearchDialog`), menu "Thêm", mục Trang chủ và Bảng xếp hạng (chưa làm). Thanh dưới cùng 4 mục, Admin có thêm nút Tạo phòng ở giữa; Trang chủ vào bằng logo, Hồ sơ vào bằng avatar.
