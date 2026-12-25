@@ -24,7 +24,7 @@ describe('dữ liệu game', () => {
 
   it('đủ số lượng, id không trùng và dùng được trên URL', () => {
     expect(Object.fromEntries(Object.entries(data).map(([kind, rows]) => [kind, rows.length])))
-      .toEqual({ heroes: 130, items: 112, runes: 90, spells: 9, badges: 31 })
+      .toEqual({ heroes: 130, items: 114, runes: 90, spells: 11, badges: 33 })
     for (const rows of [...Object.values(data), data.heroes.flatMap(hero => hero.skills)]) {
       const ids = rows.map(row => row.id)
       expect(new Set(ids).size).toBe(ids.length)
@@ -34,7 +34,7 @@ describe('dữ liệu game', () => {
 
   it('mọi mục có ảnh trong web và biết ảnh gốc ở đâu', () => {
     const images = [...Object.values(data).flat(), ...data.heroes.flatMap(hero => hero.skills)].map(row => row.image)
-    expect(images).toHaveLength(892)
+    expect(images).toHaveLength(898)
     const known = new Set(Object.keys(imageSources).map(path => `/game-data/${path}`))
     expect(images.filter(image => !known.has(image))).toEqual([])
     expect(new Set(images)).toEqual(known)
@@ -42,7 +42,7 @@ describe('dữ liệu game', () => {
 
   it('ảnh chiêu, trang bị, ngọc, phù hiệu và phép có sẵn trong public', () => {
     const files = Object.keys(imageSources).filter(path => !path.startsWith('heroes/'))
-    expect(files).toHaveLength(748)
+    expect(files).toHaveLength(754)
     expect(files.filter(path => !existsSync(fileURLToPath(new URL(`../../public/game-data/${path}`, import.meta.url))))).toEqual([])
   })
 

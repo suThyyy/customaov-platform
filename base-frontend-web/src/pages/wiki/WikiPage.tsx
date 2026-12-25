@@ -19,6 +19,6 @@ export function WikiPage({ title, description, leading, variant = 'desk', childr
       </ul>
     </nav>
     {children}
-    <p className="text-xs text-fg-muted">Hình ảnh và nội dung game thuộc Garena. Dữ liệu cập nhật ngày 11/12/2026.</p>
+    <p className="text-xs text-fg-muted">Hình ảnh và nội dung game thuộc Garena. Dữ liệu cập nhật ngày 25/12/2026.</p>
   </div>
 }

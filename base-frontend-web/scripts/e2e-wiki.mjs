@@ -52,7 +52,7 @@ async function wiki() {
   verify(await brokenImages(page), [], 'Skill pictures load');
   await shoot(page, 'w02-hero');
   await go(page, '/wiki/heroes/khong-co'); await page.getByRole('heading', { level: 1, name: 'Không tìm thấy tướng' }).waitFor(); checks++;
-  for (const [path, title, count] of [['items', 'Trang bị', 112], ['runes', 'Ngọc', 90], ['badges', 'Phù hiệu', 31], ['spells', 'Phép bổ trợ', 9]]) {
+  for (const [path, title, count] of [['items', 'Trang bị', 114], ['runes', 'Ngọc', 90], ['badges', 'Phù hiệu', 33], ['spells', 'Phép bổ trợ', 11]]) {
     await go(page, `/wiki/${path}`);
     await page.getByRole('heading', { level: 1, name: title, exact: true }).waitFor();
     await page.locator('main li:has(h2)').first().waitFor();
@@ -141,7 +141,7 @@ async function desktop() {
   await pool(page).locator('[data-hero]').first().waitFor();
   const itemIds = await pool(page).locator('[data-hero]').evaluateAll(nodes => nodes.map(n => n.dataset.hero));
   await page.getByRole('radio', { name: 'Mọi cấp' }).or(page.getByRole('button', { name: 'Mọi cấp' })).first().click();
-  verify([await pool(page).locator('[data-hero]').count(), itemIds.length < 112], [112, true], 'Items start at level III, all levels are available');
+  verify([await pool(page).locator('[data-hero]').count(), itemIds.length < 114], [114, true], 'Items start at level III, all levels are available');
   const items = () => page.evaluate(() => JSON.parse(localStorage.getItem('customaov.tier-list.items.v1')).tiers.map(t => t.heroes));
   await drag(itemIds[0], ...await middle(row(page, 't0')));
   for (const id of itemIds.slice(1, 6)) await hero(page, id).click();

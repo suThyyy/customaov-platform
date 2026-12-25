@@ -180,6 +180,15 @@
     "description": "Nhận thêm công vật lý và công phép."
   },
   {
+    "id": "san-nha",
+    "name": "Sân nhà",
+    "effect": "Tăng sát thương",
+    "branch": "Vực hỗn mang",
+    "tier": 2,
+    "image": "/game-data/badges/san-nha.webp",
+    "description": "Khi ở nửa bản đồ thuộc phe mình, tăng 3% tỷ lệ sát thương và 3% tốc chạy."
+  },
+  {
     "id": "ma-tinh",
     "name": "Ma tính",
     "effect": "Giảm hồi chiêu",
@@ -250,6 +259,15 @@
     "tier": 2,
     "image": "/game-data/badges/bom-mau.webp",
     "description": "Hiệu quả hồi máu và lá chắn của bản thân tăng thêm."
+  },
+  {
+    "id": "cuu-vien",
+    "name": "Cứu viện",
+    "effect": "Hồi máu",
+    "branch": "Rừng nguyên sinh",
+    "tier": 2,
+    "image": "/game-data/badges/cuu-vien.webp",
+    "description": "Mỗi 15 giây trị liệu một lần cho các tướng đồng minh xung quanh và bản thân, hồi 210 (+15/cấp tướng) máu."
   },
   {
     "id": "du-hiep",

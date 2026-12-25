@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/Button'
 import { FilterChips } from '../../components/ui/FilterChips'
 import { Card } from '../../components/ui/primitives'
 import { loadBadges, loadItems, loadRunes, loadSpells } from '../../game-data'
+import { cn } from '../../lib/cn'
 import { normalizeVi } from '../../lib/text'
 import { inputClass } from './shared'
 import { WikiPage } from './WikiPage'
@@ -65,7 +66,7 @@ export function Catalog({ kind }: { kind: keyof typeof KINDS }) {
         <p role="status" className="text-sm text-fg-muted">{shown.length} mục</p>
         {shown.length ? <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
           {shown.map(entry => <li key={entry.id} className="min-w-0"><Card className="flex h-full gap-4 p-4">
-            <img src={entry.image} alt="" width={56} height={56} loading="lazy" decoding="async" className="size-14 shrink-0 rounded-btn object-contain" />
+            <img src={entry.image} alt="" width={56} height={56} loading="lazy" decoding="async" className={cn('size-14 shrink-0 object-contain', kind === 'spells' ? 'rounded-full' : 'rounded-btn')} />
             <div className="min-w-0"><h2 className="text-base font-semibold">{entry.name}</h2>
               <p className="text-xs text-gold">{[entry.group, entry.tier && `Cấp ${ROMAN[entry.tier]}`, entry.note].filter(Boolean).join(' · ')}</p>
               <div className="mt-2 grid gap-1 text-sm leading-relaxed text-fg-muted">{(entry.description ?? 'Chưa có mô tả.').split('\n').map((line, i) => <Line key={i} text={line} />)}</div></div>
