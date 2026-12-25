@@ -42,17 +42,24 @@ export const UserProfileSchema = z.object({
 });
 export type UserProfile = z.infer<typeof UserProfileSchema>;
 
-const HttpsUrlSchema = z
-  .url()
-  .max(300)
-  .refine((value) => value.startsWith("https://"), "avatarUrl phải dùng HTTPS");
+/**
+ * `profiles.avatar_url` giữ mã, không giữ link: `avatar:tuong-murad` là ảnh có sẵn trong app,
+ * `upload:<id tài khoản>/<uuid>.jpg` là ảnh người dùng tải lên. RPC `read_avatars` chỉ trả đúng hai dạng này.
+ */
+export const AVATAR_CODE_PATTERN = /^avatar:[a-z0-9-]{1,40}$/;
+export const AVATAR_UPLOAD_PATTERN = /^upload:([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.jpg)$/;
+
+const AvatarSchema = z.string().refine(
+  (value) => AVATAR_CODE_PATTERN.test(value) || AVATAR_UPLOAD_PATTERN.test(value),
+  "Ảnh đại diện không hợp lệ",
+);
 
 export const UpdateMeBodySchema = z
   .object({
     displayName: z.string().trim().min(1).max(24).optional(),
     bio: z.string().max(280).optional(),
     bioExtra: z.string().max(280).optional(),
-    avatarUrl: HttpsUrlSchema.nullable().optional(),
+    avatarUrl: AvatarSchema.nullable().optional(),
   })
   .refine((body) => Object.keys(body).length > 0, "Cần ít nhất một trường để cập nhật");
 export type UpdateMeBody = z.infer<typeof UpdateMeBodySchema>;

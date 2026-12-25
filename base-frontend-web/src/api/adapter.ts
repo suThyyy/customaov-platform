@@ -108,6 +108,8 @@ export interface ProfileAdapter extends AdapterCapabilities {
   initial(username?: string): UserProfile | undefined
   load(username?: string, signal?: AbortSignal): Promise<UserProfile | undefined>
   update(body: UpdateMeBody, signal?: AbortSignal): Promise<void>
+  /** Tải ảnh đã cắt lên, trả về mã để lưu vào hồ sơ bằng `update`. */
+  uploadAvatar(image: Blob): Promise<string>
   requestGameUidChange?(gameUid: string): Promise<void>
 }
 

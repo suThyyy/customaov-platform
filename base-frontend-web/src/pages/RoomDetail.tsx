@@ -36,7 +36,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
-import { asset } from '../lib/asset'
+import { SideMark } from '../brand/TeamCrest'
 import { cn } from '../lib/cn'
 import {
   can,
@@ -628,7 +628,7 @@ function TeamPanel({
             : 'border-team-red/20 bg-[linear-gradient(90deg,var(--color-team-red-bg),var(--color-team-red-body))]',
         )}
       >
-        <img src={asset(blue ? 'emblem-xanh.png' : 'emblem-do.png')} alt="" className="h-14 w-12 object-contain mix-blend-lighten" />
+        <SideMark side={blue ? 'blue' : 'red'} className="size-14 shrink-0" />
         <h2 className="text-2xl font-bold">{name}</h2>
         <span className="ml-auto text-sm text-fg-muted tabular">
           {members.length}/{capacity}
@@ -718,7 +718,7 @@ function MemberRow({
       )}
     >
       {editable && <GripVertical size={16} aria-hidden className="-mr-1 hidden shrink-0 text-fg-subtle sm:block" />}
-      <Avatar src={member.player.avatar} name={member.player.name} alt="" size={44} className="ring-2 ring-white/10" />
+      <Avatar src={member.player.avatar} seed={member.player.id} name={member.player.name} alt="" size={44} className="ring-2 ring-white/10" />
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-2 text-base font-semibold">
           <span className="min-w-0 break-words">{member.player.name}</span>
@@ -1011,7 +1011,7 @@ function RoomChat({
             const mine = !m.system && !!meId && m.author.id === meId
             return (
               <li key={m.id} className={cn('flex items-start gap-3', mine && 'flex-row-reverse')}>
-                <Avatar src={m.author.avatar} name={m.author.name} alt="" size={32} />
+                <Avatar src={m.author.avatar} seed={m.system ? undefined : m.author.id} name={m.author.name} alt="" size={32} />
                 <div className={cn('flex max-w-[75%] min-w-0 flex-col', mine && 'items-end')}>
                   <p className="flex items-baseline gap-2 text-xs text-fg-muted">
                     <span className={cn('font-semibold', mine ? 'text-gold' : 'text-fg')}>{mine ? 'Bạn' : m.author.name}</span>

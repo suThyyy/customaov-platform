@@ -18,7 +18,7 @@ function ResultArt({ hero, avatar, name }: { hero?: string | null; avatar?: stri
 }
 
 export function RoomResultBoard({ state, streamer, self, avatar, actions }: {
-  state: RoomV2State; streamer: boolean; self?: string; avatar?: string; actions?: ReactNode
+  state: RoomV2State; streamer: boolean; self?: string; avatar?: (memberId: string) => string | undefined; actions?: ReactNode
 }) {
   const { series } = state
   const score = officialScore(series)
@@ -49,7 +49,7 @@ export function RoomResultBoard({ state, streamer, self, avatar, actions }: {
       const pick = game?.assignments.find(row => row.member_id === p.member_id)
       const lane = LANES.find(l => l.key === pick?.lane)
       return <article className="rv-card" key={p.member_id} style={{'--row': i} as CSSProperties}>
-        <ResultArt hero={pick?.hero} avatar={p.member_id === self ? avatar : undefined} name={p.display_name}/>
+        <ResultArt hero={pick?.hero} avatar={avatar?.(p.member_id)} name={p.display_name}/>
         <div>
           <strong title={p.display_name}>{p.display_name}{p.member_id === self && ' · Bạn'}</strong>
           <span>{lane && <svg aria-hidden viewBox="0 0 24 24"><path fill="currentColor" d={lane.path}/></svg>}

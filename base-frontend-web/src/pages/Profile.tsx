@@ -165,6 +165,7 @@ function OtherProfile({ userId, profile }: { userId: string; profile: UserProfil
         avatar={
           <Avatar
             src={player.avatar}
+            seed={player.id}
             name={player.name}
             alt={`Ảnh đại diện ${player.name}`}
             size={96}
@@ -218,6 +219,7 @@ function MyProfile({ profile: p, load, isOwn }: { profile: UserProfile; load: Ho
         avatar={
           <Avatar
             src={p.player.avatar}
+            seed={p.player.id}
             name={p.player.name}
             alt={`Ảnh đại diện ${p.player.name}`}
             size={96}
