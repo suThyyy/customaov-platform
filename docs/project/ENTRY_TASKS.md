@@ -1,8 +1,8 @@
 # ENTRY_TASKS — Đường vào cho người mới và tiện ích trận đấu
 
-Linear: HUY-100 (cha), HUY-101 đến HUY-109, HUY-113 đến HUY-116, HUY-119 đến HUY-129. File riêng để không đụng `TASKS.md`, `HANDOFF.md`, `WORKLOG.md`, `BUGS.md` mà nhánh Bách khoa (HUY-99) đang sửa.
+Linear: HUY-100 (cha), HUY-101 đến HUY-109, HUY-113 đến HUY-116, HUY-119 đến HUY-130. File riêng để không đụng `TASKS.md`, `HANDOFF.md`, `WORKLOG.md`, `BUGS.md` mà nhánh Bách khoa (HUY-99) đang sửa.
 
-- Web: nhánh `suThyyy/entry-and-match-tools`, tách từ `origin/dev` 25c0961.
+- Web: nhánh `suThyyy/entry-and-match-tools`, tách từ `origin/dev` 25c0961, đã ghép `origin/dev` ff94057 (PR #52, xử thua) ở 35b124b.
 - Backend: nhánh `suThyyy/guest-invite-rpc` trong repo `customAOV`, commit 9333e5e (`_29`), fb082f8 (`_30`).
 - Cập nhật: 25/12/2026. Chưa push, chưa mở PR, chưa apply migration `_29`, `_30`.
 
@@ -25,14 +25,15 @@ Linear: HUY-100 (cha), HUY-101 đến HUY-109, HUY-113 đến HUY-116, HUY-119 �
 | HUY-116 | Tướng đã dùng theo ván, tab Tất cả, chốt đội hình | f479336, 38bd46b | `[~]` review | Owner bấm thử |
 | HUY-119 | Cấm chọn trực tiếp cho host bình luận (cha của 120 đến 124) | | `[~]` đang làm | Owner bấm thử |
 | HUY-120 | Màn trình chiếu tự chuyển cảnh | bec608d, 348c92c | `[~]` review | Owner bấm thử |
-| HUY-121 | Luật lượt và bốn chế độ | ac07b36 | `[~]` review | Owner xác nhận thứ tự lượt `Chuẩn giải` |
+| HUY-121 | Luật lượt và bốn chế độ | ac07b36 | `[x]` xong | Owner xác nhận thứ tự lượt `Chuẩn giải` (25/12/2026) |
 | HUY-122 | Bảng cấm chọn theo lượt cho host | 348c92c, 8744889, ec81dbb | `[~]` review | Owner bấm thử |
 | HUY-123 | Cảnh cấm chọn xếp dọc trên trình chiếu | bec608d | `[~]` review | Owner xem |
 | HUY-124 | Đội trưởng tự cấm chọn, người xem thấy trong phòng | | `[ ]` chưa duyệt | Cần phần máy chủ |
-| HUY-126 | Hai luồng live tách riêng (cha của 128, 129) | | `[ ]` chưa duyệt | Owner chọn kiểu live trên web |
+| HUY-126 | Hai luồng live tách riêng (cha của 128, 129) | | `[ ]` chưa duyệt | |
 | HUY-127 | Chế độ đơn giản và chuyên nghiệp cho cả web | | `[ ]` chưa duyệt | Owner duyệt bảng trong issue |
 | HUY-128 | Live trên kênh khác qua OBS | | `[ ]` chưa duyệt | |
-| HUY-129 | Live ngay trên web | | `[ ]` chưa duyệt | |
+| HUY-129 | Live ngay trên web | | hủy | Owner bỏ (25/12/2026) |
+| HUY-130 | Điều khiển trình chiếu trong phòng, bỏ qua giới thiệu lane, màn tạm nghỉ | baf4df0 | `[~]` review | Owner bấm thử, thử trong OBS Studio |
 
 ## Kiểm tra (25/12/2026, trên bản ghép với `feat/wiki-tier-list` 5b57f2e)
 
@@ -46,6 +47,13 @@ Linear: HUY-100 (cha), HUY-101 đến HUY-109, HUY-113 đến HUY-116, HUY-119 �
 Chạy lại sau HUY-113 đến HUY-116: unit test 985/985 trong 96 file, `e2e-quick-pick` 7/7, `e2e-quick-pick-cup` 9 luồng, typecheck sạch, lint 0 lỗi. Backend: `test:game-sides` 47, `test:community` 139, `test:room-modes` 203, `test:room-flow` 106, `test:release-24-26` 18, `test:platform-admin` 506, `test:guest-invite-preview` 211, `test:room-discovery`, `test:broadcast-v2` đạt. `e2e-entry` 296/296 và build Supabase chạy trước HUY-116. Ghép với `feat/wiki-tier-list` không xung đột, không file nào bị cả hai nhánh sửa.
 
 `e2e-room-flow`, `e2e-quick-team`, `e2e-room-modes-v2` không đạt. Chạy trên đúng `dev` 25c0961 cũng dừng ở cùng chỗ: script cũ hơn giao diện, không do đợt này. Theo dõi ở HUY-111.
+
+### Sau khi ghép `dev` và thêm HUY-130 (25/12/2026)
+
+- Unit test 1079/1079 trong 104 file, typecheck sạch, lint 0 lỗi và 2 warning cũ, build Mock và build Supabase đạt.
+- Trình duyệt: `e2e-live-draft` ba luồng (`room`, `cup`, `remote` mới), `e2e-quick-pick` 7/7, `e2e-quick-pick-cup` 9 luồng, `e2e-entry` 296/296. Sau các lượt đủ bộ chỉ đổi CSS thanh điều khiển, đã chạy lại `cup`, `remote`, `e2e-entry` và 58 test của `presentation`.
+- Ghép với `feat/wiki-tier-list` không xung đột.
+- Chưa kiểm: OBS Studio, Supabase thật.
 
 ### Sau khi thêm xóa, đổi tướng và cấm lại (25/12/2026)
 
@@ -68,6 +76,9 @@ Chạy lại sau HUY-113 đến HUY-116: unit test 985/985 trong 96 file, `e2e-q
 - Đã chốt đội hình thì chỉ còn đổi tướng; muốn xóa hoặc cấm lại phải bấm `Sửa đội hình`, tránh mở lại lượt khi đang lên hình.
 - Đồng hồ mỗi lượt chỉ để hiển thị, hết giờ không tự chọn thay host.
 - Màn trình chiếu tự chuyển cảnh theo bước của trận, bấm tay vẫn được, phím A để tắt.
+- Web không biết lúc nào game bị pause: host bấm `Tạm nghỉ` (hoặc phím P). Đang nghỉ thì trận sang bước mới vẫn giữ màn nghỉ, bấm `Tiếp tục` mới vào cảnh mới; cảnh cũ chạy tiếp đúng chỗ đã dừng.
+- Bấm vào màn hình hoặc phím mũi tên lúc đang nghỉ không thoát nghỉ, chỉ nút hoặc phím chọn cảnh mới thoát.
+- Mức giới thiệu lane nhớ theo trình duyệt, áp dụng từ lần chiếu kế tiếp; riêng `Tắt` cắt luôn đoạn đang chạy.
 - Khách ở `/rooms/<id>` chỉ thấy lời mời đăng nhập, vì link này không có mã mời. Thông tin phòng chỉ hiện qua `/join/<mã>`.
 - Nút Google chỉ hiện khi Supabase Auth báo đã bật Google. Tắt đăng ký ở Super Admin cũng chặn tài khoản Google mới.
 - Chỉ tab mở link trong thư mới được form đặt mật khẩu mới. Tài khoản có hai lớp phải nhập mã trước khi đổi.
@@ -80,6 +91,8 @@ Chạy lại sau HUY-113 đến HUY-116: unit test 985/985 trong 96 file, `e2e-q
 
 ## Lỗi đã sửa đáng nhớ
 
+- **Ảnh kết quả ghi sai đội thắng khi bị xử thua** (do ghép `dev`): ảnh đọc số ván thắng thật thay vì tỉ số chính thức. Mọi chỗ hiện tỉ số loạt phải dùng `officialScore`.
+- **CSS trang giải đè lên thanh điều khiển**: `.cup button`, `.cup p` mạnh hơn một class đơn. Component dùng ở cả phòng thường và phòng giải phải có tiền tố lớp cha và được xem ảnh ở cả hai nơi.
 - **Chức năng có mà host không thấy** (Owner báo): bản đầu chỉ có `Hoàn tác` lượt cuối, đổi tướng phải tự đoán là bấm vào thẻ, đi hết lượt thì không đổi hay sửa ô cấm được. Trước khi báo xong một màn thao tác, rà từng thao tác theo ba câu: bấm sai thì sửa ở đâu, có nút nhìn thấy không, sau bước kế tiếp còn sửa được không.
 - **Thanh chế độ đẩy bảng chọn tướng khỏi màn hình điện thoại** (do HUY-122): cao 169px ở 390. Sửa ở 8744889 còn 66px. Thêm gì phía trên Quick Pick thì chạy `e2e-quick-pick` luồng F.
 - **Dấu chốt đội hình của ván trước lọt sang ván mới**: màn trình chiếu nhảy thẳng sang cảnh đội hình. Dấu chốt giờ gắn với mã ván.
