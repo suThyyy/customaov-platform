@@ -43,8 +43,39 @@ await shoot('c01-list');
 // Schedule after overview, RSVP keeps order: suthy becomes number 15 on tonight's event.
 await page.getByRole('link', { name: 'Arena After Hours' }).click();
 verify(await tab('Tổng quan').getAttribute('aria-selected'), 'true', 'Members see the overview first');
+// Overview: tonight's card. Sign up, change your mind, open a player, share.
+const patch = async (fn, arg) => { await page.evaluate(([src, a]) => { const k = 'customaov.community-flow.v1', d = JSON.parse(localStorage.getItem(k)); (0, eval)(`(${src})`)(d, a); localStorage.setItem(k, JSON.stringify(d)) }, [fn.toString(), arg]); await go('/communities/arena') };
+const hours = h => new Date(Date.now() + h * 3600e3).toISOString();
+const pristine = await page.evaluate(() => localStorage.getItem('customaov.community-flow.v1'));
+await patch((d, t) => { d.sessions.forEach(s => { if (Date.parse(s.played_at) > Date.parse(t.old)) s.played_at = t.old }); const e = d.events.find(x => x.id === 'ev-tonight'); e.starts_at = t.soon; e.going.splice(5) }, { old: hours(-30), soon: hours(5) });
+const card = page.getByRole('region', { name: 'Kèo tối nay · Giao hữu sau giờ làm' });
+await btn('Đăng ký chỗ số 6', card).click();
+await card.getByText('Bạn đã đăng ký, chỗ số 6.').waitFor(); checks++;
+await shoot('c01b-tonight');
+await btn('Thay đổi', card).click(); await btn('Hủy đăng ký', card).click();
+await card.getByText('Bạn chưa đăng ký.').waitFor(); checks++;
+verify(await card.evaluate(e => e.contains(document.activeElement)), true, 'Cancelling keeps focus on the card');
+await card.getByRole('button', { name: /^Hà Phương/ }).click();
+await page.getByRole('dialog', { name: 'Hà Phương' }).getByText(/Tháng này thắng|Chưa đấu ván nào/).waitFor(); checks++;
+await page.keyboard.press('Escape');
+await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: target.origin });
+await btn('Chia sẻ kèo', card).click(); await toast('Đã sao chép lời mời vào kèo.');
+verify((await page.evaluate(() => navigator.clipboard.readText())).includes('/communities/arena?event=ev-tonight'), true, 'Invite links to the event');
+
+// Overview: the morning after, then its games in the schedule.
+await patch((d, t) => { d.events.forEach(e => { if (Date.parse(e.starts_at) < Date.parse(t.next)) e.starts_at = t.next }); d.sessions.filter(s => s.community_id === 'arena')[0].played_at = t.played }, { next: hours(26), played: hours(-2) });
+const recap = page.getByRole('region', { name: 'Kèo custom tối thứ Sáu' });
+await recap.getByText('Kết quả do chủ phòng nhập, chưa xác minh từ game.').waitFor(); checks++;
+await shoot('c01c-recap');
+await btn('Chia sẻ kết quả', recap).click(); await toast('Đã sao chép kết quả.');
+verify((await page.evaluate(() => navigator.clipboard.readText())).includes('chưa xác minh từ game'), true, 'Shared result names its source');
+await btn('Xem các ván', recap).click();
+await btn('Thu gọn').waitFor(); checks++; // lands on Đã đấu with that night expanded
+await page.evaluate(v => localStorage.setItem('customaov.community-flow.v1', v), pristine);
+await go('/communities/arena');
+
 await tab('Lịch kèo').click();
-verify(await tab('Lịch kèo').getAttribute('aria-selected'), 'true', 'Schedule opens');
+await page.getByRole('tab', { name: 'Lịch kèo', exact: true, selected: true }).waitFor(); checks++; // the router switches tabs in a transition
 const tonight = page.locator('#event-ev-tonight');
 await btn('Đăng ký', tonight).click();
 await tonight.getByText('Đã đăng ký · số 15').waitFor(); checks++;
