@@ -29,12 +29,24 @@ import { matchLabel } from './types'
 import { heroesRoomV2 } from '../api/roomModes'
 import type { GameLane, Side } from '../api/supabase/series'
 import { LANES } from '../components/domain/room-modes/roomFlow'
-import { missingNames, QuickPick, type QuickPickPlayer, type QuickPickRow } from '../components/domain/quick-pick'
+import {
+  computeGlobalBan,
+  missingNames,
+  readGlobalBanSetting,
+  writeGlobalBanSetting,
+  type GlobalBanGameInput,
+  type QuickPickPlayer,
+  type QuickPickRow,
+} from '../components/domain/quick-pick'
+import { DraftDesk } from '../live-draft/DraftDesk'
+import { useLiveDraft } from '../live-draft/useLiveDraft'
+import type { DraftView } from '../live-draft/state'
 import { useLineupAutosave, type LineupSaveResult } from '../components/domain/quick-pick/useLineupAutosave'
 import { Modal } from '../components/ui/Modal'
 import { Crest, Loading, Member, Persona } from './Shared'
 import { useData, type Api } from './useData'
 import { Forfeit } from '../components/domain/Forfeit'
+import { blueTeamOf, gameNoInView, otherSide } from './sides'
 import { teamName, when, type Room, type Game, type Starter, type EventData } from './types'
 type Op = Parameters<Api['play']>[1]
 type Send = (a: Op) => Promise<unknown>
@@ -48,7 +60,7 @@ function roomStep(r: Room, preparing: boolean, entering: boolean): RoomStep {
   if (r.match.finalized_at) return 'result-saved'
   return r.completed_games.length && !preparing ? 'result-saved' : 'waiting'
 }
-function Preparation({ r, t, send, onEdit }: { r: Room; t: EventData; send: Send; onEdit: () => void }) {
+function Preparation({ r, t, blue, send, onEdit }: { r: Room; t: EventData; blue: Side; send: Send; onEdit: () => void }) {
   const [line, set] = useState(r.preparation.players)
   const edit = r.preparation.editable
   function change(p: Starter) {
@@ -59,7 +71,7 @@ function Preparation({ r, t, send, onEdit }: { r: Room; t: EventData; send: Send
   return (
     <>
       <div className="duel selection-board">
-        {sides.map((side) => {
+        {[blue, otherSide(blue)].map((side) => {
           const members = r.live_roster.filter((p) => p.side === side),
             starters = line.filter((p) => p.side === side)
           return (
@@ -144,12 +156,12 @@ function Lobby({ game }: { game: string }) {
     <small>{q.error || 'Chưa có mã phòng'}</small>
   )
 }
-function Snapshot({ g }: { g: Game }) {
+function Snapshot({ g, blue, name }: { g: Game; blue: Side; name: (side: Side) => string }) {
   return (
     <div className="duel snapshot-board">
-      {sides.map((side) => (
+      {[blue, otherSide(blue)].map((side) => (
         <div className="plate stack" key={side}>
-          <h3>{side === 'a' ? 'Bên xanh' : 'Bên đỏ'}</h3>
+          <h3>{side === blue ? 'Bên xanh' : 'Bên đỏ'} · {name(side)}</h3>
           {g.roster.players
             .filter((p) => p.team === side)
             .map((p) => {
@@ -186,7 +198,11 @@ function lanesOfPreviousGame(g: Game, completed: Game[]): Record<string, GameLan
     }),
   )
 }
-function LiveGame({ streamer, advanced, r, t, g, blocked, send, saveLineup, forfeit, focusLineup, onEntering }: {
+/** Phần của ván đang đấu mà màn trình chiếu cần ngay, không chờ lưu. */
+type OnStage = { draft: DraftView | null; locked: boolean }
+const OFF_STAGE: OnStage = { draft: null, locked: false }
+
+function LiveGame({ streamer, advanced, r, t, g, blocked, send, saveLineup, forfeit, focusLineup, onEntering, globalBanEnabled, onGlobalBanChange, onStage }: {
   streamer: boolean
   advanced: ReactNode
   r: Room
@@ -198,6 +214,9 @@ function LiveGame({ streamer, advanced, r, t, g, blocked, send, saveLineup, forf
   forfeit: ReactNode
   focusLineup: () => void
   onEntering: (open: boolean) => void
+  globalBanEnabled: boolean
+  onGlobalBanChange: (enabled: boolean) => void
+  onStage: (stage: OnStage) => void
 }) {
   const editable = r.can_manage && openingEnabled
   const lastHeroes = useRef<string[] | null>(null)
@@ -241,12 +260,60 @@ function LiveGame({ streamer, advanced, r, t, g, blocked, send, saveLineup, forf
     rows.current = value
   })
   const name = (s: Side) => teamName(t, s === 'a' ? r.match.team_a : r.match.team_b)
+  const globalBan = useMemo(() => {
+    const seriesId = r.match.series_id ?? r.room_id
+    const earlierGames: GlobalBanGameInput[] = [
+      ...r.completed_games.map((item) => ({
+        id: item.game.id,
+        seriesId,
+        gameNo: item.game.game_no,
+        cancelled: false,
+        assignments: item.game.assignments ?? [],
+        roster: item.roster.players.map((p) => ({ member_id: p.member_id, side: p.team })),
+      })),
+      ...r.cancelled_games.map((item) => ({
+        id: item.game.id,
+        seriesId,
+        gameNo: item.game.game_no,
+        cancelled: true,
+        assignments: item.game.assignments ?? [],
+        roster: item.roster.players.map((p) => ({ member_id: p.member_id, side: p.team })),
+      })),
+    ]
+    return computeGlobalBan({
+      bestOf: r.match.best_of,
+      seriesId,
+      currentGameNo: g.game.game_no,
+      currentGameId: g.game.id,
+      earlierGames,
+    })
+  }, [r.match.best_of, r.match.series_id, r.room_id, r.completed_games, r.cancelled_games, g.game.game_no, g.game.id])
 
   const [working, setWorking] = useState(false)
   const workingRef = useRef(false)
   const [ask, setAsk] = useState<{ result: Result; missing: number; saved: boolean } | null>(null)
   const [askError, setAskError] = useState('')
   const [notice, setNotice] = useState('')
+  const [lineupLocked, setLineupLocked] = useState(false)
+  const blueSide = blueTeamOf(r, g.game.game_no)
+  const previousLanes = lanesOfPreviousGame(g, r.completed_games)
+  const draftSession = useLiveDraft({
+    roomId: r.room_id,
+    gameId: g.game.id,
+    players,
+    rows: value,
+    onRows: onChange,
+    blueSide,
+    globalBan,
+    globalBanEnabled,
+    previousLanes,
+    enabled: editable,
+  })
+  const draftView = draftSession.view
+  useEffect(() => {
+    onStage({ draft: draftView, locked: lineupLocked })
+  }, [onStage, draftView, lineupLocked])
+  useEffect(() => () => onStage(OFF_STAGE), [onStage])
   const work = (on: boolean) => {
     workingRef.current = on
     setWorking(on)
@@ -312,17 +379,26 @@ function LiveGame({ streamer, advanced, r, t, g, blocked, send, saveLineup, forf
           </p>
         )}
         <fieldset disabled={blocked || working} className="min-w-0">
-          <QuickPick
+          <DraftDesk
+            session={draftSession}
             players={players}
             value={value}
             heroes={catalog.data ?? []}
-            previousLanes={lanesOfPreviousGame(g, r.completed_games)}
+            previousLanes={previousLanes}
             sideLabels={{ a: name('a'), b: name('b') }}
             readOnly={!editable}
             saveState={saveState}
             onRetry={retry}
             onChange={onChange}
             resetKey={g.game.id}
+            globalBan={globalBan}
+            globalBanEnabled={globalBanEnabled}
+            onGlobalBanChange={onGlobalBanChange}
+            uniqueAcrossTeams
+            blueSide={blueSide}
+            fixedSides={Boolean(r.game_sides)}
+            showFirstPick
+            onLockedChange={setLineupLocked}
           />
         </fieldset>
       </section>
@@ -352,7 +428,7 @@ function LiveGame({ streamer, advanced, r, t, g, blocked, send, saveLineup, forf
                   </option>
                 ))}
               </select>
-              <button className="gold">Xác nhận kết quả</button>
+              <button className={lineupLocked ? 'gold' : undefined}>Xác nhận kết quả</button>
             </form>
           </div>
           {notice && <p role="alert" className="result-notice">{notice}</p>}
@@ -430,6 +506,18 @@ export function TournamentRoom() {
   const [enteringGame, setEnteringGame] = useState<string | null>(null)
   const [streamer, streamerToggle] = useStreamer()
   const [preparedAfter, setPreparedAfter] = useState(-1)
+  const [globalBanEnabled, setGlobalBanEnabled] = useState(() => readGlobalBanSetting(roomId))
+  const [onStage, setOnStage] = useState(OFF_STAGE)
+  useEffect(() => {
+    setGlobalBanEnabled(readGlobalBanSetting(roomId))
+  }, [roomId])
+  const toggleGlobalBan = useCallback(
+    (next: boolean) => {
+      setGlobalBanEnabled(next)
+      writeGlobalBanSetting(roomId, next)
+    },
+    [roomId],
+  )
   useEffect(() => {
     actorId.current = actor
     held.current = q.data ? { actor, data: q.data } : null
@@ -462,7 +550,7 @@ export function TournamentRoom() {
     return next
   }
   const send: Send = (a) => {
-    if (a.type !== 'lobby' && a.type !== 'lineup') hostAction.current = Date.now()
+    if (a.type !== 'lobby' && a.type !== 'lineup' && a.type !== 'side') hostAction.current = Date.now()
     setRunning((n) => n + 1)
     return inTurn(() => {
       const at = latest.current ?? r
@@ -502,6 +590,9 @@ export function TournamentRoom() {
       return outcome
     })
   const name = (s: Side) => teamName(t, s === 'a' ? m.team_a : m.team_b)
+  const blue = blueTeamOf(r, gameNoInView(r)),
+    red = otherSide(blue)
+  const sidesOpen = m.team_a && m.team_b && !m.finalized_at && r.phase !== 'CLOSED'
   const forfeit = r.can_manage && !m.finalized_at && m.team_a && m.team_b && <Forfeit key={m.node_id} names={[teamName(t, m.team_a), teamName(t, m.team_b)]}
     bestOf={m.best_of} score={r.actual_score} live={!!r.active_game}
     onConfirm={(side, reason) => send({ type: 'forfeit', loser_team_id: side === 'a' ? m.team_a! : m.team_b!, reason, confirm: true })} />
@@ -577,15 +668,25 @@ export function TournamentRoom() {
       {streamerToggle}
       <RoomStage presentation={r.can_manage && r.can_read_games ?
         <Presentation key={r.room_id} room={r.room_id} feed={tournamentFeed(r,stageTeam('a'),stageTeam('b'),
-          m.node_id === t.graph?.final ? t.champion_team_id : null, preparedAfter === r.completed_games.length)}/> : null} title={t.name + ' · BO' + m.best_of}
+          m.node_id === t.graph?.final ? t.champion_team_id : null, preparedAfter === r.completed_games.length)}
+          draft={onStage.draft} locked={onStage.locked}/> : null} title={t.name + ' · BO' + m.best_of}
         phase={matchLabel({ ...m, room_phase: r.phase })} live={r.phase === 'IN_GAME' && !m.finalized_at}
         seriesLabel={`BO${m.best_of}` + (g ? ' · Ván ' + g.game.game_no : '')}
-        score={r.official_score.a + ' – ' + r.official_score.b} blue={stageTeam('a')} red={stageTeam('b')} />
+        score={r.official_score[blue] + ' – ' + r.official_score[red]} blue={stageTeam(blue)} red={stageTeam(red)} />
+      {sidesOpen && r.game_sides && (
+        <div className="line side-choice">
+          <span>Ván {gameNoInView(r)} · {name(blue)} chọn trước</span>
+          {r.can_manage && (
+            <button type="button" onClick={() => void send({ type: 'side', blue_side: red })}>Đổi bên</button>
+          )}
+        </div>
+      )}
       {!m.finalized_at && !['IN_GAME', 'CLOSED'].includes(r.phase) && (
         <Preparation
-          key={JSON.stringify([r.room_id, r.version, r.preparation, r.live_roster.map((p) => p.account_id)])}
+          key={JSON.stringify([r.room_id, r.completed_games.length, r.preparation, r.live_roster.map((p) => p.account_id)])}
           r={r}
           t={t}
+          blue={blue}
           send={send}
           onEdit={() => {
             if (preparedAfter === r.completed_games.length) return
@@ -658,6 +759,9 @@ export function TournamentRoom() {
           hostAction.current = Date.now()
           setEnteringGame(open ? g.game.id : null)
         }}
+        globalBanEnabled={globalBanEnabled}
+        onGlobalBanChange={toggleGlobalBan}
+        onStage={setOnStage}
       />
     )}
     <fieldset disabled={running>0||!openingEnabled} className="cup stack tournament-desk">
@@ -668,7 +772,7 @@ export function TournamentRoom() {
           <summary>
             Ván {game.game.game_no} · {game.game.winner ? name(game.game.winner) + ' thắng' : 'Đã hủy'}
           </summary>
-          <Snapshot g={game} />
+          <Snapshot g={game} blue={blueTeamOf(r, game.game.game_no)} name={name} />
         </details>
       ))}
     </fieldset>
@@ -684,6 +788,7 @@ export function TournamentRoom() {
         step={roomStep(r, preparedAfter === r.completed_games.length, enteringGame === g?.game.id)}
         refreshKey={r.room_id + ':' + r.version}
         hostActionRef={hostAction}
+        roomSwapSides={r.game_sides ? blue === 'b' : null}
       >
         {page}
       </BroadcastProvider>

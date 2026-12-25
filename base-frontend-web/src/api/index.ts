@@ -24,7 +24,7 @@ export { authAdapter, profileAdapter, roomsAdapter, chatAdapter, tournamentsAdap
 export { timeAgo } from './time'
 export type { ActivitiesParams, ActivityPage } from './adapter'
 export { WINS_NEEDED, organizerErrorMessage, seriesOf, vietnamIso } from './organizer'
-export { mockCommunityStats as communityStats, mockCurrentUser as currentUser, mockPlayers as players } from './mock'
+export { mockCurrentUser as currentUser, mockPlayers as players } from './mock'
 export * from './hooks'
 export * from './types'
 export type { RoomsPage, RoomsPageParams } from './adapter'

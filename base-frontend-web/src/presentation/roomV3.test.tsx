@@ -167,6 +167,16 @@ it('P02 and P06 respect skip, replay, hidden controls, game revision and keyboar
   expect(fireEvent.keyDown(window,{key:'1'})).toBe(true)
 })
 
+it('keeps one key listener across renders, so the key that wakes the bar is not lost',async()=>{
+  const room=await liveRoom(3)
+  const add=vi.spyOn(window,'addEventListener')
+  render(<Stage root={document.createElement('div')} feed={feed(await room.state())}/>)
+  const attached=()=>add.mock.calls.filter(([type])=>type==='keydown').length
+  const before=attached()
+  fireEvent.keyDown(window,{key:'h'})
+  expect(attached()).toBe(before)
+})
+
 it.each([0,1,14,50,100])('B01 counts %i entries and preserves original positions',total=>{
   const ids=Array.from({length:total},(_,i)=>'Tên rất dài '+String(i+1))
   const props={ids,name:(id:string)=>id,avatar:()=>undefined,rank:()=>'',add:null}
@@ -228,4 +238,18 @@ it('S01 omits the invite and lobby from Room, stage and copy failure',async()=>{
   }
   expect(screen.queryByText(/Quản lý nguồn OBS/)).toBeNull()
   expect(screen.getAllByRole('button',{name:'Trình chiếu'})).toHaveLength(1)
+})
+
+it('refreshes scene 2 lineup for the current unfinished game while keeping finished games pinned',async()=>{
+  const room=await liveRoom(3)
+  const gameId=(await room.game()).id
+  const before=feed(await room.state())
+  const take=capture(before,null,2)!
+  expect(take.frame.players.every(p=>p.hero===null)).toBe(true)
+  const assigned=feed(await room.act({kind:'assign',gameId,mode:'automatic'}))
+  const refreshed=capture(assigned,take,2)!
+  expect(refreshed.frame.players.every(p=>Boolean(p.hero))).toBe(true)
+  const confirmed=feed(await room.act({kind:'confirm',confirm:true,gameId,winner:'a',matchId:''}))
+  const pinned=capture(confirmed,refreshed,2)!
+  expect(pinned.frame).toBe(refreshed.frame)
 })

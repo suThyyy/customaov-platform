@@ -1,6 +1,6 @@
 import { DATA_SOURCE } from './source'
 import { getSupabaseClient } from './supabase/client'
-import { throwSupabase } from './supabase/errors'
+import { SupabaseAdapterError, throwSupabase } from './supabase/errors'
 import { readRoomModesCapabilities } from './supabase/roomModesFoundation'
 import { readHeroCatalog } from './supabase/series'
 import { changeRoomModesDemo, createEventRoomDemo, createRoomModesDemo, createSampleRoomDemo, emptyRoomModesDemo, invitePreviewDemo, lobbyCodeDemo, participateRoomModesDemo, ROOM_DEMO_HEROES, roomModesHistory, type RoomModesDemo } from '../mocks/roomModes'
@@ -190,9 +190,20 @@ export async function commandRoomV2(actor: RoomV2Actor, roomId: string, version:
 export async function lobbyCodeRoomV2(actor: RoomV2Actor, gameId: string): Promise<RoomV2LobbyCode> {
   return DATA_SOURCE === 'mock' ? lobbyCodeDemo(load(),actor,gameId) : rpc('read_game_lobby_code_v2',{p_game_id:gameId})
 }
-/** Room summary for an invite link, before joining. Accounts only; never the member list. */
+/** Room summary for an invite link, before joining. Never exposes member list or user ids. */
 export async function invitePreviewRoomV2(actor: RoomV2Actor, invite: string): Promise<RoomV2InvitePreview> {
-  return DATA_SOURCE === 'mock' ? invitePreviewDemo(load(),actor,invite) : rpc('read_room_invite_preview_v2',{p_invite_code:invite})
+  if (DATA_SOURCE === 'mock') return invitePreviewDemo(load(), actor, invite)
+  const { data, error } = await getSupabaseClient().rpc('read_room_invite_preview_v2', { p_invite_code: invite.trim() })
+  if (error) {
+    const platform = platformMessage(error)
+    if (platform) throw new SupabaseAdapterError(platform, error.code)
+    if (error.code === '42501') throw new SupabaseAdapterError('Đăng nhập để xem thông tin và vào phòng.', '42501')
+    if (error.code === 'P0002') throw new SupabaseAdapterError('Link mời không đúng hoặc đã hết hiệu lực.', 'P0002')
+    if (error.code === 'PGRST202') throw new SupabaseAdapterError('Máy chủ chưa hỗ trợ xem trước lời mời.', 'PGRST202')
+    throwSupabase(error)
+  }
+  if (!data) throw new SupabaseAdapterError('Link mời không đúng hoặc đã hết hiệu lực.', 'P0002')
+  return data as RoomV2InvitePreview
 }
 export async function historyRoomV2(roomId: string): Promise<RoomV2History[]> {
   return DATA_SOURCE === 'mock' ? roomModesHistory(load(),roomId) : rpc('read_room_history_v2',{p_room_id:roomId,p_limit:50})

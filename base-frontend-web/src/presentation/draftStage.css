@@ -1,0 +1,965 @@
+.ds-stage {
+  --ds-bg: #071324;
+  --ds-s1: #102540;
+  --ds-s2: #183454;
+  --ds-line: #284768;
+  --ds-edge: #385c82;
+  --ds-fg: #f4faff;
+  --ds-muted: #b6cee6;
+  --ds-gold: #f7c974;
+  --ds-gold-2: #ffda8c;
+  --ds-gold-3: #ffe9b7;
+  --ds-blue: #57c9ff;
+  --ds-blue-fg: #82dcff;
+  --ds-ice: #65dcff;
+  --ds-blue-deep: #0b2747;
+  --ds-red: #ff7286;
+  --ds-red-fg: #ff94a4;
+  --ds-fire: #ff655c;
+  --ds-red-deep: #3a1426;
+  --ds-urgent: #ff8070;
+  --ds-display: "Barlow Condensed", "Bahnschrift Condensed", "Arial Narrow", "Segoe UI", system-ui, sans-serif;
+  --ds-ui: "Inter", "Segoe UI", system-ui, sans-serif;
+  --ds-ease: cubic-bezier(.22, 1, .36, 1);
+
+  width: min(100vw, 177.777778vh);
+  aspect-ratio: 16 / 9;
+  container-type: inline-size;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 28%, #0e2340, var(--ds-bg) 72%);
+  color: var(--ds-fg);
+  font-family: var(--ds-ui);
+  font-size: 1.2cqw;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: left;
+  -webkit-font-smoothing: antialiased;
+}
+
+.ds-stage *,
+.ds-stage *::before,
+.ds-stage *::after {
+  box-sizing: border-box;
+}
+
+.ds-stage h1,
+.ds-stage h2,
+.ds-stage p,
+.ds-stage ol,
+.ds-stage ul,
+.ds-stage li {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ds-stage b,
+.ds-stage strong {
+  color: inherit;
+  overflow-wrap: normal;
+}
+
+/* ---------- Nền giữa ---------- */
+.ds-stage .ds-backdrop {
+  position: absolute;
+  inset: 0 18cqw 0 18cqw;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 13%, #000 87%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 13%, #000 87%, transparent 100%);
+}
+
+.ds-stage .ds-ambient {
+  position: absolute;
+  inset: 0;
+}
+
+.ds-stage .ds-ambient-half {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 58%;
+  overflow: hidden;
+}
+
+.ds-stage .ds-ambient-half--ice {
+  left: 0;
+  -webkit-mask-image: linear-gradient(90deg, #000 30%, transparent 96%);
+  mask-image: linear-gradient(90deg, #000 30%, transparent 96%);
+}
+
+.ds-stage .ds-ambient-half--fire {
+  right: 0;
+  -webkit-mask-image: linear-gradient(270deg, #000 30%, transparent 96%);
+  mask-image: linear-gradient(270deg, #000 30%, transparent 96%);
+}
+
+.ds-stage .ds-ambient-half img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: .56;
+}
+
+.ds-stage .ds-spot {
+  position: absolute;
+  inset: 0;
+  animation: ds-spot-in .44s var(--ds-ease) both;
+}
+
+.ds-stage .ds-spot[data-tone="blue"] {
+  --ds-slide-x: -2.2cqw;
+}
+
+.ds-stage .ds-spot[data-tone="red"] {
+  --ds-slide-x: 2.2cqw;
+}
+
+.ds-stage .ds-spot-img,
+.ds-stage .ds-art-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ds-stage .ds-spot--ban .ds-spot-img {
+  filter: grayscale(1) brightness(.52) contrast(1.12);
+}
+
+.ds-stage .ds-spot-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(68% 60% at 50% 44%, var(--ds-team-deep), var(--ds-bg) 82%);
+}
+
+.ds-stage .ds-spot-fallback span {
+  font: italic 700 4.4cqw/1.1 var(--ds-display);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: rgb(244 250 255 / .24);
+  padding-inline: 4cqw;
+  text-align: center;
+}
+
+.ds-stage .ds-spot-slash {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.ds-stage .ds-backdrop-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgb(7 19 36 / .92) 0%, rgb(7 19 36 / .62) 22%, rgb(7 19 36 / .12) 38%, rgb(7 19 36 / .18) 60%, rgb(7 19 36 / .88) 82%, var(--ds-bg) 97%),
+    radial-gradient(64% 48% at 50% 48%, transparent 35%, rgb(7 19 36 / .62) 100%);
+}
+
+.ds-stage .ds-backdrop-aura {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgb(101 220 255 / .16), transparent 28%, transparent 72%, rgb(255 101 92 / .16));
+}
+
+/* ---------- Bố cục 3 cột chính ---------- */
+.ds-stage .ds-layout {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 21.4cqw minmax(0, 1fr) 21.4cqw;
+  gap: 1cqw;
+  padding: .9cqw .9cqw 3.6cqw;
+}
+
+/* ---------- Cột hai đội ---------- */
+.ds-stage .ds-col {
+  display: flex;
+  flex-direction: column;
+  gap: .65cqw;
+  min-width: 0;
+  min-height: 0;
+}
+
+.ds-stage .ds-col[data-tone="blue"] {
+  --ds-team: var(--ds-blue);
+  --ds-team-fg: var(--ds-blue-fg);
+  --ds-team-glow: var(--ds-ice);
+  --ds-team-deep: var(--ds-blue-deep);
+}
+
+.ds-stage .ds-col[data-tone="red"] {
+  --ds-team: var(--ds-red);
+  --ds-team-fg: var(--ds-red-fg);
+  --ds-team-glow: var(--ds-fire);
+  --ds-team-deep: var(--ds-red-deep);
+}
+
+/* ---------- Hàng ô cấm trên mỗi cột ---------- */
+.ds-stage .ds-bans {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(var(--ds-ban-count, 4), minmax(0, 4.6cqw));
+  gap: .45cqw;
+  height: 4.5cqw;
+}
+
+.ds-stage .ds-col[data-tone="red"] .ds-bans {
+  justify-content: end;
+}
+
+.ds-stage .ds-ban {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgb(16 37 64 / .94), rgb(7 19 36 / .96));
+  border: .12cqw solid rgb(56 92 130 / .75);
+  clip-path: polygon(.45cqw 0, 100% 0, 100% calc(100% - .45cqw), calc(100% - .45cqw) 100%, 0 100%, 0 .45cqw);
+  display: grid;
+  place-items: center;
+}
+
+.ds-stage .ds-ban[data-ban-state="hero"] img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(1) brightness(.68) contrast(1.1);
+  display: block;
+}
+
+.ds-stage .ds-ban-fallback {
+  width: 100%;
+  height: 100%;
+  padding: .25cqw;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(155deg, var(--ds-team-deep), var(--ds-bg));
+  color: var(--ds-fg);
+  font: 700 1.12cqw/1.05 var(--ds-display);
+  text-transform: uppercase;
+  text-align: center;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+.ds-stage .ds-ban-slash {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.ds-stage .ds-ban[data-ban-state="skip"] {
+  background: linear-gradient(160deg, rgb(16 37 64 / .72), rgb(7 19 36 / .92));
+  border-color: rgb(175 200 225 / .32);
+}
+
+.ds-stage .ds-ban[data-ban-state="empty"] {
+  background: rgb(7 19 36 / .82);
+  border-color: rgb(56 92 130 / .5);
+}
+
+.ds-stage .ds-ban[data-active="true"] {
+  border-color: var(--ds-team-glow);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ds-team) 28%, #071324), #09172c);
+  box-shadow: inset 0 0 1cqw color-mix(in srgb, var(--ds-team-glow) 55%, transparent);
+  animation: ds-breathe 2.1s ease-in-out infinite;
+}
+
+/* ---------- 5 ô chọn dọc ---------- */
+.ds-stage .ds-picks {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+  gap: .62cqw;
+}
+
+.ds-stage .ds-slot {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  padding: .12cqw;
+  background: var(--ds-edge);
+  clip-path: polygon(.7cqw 0, 100% 0, 100% calc(100% - .7cqw), calc(100% - .7cqw) 100%, 0 100%, 0 .7cqw);
+  transition: background-color .25s var(--ds-ease);
+}
+
+.ds-stage .ds-col[data-tone="red"] .ds-slot {
+  clip-path: polygon(0 0, calc(100% - .7cqw) 0, 100% .7cqw, 100% 100%, .7cqw 100%, 0 calc(100% - .7cqw));
+}
+
+.ds-stage .ds-slot[data-picked="true"] {
+  background: color-mix(in srgb, var(--ds-team) 68%, var(--ds-edge));
+}
+
+.ds-stage .ds-slot[data-active="true"] {
+  background: var(--ds-team-glow);
+  box-shadow: 0 0 1.4cqw color-mix(in srgb, var(--ds-team-glow) 55%, transparent);
+  animation: ds-breathe 2.1s ease-in-out infinite;
+}
+
+.ds-stage .ds-slot-in {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: linear-gradient(100deg, rgb(16 37 64 / .92), rgb(7 19 36 / .96));
+  clip-path: inherit;
+  display: flex;
+  align-items: flex-end;
+}
+
+.ds-stage .ds-col[data-tone="red"] .ds-slot-in {
+  background: linear-gradient(260deg, rgb(44 18 35 / .9), rgb(7 19 36 / .96));
+}
+
+.ds-stage .ds-slot[data-active="true"] .ds-slot-in {
+  background: linear-gradient(100deg, color-mix(in srgb, var(--ds-team-deep) 88%, var(--ds-team)), rgb(7 19 36 / .96));
+}
+
+.ds-stage .ds-slot-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: .34cqw;
+  z-index: 3;
+  background: var(--ds-team);
+  opacity: .55;
+}
+
+.ds-stage .ds-col[data-tone="red"] .ds-slot-bar {
+  left: auto;
+  right: 0;
+}
+
+.ds-stage .ds-slot[data-picked="true"] .ds-slot-bar,
+.ds-stage .ds-slot[data-active="true"] .ds-slot-bar {
+  opacity: 1;
+  background: var(--ds-team-glow);
+}
+
+.ds-stage .ds-slot-art {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.ds-stage .ds-slot-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgb(7 19 36 / .7) 0%, rgb(7 19 36 / .28) 48%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, rgb(7 19 36 / .22) 48%, rgb(7 19 36 / .9) 100%);
+}
+
+.ds-stage .ds-col[data-tone="red"] .ds-slot-art::after {
+  background:
+    linear-gradient(270deg, rgb(7 19 36 / .7) 0%, rgb(7 19 36 / .28) 48%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, rgb(7 19 36 / .22) 48%, rgb(7 19 36 / .9) 100%);
+}
+
+.ds-stage .ds-slot-fallback {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, var(--ds-team-deep) 0%, #09162b 74%);
+}
+
+.ds-stage .ds-slot-meta {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: .55cqw;
+  padding: .65cqw .85cqw .65cqw 1.05cqw;
+}
+
+.ds-stage .ds-col[data-tone="red"] .ds-slot-meta {
+  flex-direction: row-reverse;
+  text-align: right;
+  padding: .65cqw 1.05cqw .65cqw .85cqw;
+}
+
+.ds-stage .ds-slot-text {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: .15cqw;
+}
+
+.ds-stage .ds-slot-hero {
+  display: block;
+  padding-inline: .12em;
+  font: italic 700 1.65cqw/1.3 var(--ds-display);
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  color: var(--ds-fg);
+  text-shadow: 0 .12cqw .5cqw rgb(4 10 20 / .95);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ds-stage .ds-slot-player {
+  display: block;
+  font: 700 1.18cqw/1.25 var(--ds-ui);
+  color: #dcebf9;
+  text-shadow: 0 .1cqw .4cqw rgb(4 10 20 / .95);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ds-stage .ds-slot[data-picked="false"] .ds-slot-in {
+  align-items: center;
+}
+
+.ds-stage .ds-slot[data-picked="false"] .ds-slot-meta {
+  align-items: center;
+}
+
+.ds-stage .ds-slot[data-picked="false"] .ds-slot-player {
+  font-size: 1.3cqw;
+  color: var(--ds-fg);
+}
+
+.ds-stage .ds-slot-status {
+  display: block;
+  font: 700 1.12cqw/1.2 var(--ds-ui);
+  color: var(--ds-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ds-stage .ds-slot[data-active="true"] .ds-slot-status {
+  color: var(--ds-team-fg);
+}
+
+.ds-stage .ds-lane {
+  flex: none;
+  width: 2.35cqw;
+  height: 2.35cqw;
+  display: grid;
+  place-items: center;
+  background: rgb(7 19 36 / .82);
+  border: .1cqw solid color-mix(in srgb, var(--ds-team) 70%, transparent);
+  color: var(--ds-team-fg);
+  clip-path: polygon(.35cqw 0, 100% 0, 100% calc(100% - .35cqw), calc(100% - .35cqw) 100%, 0 100%, 0 .35cqw);
+}
+
+.ds-stage .ds-lane svg {
+  width: 1.45cqw;
+  height: 1.45cqw;
+  display: block;
+}
+
+.ds-stage .ds-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(120deg, transparent 10%, rgb(255 255 255 / .55) 48%, color-mix(in srgb, var(--ds-team-glow) 60%, transparent) 66%, transparent 92%);
+  animation: ds-flash .48s var(--ds-ease) both;
+}
+
+/* ---------- Vùng giữa ---------- */
+.ds-stage .ds-center {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 .4cqw;
+}
+
+.ds-stage .ds-top {
+  width: 100%;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .48cqw;
+}
+
+/* Bảng đội & tỉ số trên giữa */
+.ds-stage .ds-board {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: .65cqw;
+}
+
+.ds-stage .ds-team {
+  min-width: 0;
+  min-height: 5.4cqw;
+  padding: .55cqw .9cqw;
+  display: flex;
+  align-items: center;
+  gap: .7cqw;
+  background: linear-gradient(90deg, rgb(11 39 71 / .94), rgb(16 37 64 / .86));
+  border-bottom: .2cqw solid var(--ds-ice);
+  clip-path: polygon(.65cqw 0, 100% 0, 100% 100%, 0 100%, 0 .65cqw);
+}
+
+.ds-stage .ds-team--red {
+  flex-direction: row-reverse;
+  text-align: right;
+  background: linear-gradient(270deg, rgb(58 20 38 / .94), rgb(34 15 29 / .86));
+  border-bottom-color: var(--ds-fire);
+  clip-path: polygon(0 0, calc(100% - .65cqw) 0, 100% .65cqw, 100% 100%, 0 100%);
+}
+
+.ds-stage .ds-team--blue .arena-mark {
+  color: var(--ds-blue);
+}
+
+.ds-stage .ds-team--red .arena-mark {
+  color: var(--ds-red);
+}
+
+.ds-stage .arena-mark {
+  width: 3.1cqw;
+  height: 3.1cqw;
+  object-fit: contain;
+  flex: none;
+  filter: drop-shadow(0 0 .65cqw rgb(0 0 0 / .65));
+}
+
+.ds-stage .ds-team-name {
+  flex: 1;
+  min-width: 0;
+  padding-inline: .12em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  overflow-wrap: break-word;
+  font: italic 700 1.65cqw/1.3 var(--ds-display);
+  text-transform: uppercase;
+  color: var(--ds-fg);
+}
+
+.ds-stage .ds-team-name--long {
+  font-size: 1.3cqw;
+}
+
+.ds-stage .ds-score-box {
+  min-width: 11.4cqw;
+  padding: .1cqw;
+  background: var(--ds-gold);
+  clip-path: polygon(.7cqw 0, 100% 0, 100% calc(100% - .7cqw), calc(100% - .7cqw) 100%, 0 100%, 0 .7cqw);
+}
+
+.ds-stage .ds-score-in {
+  height: 100%;
+  padding: .4cqw 1cqw .35cqw;
+  background: linear-gradient(180deg, #10243e, var(--ds-bg));
+  clip-path: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .15cqw;
+}
+
+.ds-stage .ds-score-val {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45cqw;
+  font: 700 2.75cqw/1 var(--ds-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-fg);
+  white-space: nowrap;
+}
+
+.ds-stage .ds-score-sep {
+  color: var(--ds-gold-2);
+  font-style: normal;
+}
+
+.ds-stage .ds-score-vs {
+  font: italic 700 2.6cqw/1 var(--ds-display);
+  color: var(--ds-gold-3);
+}
+
+.ds-stage .ds-format {
+  font: 700 1.14cqw/1.2 var(--ds-ui);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--ds-gold-3);
+  white-space: nowrap;
+}
+
+/* Lượt & đồng hồ */
+.ds-stage .ds-turn-bar {
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .28cqw;
+  padding: .42cqw 2.4cqw .46cqw;
+  background: linear-gradient(90deg, transparent 0%, rgb(7 19 36 / .86) 14%, rgb(7 19 36 / .86) 86%, transparent 100%);
+  border-top: .12cqw solid rgb(247 201 116 / .52);
+}
+
+.ds-stage .ds-turn-bar[data-tone="blue"] {
+  border-top-color: var(--ds-ice);
+}
+
+.ds-stage .ds-turn-bar[data-tone="red"] {
+  border-top-color: var(--ds-fire);
+}
+
+.ds-stage .ds-turn-label {
+  max-width: 48cqw;
+  padding-inline: .12em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+  font: italic 700 2.05cqw/1.3 var(--ds-display);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--ds-gold-2);
+  text-shadow: 0 .15cqw .8cqw rgb(4 10 20 / .95);
+}
+
+.ds-stage .ds-turn-label--long {
+  font-size: 1.62cqw;
+}
+
+.ds-stage .ds-turn-bar[data-tone="blue"] .ds-turn-label {
+  color: var(--ds-blue-fg);
+}
+
+.ds-stage .ds-turn-bar[data-tone="red"] .ds-turn-label {
+  color: var(--ds-red-fg);
+}
+
+.ds-stage .ds-clock {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 5.4cqw;
+  padding: .12cqw 1cqw;
+  font: 700 3.15cqw/1 var(--ds-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-fg);
+  background: rgb(7 19 36 / .88);
+  border-bottom: .2cqw solid var(--ds-gold);
+  clip-path: polygon(.55cqw 0, 100% 0, 100% calc(100% - .55cqw), calc(100% - .55cqw) 100%, 0 100%, 0 .55cqw);
+  text-shadow: 0 .12cqw .7cqw rgb(4 10 20 / .95);
+}
+
+.ds-stage .ds-clock[data-urgent="true"] {
+  color: var(--ds-urgent);
+  border-bottom-color: var(--ds-urgent);
+  background: rgb(52 16 24 / .9);
+}
+
+/* ---------- Phần dưới giữa: tên tướng nổi bật + tướng đã dùng ---------- */
+.ds-stage .ds-bottom {
+  width: 100%;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .8cqw;
+}
+
+.ds-stage .ds-last-caption {
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .25cqw;
+  text-align: center;
+  animation: ds-caption-in .4s var(--ds-ease) both;
+}
+
+.ds-stage .ds-ban-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: .18cqw 1.1cqw;
+  background: rgb(58 20 38 / .94);
+  border: .12cqw solid var(--ds-red);
+  color: #ffd5dc;
+  font: 700 1.25cqw/1.2 var(--ds-ui);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  clip-path: polygon(.4cqw 0, 100% 0, 100% calc(100% - .4cqw), calc(100% - .4cqw) 100%, 0 100%, 0 .4cqw);
+}
+
+.ds-stage .ds-last-name {
+  max-width: 48cqw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .9cqw;
+}
+
+.ds-stage .ds-last-name i {
+  flex: none;
+  width: 3.4cqw;
+  height: .14cqw;
+  background: var(--ds-gold);
+}
+
+.ds-stage .ds-last-caption[data-tone="blue"] .ds-last-name i {
+  background: var(--ds-ice);
+}
+
+.ds-stage .ds-last-caption[data-tone="red"] .ds-last-name i {
+  background: var(--ds-fire);
+}
+
+.ds-stage .ds-last-name strong {
+  padding-inline: .12em;
+  font: italic 700 3.2cqw/1.3 var(--ds-display);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--ds-fg);
+  text-shadow: 0 .2cqw 1.2cqw rgb(4 10 20 / .98);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ds-stage .ds-bottom--has-used .ds-last-name strong {
+  font-size: 2.55cqw;
+}
+
+.ds-stage .ds-idle-mark {
+  display: flex;
+  align-items: center;
+  gap: .9cqw;
+  padding: .35cqw 1.4cqw;
+}
+
+.ds-stage .ds-idle-mark i {
+  width: 4.5cqw;
+  height: .12cqw;
+  background: linear-gradient(90deg, transparent, var(--ds-gold));
+}
+
+.ds-stage .ds-idle-mark i:last-child {
+  background: linear-gradient(270deg, transparent, var(--ds-gold));
+}
+
+.ds-stage .ds-idle-mark span {
+  font: 700 1.2cqw/1.2 var(--ds-ui);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--ds-gold-3);
+}
+
+/* ---------- Bảng TƯỚNG ĐÃ DÙNG ---------- */
+.ds-stage .ds-used {
+  width: 100%;
+  padding: .55cqw .85cqw .65cqw;
+  background: linear-gradient(180deg, rgb(10 24 44 / .94), rgb(7 19 36 / .96));
+  border: .1cqw solid rgb(56 92 130 / .85);
+  border-top: .16cqw solid var(--ds-gold);
+  clip-path: polygon(.6cqw 0, 100% 0, 100% calc(100% - .6cqw), calc(100% - .6cqw) 100%, 0 100%, 0 .6cqw);
+}
+
+.ds-stage .ds-used-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .7cqw;
+  margin-bottom: .45cqw;
+}
+
+.ds-stage .ds-used-head i {
+  width: 3cqw;
+  height: .1cqw;
+  background: rgb(247 201 116 / .65);
+}
+
+.ds-stage .ds-used-title {
+  font: 700 1.14cqw/1.2 var(--ds-ui);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ds-gold-2);
+}
+
+.ds-stage .ds-used-rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .36cqw;
+}
+
+.ds-stage .ds-used--split .ds-used-rows {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: .85cqw;
+  row-gap: .32cqw;
+}
+
+.ds-stage .ds-used-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.8cqw minmax(0, 1fr);
+  align-items: center;
+  gap: .35cqw;
+  padding: .18cqw .35cqw;
+  background: rgb(16 37 64 / .48);
+  border-radius: .2cqw;
+}
+
+.ds-stage .ds-used--split .ds-used-row {
+  grid-template-columns: minmax(0, 1fr) 4.1cqw minmax(0, 1fr);
+  gap: .24cqw;
+  padding: .16cqw .24cqw;
+}
+
+.ds-stage .ds-used-side {
+  display: flex;
+  align-items: center;
+  gap: .28cqw;
+}
+
+.ds-stage .ds-used-side--blue {
+  justify-content: flex-end;
+}
+
+.ds-stage .ds-used-side--red {
+  justify-content: flex-start;
+}
+
+.ds-stage .ds-used--split .ds-used-side {
+  gap: .16cqw;
+}
+
+.ds-stage .ds-used-game {
+  text-align: center;
+  font: 700 1.12cqw/1.15 var(--ds-display);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--ds-gold-3);
+  white-space: nowrap;
+}
+
+.ds-stage .ds-used-thumb {
+  width: 2.35cqw;
+  height: 2.35cqw;
+  flex: none;
+  overflow: hidden;
+  background: var(--ds-bg);
+  border: .09cqw solid rgb(87 201 255 / .42);
+  display: grid;
+  place-items: center;
+}
+
+.ds-stage .ds-used-side--red .ds-used-thumb {
+  border-color: rgb(255 114 134 / .42);
+}
+
+.ds-stage .ds-used--split .ds-used-thumb {
+  width: 1.88cqw;
+  height: 1.88cqw;
+}
+
+.ds-stage .ds-used-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(1) brightness(.78) contrast(1.08);
+  display: block;
+}
+
+.ds-stage .ds-used-thumb-text {
+  font: 700 1.12cqw/1 var(--ds-display);
+  color: var(--ds-muted);
+  text-transform: uppercase;
+}
+
+/* ---------- Chuyển động ---------- */
+@keyframes ds-breathe {
+  0%, 100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.22);
+  }
+}
+
+@keyframes ds-spot-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--ds-slide-x, 0)) scale(1.03);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ds-caption-in {
+  from {
+    opacity: 0;
+    transform: translateY(.9cqw);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ds-flash {
+  0% {
+    opacity: .95;
+    transform: translateX(-35%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(35%);
+  }
+}
+
+.ds-stage[data-reduced="true"],
+.ds-stage[data-reduced="true"] *,
+.ds-stage[data-reduced="true"] *::before,
+.ds-stage[data-reduced="true"] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+.ds-stage[data-reduced="true"] .ds-flash {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-stage,
+  .ds-stage *,
+  .ds-stage *::before,
+  .ds-stage *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

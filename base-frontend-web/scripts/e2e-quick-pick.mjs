@@ -11,8 +11,9 @@ const WEB_DIR = resolve(SCRIPT_DIR, '..')
 const VITE_BIN = resolve(WEB_DIR, '../node_modules/vite/bin/vite.js')
 const SHOTS_DIR = resolve(WEB_DIR, '.shots-obs/e2e-quick-pick')
 
-const PORT_V2 = 5185
-const PORT_OFF = 5186
+const PORT_V2 = Number(process.env.E2E_PORT_V2 || 5185)
+const PORT_OFF = Number(process.env.E2E_PORT_OFF || 5186)
+const CHANNEL = process.env.E2E_CHANNEL || 'msedge'
 const URL_V2 = `http://127.0.0.1:${PORT_V2}`
 const URL_OFF = `http://127.0.0.1:${PORT_OFF}`
 
@@ -101,6 +102,7 @@ async function runFlow(browser, id, origin, detail, body) {
   let step = 'setup'
   await context.addInitScript(() => {
     localStorage.setItem('customaov.mockLoggedIn', '1')
+    sessionStorage.setItem('customaov.streamer', 'off')
     if (!sessionStorage.getItem('customaov.mockRole')) sessionStorage.setItem('customaov.mockRole', 'admin')
   })
   // Tailwind watches scripts/ too, so any file saved in this worktree would reload the pages mid-flow.
@@ -185,6 +187,9 @@ async function createRoom(flow, page, name, { bo = null, guests = 9 } = {}) {
   await btn(page, 'Tạo phòng').click()
   await page.getByText('Danh sách ván này (1/10)').waitFor()
   const aside = page.getByRole('complementary', { name: 'Thông tin phòng và hàng chờ' })
+  if (!(await page.getByPlaceholder('Nhập tên người chơi').isVisible())) {
+    await aside.getByText('+ Thêm', { exact: true }).click()
+  }
   for (let i = 1; i <= guests; i += 1) {
     await page.getByPlaceholder('Nhập tên người chơi').fill(`Người ${i}`)
     await btn(aside, 'Thêm').click()
@@ -319,8 +324,16 @@ async function assertLocked(page) {
 
 // ---------- Overlay ----------
 
+async function ensureAdvanced(page) {
+  const summary = page.getByText('Nâng cao · Quản lý nguồn OBS', { exact: true })
+  if ((await summary.count()) === 0) return
+  const open = await summary.evaluate((el) => Boolean(el.closest('details')?.open))
+  if (!open) await summary.click()
+}
+
 async function connectOverlay(flow, page) {
   flow.step('connect OBS output')
+  await ensureAdvanced(page)
   const toggle = page.getByRole('button', { name: /Trình chiếu OBS/i }).first()
   const panel = page.getByRole('region', { name: 'Điều khiển trình chiếu OBS' })
   await toggle.or(panel).first().waitFor()
@@ -383,10 +396,10 @@ const published = (page) =>
   })
 
 async function hideToGame(page, overlay) {
-  await btn(pickerFooter(page), 'Hiện game').click()
+  await ensureAdvanced(page)
+  await btn(page, 'Hiện game').click()
   await waitScene(overlay, 'BLANK')
 }
-const pickerFooter = (page) => page.getByRole('region', { name: 'Đang đấu', exact: true })
 
 // Scenes swap through one empty repaint (10-16 ms measured); anything a viewer could notice is a failure.
 const MAX_SWAP_GAP_MS = 100
@@ -473,6 +486,7 @@ async function flowA(flow) {
   assert.deepEqual(await published(page), beforeReload, 'Reloading the host page must air nothing')
 
   flow.step('Phát đội hình airs the declared lineup')
+  await ensureAdvanced(page)
   await btn(page, 'Phát đội hình').click()
   await waitScene(overlay, 'LINEUP')
   sameRows(await readLineup(overlay), clicked, 'LINEUP must show the ten declared names, heroes and lanes on their sides')
@@ -625,6 +639,7 @@ async function flowD(flow) {
     await waitSaved(page, 10)
 
     flow.step(`game ${no}: lineup`)
+    await ensureAdvanced(page)
     await btn(page, 'Phát đội hình').click()
     await waitScene(overlay, 'LINEUP')
     sameRows(await readLineup(overlay), cards, `LINEUP of game ${no}`)
@@ -758,6 +773,84 @@ async function flowG(flow) {
   sameRows(history.rows, clicked, 'History must keep the declared heroes and lanes')
 }
 
+async function flowH(flow) {
+  const page = await flow.newPage('host')
+  await createRoom(flow, page, 'Phòng cấm chọn quốc tế', { bo: 3 })
+  await splitTeams(page)
+  await startGame(page)
+
+  flow.step('game 1: switch visible, off by default, declare distinct teams')
+  const sw = page.getByRole('switch', { name: 'Cấm chọn quốc tế' })
+  await sw.waitFor()
+  assert.equal(await sw.isChecked(), false, 'Global ban switch must be off by default')
+  const heroesA = ['Heino', 'Krixi', 'Yorn', 'Violet', 'Valhein']
+  const heroesB = ['Alice', 'Thane', 'Mina', 'Zuka', 'Nakroth']
+  const g1Order = [...heroesA, ...heroesB]
+  for (let i = 0; i < g1Order.length; i += 1) {
+    await clickHero(page, g1Order[i])
+    await page.getByText(`${i + 1}/10 đã xếp`, { exact: true }).waitFor()
+  }
+  await waitSaved(page, 10)
+  await submitResult(page, await openResult(page), BLUE)
+  await btn(page, 'Ván tiếp theo').click()
+  await btn(page, 'Bắt đầu trận').waitFor()
+  await startGame(page)
+
+  flow.step('game 2: pre-pick conflict then enable global ban')
+  const firstPlayer = await activeName(page)
+  await clickHero(page, 'Heino')
+  await page.getByText('1/10 đã xếp', { exact: true }).waitFor()
+  await sw.click()
+  assert.equal(await sw.isChecked(), true, 'Global ban switch must turn on')
+  assert.equal(await page.getByText('1/10 đã xếp', { exact: true }).count(), 1, 'Conflicting pre-pick must not be deleted')
+  const firstCard = page.getByRole('button', { name: new RegExp(`^${firstPlayer}, ${BLUE}, `) })
+  await firstCard.getByText('Đã dùng ván 1', { exact: true }).waitFor()
+
+  flow.step('game 2: same-team heroes disabled, opponent heroes enabled, Enter skips disabled')
+  const grid = page.getByRole('group', { name: 'Danh sách tướng' })
+  const krixiBtn = grid.getByRole('button', { name: 'Krixi, Đã dùng ván 1', exact: true })
+  assert.equal(await krixiBtn.isDisabled(), true, 'Team A game 1 hero must be disabled')
+  assert.equal(await btn(grid, 'Alice').isDisabled(), false, 'Opponent game 1 hero must stay available')
+  const search = page.getByRole('searchbox', { name: 'Tìm tướng' })
+  await search.fill('Krixi')
+  await search.press('Enter')
+  await page.getByText('1/10 đã xếp', { exact: true }).waitFor()
+  await search.fill('')
+  await page.getByRole('list', { name: `Tướng đã dùng của ${BLUE}` }).getByText('Heino').waitFor()
+  await page.getByRole('list', { name: `Tướng đã dùng của ${RED}` }).getByText('Alice').waitFor()
+
+  flow.step('game 2: screenshots and zero overflow at 1280 and 390')
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 })
+    const over = await page.evaluate(
+      () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(document.documentElement.scrollWidth - innerWidth)))),
+    )
+    assert.ok(over <= 0, `Global ban room overflows by ${over}px at ${width}`)
+    await page.evaluate(async () => {
+      await document.fonts.ready
+      await Promise.all([...document.images].map((img) => img.decode().catch(() => undefined)))
+    })
+    await flow.shot(page, `global-ban-${width}`, { fullPage: true })
+  }
+  await page.setViewportSize({ width: 1440, height: 900 })
+
+  flow.step('game 2: random heroes excludes used heroes per side and switch persists on reload')
+  await btn(page, 'Tướng ngẫu nhiên').click()
+  await btn(page.getByRole('dialog'), 'Chọn ngẫu nhiên').click()
+  await page.getByText('10/10 đã xếp', { exact: true }).waitFor()
+  await waitSaved(page, 10)
+  const cards = await readCards(page)
+  const g2A = cards.filter((c) => c.side === BLUE).map((c) => c.hero)
+  const g2B = cards.filter((c) => c.side === RED).map((c) => c.hero)
+  for (const h of heroesA) assert.ok(!g2A.includes(h), `Team A random hero must exclude ${h}`)
+  for (const h of heroesB) assert.ok(!g2B.includes(h), `Team B random hero must exclude ${h}`)
+
+  await page.reload({ waitUntil: 'networkidle' })
+  await page.getByText('10/10 đã xếp', { exact: true }).waitFor()
+  assert.equal(await page.getByRole('switch', { name: 'Cấm chọn quốc tế' }).isChecked(), true, 'Global ban switch must persist after reload')
+  await submitResult(page, await openResult(page), BLUE)
+}
+
 const FLOWS = [
   ['A', URL_V2, 'Đủ luồng: Phòng chờ, khung thi đấu, khai 10 người, tải lại, đội hình 30 giây, sửa, kết quả, lịch sử, giữ đội, đổi người', flowA],
   ['BC', URL_V2, 'Không khai lưu như cũ; khai thiếu có hai lối ra, Khai tiếp và Bỏ khai báo đúng', flowBC],
@@ -765,6 +858,7 @@ const FLOWS = [
   ['E', URL_V2, 'Người xem chỉ đọc; tải lại mọi trang không phát gì', flowE],
   ['F', URL_V2, '390/768/1280/1440 không tràn ngang; bắt đầu trận ở 390 thấy bộ chọn', flowF],
   ['G', URL_OFF, 'Tắt cờ OBS v2: khai báo, kết quả và lịch sử vẫn đúng, không có nút phát', flowG],
+  ['H', URL_V2, 'BO3 cấm chọn quốc tế: khóa tướng đội mình, giữ đối thủ, cảnh báo chọn trước, ngẫu nhiên loại trừ, 390/1280', flowH],
 ]
 
 const only = process.argv.slice(2)
@@ -775,10 +869,22 @@ let browser
 
 try {
   assert.ok(selected.length > 0, `Unknown flow: ${only.join(', ')}`)
-  servers.push(startVite(PORT_V2, true), startVite(PORT_OFF, false))
-  await Promise.all([waitForServer(servers[0], `${URL_V2}/overlay`), waitForServer(servers[1], `${URL_OFF}/rooms`)])
-  browser = await chromium.launch({ channel: 'msedge', headless: true })
-  await Promise.all([warmUp(browser, URL_V2), warmUp(browser, URL_OFF)])
+  const needV2 = selected.some(([, url]) => url === URL_V2)
+  const needOff = selected.some(([, url]) => url === URL_OFF)
+  const ready = []
+  if (needV2) {
+    const s = startVite(PORT_V2, true)
+    servers.push(s)
+    ready.push(waitForServer(s, `${URL_V2}/overlay`))
+  }
+  if (needOff) {
+    const s = startVite(PORT_OFF, false)
+    servers.push(s)
+    ready.push(waitForServer(s, `${URL_OFF}/rooms`))
+  }
+  await Promise.all(ready)
+  browser = await chromium.launch({ channel: CHANNEL, headless: true })
+  await Promise.all([...(needV2 ? [warmUp(browser, URL_V2)] : []), ...(needOff ? [warmUp(browser, URL_OFF)] : [])])
   const queue = [...selected]
   const results = []
   const worker = async () => {

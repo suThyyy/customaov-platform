@@ -1,16 +1,19 @@
 import { useLayoutEffect, useState } from 'react'
 import { LineupScene } from '../broadcast/v2/scenes/LineupScene'
 import sceneStyles from '../broadcast/v2/scenes/scenes.css?inline'
-import { pairs, type Frame } from './model'
+import type { IntroMode } from './control'
+import { INTRO_TIMING, pairs, type Frame } from './model'
 
 interface Props {
   frame: Frame
   elapsed: number
   finished: boolean
+  mode: IntroMode
   win: Window
 }
 
-export function LineupVideo({ frame, elapsed, finished, win }: Props) {
+export function LineupVideo({ frame, elapsed, finished, mode, win }: Props) {
+  const { seconds, lead } = INTRO_TIMING[mode === 'fast' ? 'fast' : 'full']
   const measure = () => Math.min(win.innerWidth / 1920, win.innerHeight / 1080)
   const [scale, setScale] = useState(measure)
   useLayoutEffect(() => {
@@ -35,10 +38,10 @@ export function LineupVideo({ frame, elapsed, finished, win }: Props) {
             key: String(index), name: player.name, side: player.side === 'a' ? 'blue' : 'red',
             hero: player.hero ?? '', lane: player.lane ?? undefined, avatar: player.avatar,
           })),
-          durationSeconds: 30, showCountdown: false, introSkipped: finished,
+          durationSeconds: seconds, showCountdown: false, introSkipped: finished,
         }}
         duelLanes={pairs(frame.players).map(pair => pair.lane.key)}
-        elapsedMs={finished ? 0 : elapsed + 1000}
+        elapsedMs={finished ? 0 : elapsed + lead}
         remainingMs={null}
         reducedMotion={false}
       />

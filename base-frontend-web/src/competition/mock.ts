@@ -19,6 +19,7 @@ import { forfeitScore } from '../platform/forfeit'
 import { formats, isOver, threshold } from './types'
 import { visibleHeroes } from '../platform/store'
 import { generate, graphSize, resolve, tied } from './mockGraph'
+import { gameNoInView } from './sides'
 import type { GameAssignment, Side } from '../api/supabase/series'
 import { ROOM_DEMO_HEROES } from '../mocks/roomModes'
 import { rosterErrors } from './eligibility'
@@ -786,6 +787,7 @@ export function mock(actor: CommunityActor | null) {
     },
     async readRoom(id: string) {
       const { r } = room(store(), id, me)
+      r.game_sides ??= []
       if (!r.can_read_games) {
         r.active_game = null
         r.completed_games = []
@@ -832,6 +834,9 @@ export function mock(actor: CommunityActor | null) {
         )
         r.preparation.players = a.players
         // Migration 18 saves lineup and version only. PREPARING is transient inside START.
+      } else if (a.type === 'side') {
+        const game_no = gameNoInView(r)
+        r.game_sides = [...(r.game_sides ?? []).filter((x) => x.game_no !== game_no), { game_no, blue_side: a.blue_side }]
       } else if (a.type === 'assign' || a.type === 'lobby') {
         check(r.active_game)
         if (a.type === 'assign') {

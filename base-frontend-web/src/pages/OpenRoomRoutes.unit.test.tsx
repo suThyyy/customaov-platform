@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { RoomMutationError } from '../api/supabase/roomMutations'
 
-const { createOpenRoomMock, createRoomWithConfigMock, joinOpenRoomMock, notifyMock, mockRoomsAdapter } = vi.hoisted(() => ({
+const { createOpenRoomMock, createRoomWithConfigMock, joinOpenRoomMock, notifyMock, mockRoomsAdapter, authState, invitePreviewSpy } = vi.hoisted(() => ({
   createOpenRoomMock: vi.fn(),
   createRoomWithConfigMock: vi.fn(),
   joinOpenRoomMock: vi.fn(),
@@ -12,7 +12,40 @@ const { createOpenRoomMock, createRoomWithConfigMock, joinOpenRoomMock, notifyMo
     roomView: 'open-room' as string | undefined,
     persistsWrites: false,
   },
+  authState: {
+    canOrganize: true,
+    loggedIn: true,
+    loading: false,
+    role: undefined as 'guest' | 'user' | 'admin' | 'super_admin' | undefined,
+    user: {
+      id: '00000000-0000-0000-0000-000000000001',
+      username: 'suthy',
+      displayName: 'Suthy Profile',
+      avatarUrl: null,
+      level: 10,
+      crowned: false,
+      uid: '102394',
+    } as {
+      id: string
+      username: string
+      displayName: string
+      avatarUrl: null
+      level: number
+      crowned: boolean
+      uid: string
+    } | null,
+  },
+  invitePreviewSpy: vi.fn(),
 }))
+
+vi.mock('../api/roomModes', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../api/roomModes')>()
+  invitePreviewSpy.mockImplementation(actual.invitePreviewRoomV2)
+  return {
+    ...actual,
+    invitePreviewRoomV2: invitePreviewSpy,
+  }
+})
 
 vi.mock('../api', async () => {
   const actual = await vi.importActual<typeof import('../api')>('../api')
@@ -28,18 +61,7 @@ vi.mock('../api', async () => {
 
 vi.mock('../context/AppContext', () => ({
   useAuth: () => ({
-    canOrganize: true,
-    loggedIn: true,
-    loading: false,
-    user: {
-      id: '00000000-0000-0000-0000-000000000001',
-      username: 'suthy',
-      displayName: 'Suthy Profile',
-      avatarUrl: null,
-      level: 10,
-      crowned: false,
-      uid: '102394',
-    },
+    ...authState,
     login: vi.fn(),
     logout: vi.fn(),
   }),
@@ -69,9 +91,24 @@ describe('Open Room routes (unit)', () => {
     cleanup()
   })
 
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks()
+    const actual = await vi.importActual<typeof import('../api/roomModes')>('../api/roomModes')
+    invitePreviewSpy.mockImplementation(actual.invitePreviewRoomV2)
     mockRoomsAdapter.roomView = 'open-room'
+    authState.canOrganize = true
+    authState.loggedIn = true
+    authState.loading = false
+    authState.role = undefined
+    authState.user = {
+      id: '00000000-0000-0000-0000-000000000001',
+      username: 'suthy',
+      displayName: 'Suthy Profile',
+      avatarUrl: null,
+      level: 10,
+      crowned: false,
+      uid: '102394',
+    }
   })
 
   it('/join/:inviteCode mặc định tên hồ sơ, gọi joinOpenRoom và điều hướng tới phòng', async () => {
@@ -248,5 +285,168 @@ describe('Open Room routes (unit)', () => {
     expect(screen.getByRole('heading', { name: 'Bước 1 — Thông tin phòng' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Tạo phòng mở' })).toBeNull()
     expect(createOpenRoomMock).not.toHaveBeenCalled()
+  })
+
+  it('khách xem trước lời mời phòng mở có trạng thái tải, thông tin phòng và nút đăng nhập quay lại đúng link', async () => {
+    authState.canOrganize = false
+    authState.loggedIn = false
+    authState.role = 'guest'
+    authState.user = null
+    let finishPreview!: (value: unknown) => void
+    invitePreviewSpy.mockReturnValue(new Promise((resolve) => { finishPreview = resolve }))
+
+    render(
+      <MemoryRouter initialEntries={['/join/BO3-INVITE?ref=1']}>
+        <Routes>
+          <Route path="/join/:inviteCode" element={<JoinRoom />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByRole('status').getAttribute('aria-busy')).toBe('true')
+    expect(invitePreviewSpy).toHaveBeenCalledWith({ id: '', role: 'guest' }, 'BO3-INVITE')
+
+    finishPreview({
+      room_id: 'room-1',
+      room_name: 'Kèo tối thứ Sáu',
+      room_mode: 'COMPETITIVE',
+      best_of: 3,
+      play_style: 'tryhard',
+      visibility: 'private',
+      status: 'open',
+      phase: 'OPEN',
+      host_name: 'Suthy',
+      active_members: 8,
+      my_status: null,
+    })
+
+    expect(await screen.findByRole('heading', { name: 'Kèo tối thứ Sáu' })).toBeTruthy()
+    expect(screen.getByText('Suthy')).toBeTruthy()
+    expect(screen.getByText('BO3')).toBeTruthy()
+    expect(screen.getByText('Nghiêm túc')).toBeTruthy()
+    expect(screen.getByText('8 người')).toBeTruthy()
+    expect(screen.getByText('Đang chờ người')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Đăng nhập để vào phòng' }).getAttribute('href')).toBe(
+      `/?login=login&next=${encodeURIComponent('/join/BO3-INVITE?ref=1')}`,
+    )
+    expect(screen.queryByLabelText('Tên hiển thị')).toBeNull()
+  })
+
+  it('khách mở lời mời phòng đã đóng chỉ thấy thông báo đã đóng, không có nút mời đăng nhập vào phòng', async () => {
+    authState.canOrganize = false
+    authState.loggedIn = false
+    authState.role = 'guest'
+    authState.user = null
+    invitePreviewSpy.mockResolvedValue({
+      room_id: 'room-closed',
+      room_name: 'Kèo đã xong',
+      room_mode: 'NORMAL',
+      best_of: null,
+      play_style: 'fun',
+      visibility: 'private',
+      status: 'closed',
+      phase: 'CLOSED',
+      host_name: 'Minh',
+      active_members: 10,
+      my_status: null,
+    })
+
+    render(
+      <MemoryRouter initialEntries={['/join/CLOSED-CODE']}>
+        <Routes>
+          <Route path="/join/:inviteCode" element={<JoinRoom />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Kèo đã xong' })).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toContain('Phòng đã đóng')
+    expect(screen.queryByRole('link', { name: 'Đăng nhập để vào phòng' })).toBeNull()
+  })
+
+  it('khách gặp lỗi 42501 trước migration thấy lời mời trung tính và nút đăng nhập, không lộ lỗi kỹ thuật', async () => {
+    authState.canOrganize = false
+    authState.loggedIn = false
+    authState.role = 'guest'
+    authState.user = null
+    invitePreviewSpy.mockRejectedValue(Object.assign(new Error('permission denied 42501'), { code: '42501' }))
+
+    render(
+      <MemoryRouter initialEntries={['/join/PRE-MIGRATION']}>
+        <Routes>
+          <Route path="/join/:inviteCode" element={<JoinRoom />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    const loginLink = await screen.findByRole('link', { name: 'Đăng nhập để vào phòng' })
+    expect(loginLink.getAttribute('href')).toBe(`/?login=login&next=${encodeURIComponent('/join/PRE-MIGRATION')}`)
+    expect(screen.queryByText(/42501|permission denied/i)).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('khách nhập sai mã mời (P0002) thấy thông báo link mời không đúng hoặc đã hết hiệu lực', async () => {
+    authState.canOrganize = false
+    authState.loggedIn = false
+    authState.role = 'guest'
+    authState.user = null
+    invitePreviewSpy.mockRejectedValue(Object.assign(new Error('Link mời không đúng hoặc đã hết hiệu lực.'), { code: 'P0002' }))
+
+    render(
+      <MemoryRouter initialEntries={['/join/WRONG']}>
+        <Routes>
+          <Route path="/join/:inviteCode" element={<JoinRoom />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect((await screen.findByRole('alert')).textContent).toBe('Link mời không đúng hoặc đã hết hiệu lực.')
+    expect(screen.queryByRole('link', { name: 'Đăng nhập để vào phòng' })).toBeNull()
+  })
+
+  it('tài khoản đã đăng nhập vẫn vào được phòng v1 mà bản xem trước không tìm thấy', async () => {
+    invitePreviewSpy.mockRejectedValue(Object.assign(new Error('Link mời không đúng hoặc đã hết hiệu lực.'), { code: 'P0002' }))
+    joinOpenRoomMock.mockResolvedValue({ ok: true, data: { room_id: 'v1-room' } })
+
+    render(
+      <MemoryRouter initialEntries={['/join/V1-CODE']}>
+        <Routes>
+          <Route path="/join/:inviteCode" element={<JoinRoom />} />
+          <Route path="/rooms/:roomId" element={<p>v1-room</p>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    await waitFor(() => expect(invitePreviewSpy).toHaveBeenCalled())
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    fireEvent.click(screen.getByRole('button', { name: 'Vào phòng' }))
+    await waitFor(() => expect(joinOpenRoomMock).toHaveBeenCalledWith('V1-CODE', 'Suthy Profile'))
+    expect(await screen.findByText('v1-room')).toBeTruthy()
+  })
+
+  it('thành viên của phòng đã đóng vẫn có nút vào phòng để xem lại', async () => {
+    invitePreviewSpy.mockResolvedValue({
+      room_id: 'room-closed',
+      room_name: 'Kèo đã xong',
+      room_mode: 'NORMAL',
+      best_of: null,
+      play_style: 'fun',
+      visibility: 'private',
+      status: 'closed',
+      phase: 'CLOSED',
+      host_name: 'Minh',
+      active_members: 10,
+      my_status: 'active',
+    })
+
+    render(
+      <MemoryRouter initialEntries={['/join/CLOSED-CODE']}>
+        <Routes>
+          <Route path="/join/:inviteCode" element={<JoinRoom />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect((await screen.findByRole('link', { name: 'Vào phòng' })).getAttribute('href')).toBe('/rooms/room-closed')
   })
 })

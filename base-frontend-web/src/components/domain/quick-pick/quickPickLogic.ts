@@ -43,10 +43,13 @@ const LANE_TO_ROLES: Readonly<Record<GameLane, readonly HeroRole[]>> = {
   support: ['Trợ thủ', 'Đỡ đòn'],
 }
 
-/** Sorts players in board order: team 'a' (blue) by slot, then team 'b' (red) by slot. */
-export function sortQuickPickPlayers(players: readonly QuickPickPlayer[]): QuickPickPlayer[] {
+/** Sorts players in board order: the team on the blue side by slot, then the other team by slot. */
+export function sortQuickPickPlayers(
+  players: readonly QuickPickPlayer[],
+  blueSide: 'a' | 'b' = 'a',
+): QuickPickPlayer[] {
   return [...players].sort((a, b) => {
-    if (a.side !== b.side) return a.side === 'a' ? -1 : 1
+    if (a.side !== b.side) return a.side === blueSide ? -1 : 1
     return a.slot - b.slot
   })
 }
@@ -280,8 +283,9 @@ export function nextIncompletePlayer(
 export function initialActivePlayerId(
   slots: readonly DraftSlot[],
   players: readonly QuickPickPlayer[],
+  blueSide: 'a' | 'b' = 'a',
 ): string | null {
-  const ordered = sortQuickPickPlayers(players)
+  const ordered = sortQuickPickPlayers(players, blueSide)
   if (ordered.length === 0) return null
   const firstIncomplete = nextEmptySlot(
     ordered.map(p => slots.find(s => s.memberId === p.id) ?? { memberId: p.id, lane: null, hero: null }),
@@ -308,11 +312,13 @@ export function applyPickHero(params: {
   players: readonly QuickPickPlayer[]
   previousLanes?: Readonly<Record<string, GameLane>>
   roleMap?: ReadonlyMap<string, HeroRole>
+  blockedHeroes?: ReadonlySet<string>
   autoAdvance: boolean
 }): PickHeroOutcome {
-  const { state, memberId, hero, players, previousLanes, roleMap, autoAdvance } = params
+  const { state, memberId, hero, players, previousLanes, roleMap, blockedHeroes, autoAdvance } = params
+  const heroKey = normalizeHeroKey(hero)
   const usedByTeammate = teammateUsedHeroMap(state.draft.slots, players, memberId)
-  if (usedByTeammate.has(normalizeHeroKey(hero))) {
+  if (usedByTeammate.has(heroKey) || blockedHeroes?.has(heroKey)) {
     return { state, changed: false, assignedLane: null, nextActiveId: memberId }
   }
 
@@ -369,6 +375,32 @@ export function applyPickLane(params: {
     members: toControlMembers(players),
   })
   return { state: nextState, changed: nextState !== state }
+}
+
+/** Đổi tướng giữa hai đồng đội: có người đang đúng đường quen của mình thì giữ đường, không thì đường đi theo tướng. */
+export function keepsOwnLanes(
+  idA: string, laneA: GameLane | null | undefined,
+  idB: string, laneB: GameLane | null | undefined,
+  previousLanes?: Readonly<Record<string, GameLane>>,
+): boolean {
+  if (!laneA || !laneB) return false
+  return previousLanes?.[idA] === laneA || previousLanes?.[idB] === laneB
+}
+
+export function applySwapHeroes(params: {
+  state: LineupDraftState
+  memberIdA: string
+  memberIdB: string
+  players: readonly QuickPickPlayer[]
+  previousLanes?: Readonly<Record<string, GameLane>>
+}): { state: LineupDraftState; changed: boolean; carryLanes: boolean } {
+  const { state, memberIdA, memberIdB, players, previousLanes } = params
+  const sideOf = (id: string) => players.find(p => p.id === id)?.side
+  const laneOf = (id: string) => state.draft.slots.find(slot => slot.memberId === id)?.lane
+  const carryLanes = !keepsOwnLanes(memberIdA, laneOf(memberIdA), memberIdB, laneOf(memberIdB), previousLanes)
+  if (!sideOf(memberIdA) || sideOf(memberIdA) !== sideOf(memberIdB)) return { state, changed: false, carryLanes }
+  const nextState = lineupDraftReducer(state, { type: 'SWAP_HEROES', memberIdA, memberIdB, carryLanes })
+  return { state: nextState, changed: nextState !== state, carryLanes }
 }
 
 export function applyClearSlot(

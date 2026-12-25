@@ -184,8 +184,15 @@ describe('Room Modes v2 Mock contract',()=>{
     f.prepare();g=f.start()
     expect(lobbyCodeDemo(f.store(),owner,g.id)).toEqual({game_id:g.id,code:null,previous_code:'482913'})
     f=fixture()
-    expect(invitePreviewDemo(f.store(),{id:'x',role:'user'},f.state().room.invite_code)).toMatchObject({room_name:'Phòng kiểm thử',active_members:12,my_status:null})
-    expect(()=>invitePreviewDemo(f.store(),{id:'x',role:'guest'},f.state().room.invite_code)).toThrow()
+    const code=f.state().room.invite_code
+    expect(invitePreviewDemo(f.store(),{id:'x',role:'user'},code)).toMatchObject({room_name:'Phòng kiểm thử',active_members:12,my_status:null})
+    const guestPreview=invitePreviewDemo(f.store(),{id:owner.id,role:'guest'},code)
+    expect(guestPreview).toMatchObject({room_name:'Phòng kiểm thử',host_name:'Chủ phòng',room_mode:'NORMAL',best_of:null,play_style:'fun',status:'open',active_members:12,my_status:null})
+    expect(JSON.stringify(guestPreview)).not.toContain(owner.id)
+    expect(JSON.stringify(guestPreview)).not.toContain('P0')
+    expect(JSON.stringify(guestPreview)).not.toContain('482913')
+    expect(()=>invitePreviewDemo(f.store(),{id:'',role:'guest'},'wrong-code')).toThrow('Link mời không đúng hoặc đã hết hiệu lực.')
+    try{invitePreviewDemo(f.store(),{id:'',role:'guest'},'wrong-code')}catch(err){expect((err as {code?:string}).code).toBe('P0002')}
   })
   it('creation retry is idempotent and rejects changed configuration',()=>{
     const s=createRoomModesDemo(emptyRoomModesDemo(),owner,config,'id')

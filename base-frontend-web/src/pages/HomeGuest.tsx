@@ -1,5 +1,5 @@
-import { Fragment, useCallback, useRef, type ReactNode } from 'react'
-import { Link, Navigate, useSearchParams } from 'react-router-dom'
+import { Fragment, useCallback, useRef, useSyncExternalStore, type ReactNode } from 'react'
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom'
 import {
   ArrowRight,
   Box,
@@ -16,7 +16,8 @@ import { PageHeader } from '../components/layout/PageHeader'
 import { cn } from '../lib/cn'
 import { useAuth } from '../context/AppContext'
 import { useAppConfig } from '../platform/store'
-import { communityStats, roomsAdapter, tournamentsAdapter, useRooms, type RoomMember } from '../api'
+import { authAdapter, roomsAdapter, tournamentsAdapter, useRooms, type RoomMember } from '../api'
+import { idleRecovery, safeNextPath } from '../api/supabase/auth'
 import { SkipLink } from '../components/layout/AppShell'
 import { BottomNav } from '../components/layout/BottomNav'
 import { Container } from '../components/layout/Container'
@@ -34,6 +35,11 @@ import { LoginModal, type LoginIntent } from '../components/LoginModal'
 import { SampleDataBadge } from '../components/ui/SampleDataBadge'
 
 const INTENTS: LoginIntent[] = ['login', 'register', 'start']
+const COMMUNITY_HIGHLIGHTS = [
+  'Xem lịch kèo của nhóm và đăng ký tham gia trước.',
+  'Theo dõi bảng xếp hạng của từng nhóm.',
+  'Đăng ký đội dự giải và xem sơ đồ thi đấu.',
+]
 
 const STEPS = [
   {
@@ -113,19 +119,30 @@ export default function HomeGuest() {
   const mainRef = useRef<HTMLElement>(null)
   useRouteScroll(mainRef)
 
-  // Hộp đăng nhập điều khiển bằng query `?login=<intent>&next=<path>` để TopNav/BottomNav/Footer ở mọi trang mở được
+  const location = useLocation()
   const [params, setParams] = useSearchParams()
   const rawIntent = params.get('login')
-  // `?login=1` là dạng rút gọn của `?login=login`
+  const recoverySource = (authAdapter.authFlow === 'supabase' && authAdapter.emailAuth?.recovery) || idleRecovery
+  const recovery = useSyncExternalStore(recoverySource.subscribe, recoverySource.get)
+  const wantsReset = rawIntent === 'reset' || (rawIntent === null && recovery.status !== 'none')
   const intent: LoginIntent | null =
-    rawIntent === '1' ? 'login' : INTENTS.includes(rawIntent as LoginIntent) ? (rawIntent as LoginIntent) : null
-  const destination = params.get('next') ?? '/dashboard'
-  const next = destination.startsWith('/tournaments/') && location.hash.startsWith('#invite=')
-    ? destination + location.hash : destination
+    rawIntent === '1'
+      ? 'login'
+      : wantsReset
+        ? (authAdapter.authFlow === 'supabase' ? 'reset' : null)
+        : INTENTS.includes(rawIntent as LoginIntent)
+          ? (rawIntent as LoginIntent)
+          : null
+  const rawDestination = params.get('next')
+  const next = safeNextPath(
+    rawDestination?.startsWith('/tournaments/') && location.hash.startsWith('#invite=')
+      ? rawDestination + location.hash
+      : rawDestination,
+  )
   const closeModal = useCallback(() => setParams({}, { replace: true }), [setParams])
 
-  // Đã đăng nhập (kể cả ngay sau khi bấm "Vào bằng tài khoản mẫu") → về trang `next`
-  if (loggedIn) return <Navigate to={next} replace />
+  const stayForReset = intent === 'reset' && recovery.status !== 'none'
+  if (loggedIn && !stayForReset) return <Navigate to={next} replace />
 
   return (
     <div data-tq="landing" className="pb-bottom-nav relative isolate flex min-h-dvh flex-col overflow-x-clip bg-bg">
@@ -269,37 +286,36 @@ function RoomSections() {
   )
 }
 
-/** Cộng đồng: con số + giải nổi bật */
 function CommunitySection() {
   return (
           <Section id="community" eyebrow="Cộng đồng" title="Cộng đồng Custom Liên Quân" action={<SampleDataBadge show={tournamentsAdapter.showsSampleBadge} />}>
-
-            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
-              <div className="flex min-w-0 flex-col gap-6">
-                <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                  {communityStats.map((s) => (
-                    <Card key={s.label} className="flex flex-col gap-2 p-6">
-                      <dt className="text-sm text-fg-muted">{s.label}</dt>
-                      <dd className="text-stat text-gold-gradient">{s.value}</dd>
-                    </Card>
-                  ))}
-                </dl>
-                <Card className="flex flex-col gap-3 p-6">
+            <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
+              <Card className="flex min-w-0 flex-col justify-between gap-6 p-6">
+                <div className="flex min-w-0 flex-col gap-4">
                   <p className="flex items-center gap-2 text-lg font-semibold">
                     <UsersRound size={20} aria-hidden className="text-gold" />
-                    Tham gia cùng mọi người
+                    Tham gia cộng đồng &amp; giải đấu
                   </p>
-                  <p className="max-w-[60ch] text-sm text-fg-muted">
-                    Theo dõi các giải đấu do cộng đồng tổ chức, tìm đồng đội mới và chia sẻ khoảnh khắc từ những kèo
-                    custom.
+                  <p className="max-w-[60ch] text-sm leading-relaxed text-fg-muted">
+                    Tìm nhóm chơi hợp lịch, đăng ký kèo trước và theo dõi các giải đấu do cộng đồng tổ chức.
                   </p>
-                  <div>
-                    <SeeAllLink to="/tournaments">Xem các giải đấu</SeeAllLink>
-                  </div>
-                </Card>
+                  <ul className="flex flex-col gap-3 text-sm text-fg/90">
+                    {COMMUNITY_HIGHLIGHTS.map((item) => (
+                      <li key={item} className="flex items-start gap-2">
+                        <Check size={16} aria-hidden className="mt-1 shrink-0 text-gold" />
+                        <span className="min-w-0">{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="flex flex-wrap items-center gap-4 border-t border-line pt-4">
+                  <ButtonLink to="/communities" variant="outline">Khám phá cộng đồng</ButtonLink>
+                  <SeeAllLink to="/tournaments">Xem các giải đấu</SeeAllLink>
+                </div>
+              </Card>
+              <div className="min-w-0">
+                <Tournaments featured />
               </div>
-              {/* Nút "Đăng ký ngay" dùng viền vàng: nút vàng đặc của trang là "Bắt đầu ngay" ở hero */}
-              <Tournaments featured />
             </div>
           </Section>
   )

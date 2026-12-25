@@ -49,6 +49,8 @@ export interface BroadcastControlProviderProps {
    * Cảnh chỉ tự đổi trên thiết bị vừa thao tác; không truyền thì không tự đổi theo bước.
    */
   hostActionRef?: RefObject<number>
+  /** Bên đã chọn trong phòng giải; bỏ trống thì chủ phòng tự gạt trong bảng OBS. */
+  roomSwapSides?: boolean | null
   enabled?: boolean
   children: ReactNode
 }
@@ -170,6 +172,7 @@ export function BroadcastControlProvider({
   step,
   refreshKey = '',
   hostActionRef,
+  roomSwapSides = null,
   enabled = BROADCAST_V2_ENABLED,
   children,
 }: BroadcastControlProviderProps) {
@@ -195,7 +198,12 @@ export function BroadcastControlProvider({
   const tournamentPageRoomIdRef = useRef(tournamentPageRoomId)
   tournamentPageRoomIdRef.current = tournamentPageRoomId
 
-  const [swapSides, setSwapSidesState] = useState<boolean>(() => readSwapSides(target).swapSides)
+  const [ownSwapSides, setSwapSidesState] = useState<boolean>(() => readSwapSides(target).swapSides)
+  // Kênh giải dùng chung nhiều trận: chỉ áp bên của phòng đang mở cho chính trận đó.
+  const swapSidesLocked = roomSwapSides != null && control.selectedRoomId === initialRoomId
+  const swapSides = swapSidesLocked ? roomSwapSides : ownSwapSides
+  const swapSidesLockedRef = useRef(swapSidesLocked)
+  swapSidesLockedRef.current = swapSidesLocked
   const [resultProfile, setResultProfileState] = useState<ResultProfile>(() => readResultProfile(target))
   const storageKey = getAutoSceneStorageKey(target)
   const [autoScene, setAutoSceneState] = useState<boolean>(() => readAutoSceneSetting(storageKey))
@@ -228,6 +236,7 @@ export function BroadcastControlProvider({
   resultProfileRef.current = resultProfile
 
   const setSwapSides = useCallback((next: boolean) => {
+    if (swapSidesLockedRef.current) return
     swapSidesRef.current = next
     setSwapSidesState(next)
     writeSwapSides(targetRef.current, { ...readSwapSides(targetRef.current), swapSides: next })
@@ -241,7 +250,7 @@ export function BroadcastControlProvider({
   // Mỗi cảnh chỉ đối chiếu một lần, để chủ phòng vẫn đổi bên được cho lần phát sau.
   const adoptOnAirSides = useCallback((state: ControlState | null) => {
     const presentationId = state?.published?.presentation?.presentationId
-    if (!state || !presentationId) return
+    if (!state || !presentationId || swapSidesLockedRef.current) return
     if (readSwapSides(targetRef.current).seenPresentationId === presentationId) return
     const onAir = onAirSwapSides(state)
     if (onAir === null) return
@@ -585,6 +594,7 @@ export function BroadcastControlProvider({
       control: hostControl,
       swapSides,
       setSwapSides,
+      swapSidesLocked,
       resultProfile,
       setResultProfile,
       autoScene,
@@ -603,6 +613,7 @@ export function BroadcastControlProvider({
       hostControl,
       swapSides,
       setSwapSides,
+      swapSidesLocked,
       resultProfile,
       setResultProfile,
       autoScene,

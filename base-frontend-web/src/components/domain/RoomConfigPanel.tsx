@@ -5,8 +5,8 @@ import { Badge } from '../ui/primitives'
 import { RadioGroup, type RadioOption } from '../ui/RadioGroup'
 
 const PLAY_STYLE_OPTIONS: ReadonlyArray<RadioOption<RoomPlayStyle>> = [
-  { value: 'fun', label: 'Fun' },
-  { value: 'tryhard', label: 'Tryhard' },
+  { value: 'fun', label: 'Vui vẻ' },
+  { value: 'tryhard', label: 'Nghiêm túc' },
 ]
 
 const SPLIT_TOOL_OPTIONS: ReadonlyArray<RadioOption<RoomSplitTool>> = [

@@ -36,11 +36,20 @@ for (const path of ['/dashboard', '/profile', '/rooms/AOV-1024', '/rooms/new']) 
 }
 
 // 2) Chưa có session → bị chuyển về landing + hộp đăng nhập, next = route gốc
-for (const path of ['/dashboard', '/profile', '/rooms/AOV-1024']) {
+for (const path of ['/dashboard', '/profile']) {
   const { ctx, page } = await open(path, false)
   const s = await headerState(page)
   const expected = `/?login=login&next=${encodeURIComponent(path)}`
   check(s.path === expected && s.dialog && !s.avatar, `khách mở ${path} → ${expected} + hộp đăng nhập (${JSON.stringify(s)})`)
+  await ctx.close()
+}
+// Riêng link phòng: khách ở lại trang, có nút đăng nhập kèm next
+{
+  const path = '/rooms/AOV-1024'
+  const { ctx, page } = await open(path, false)
+  const s = await headerState(page)
+  const href = await page.getByRole('main').getByRole('link', { name: 'Đăng nhập để vào phòng' }).getAttribute('href')
+  check(s.path === path && !s.dialog && !s.avatar && href === `/?login=login&next=${encodeURIComponent(path)}`, `khách mở ${path} → ở lại trang, nút đăng nhập ${href} (${JSON.stringify(s)})`)
   await ctx.close()
 }
 

@@ -34,8 +34,8 @@ describe('RoomConfigPanel', () => {
     expect(screen.getByText('Thông tin phòng')).toBeTruthy()
     expect(screen.getByText('Thông tin đã được cố định sau khi tạo phòng.')).toBeTruthy()
 
-    const fun = screen.getByRole('radio', { name: 'Fun' })
-    const tryhard = screen.getByRole('radio', { name: 'Tryhard' })
+    const fun = screen.getByRole('radio', { name: 'Vui vẻ' })
+    const tryhard = screen.getByRole('radio', { name: 'Nghiêm túc' })
     const random = screen.getByRole('radio', { name: 'Random' })
     const tier = screen.getByRole('radio', { name: 'Tier' })
     const rank = screen.getByRole('radio', { name: 'Rank' })
@@ -65,7 +65,7 @@ describe('RoomConfigPanel', () => {
       />,
     )
 
-    for (const label of ['Fun', 'Tryhard', 'Random', 'Tier', 'Rank']) {
+    for (const label of ['Vui vẻ', 'Nghiêm túc', 'Random', 'Tier', 'Rank']) {
       expect(screen.getByRole('radio', { name: label }).hasAttribute('disabled')).toBe(true)
     }
   })
@@ -82,7 +82,7 @@ describe('RoomConfigPanel', () => {
 
     expect(screen.getByText('Cấu hình chưa được lưu lên server (chờ backend)')).toBeTruthy()
     expect(screen.getByText('BO5 · Private · 0/10 Players')).toBeTruthy()
-    for (const label of ['Fun', 'Tryhard', 'Random', 'Tier', 'Rank']) {
+    for (const label of ['Vui vẻ', 'Nghiêm túc', 'Random', 'Tier', 'Rank']) {
       expect(screen.getByRole('radio', { name: label }).hasAttribute('disabled')).toBe(true)
     }
 

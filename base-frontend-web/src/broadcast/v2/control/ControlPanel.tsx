@@ -508,6 +508,7 @@ function ControlPanelView({
 
   const swapSides = provider ? provider.swapSides : localSwapSides
   const setSwapSides = provider ? provider.setSwapSides : setLocalSwapSides
+  const swapSidesLocked = provider?.swapSidesLocked ?? false
   const resultProfile = provider ? provider.resultProfile : localResultProfile
   const setResultProfile = provider ? provider.setResultProfile : setLocalResultProfile
   const autoScene = provider ? provider.autoScene : localAutoScene
@@ -1021,12 +1022,13 @@ function ControlPanelView({
     const split = editing.members.length > 0
     const swapToggle = (help: string) => (
       <label className="obs-switch" htmlFor="obsSwSwap">
-        <span>Đổi bên xanh và đỏ</span>
+        <span>{swapSidesLocked ? 'Đổi bên xanh và đỏ (theo phòng đấu)' : 'Đổi bên xanh và đỏ'}</span>
         <input
           id="obsSwSwap"
           type="checkbox"
           role="switch"
           checked={swapSides}
+          disabled={swapSidesLocked}
           onChange={(e) => setSwapSides(e.target.checked)}
         />
         {help ? <span className="sr-only">{help}</span> : null}

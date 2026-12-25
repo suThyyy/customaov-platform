@@ -35,9 +35,12 @@ h1{color:#ffe6a7;font:bold italic 4.4cqw system-ui;letter-spacing:.07em;margin:1
 .victory article:nth-child(3){animation-delay:4s}
 .victory article:nth-child(4){animation-delay:4.25s}
 .victory article:nth-child(5){animation-delay:4.5s}
-nav{position:absolute;z-index:10;bottom:2%;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;padding:8px;background:#040917ec;border-radius:12px;font:14px system-ui}
-button{background:#1d3456;color:white;border:1px solid #485a74;border-radius:8px;min-width:40px;padding:10px;cursor:pointer}
+.pause{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:#000}
+nav{position:absolute;z-index:10;bottom:2%;max-width:calc(100% - 24px);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;padding:8px;background:#040917ec;border-radius:12px;font:14px system-ui}
+button{background:#1d3456;color:white;border:1px solid #485a74;border-radius:8px;min-width:40px;padding:10px;white-space:nowrap;cursor:pointer}
 button:hover,button[aria-pressed=true]{color:#101624;background:#ffdf97}
+button[data-auto][aria-pressed=true]{color:white;background:#1a4b7c;border-color:#87dcff}
+button[data-auto]:hover{color:#101624;background:#ffdf97;border-color:#ffdf97}
 button:disabled{opacity:.56;cursor:default}
 [data-hide=true]{cursor:none}
 [data-hide=true] nav{opacity:0;pointer-events:none}

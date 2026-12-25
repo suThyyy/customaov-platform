@@ -3,6 +3,26 @@ import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { cn } from '../../lib/cn'
 
+const TABBABLE = 'a[href], button, input, select, textarea, summary, iframe, [tabindex]'
+
+/** Tab đi vòng trong panel; không giành focus của hộp thoại khác đang mở chồng lên. */
+function keepTabInside(e: KeyboardEvent, panel: HTMLElement) {
+  const active = document.activeElement
+  if (!panel.contains(active) && active?.closest('dialog, [role="dialog"]')) return
+  const items = [...panel.querySelectorAll<HTMLElement>(TABBABLE)].filter(
+    (el) =>
+      el.tabIndex >= 0 &&
+      !el.matches(':disabled') &&
+      el.getClientRects().length > 0 &&
+      // Nhóm radio chỉ có một điểm dừng Tab
+      !(el instanceof HTMLInputElement && el.type === 'radio' && !el.checked && panel.querySelector(`input[type="radio"][name="${CSS.escape(el.name)}"]:checked`)),
+  )
+  const edge = e.shiftKey ? items[0] : items.at(-1)
+  if (panel.contains(active) && active !== edge) return
+  e.preventDefault()
+  ;(e.shiftKey ? items.at(-1) : items[0])?.focus()
+}
+
 export function Modal({
   open,
   onClose,
@@ -27,6 +47,7 @@ export function Modal({
     const prev = document.activeElement as HTMLElement | null
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
+      else if (e.key === 'Tab' && panelRef.current) keepTabInside(e, panelRef.current)
     }
     document.addEventListener('keydown', onKey)
     const t = window.setTimeout(() => {
