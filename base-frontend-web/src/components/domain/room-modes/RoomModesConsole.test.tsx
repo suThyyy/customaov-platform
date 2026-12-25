@@ -218,6 +218,8 @@ it('asks before random heroes replace a declaration', async () => {
   const dialog = within(await screen.findByRole('dialog'))
   fireEvent.click(dialog.getByRole('button', { name: 'Hủy' }))
   expect(JSON.stringify((await room.game()).assignments)).toBe(before)
+  expect(screen.getByLabelText('Tìm tướng')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Chốt đội hình' }))
   expect(screen.queryByLabelText('Tìm tướng')).toBeNull()
   fireEvent.click(document.querySelector('button.qp-card')!)
   expect(screen.getByLabelText('Tìm tướng')).toBeTruthy()

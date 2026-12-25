@@ -289,6 +289,7 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
   const broadcastTarget = useMemo(() => ({ roomId }), [roomId])
   const pickerRef = useRef<HTMLDivElement>(null)
   const [pickerFocus, setPickerFocus] = useState(0)
+  const [lineupLocked, setLineupLocked] = useState(false)
   const focusPicker = useCallback(() => { setSheet(null); setPickerFocus(n => n + 1) }, [])
   // An effect, not a timer: the closing Modal gives focus back to its opener in its own effect cleanup, which runs first.
   useEffect(() => {
@@ -402,7 +403,7 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
   const startGame = () => perform(async (send, st) => {
     st = await saveLineup(send, st, Object.fromEntries(fillTeams(st.currentPlayers).map(p => [p.member_id, p.team])))
     await send({ kind: 'start', preparationId: st.preparation!.id })
-  }, `Ván ${gameNo} đã bắt đầu. Đội hình đã chốt.`).then(started => { if (started) focusPicker() })
+  }, `Ván ${gameNo} đã bắt đầu.`).then(started => { if (started) focusPicker() })
   const kick = (id: string) => setSheet({ kind: 'confirm', title: `Xóa ${nameOf(id)} khỏi phòng?`, label: 'Xóa khỏi phòng',
     text: 'Người chơi bị xóa sẽ không vào lại được bằng link mời. Nếu đã xếp đội, vị trí sẽ để trống.',
     done: `Đã xóa ${nameOf(id)} khỏi phòng.`,
@@ -652,7 +653,7 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
   const heroPicker = () => live && <div ref={pickerRef} tabIndex={-1} className="grid min-w-0 scroll-mt-24 gap-2">
     <QuickPick key={live.id} resetKey={live.id} players={pickPlayers} value={autosave.value} heroes={heroes} previousLanes={lastLanes}
       readOnly={!host || !open} saveState={autosave.saveState} onChange={rows => { setRandomError(''); autosave.onChange(rows) }} onRetry={autosave.retry}
-      globalBan={globalBan} globalBanEnabled={globalBanEnabled} onGlobalBanChange={toggleGlobalBan} uniqueAcrossTeams={uniqueHeroes} showFirstPick={uniqueHeroes}
+      globalBan={globalBan} globalBanEnabled={globalBanEnabled} onGlobalBanChange={toggleGlobalBan} uniqueAcrossTeams={uniqueHeroes} showFirstPick={uniqueHeroes} onLockedChange={setLineupLocked}
       actions={<>
         {host && open && <><Button variant="ghost" size="sm" disabled={disabled || !declared} onClick={() => setSheet({kind:'confirm',title:'Xóa toàn bộ khai báo?',text:'Bỏ tướng và đường của cả hai đội.',danger:true,label:'Xác nhận xóa',run:()=>{setSheet(null); void declare([])}})}>Xóa hết</Button>
           <Button variant="outline" size="sm" disabled={disabled || heroes.length < 5} onClick={askRandomHeroes}>Tướng ngẫu nhiên</Button></>}
@@ -699,7 +700,7 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
       s.currentPlayers.length < 10 || missing.length > 0, <><Button variant="outline" size="lg" onClick={share}>Chia sẻ đội hình</Button>
         <Button size="lg" disabled={disabled || s.currentPlayers.length !== 10 || missing.length > 0} onClick={() => setSheet({ kind: 'start',version:s.version })}>Bắt đầu trận</Button></>)
     : stage === 'ingame' && live ? bar('', false,
-      <><Button variant="outline" size="lg" onClick={share}>Chia sẻ đội hình</Button><Button size="lg" disabled={disabled || openingResult} onClick={() => void openResult()}>Nhập kết quả</Button></>,
+      <><Button variant="outline" size="lg" onClick={share}>Chia sẻ đội hình</Button><Button variant={lineupLocked ? 'primary' : 'outline'} size="lg" disabled={disabled || openingResult} onClick={() => void openResult()}>Nhập kết quả</Button></>,
       <><details><summary>Quản lý</summary><Button variant="ghost" className="text-danger" disabled={disabled} onClick={() => setSheet({ kind: 'confirm', title: `Hủy ván ${gameNo}?`, label: 'Hủy ván', danger: true,
         text: 'Ván đang đấu sẽ không tính điểm và không ghi vào lịch sử. Hai đội hình được giữ nguyên để chỉnh lại hoặc bắt đầu lại.',
         work: send => send({ kind: 'cancel', gameId: live.id }), done: `Đã hủy ván ${gameNo} (không tính điểm).` })}>Hủy ván</Button></details>{openGame('Mở Liên Quân')}</>)

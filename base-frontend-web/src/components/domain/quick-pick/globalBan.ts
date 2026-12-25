@@ -128,6 +128,19 @@ export function computeGlobalBan(input: GlobalBanInput): GlobalBanResult {
   }
 }
 
+export interface UsedHeroesOfGame {
+  gameNo: number
+  heroes: Record<Side, UsedHeroEntry[]>
+}
+
+export function usedHeroesByGame(globalBan: GlobalBanResult): UsedHeroesOfGame[] {
+  const { a, b } = globalBan.usedListBySide
+  const gameNos = [...new Set([...a, ...b].flatMap(entry => entry.gameNos))].sort((x, y) => x - y)
+  const inGame = (list: readonly UsedHeroEntry[], gameNo: number) =>
+    list.filter(entry => entry.gameNos.includes(gameNo))
+  return gameNos.map(gameNo => ({ gameNo, heroes: { a: inGame(a, gameNo), b: inGame(b, gameNo) } }))
+}
+
 export function formatUsedGamesLabel(gameNos: readonly number[]): string {
   return `Đã dùng ván ${gameNos.join(', ')}`
 }

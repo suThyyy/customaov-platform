@@ -286,6 +286,7 @@ function LiveGame({ streamer, advanced, r, t, g, blocked, send, saveLineup, forf
   const [ask, setAsk] = useState<{ result: Result; missing: number; saved: boolean } | null>(null)
   const [askError, setAskError] = useState('')
   const [notice, setNotice] = useState('')
+  const [lineupLocked, setLineupLocked] = useState(false)
   const work = (on: boolean) => {
     workingRef.current = on
     setWorking(on)
@@ -368,6 +369,7 @@ function LiveGame({ streamer, advanced, r, t, g, blocked, send, saveLineup, forf
             uniqueAcrossTeams
             blueSide={blueTeamOf(r, g.game.game_no)}
             showFirstPick
+            onLockedChange={setLineupLocked}
           />
         </fieldset>
       </section>
@@ -397,7 +399,7 @@ function LiveGame({ streamer, advanced, r, t, g, blocked, send, saveLineup, forf
                   </option>
                 ))}
               </select>
-              <button className="gold">Xác nhận kết quả</button>
+              <button className={lineupLocked ? 'gold' : undefined}>Xác nhận kết quả</button>
             </form>
           </div>
           {notice && <p role="alert" className="result-notice">{notice}</p>}

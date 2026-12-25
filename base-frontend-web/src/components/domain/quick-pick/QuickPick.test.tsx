@@ -45,7 +45,71 @@ afterEach(() => {
   cleanup()
 })
 
+const FULL_ROWS: QuickPickRow[] = PLAYERS.map((player, i) => ({
+  member_id: player.id,
+  hero: HEROES[i],
+  lane: (['top', 'jungle', 'mid', 'adc', 'support'] as const)[i % 5],
+}))
+
 describe('QuickPick component', () => {
+  it('keeps the open tab and scroll position after a pick', async () => {
+    render(<QuickPick players={PLAYERS} value={[]} heroes={HEROES} onChange={vi.fn()} resetKey="g" />)
+    await flushLazyRoleMap()
+    const grid = screen.getByRole('group', { name: 'Danh sách tướng' })
+    grid.scrollTop = 120
+    fireEvent.click(within(grid).getByRole('button', { name: 'Thane' }))
+    expect(screen.getByRole('button', { name: 'Tất cả' }).getAttribute('aria-pressed')).toBe('true')
+    expect(grid.scrollTop).toBe(120)
+
+    // Without auto advance the pick assigns a lane to the same player; the full list must stay.
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Tự chuyển' }))
+    grid.scrollTop = 80
+    fireEvent.click(within(grid).getByRole('button', { name: 'Krixi' }))
+    expect(screen.getByText(`Tất cả tướng (${HEROES.length})`)).toBeTruthy()
+    expect(grid.scrollTop).toBe(80)
+
+    // A different list starts from the top.
+    fireEvent.click(screen.getByRole('button', { name: 'Rừng' }))
+    expect(screen.getByText('Gợi ý · Rừng')).toBeTruthy()
+    expect(grid.scrollTop).toBe(0)
+  })
+
+  it('stays open at ten picks until the lineup is locked, and can be reopened', async () => {
+    const onLockedChange = vi.fn()
+    render(
+      <QuickPick players={PLAYERS} value={FULL_ROWS.slice(0, 9)} heroes={HEROES} onChange={vi.fn()} resetKey="g" onLockedChange={onLockedChange} />,
+    )
+    await flushLazyRoleMap()
+    const lock = () => screen.getByRole('button', { name: 'Chốt đội hình' }) as HTMLButtonElement
+    expect(lock().disabled).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Tướng Không Ảnh' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Trợ thủ' }))
+    expect(screen.getByText('10/10 đã xếp')).toBeTruthy()
+    expect(screen.getByLabelText('Tìm tướng')).toBeTruthy()
+    expect(onLockedChange).toHaveBeenLastCalledWith(false)
+
+    fireEvent.click(lock())
+    expect(screen.queryByLabelText('Tìm tướng')).toBeNull()
+    expect(screen.getByText('Đã chốt đội hình')).toBeTruthy()
+    expect(onLockedChange).toHaveBeenLastCalledWith(true)
+    const edit = screen.getByRole('button', { name: 'Sửa đội hình' })
+    expect(document.activeElement).toBe(edit)
+
+    fireEvent.click(edit)
+    expect(screen.getByLabelText('Tìm tướng')).toBeTruthy()
+    expect(lock().disabled).toBe(false)
+    expect(onLockedChange).toHaveBeenLastCalledWith(false)
+  })
+
+  it('opens an already complete lineup as locked and unlocks it when a pick is cleared', async () => {
+    render(<QuickPick players={PLAYERS} value={FULL_ROWS} heroes={HEROES} onChange={vi.fn()} resetKey="g" />)
+    await flushLazyRoleMap()
+    expect(screen.getByText('Đã chốt đội hình')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /^Kaito,/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bỏ chọn' }))
+    expect((screen.getByRole('button', { name: 'Chốt đội hình' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
   it('does not emit onChange on mount, even when previousLanes is provided', async () => {
     const onChange = vi.fn()
     render(
@@ -252,12 +316,15 @@ describe('QuickPick component', () => {
     )
     await flushLazyRoleMap()
 
-    // Select a2 and pick Giữa lane -> shows "Gợi ý · Giữa" and "Tất cả (N)".
+    // Select a2 and pick Giữa lane -> shows "Gợi ý · Giữa"; the "Tất cả" tab goes back to every hero.
     const lanes = screen.getByRole('group', { name: /Chọn đường cho Sói/i })
     fireEvent.click(within(lanes).getByRole('button', { name: 'Giữa' }))
     expect(screen.getByText('Gợi ý · Giữa')).toBeTruthy()
-    const toggleBtn = screen.getByRole('button', { name: `Tất cả (${HEROES.length})` })
-    fireEvent.click(toggleBtn)
+    const allTab = within(lanes).getByRole('button', { name: 'Tất cả' })
+    expect(allTab.getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(allTab)
+    expect(allTab.getAttribute('aria-pressed')).toBe('true')
+    expect(within(lanes).getByRole('button', { name: 'Giữa' }).getAttribute('aria-pressed')).toBe('true')
     expect(screen.getByText(`Tất cả tướng (${HEROES.length})`)).toBeTruthy()
 
     // Hero without portrait renders full name, not initials.
@@ -543,10 +610,13 @@ describe('QuickPick component', () => {
     const tulenBtn = within(grid).getByRole('button', { name: 'Tulen, Đã dùng ván 1, 2' }) as HTMLButtonElement
     expect(tulenBtn.disabled).toBe(true)
     expect(within(tulenBtn).getByText('Đã dùng ván 1, 2')).toBeTruthy()
-    // Compact list shows both teams' used heroes.
-    expect(screen.getByRole('list', { name: 'Tướng đã dùng của Đội Xanh' }).textContent).toContain('Tulen')
-    expect(screen.getByRole('list', { name: 'Tướng đã dùng của Đội Đỏ' }).textContent).toContain('Violet')
-    expect(screen.getByRole('list', { name: 'Tướng đã dùng của Đội Đỏ' }).textContent).toContain('Alice')
+    // One row per game, both teams side by side.
+    const used = (team: string, game: number) =>
+      within(screen.getByRole('list', { name: `Tướng đã dùng của ${team} ở ván ${game}` })).getAllByRole('listitem').map(item => item.title)
+    expect(used('Đội Xanh', 1)).toEqual(['Tulen'])
+    expect(used('Đội Đỏ', 1)).toEqual(['Violet'])
+    expect(used('Đội Xanh', 2)).toEqual(['Tulen'])
+    expect(used('Đội Đỏ', 2)).toEqual(['Alice'])
 
     // Opponent's Violet stays enabled for Team A.
     expect((within(grid).getByRole('button', { name: 'Violet' }) as HTMLButtonElement).disabled).toBe(false)

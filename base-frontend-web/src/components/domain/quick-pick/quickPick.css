@@ -462,7 +462,7 @@ button.qp-card.qp-card--active:hover {
 /* ---------- 5 Lane buttons ---------- */
 .qp-lanes {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 6px;
 }
 
@@ -493,10 +493,15 @@ button.qp-card.qp-card--active:hover {
 
 .qp-lane-btn[aria-pressed='true'] {
   border-color: var(--qp-gold);
-  background: color-mix(in srgb, var(--qp-gold) 18%, var(--qp-s1));
   color: var(--qp-gold);
 }
 
+/* Tô nền cho tab đang xem; đường đã gán nhưng không phải tab đang xem thì chỉ có viền. */
+.qp-lane-btn--view[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--qp-gold) 18%, var(--qp-s1));
+}
+
+.qp-lane-btn .qp-lane-all,
 .qp-lane-btn .qp-lane-svg {
   width: 20px;
   height: 20px;
@@ -853,18 +858,26 @@ button.qp-card.qp-card--active:hover {
   color: var(--qp-muted);
 }
 
-.qp-gb-teams {
+.qp-gb-games {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 16px;
   min-width: 0;
 }
 
-.qp-gb-team {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+.qp-gb-row {
+  display: grid;
+  grid-template-columns: 56px repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 16px;
   min-width: 0;
+  padding: 4px 0;
+}
+
+.qp-gb-row + .qp-gb-row {
+  border-top: 1px solid var(--qp-line);
+}
+
+.qp-gb-row--head > :first-child {
+  grid-column: 2;
 }
 
 .qp-gb-team-name {
@@ -873,44 +886,71 @@ button.qp-card.qp-card--active:hover {
   color: var(--qp-blue-fg);
 }
 
-.qp-gb-team--b .qp-gb-team-name {
+.qp-gb-team-name--b {
   color: var(--qp-red-fg);
 }
 
+.qp-gb-game {
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--qp-fg);
+  font-variant-numeric: tabular-nums;
+}
+
 .qp-gb-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
   min-width: 0;
 }
 
-.qp .qp-gb-chip {
-  display: inline-flex;
+.qp .qp-gb-hero {
+  position: relative;
+  display: flex;
   align-items: center;
-  gap: 4px;
-  max-width: 100%;
+  gap: 8px;
+  min-width: 0;
   min-height: 0;
-  padding: 4px 8px;
-  border: 1px solid var(--qp-line);
-  border-radius: var(--qp-btn-r);
-  background: var(--qp-s2);
   color: var(--qp-fg);
   font-size: var(--text-xs, 0.75rem);
-  line-height: 1.25;
 }
 
-.qp-gb-chip-g {
+.qp-gb-face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  overflow: hidden;
+  border: 1px solid var(--qp-blue);
+  border-radius: var(--qp-btn-r);
+  background: var(--qp-s2);
   color: var(--qp-muted);
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
 }
 
-.qp-gb-none {
-  font-size: var(--text-xs, 0.75rem);
-  color: var(--qp-muted);
+.qp-gb-list--b .qp-gb-face {
+  border-color: var(--qp-red);
+}
+
+.qp-gb-face img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.qp-gb-hero-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .qp-card--warn {
@@ -992,7 +1032,33 @@ button.qp-card.qp-card--active:hover {
   color: var(--qp-fg);
 }
 
+.qp .qp-sub-btn--edit {
+  border-color: var(--qp-line-2);
+  color: var(--qp-fg);
+}
+
 .qp-sub-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.qp-lock-btn {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--qp-btn-r);
+  background: var(--qp-gold);
+  color: var(--qp-gold-ink);
+  font-size: var(--text-sm, 0.875rem);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.qp-lock-btn:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.qp-lock-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
@@ -1137,6 +1203,15 @@ button.qp-card.qp-card--active:hover {
   .qp-picker {
     grid-column: 1 / -1;
     grid-row: 2;
+  }
+
+  .qp .qp-gb-hero {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .qp-gb-hero-name {
+    max-width: 100%;
   }
 
   .qp-grid {
@@ -1326,8 +1401,27 @@ button.qp-card.qp-card--active:hover {
     width: 12px;
   }
 
-  .qp-gb-teams {
-    grid-template-columns: minmax(0, 1fr);
+  /* Đủ chỗ cho 5 ảnh mỗi đội trên một dòng; tên tướng vẫn đọc được bằng trình đọc màn hình. */
+  .qp-gb-row {
+    grid-template-columns: 40px repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .qp-gb-list {
+    gap: 4px;
+  }
+
+  .qp-gb-face {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .qp-gb-hero-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
   }
 }
 
