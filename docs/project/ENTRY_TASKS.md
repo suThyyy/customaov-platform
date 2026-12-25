@@ -16,7 +16,7 @@ Linear: HUY-100 (cha), HUY-101 đến HUY-109. File riêng để không đụng 
 | HUY-104 | Thẻ xem trước khi gửi link | 5319db7 | `[~]` review | Xem trên Zalo, Facebook sau khi deploy |
 | HUY-105 | Bỏ số liệu mẫu ở trang chủ | a92dcad, ac2d689 | `[x]` xong | |
 | HUY-106 | Cấm chọn quốc tế trong Quick Pick | 296b976 | `[~]` review | Owner xác nhận luật ván 7 của BO7 năm 2026 |
-| HUY-107 | Ảnh kết quả trận để chia sẻ | e4fffb1 | `[~]` review | Bảng chia sẻ trên điện thoại thật |
+| HUY-107 | Ảnh kết quả trận để chia sẻ | e4fffb1, 54f64f8 | `[~]` review | Bảng chia sẻ trên điện thoại thật |
 | HUY-108 | Sửa giao diện trang cộng đồng, nhãn tiếng Việt | 7e042ee | `[x]` xong | |
 | HUY-109 | Ghép, chạy đủ kiểm tra, nghiệm thu | a7f024b, 5ae1d66, 13345db | `[~]` đang làm | Owner bấm thử, duyệt push và PR |
 
@@ -42,5 +42,6 @@ Linear: HUY-100 (cha), HUY-101 đến HUY-109. File riêng để không đụng 
 ## Lỗi đã sửa đáng nhớ
 
 - **Hộp thoại không giữ focus** (có từ trước): `Modal.tsx` khai `aria-modal` nhưng Tab chạy ra trang phía sau. Sửa ở 5ae1d66, có unit test và e2e.
+- **Nút Chia sẻ ảnh khó thấy và không tải ảnh trên máy tính** (Owner báo): nút nằm dưới mép màn hình; Chrome và Edge trên Windows cũng có `navigator.share` nên mở bảng chia sẻ thay vì tải file. Sửa ở 54f64f8: nút nằm trong thẻ Chiến thắng, chỉ thiết bị cảm ứng mới dùng bảng chia sẻ.
 - **Câu chữ trang chủ hứa quá quyền**: worker viết "Tạo nhóm chơi riêng", trong khi chỉ admin được tạo. Sửa ở ac2d689. Khi review câu chữ, đối chiếu với quyền thật.
 - **e2e chạy trên dev server bị ngắt** khi file cấu hình đổi. Chạy trên bản build với `vite preview`.
