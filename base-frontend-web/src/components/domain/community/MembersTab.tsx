@@ -5,7 +5,9 @@ import { normalizeVi } from '../../../lib/text'
 import { cn } from '../../../lib/cn'
 import { Button } from '../../ui/Button'
 import { Modal } from '../../ui/Modal'
+import { Pagination } from '../../ui/Pagination'
 import { Badge } from '../../ui/primitives'
+import { usePage } from '../../ui/usePage'
 import { field, panel } from './CommunityList'
 import { ago, isManagerRole, laneName, leaderboard, nameOf, rankName, ROLE_LABEL } from './communityUi'
 
@@ -20,6 +22,7 @@ export function MembersTab({ snap, actor, run, busy, onLeave }: { snap: Communit
   const order = { owner: 0, admin: 1, member: 2 }
   const members = snap.members.filter(m => !q || normalizeVi(`${m.display_name} ${m.handle}`).includes(q))
     .sort((a, b) => order[a.role] - order[b.role] || (a.tier ?? 9) - (b.tier ?? 9) || a.display_name.localeCompare(b.display_name, 'vi'))
+  const { items: shown, list, pager } = usePage<CommunityMember, HTMLUListElement>(members, 20, q)
   return <div className="space-y-4">
     {manager && snap.requests.length > 0 && <section aria-label="Yêu cầu tham gia chờ duyệt" className={cn(panel, 'space-y-3')}>
       <h2 className="text-lg font-semibold">Yêu cầu chờ duyệt ({snap.requests.length})</h2>
@@ -34,13 +37,14 @@ export function MembersTab({ snap, actor, run, busy, onLeave }: { snap: Communit
       <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">Thành viên ({snap.members.length})</h2>
         <label className="min-w-0 md:w-64"><span className="sr-only">Tìm thành viên</span><input type="search" className={cn(field, 'h-10 py-0')} placeholder="Tìm thành viên…" value={query} onChange={e => setQuery(e.target.value)} /></label></div>
       {!members.length && <p className="text-fg-muted">Không có thành viên khớp “{query.trim()}”.</p>}
-      <ul className="divide-y divide-line">{members.map(m => <li key={m.user_id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+      <ul ref={list} className="scroll-mt-24 divide-y divide-line">{shown.map(m => <li key={m.user_id} className="flex flex-wrap items-center justify-between gap-2 py-3">
         <div className="min-w-0"><p className="flex flex-wrap items-center gap-2 font-semibold"><span className="break-words">{m.display_name}</span>
           {m.role !== 'member' && <Badge tone={m.role === 'owner' ? 'gold-outline' : 'success'}>{ROLE_LABEL[m.role]}</Badge>}{m.user_id === uid && <Badge>Bạn</Badge>}</p>
           <p className="text-sm text-fg-muted">{m.tier ? `Tier ${m.tier} · ` : ''}{facts(m)}</p></div>
         {manager && m.user_id !== uid && m.role !== 'owner' && <Button size="sm" variant="ghost" onClick={() => setManaging(m)} aria-label={`Quản lý ${m.display_name}`}>Quản lý</Button>}
         {manager && m.user_id === uid && <Button size="sm" variant="ghost" onClick={() => setManaging(m)} aria-label="Xếp Tier cho bạn">Xếp Tier</Button>}
       </li>)}</ul>
+      <Pagination label="Phân trang thành viên" {...pager} />
       {snap.my_role && snap.my_role !== 'owner' && <div className="border-t border-line pt-3"><Button size="sm" variant="ghost" className="text-danger" onClick={onLeave}>Rời cộng đồng</Button></div>}
     </section>
     {managing && <ManageMember snap={snap} member={managing} self={managing.user_id === uid} run={run} busy={busy} onClose={() => setManaging(null)} />}
@@ -96,6 +100,7 @@ export function RankingTab({ snap, uid }: { snap: CommunitySnapshot; uid?: strin
   const [period, setPeriod] = useState<'month' | 'all'>('month'), [sortBy, setSortBy] = useState<'wins' | 'games'>('wins')
   const now = new Date(), { rows, totalGames } = leaderboard(snap, period, sortBy, now)
   const myIndex = rows.findIndex(r => r.user_id === uid)
+  const { items: shown, from, list, pager } = usePage<(typeof rows)[number], HTMLDivElement>(rows, 20, period + sortBy)
   const chip = (on: boolean) => cn('h-8 rounded-btn px-3 text-sm font-semibold', on ? 'bg-surface-3 text-fg' : 'text-fg-muted hover:text-fg')
   if (!snap.sessions.length) return <div className={cn(panel, 'space-y-2 text-center')}><h2 className="text-lg font-semibold">Chưa có bảng xếp hạng</h2><p className="text-fg-muted">Bảng xếp hạng sẽ tự tính từ kết quả các kèo của cộng đồng.</p></div>
   return <section className={cn(panel, 'space-y-3')}>
@@ -107,11 +112,12 @@ export function RankingTab({ snap, uid }: { snap: CommunitySnapshot; uid?: strin
       </div>
     </div>
     <p className="text-sm text-fg-muted">{totalGames} ván đã xác nhận. Kết quả do chủ phòng nhập, chưa xác minh từ game.</p>
-    {!rows.length ? <p className="text-fg-muted">Tháng này chưa có kèo nào.</p> : <div className="relative overflow-x-auto">
+    {!rows.length ? <p className="text-fg-muted">Tháng này chưa có kèo nào.</p> : <div ref={list} className="relative scroll-mt-24 overflow-x-auto">
       <table className="w-full min-w-0 text-sm"><thead><tr className="text-left text-fg-muted"><th className="py-2 pr-3 font-medium">#</th><th className="py-2 pr-3 font-medium">Thành viên</th><th className="py-2 pr-3 text-right font-medium">Thắng</th><th className="py-2 pr-3 text-right font-medium">Trận</th><th className="py-2 text-right font-medium">Tỷ lệ</th></tr></thead>
-        <tbody>{rows.map((r, i) => <tr key={r.user_id} className={cn('border-t border-line', r.user_id === uid && 'bg-gold-tint')}>
-          <td className="py-2 pr-3">{i + 1}</td><td className="py-2 pr-3 break-words">{r.name}{r.user_id === uid ? ' (Bạn)' : ''}</td><td className="py-2 pr-3 text-right">{r.wins}</td><td className="py-2 pr-3 text-right">{r.games}</td><td className="py-2 text-right">{r.rate}%</td></tr>)}</tbody></table>
+        <tbody>{shown.map((r, i) => <tr key={r.user_id} className={cn('border-t border-line', r.user_id === uid && 'bg-gold-tint')}>
+          <td className="py-2 pr-3">{from + i + 1}</td><td className="py-2 pr-3 break-words">{r.name}{r.user_id === uid ? ' (Bạn)' : ''}</td><td className="py-2 pr-3 text-right">{r.wins}</td><td className="py-2 pr-3 text-right">{r.games}</td><td className="py-2 text-right">{r.rate}%</td></tr>)}</tbody></table>
     </div>}
+    <Pagination label="Phân trang bảng xếp hạng" {...pager} />
     {myIndex >= 0 && <p className="sticky bottom-0 rounded-btn border border-gold/40 bg-surface-2 p-3 text-sm md:hidden" aria-live="polite">Bạn đứng thứ {myIndex + 1} · {rows[myIndex].wins} thắng / {rows[myIndex].games} trận</p>}
   </section>
 }

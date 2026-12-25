@@ -2,7 +2,7 @@ import type { DataAdapter, RoomsAdapter } from '../adapter'
 import { supabaseAuthAdapter } from './auth'
 import { supabaseProfileAdapter } from './profile'
 import { joinOpenRoom } from './roomMutations'
-import { configFromRoom, createSeriesRoom, discoverSeriesRooms, updateConfiguredRoom } from './configuration'
+import { configFromRoom, createSeriesRoom, discoverRoomsPage, discoverSeriesRooms, updateConfiguredRoom, type DiscoveredRoom } from './configuration'
 import { readOpenRoomSnapshot } from './room'
 import type { Room } from '../types'
 import { getSupabaseClient } from './client'
@@ -14,6 +14,8 @@ const roomCapabilities = {
   isSampleData: false,
   showsSampleBadge: false,
 } as const
+
+const listedRoom = (row: DiscoveredRoom) => ({ id: row.room_id, title: row.room_name, formatLabel: row.best_of ? `BO${row.best_of}` : 'Từng ván', thumbnail: '', host: { id: '', name: row.host_name ?? '', avatar: '' }, modeLabel: row.play_style === 'fun' ? 'Fun' : 'Tryhard', visibility: 'public', playerCount: row.member_count ?? 0, capacity: 50, status: row.round_state === undefined ? 'unknown' : row.round_state === 'active' ? 'live' : 'waiting', inviteCode: row.invite_code, isMember: row.is_member ?? false, teams: { blue: [], red: [] }, metadataUnavailable: row.member_count === undefined } as Room)
 
 /** Discovery exposes only public configured rooms; no private UUID lookup. */
 export const supabaseRoomsAdapter: RoomsAdapter = {
@@ -33,11 +35,13 @@ export const supabaseRoomsAdapter: RoomsAdapter = {
     const rows = await discoverSeriesRooms()
     return rows.filter(row => !params.q || `${row.room_name} ${row.host_name ?? ''}`.toLocaleLowerCase().includes(params.q.toLocaleLowerCase()))
       .filter(row => !params.mode || (row.play_style === 'fun' ? 'friendly' : 'normal') === params.mode)
-      .map(row => ({ id: row.room_id, title: row.room_name, formatLabel: row.best_of ? `BO${row.best_of}` : 'Từng ván', thumbnail: '', host: { id: '', name: row.host_name ?? '', avatar: '' }, modeLabel: row.play_style === 'fun' ? 'Fun' : 'Tryhard', visibility: 'public', playerCount: row.member_count ?? 0, capacity: 50, status: row.round_state === undefined ? 'unknown' : row.round_state === 'active' ? 'live' : 'waiting', inviteCode: row.invite_code, isMember: row.is_member ?? false, teams: { blue: [], red: [] }, metadataUnavailable: row.member_count === undefined } as Room))
+      .map(listedRoom)
   },
   async page(params) {
-    const rooms = await this.list(params)
-    return { items: rooms.slice((params.page - 1) * params.pageSize, params.page * params.pageSize), total: rooms.length, page: params.page, pageSize: params.pageSize }
+    const { q, mode, page, pageSize } = params
+    const style = mode && (mode === 'friendly' ? 'fun' : 'tryhard')
+    const { items, total } = await discoverRoomsPage({ q, style, limit: pageSize, offset: (page - 1) * pageSize })
+    return { items: items.map(listedRoom), total, page, pageSize }
   },
   async room(id) {
     const snapshot = await readOpenRoomSnapshot(id)

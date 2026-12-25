@@ -11,7 +11,9 @@ import { useAppConfig } from '../../../platform/store'
 import { PageHeader } from '../../layout/PageHeader'
 import { loginHref } from '../../layout/nav'
 import { Button, ButtonLink } from '../../ui/Button'
+import { Pagination } from '../../ui/Pagination'
 import { Badge } from '../../ui/primitives'
+import { usePage } from '../../ui/usePage'
 import { DEFAULT_RULES, JOIN_MODE_DESC, JOIN_MODE_LABEL } from './communityUi'
 import { useCommunityList } from './useCommunity'
 import { ArtBackdrop, type ArtPlacement } from '../ArtBackdrop'
@@ -56,7 +58,9 @@ export function CommunityList({ actor }: { actor: CommunityActor | null }) {
   const invites = (list ?? []).filter(c => c.my_invite_id && !c.my_role)
   const owned = actor ? (list ?? []).find(c => c.owner_id === actor.id) : undefined
   const q = normalizeVi(query.trim())
-  const items = (active === 'mine' ? mine : list ?? []).filter(c => !q || normalizeVi(`${c.name} ${c.description}`).includes(q))
+  const matches = (active === 'mine' ? mine : list ?? []).filter(c => !q || normalizeVi(`${c.name} ${c.description}`).includes(q))
+
+  const { items, list: top, pager } = usePage<CommunitySummary, HTMLDivElement>(matches, 12, active + q)
 
   const respond = async (c: CommunitySummary, accept: boolean) => {
     try {
@@ -97,7 +101,7 @@ export function CommunityList({ actor }: { actor: CommunityActor | null }) {
     {error ? <div role="alert" className={cn(panel, 'space-y-3')}><p>{error}</p><Button variant="outline" onClick={() => void reload()}>Thử lại</Button></div>
       : !list ? <p role="status" className="text-fg-muted">Đang tải cộng đồng…</p>
       : !items.length ? <Empty kind={q ? 'search' : active === 'mine' ? (actor ? 'mine' : 'guest') : 'none'} query={query.trim()} onClear={() => setQuery('')} onDiscover={() => setTab('discover')} />
-      : <div className="community-results grid min-w-0 gap-4 md:grid-cols-2">{items.map(c => <article key={c.id} className={cn(panel, 'flex flex-col gap-3 overflow-hidden p-4 md:p-4')}>
+      : <div ref={top} className="community-results scroll-mt-24 grid min-w-0 gap-4 md:grid-cols-2">{items.map(c => <article key={c.id} className={cn(panel, 'flex flex-col gap-3 overflow-hidden p-4 md:p-4')}>
           <div className="tq-card-cover tq-community-card-cover tq-art-panel flex min-w-0 items-end gap-3">
             <ArtBackdrop placement={covers.get(c.id) ?? communityCovers[0]} sizes="(max-width: 768px) 100vw, 50vw" />
             <Monogram name={c.name} />
@@ -109,6 +113,7 @@ export function CommunityList({ actor }: { actor: CommunityActor | null }) {
           {c.my_role && c.open_room_id && <Link to={`/rooms/${c.open_room_id}`} className="flex items-center justify-between gap-2 rounded-btn border border-success/40 bg-success-bg px-3 py-2 text-sm text-success">
             <span className="flex items-center gap-2"><span aria-hidden className="size-2 rounded-full bg-success" />Phòng kèo đang mở</span><span className="flex items-center gap-1 font-semibold">Vào phòng<ArrowRight size={16} aria-hidden /></span></Link>}
         </article>)}</div>}
+    {list && !error && <Pagination label="Phân trang cộng đồng" {...pager} />}
   </div>
 }
 
