@@ -25,13 +25,15 @@ const NAMES: Record<string, string> = {
   '37': 'Violet Thần long tỷ tỷ (động)', '38': 'Nakroth Thứ nguyên vệ thần (động)', '39': 'Veres Kimono (động)', '40': 'Hayate Tử thần vũ trụ (động)',
   '41': "Tel'Annas Lân quang thánh điệu (động)", '42': 'Lauriel Thứ nguyên vệ thần (động)', '43': "Tel'Annas Tân niên vệ thần (động)", '44': 'Điêu Thuyền Nhật nguyệt thánh linh (động)',
   '45': 'Rouie Linh sứ thời không (động)', '46': 'Valhein Mã hành vạn lý (động)', '47': 'Violet Tiệc bãi biển (động)', '48': 'Capheny Càn nguyên điện chủ (động)',
-  '49': 'Airi Bích hải thánh nữ (động)', '50': 'Lauriel Lạc thần (động)',
+  '49': 'Airi Bích hải thánh nữ (động)', '50': 'Lauriel Lạc thần (động)', '51': 'Murad Chí tôn thần kiếm (động)',
 }
 const fileOf = (path: string) => path.split('/').pop() ?? ''
 export function skinName(path: unknown): string {
   if (typeof path !== 'string' || !path) return 'Nền mặc định'
   return NAMES[fileOf(path).slice(0, 2)] ?? fileOf(path).replace(/^\d+-|\.\w+$/g, '').replace(/-/g, ' ')
 }
+/** Focal points for clips no page uses by default: [desktop, mobile]. */
+const FOCUS: Record<string, [string, string]> = { '05-Tranh-dong/51-Murad-Chi-Ton-Than-Kiem.webp': ['70% 0%', '86% 0%'] }
 export type ArtPlacement = keyof typeof art
 /** Picture and focal points for a placement; a replacement reuses the focal points tuned for the same picture. */
 export function artOf(placement: ArtPlacement, override?: string): { path: string; desktop: string; mobile: string } {
@@ -40,5 +42,6 @@ export function artOf(placement: ArtPlacement, override?: string): { path: strin
   override = override?.replace(/\.png$/, '.webp')
   if (!override || !SKINS[override] || override === own[0]) return { path: own[0], desktop: own[2], mobile: own[3] }
   const tuned = (Object.values(art) as [string, number, string, string][]).find(a => a[0] === override)
-  return { path: override, desktop: tuned?.[2] ?? '50% 20%', mobile: tuned?.[3] ?? '50% 20%' }
+  const focus = FOCUS[override]
+  return { path: override, desktop: tuned?.[2] ?? focus?.[0] ?? '50% 20%', mobile: tuned?.[3] ?? focus?.[1] ?? '50% 20%' }
 }
