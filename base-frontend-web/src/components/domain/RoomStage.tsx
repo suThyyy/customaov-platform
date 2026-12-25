@@ -12,7 +12,6 @@ type Props = {
   waiting?: string[]
   score?: string
   seriesLabel?: string
-  firstPick?: boolean
   blue: Squad
   red: Squad
 }
@@ -35,7 +34,7 @@ export function Insignia({ red, logo }: { red: boolean; logo?: string }) {
   </svg>
 }
 
-export function RoomStage({ presentation, title, phase, score, live, blue, red, waiting, seriesLabel, firstPick }: Props) {
+export function RoomStage({ presentation, title, phase, score, live, blue, red, waiting, seriesLabel }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [take, setTake] = useState(0)
   function show() {
@@ -48,7 +47,7 @@ export function RoomStage({ presentation, title, phase, score, live, blue, red, 
     return <div className="arena-duel">
       {[blue, red].map((s, i) => <div className="arena-side" key={i}>
         <div className="arena-identity"><Insignia red={i === 1} logo={s.logo} />
-          <div><span>{i ? 'Bên đỏ' : firstPick ? 'Bên xanh · Chọn trước' : 'Bên xanh'}</span><strong>{s.name}</strong></div>
+          <div><span>{i ? 'Bên đỏ' : 'Bên xanh'}</span><strong>{s.name}</strong></div>
         </div>
         {expanded && !waiting && <ol>{s.players.map((p, index) =>
           <li key={index} style={{ '--slot': index } as CSSProperties}>

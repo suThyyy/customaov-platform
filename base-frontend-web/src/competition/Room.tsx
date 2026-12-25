@@ -606,7 +606,7 @@ export function TournamentRoom() {
   const name = (s: Side) => teamName(t, s === 'a' ? m.team_a : m.team_b)
   const blue = blueTeamOf(r, gameNoInView(r)),
     red = otherSide(blue)
-  const canSwap = r.can_manage && r.game_sides && m.team_a && m.team_b && !m.finalized_at && r.phase !== 'CLOSED'
+  const sidesOpen = m.team_a && m.team_b && !m.finalized_at && r.phase !== 'CLOSED'
   const forfeit = r.can_manage && !m.finalized_at && m.team_a && m.team_b && <Forfeit r={r} t={t} send={send} />
   const stageTeam = (side: Side) => ({
     name: name(side),
@@ -683,12 +683,13 @@ export function TournamentRoom() {
           m.node_id === t.graph?.final ? t.champion_team_id : null, preparedAfter === r.completed_games.length)}/> : null} title={t.name + ' · BO' + m.best_of}
         phase={matchLabel({ ...m, room_phase: r.phase })} live={r.phase === 'IN_GAME' && !m.finalized_at}
         seriesLabel={`BO${m.best_of}` + (g ? ' · Ván ' + g.game.game_no : '')}
-        firstPick={!m.finalized_at}
         score={r.official_score[blue] + ' – ' + r.official_score[red]} blue={stageTeam(blue)} red={stageTeam(red)} />
-      {canSwap && (
+      {sidesOpen && (
         <div className="line side-choice">
           <span>Ván {gameNoInView(r)} · {name(blue)} chọn trước</span>
-          <button type="button" onClick={() => void send({ type: 'side', blue_side: red })}>Đổi bên</button>
+          {r.can_manage && r.game_sides && (
+            <button type="button" onClick={() => void send({ type: 'side', blue_side: red })}>Đổi bên</button>
+          )}
         </div>
       )}
       {!m.finalized_at && !['IN_GAME', 'CLOSED'].includes(r.phase) && (

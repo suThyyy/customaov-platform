@@ -120,7 +120,7 @@
 .qp-first-pick {
   flex: none;
   margin-inline-end: auto;
-  padding: 2px 8px;
+  padding: 0 8px;
   border-radius: var(--qp-btn-r);
   background: var(--qp-side-bg);
   color: var(--qp-side-fg);
