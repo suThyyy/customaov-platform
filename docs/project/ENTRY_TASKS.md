@@ -1,10 +1,10 @@
 # ENTRY_TASKS — Đường vào cho người mới và tiện ích trận đấu
 
-Linear: HUY-100 (cha), HUY-101 đến HUY-109. File riêng để không đụng `TASKS.md`, `HANDOFF.md`, `WORKLOG.md`, `BUGS.md` mà nhánh Bách khoa (HUY-99) đang sửa.
+Linear: HUY-100 (cha), HUY-101 đến HUY-109, HUY-113 đến HUY-116. File riêng để không đụng `TASKS.md`, `HANDOFF.md`, `WORKLOG.md`, `BUGS.md` mà nhánh Bách khoa (HUY-99) đang sửa.
 
 - Web: nhánh `suThyyy/entry-and-match-tools`, tách từ `origin/dev` 25c0961.
-- Backend: nhánh `suThyyy/guest-invite-rpc` trong repo `customAOV`, commit 9333e5e.
-- Cập nhật: 25/12/2026. Chưa push, chưa mở PR, chưa apply migration `_29`.
+- Backend: nhánh `suThyyy/guest-invite-rpc` trong repo `customAOV`, commit 9333e5e (`_29`), fb082f8 (`_30`).
+- Cập nhật: 25/12/2026. Chưa push, chưa mở PR, chưa apply migration `_29`, `_30`.
 
 ## Task
 
@@ -16,9 +16,13 @@ Linear: HUY-100 (cha), HUY-101 đến HUY-109. File riêng để không đụng 
 | HUY-104 | Thẻ xem trước khi gửi link | 5319db7 | `[~]` review | Xem trên Zalo, Facebook sau khi deploy |
 | HUY-105 | Bỏ số liệu mẫu ở trang chủ | a92dcad, ac2d689 | `[x]` xong | |
 | HUY-106 | Cấm chọn quốc tế trong Quick Pick | 296b976 | `[~]` review | Owner xác nhận luật ván 7 của BO7 năm 2026 |
-| HUY-107 | Ảnh kết quả trận để chia sẻ | e4fffb1, 54f64f8 | `[~]` review | Bảng chia sẻ trên điện thoại thật |
+| HUY-107 | Ảnh kết quả trận để chia sẻ, cả ván cũ trong Lịch sử ván | e4fffb1, 54f64f8, e75a873 | `[~]` review | Bảng chia sẻ trên điện thoại thật |
 | HUY-108 | Sửa giao diện trang cộng đồng, nhãn tiếng Việt | 7e042ee | `[x]` xong | |
 | HUY-109 | Ghép, chạy đủ kiểm tra, nghiệm thu | a7f024b, 5ae1d66, 13345db | `[~]` đang làm | Owner bấm thử, duyệt push và PR |
+| HUY-113 | Hai đội không chọn trùng tướng (Nghiêm túc và giải) | dbf8527 | `[x]` xong | |
+| HUY-114 | Migration `_30`: lưu bên xanh của từng ván giải | fb082f8 (backend) | `[~]` review | Owner chạy trong SQL Editor, rồi chạy postflight |
+| HUY-115 | Phòng giải: đổi bên, hiện đội chọn trước | bea0b1b, 0ee9e18 | `[~]` review | Thử với Supabase thật sau khi apply `_30` |
+| HUY-116 | Tướng đã dùng theo ván, tab Tất cả, chốt đội hình | f479336, 38bd46b | `[~]` review | Owner bấm thử |
 
 ## Kiểm tra (25/12/2026, trên bản ghép với `feat/wiki-tier-list` 5b57f2e)
 
@@ -29,6 +33,8 @@ Linear: HUY-100 (cha), HUY-101 đến HUY-109. File riêng để không đụng 
 - Backend trên Postgres tạm: `npm test` 47/47, `test:guest-invite-preview` 211, `test:room-flow` 106, `test:room-discovery` đạt.
 - Chưa kiểm được: các mục ở cột "Còn lại".
 
+Chạy lại sau HUY-113 đến HUY-116: unit test 985/985 trong 96 file, `e2e-quick-pick` 7/7, `e2e-quick-pick-cup` 9 luồng, typecheck sạch, lint 0 lỗi. Backend: `test:game-sides` 47, `test:community` 139, `test:room-modes` 203, `test:room-flow` 106, `test:release-24-26` 18, `test:platform-admin` 506, `test:guest-invite-preview` 211, `test:room-discovery`, `test:broadcast-v2` đạt. `e2e-entry` 296/296 và build Supabase chạy trước HUY-116. Ghép với `feat/wiki-tier-list` không xung đột, không file nào bị cả hai nhánh sửa.
+
 `e2e-room-flow`, `e2e-quick-team`, `e2e-room-modes-v2` không đạt. Chạy trên đúng `dev` 25c0961 cũng dừng ở cùng chỗ: script cũ hơn giao diện, không do đợt này. Theo dõi ở HUY-111.
 
 ## Quyết định còn hiệu lực
@@ -37,11 +43,17 @@ Linear: HUY-100 (cha), HUY-101 đến HUY-109. File riêng để không đụng 
 - Nút Google chỉ hiện khi Supabase Auth báo đã bật Google. Tắt đăng ký ở Super Admin cũng chặn tài khoản Google mới.
 - Chỉ tab mở link trong thư mới được form đặt mật khẩu mới. Tài khoản có hai lớp phải nhập mã trước khi đổi.
 - Cấm chọn quốc tế: đội không dùng lại tướng của chính mình trong loạt, ván 7 của BO7 về luật thường. Công tắc lưu trên máy chủ phòng, không cần migration.
+- Trùng tướng giữa hai đội chỉ chặn ở giao diện: phòng Nghiêm túc và mọi phòng giải; Vui vẻ giữ như cũ. Khai sẵn bị trùng thì chỉ cảnh báo.
+- `a`/`b` luôn là đội. Đổi bên chỉ ghi đội nào ở bên xanh của ván đó, không đổi tỉ số. Chưa có `_30` thì ẩn nút Đổi bên, đội `a` ở bên xanh.
+- Chốt đội hình chỉ là bước kiểm tra trên màn hình chủ phòng, tướng vẫn tự lưu từng lượt. Không khai tướng vẫn nhập được kết quả.
+- Tướng đã dùng không tô mỗi ván một màu: xanh, đỏ là màu đội, vàng là màu nút.
 - Ảnh kết quả không có mã mời, mã trận, ID phòng trong game, UID.
 
 ## Lỗi đã sửa đáng nhớ
 
 - **Hộp thoại không giữ focus** (có từ trước): `Modal.tsx` khai `aria-modal` nhưng Tab chạy ra trang phía sau. Sửa ở 5ae1d66, có unit test và e2e.
 - **Nút Chia sẻ ảnh khó thấy và không tải ảnh trên máy tính** (Owner báo): nút nằm dưới mép màn hình; Chrome và Edge trên Windows cũng có `navigator.share` nên mở bảng chia sẻ thay vì tải file. Sửa ở 54f64f8: nút nằm trong thẻ Chiến thắng, chỉ thiết bị cảm ứng mới dùng bảng chia sẻ.
+- **Màn trình chiếu mất phím đầu tiên** (có từ trước): thanh nút ẩn sau 2 giây, phím kế tiếp làm React vẽ lại và gỡ đúng listener đang chờ nhận phím đó. Listener trên window phải gắn một lần và đọc hàm mới nhất qua ref.
+- **Chọn một tướng là danh sách nhảy về đầu** (Owner báo): mỗi lượt chọn đều đặt lại tab và vị trí cuộn. Giờ chỉ về đầu khi danh sách thật sự đổi.
 - **Câu chữ trang chủ hứa quá quyền**: worker viết "Tạo nhóm chơi riêng", trong khi chỉ admin được tạo. Sửa ở ac2d689. Khi review câu chữ, đối chiếu với quyền thật.
 - **e2e chạy trên dev server bị ngắt** khi file cấu hình đổi. Chạy trên bản build với `vite preview`.
