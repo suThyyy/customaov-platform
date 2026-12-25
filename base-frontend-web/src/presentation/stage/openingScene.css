@@ -1,0 +1,144 @@
+.st-stage .op-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.st-stage .op-scene[data-mode="leave"] {
+  z-index: 20;
+  pointer-events: none;
+}
+
+.st-stage .op-half {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.st-stage .op-half[data-side="a"] {
+  clip-path: polygon(0 0, 1080px 0, 840px 1080px, 0 1080px);
+}
+.st-stage .op-half[data-side="b"] {
+  clip-path: polygon(1080px 0, 100% 0, 100% 1080px, 840px 1080px);
+}
+.st-stage .op-half .op-pic {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1240px;
+  overflow: hidden;
+}
+.st-stage .op-half[data-side="a"] .op-pic {
+  left: -80px;
+}
+.st-stage .op-half[data-side="b"] .op-pic {
+  right: -80px;
+}
+/* Giữ tỉ lệ kết thúc ở trạng thái tĩnh để kết thúc êm và không giật khi chuyển sang leave. */
+.st-stage .op-pic > * {
+  transform: scale(1.07);
+}
+.st-stage .op-half::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #071324b8, transparent 20%, transparent 48%, #071324d9 82%, #071324);
+}
+
+.st-stage .op-team {
+  position: absolute;
+  z-index: 4;
+  bottom: 112px;
+  width: 760px;
+}
+.st-stage .op-team[data-side="a"] {
+  left: 72px;
+}
+.st-stage .op-team[data-side="b"] {
+  right: 72px;
+  text-align: right;
+}
+.st-stage .op-team .op-mark {
+  width: 150px;
+  height: 140px;
+  color: var(--t);
+  margin-bottom: 12px;
+  display: inline-block;
+  object-fit: contain;
+}
+.st-stage .op-team-name {
+  display: block;
+  font-size: 148px;
+  line-height: 1.06;
+  color: var(--fg);
+  text-shadow: 0 6px 30px #071324;
+}
+.st-stage .op-team-name::after {
+  content: "";
+  display: block;
+  height: 8px;
+  width: 180px;
+  margin-top: 20px;
+  background: var(--t);
+}
+.st-stage .op-team[data-side="b"] .op-team-name::after {
+  margin-left: auto;
+}
+
+.st-stage .op-mid {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  top: 350px;
+  text-align: center;
+}
+.st-stage .op-score {
+  display: block;
+  font-size: 230px;
+  line-height: 1;
+  color: var(--fg);
+  text-shadow: 0 0 50px #071324, 0 0 24px #071324, 0 6px 10px #071324;
+}
+.st-stage .op-sub {
+  font-size: 58px;
+  line-height: 1.2;
+  color: var(--gold2);
+  text-shadow: 0 0 18px #071324, 0 0 40px #071324;
+}
+
+.st-stage .op-scene:not([data-mode="leave"]) .op-half[data-side="a"] {
+  animation: op-inL .9s var(--ease) both;
+}
+.st-stage .op-scene:not([data-mode="leave"]) .op-half[data-side="b"] {
+  animation: op-inR .9s var(--ease) both;
+}
+.st-stage .op-scene:not([data-mode="leave"]) .op-pic > * {
+  animation: op-push 5s linear both;
+}
+.st-stage .op-scene:not([data-mode="leave"]) .op-team {
+  animation: op-up .8s .35s var(--ease) both;
+}
+.st-stage .op-scene:not([data-mode="leave"]) .op-mid {
+  animation: op-up .8s .5s var(--ease) both;
+}
+.st-stage .op-scene[data-mode="open"] .op-sub {
+  animation: op-beat 5s both;
+}
+
+.st-stage .op-scene[data-mode="leave"] .op-half[data-side="a"] {
+  transform: translateX(-62%);
+  animation: op-out .6s cubic-bezier(.7, 0, .84, 0) both;
+}
+.st-stage .op-scene[data-mode="leave"] .op-half[data-side="b"] {
+  transform: translateX(62%);
+  animation: op-out .6s cubic-bezier(.7, 0, .84, 0) both;
+}
+
+@keyframes op-inL { from { transform: translateX(-50%); } }
+@keyframes op-inR { from { transform: translateX(50%); } }
+@keyframes op-push { from { transform: scale(1); } }
+@keyframes op-up { from { transform: translateY(70px); opacity: 0; } }
+@keyframes op-beat {
+  0%, 30%, 55%, 72%, 84%, 93% { transform: scale(1); }
+  36%, 60%, 76%, 87%, 95% { transform: scale(1.09); }
+}
+@keyframes op-out { from { transform: translateX(0); } }

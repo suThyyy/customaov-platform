@@ -54,6 +54,13 @@ async function present(page) {
   return stage
 }
 const scene = (stage, id) => stage.locator(`main[data-scene="${id}"]`).waitFor()
+async function artPair(stage) {
+  await stage.locator('.op-scene').waitFor()
+  return Promise.all([
+    stage.locator('.op-scene .op-half[data-side="a"] img').getAttribute('src'),
+    stage.locator('.op-scene .op-half[data-side="b"] img').getAttribute('src'),
+  ])
+}
 
 /** Picks the first open hero of the list and returns its name. */
 async function take(page) {
@@ -164,27 +171,44 @@ async function remote(browser) {
   const { page, start } = await openRoom(session, 'Điều khiển trình chiếu')
   const panel = page.getByRole('region', { name: 'Điều khiển trình chiếu' })
   assert.equal(await panel.count(), 0, 'The remote needs an open presentation window')
-  const stage = await present(page)
+  let stage = await present(page)
   await panel.waitFor()
+  await scene(stage, 1)
+  await stage.locator('.op-scene[data-mode="wait"]').waitFor()
+  const pair1 = await artPair(stage)
+  assert.ok(pair1[0] && pair1[1], 'Both sides show background art')
+
+  await button(panel, 'Tắt âm').click()
+  await button(panel, 'Bật âm').waitFor()
+  await button(stage, 'Bật âm · M').waitFor()
+  await stage.close()
+  await panel.waitFor({ state: 'detached' })
+  stage = await present(page)
+  await panel.waitFor()
+  await scene(stage, 1)
+  await stage.locator('.op-scene[data-mode="wait"]').waitFor()
+  await button(panel, 'Bật âm').waitFor()
+  await button(stage, 'Bật âm · M').waitFor()
+  assert.deepEqual(await artPair(stage), pair1, 'The background pair stays the same after reopening')
+
   await start()
   for (let left = 10; left; left--) {
     await grid(page).locator('button:enabled').first().click()
     await page.getByText(`${11 - left}/10 đã xếp`, { exact: true }).waitFor()
   }
-  const phase = (name) => stage.locator(`.obss-sc-lineup[data-phase="${name}"]`).waitFor()
   const skip = button(panel, 'Bỏ qua giới thiệu')
 
   await panel.getByRole('radio', { name: 'Nhanh' }).click()
   await button(page, 'Chốt đội hình').click()
   await scene(stage, 2)
-  await phase('pair')
+  await stage.locator('.dl-scene').waitFor()
   const since = Date.now()
-  await phase('team')
+  await stage.locator('.lb-scene').waitFor()
   assert.ok(Date.now() - since < 7_000, 'The fast intro takes about five seconds')
 
   await panel.getByRole('radio', { name: 'Đầy đủ' }).click()
   await button(panel, 'Phát lại').click()
-  await phase('overview')
+  await stage.locator('.op-scene[data-mode="open"]').waitFor()
   await button(panel, 'Tạm nghỉ').click()
   await assertNoOverflow(page, 'remote-panel')
   await panel.getByLabel('Câu của bạn, mỗi dòng một câu').fill('Chờ xíu, đi lấy nước.')
@@ -195,7 +219,7 @@ async function remote(browser) {
   await button(panel, 'Tiếp tục').click()
   await stage.locator('.bk-stage').waitFor({ state: 'detached' })
   await skip.click()
-  await phase('team')
+  await stage.locator('.lb-scene').waitFor()
 
   await button(panel, 'Tạm nghỉ').click()
   await panel.getByRole('radio', { name: 'Nghỉ giữa ván' }).click()
@@ -211,11 +235,24 @@ async function remote(browser) {
   await button(panel, 'Tiếp tục').click()
   await stage.locator('.bk-stage').waitFor({ state: 'detached' })
   await scene(stage, 3)
+  await stage.locator('.rs-scene').waitFor()
 
   await panel.getByRole('radio', { name: 'Tắt' }).click()
-  await button(panel, 'Đội hình').click()
-  await phase('team')
+  await button(panel, 'Mở trận').click()
+  await scene(stage, 2)
+  await stage.locator('.lb-scene').waitFor()
   assert.equal(await skip.count(), 0, 'No intro to skip when it is off')
+
+  await button(page, 'Ván tiếp theo').click()
+  await button(page, 'Bắt đầu trận').waitFor()
+  assert.equal(await button(panel, 'Mở trận').isDisabled(), true, 'Opening is disabled before the next game starts')
+  assert.equal(await button(stage, 'Mở trận · 2').isDisabled(), true, 'Window opening button is disabled before the next game starts')
+  await button(panel, 'Chờ').click()
+  await scene(stage, 1)
+  await stage.locator('.op-scene[data-mode="wait"]').waitFor()
+  const pair2 = await artPair(stage)
+  assert.notEqual(pair2[0], pair1[0], 'Side a background changes in the next game')
+  assert.notEqual(pair2[1], pair1[1], 'Side b background changes in the next game')
   return session.problems
 }
 
@@ -236,6 +273,10 @@ async function room(browser) {
   const stage = await present(page)
   await start()
   await scene(stage, 1)
+  await stage.locator('.op-scene[data-mode="wait"]').waitFor()
+  await button(stage, 'Chờ · 1').waitFor()
+  await button(stage, 'Mở trận · 2').waitFor()
+  await button(stage, 'Kết quả · 3').waitFor()
   assert.equal(await page.locator('.ld-mode-btn', { hasText: 'Nhanh' }).getAttribute('aria-checked'), 'true', 'Quick mode is the default')
   assert.equal(await button(stage, 'Cấm chọn · B').count(), 0, 'No draft scene before the draft starts')
 
@@ -288,14 +329,17 @@ async function room(browser) {
   assert.equal(await heroOf(page, 'Đội Xanh', 0), kept, 'Changing a ban keeps later edits')
   await button(page, 'Chốt đội hình').click()
   await scene(stageB, 2)
+  await stageB.locator('.lb-scene').waitFor()
 
   await confirmBlueWin(page)
   await scene(stageB, 3)
+  await stageB.locator('.rs-scene').waitFor()
   await button(page, 'Ván tiếp theo').click()
   await button(page, 'Bắt đầu trận').waitFor()
   assert.equal(await button(page, 'Đổi bên').count(), 0, 'Squads stay put once the series has a score')
   await start()
   await scene(stageB, 1)
+  await stageB.locator('.op-scene[data-mode="wait"]').waitFor()
   await page.getByRole('radio', { name: 'Chuẩn giải' }).press('ArrowLeft')
   assert.equal(await page.getByRole('radio', { name: 'Lần lượt' }).getAttribute('aria-checked'), 'true', 'Arrow keys change the mode')
   await button(page, 'Bắt đầu cấm chọn').press('Enter')
@@ -366,18 +410,21 @@ async function cup(browser) {
   await fixPicks(page, stage, second, 'blue', { finished: true })
   await button(page, 'Chốt đội hình').click()
   await scene(stage, 2)
+  await stage.locator('.lb-scene').waitFor()
   await page.getByRole('region', { name: second, exact: true }).getByRole('button', { name: /^Đổi tướng của / }).first().click()
   await giveToSecond(page, second, await heroOf(page, second, 0), 'locked')
   await button(page, 'Sửa đội hình').waitFor()
   await page.getByLabel('Đội thắng').selectOption({ label: second })
   await button(page, 'Xác nhận kết quả').click()
   await scene(stage, 3)
+  await stage.locator('.rs-scene').waitFor()
   await page.getByText(`Ván 1 · ${second} thắng`, { exact: true }).waitFor()
 
   const next = button(page, 'Ván tiếp theo')
   if (await next.count()) await next.click()
   await startCupGame(page)
   await scene(stage, 1)
+  await stage.locator('.op-scene[data-mode="wait"]').waitFor()
   await page.getByRole('radio', { name: 'Chuẩn giải' }).click()
   await button(page, 'Bắt đầu cấm chọn').click()
   await scene(stage, 'b')
@@ -385,9 +432,11 @@ async function cup(browser) {
   await stage.keyboard.press('1')
   await take(page)
   await scene(stage, 1)
+  await stage.locator('.op-scene[data-mode="wait"]').waitFor()
   await finishTurns(page)
   await button(page, 'Chốt đội hình').click()
   await scene(stage, 2)
+  await stage.locator('.lb-scene').waitFor()
 
   await page.getByLabel('Xem với tư cách').selectOption('a-minz')
   await button(page, 'Trình chiếu').waitFor({ state: 'hidden' })

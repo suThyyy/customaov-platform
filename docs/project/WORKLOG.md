@@ -2,6 +2,17 @@
 
 Mục mới thêm lên đầu.
 
+## 25/12/2026 · Claude (Opus 5.6) và Antigravity Neon · HUY-139 Làm lại cửa sổ Trình chiếu
+
+- Nhánh `suThyyy/stage-thien-quang` từ `origin/dev` e0084a6, gộp `hotfix_room_obs` của Hoàng. File: `base-frontend-web/src/presentation/` (cảnh mới ở `stage/`), `scripts/shot-stage.mjs`, `scripts/e2e-live-draft.mjs`.
+- Năm cảnh mới: chờ và mở trận, đối đầu theo lane, bảng đội hình, kết quả, nhà vô địch. Mở trận dài tối đa 23 giây.
+- Phím 1 = Chờ, 2 = Mở trận, 3 = Kết quả. Giữa hai ván "Mở trận" bị khóa, "Kết quả" mở lại được ván vừa xong. Tắt âm được nhớ.
+- Cặp tranh nền chọn theo phòng và số ván (`stage/artPool.ts`, 11 tranh lạnh, 11 tranh nóng): ván sau khác ván trước, tải lại trang vẫn đúng cặp.
+- `stage/faces.ts` ghi vị trí khuôn mặt của 53 tướng cho dải tranh hẹp. Thêm tướng mới mà mặt bị cắt thì bổ sung ở đây.
+- Review chéo: Neon soi phần của Claude, báo 7 lỗi, sửa 6. Không sửa timer 40ms ngắt âm vì không ảnh hưởng người dùng.
+- Kiểm tra (Mock, Edge): typecheck PASS; lint 0 lỗi, 2 warning cũ; vitest 1185 PASS; build PASS; `e2e-live-draft` `room`, `cup` PASS, `remote` PASS 6/6 lần; `shot-stage.mjs` đủ 9 cảnh. Lúc kiểm lộ thêm lỗi trắng trang phòng khi đóng cửa sổ, có sẵn trên `main`, đã sửa (xem `BUGS.md`).
+- Chưa kiểm: OBS Studio, nghe âm thanh thật, Supabase thật.
+
 ## 25/12/2026 · Claude (Opus 5.6) · HUY-133 Chia đội nhanh: không mất dữ liệu, quay lại được đội hình
 
 - Nhánh `fix/quick-team-recovery` từ `origin/dev` 66787f2, PR vào `dev`. File: `pages/QuickTeam.tsx`, `features/quick-team/session.ts` (mới), `arena.css` và test.

@@ -2,6 +2,30 @@
 
 Mục mới thêm lên đầu. Tìm ở đây trước khi sửa lỗi.
 
+## 25/12/2026 · Đóng cửa sổ Trình chiếu làm trắng cả trang phòng
+
+- Triệu chứng: đóng popup, trang phòng của host thỉnh thoảng trắng xóa, phải tải lại. Có sẵn trên `dev` và `main`.
+- Nguyên nhân: popup đóng thì `document.defaultView` thành `null` ngay, nhưng `Stage` còn vẽ lại tới lượt kiểm tra 500ms kế tiếp và gọi `null.matchMedia`.
+- Cách sửa: giữ `win` trong state từ lúc gắn.
+- Phòng tránh: không đọc `defaultView` trong lúc render. Kịch bản `remote` chạy lặp nhiều lần mới lộ lỗi, một lần qua chưa đủ.
+
+## 25/12/2026 · Trình chiếu mở lại đội hình ván trước, hoặc giữ đội hình của ván đã hủy
+
+- Nguyên nhân: cửa sổ giữ ván đã chụp (`take`) mà không kiểm ván đó còn hiện hành. Phòng giải không thay người thì `tournamentFeed` vẫn trả ván vừa xong như ván đang đấu.
+- Cách sửa: `Feed.upNext` cho phòng giải; ván trên màn không còn hiện hành mà chưa có ván mới thì về màn Chờ.
+- Phòng tránh: thử đủ hủy ván, giữa hai ván có và không thay người, bật và tắt tự chuyển cảnh.
+
+## 25/12/2026 · Tải lại cửa sổ Trình chiếu (F5) thì phím không ăn
+
+- Nguyên nhân: popup giữ nguyên `window` sau khi tải lại nên effect phụ thuộc `[win]` không chạy lại, còn listener cũ đã mất.
+- Cách sửa: mỗi lần có document mới thì gắn `Stage` mới bằng `key`.
+
+## 25/12/2026 · Chữ trong cửa sổ Trình chiếu ra sai font
+
+- Nguyên nhân: popup là document riêng, không nhận `@font-face` của trang chính.
+- Cách sửa: `stage/kit.css` tự khai báo font.
+- Phòng tránh: CSS, font dùng trong popup phải được nhúng vào popup.
+
 ## 25/12/2026 · Chia đội nhanh mất danh sách khi sang trang khác, tên dài làm vỡ cột
 
 - Nguyên nhân: mọi dữ liệu chỉ nằm trong `useState`; cột `display:grid` không khai báo `grid-template-columns` nên giãn theo chữ `nowrap`.

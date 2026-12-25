@@ -15,7 +15,7 @@ const feed = (state:RoomV2State) => roomFeed(state,blue,red)
 beforeEach(()=>{ sessionStorage.clear(); localStorage.clear(); signIn('admin') })
 afterEach(()=>{ cleanup(); vi.restoreAllMocks() })
 
-it('plays the original lineup animation in OBS 02 and holds all ten cards',async()=>{
+it('runs ready, five duels, assembly and holds all ten cards',async()=>{
   const room=await liveRoom()
   const gameId=(await room.game()).id
   const data=feed(await room.act({kind:'assign',gameId,mode:'automatic'}))
@@ -24,23 +24,32 @@ it('plays the original lineup animation in OBS 02 and holds all ten cards',async
   try {
     const now=vi.spyOn(performance,'now').mockReturnValue(1000)
     const view=render(<Stage root={root} feed={data}/>)
+    const at=(ms:number)=>{ now.mockReturnValue(1000+ms); act(()=>vi.advanceTimersByTime(100)) }
     fireEvent.keyDown(window,{key:'2'})
-    const lineup=root.querySelector('.obss-stage .obss-sc-lineup')!
-    expect(lineup.getAttribute('data-phase')).toBe('overview')
-    expect(lineup.querySelectorAll('.obss-du')).toHaveLength(5)
+    const opening=root.querySelector('.op-scene')
+    expect(opening).not.toBeNull()
+    at(4900)
+    expect(root.querySelector('.dl-scene')).toBeNull()
+    at(5000)
+    // Hai nửa màn tách ra trên cặp đầu tiên, dùng lại đúng phần tử cũ nên không vào cảnh lần nữa.
+    expect(root.querySelector('.op-scene')).toBe(opening)
+    expect(root.querySelector('.st-stage')!.lastElementChild!.contains(opening)).toBe(true)
     for(let i=0;i<5;i++){
-      now.mockReturnValue(6000+i*4000)
-      act(()=>vi.advanceTimersByTime(100))
-      expect(lineup.getAttribute('data-phase')).toBe('pair')
-      expect(lineup.getAttribute('data-pair')).toBe(String(i))
-      const names=Array.from(lineup.querySelectorAll(`.obss-du[data-i="${i}"] .obss-du-meta b`),b=>b.textContent)
-      expect(names).toEqual(pairs(data.current.players)[i].players.map(p=>p.name))
+      at(5800+i*3000)
+      expect(root.querySelector('.op-scene')).toBeNull()
+      const duel=root.querySelector('.dl-scene')!
+      for(const player of pairs(data.current.players)[i].players) {
+        expect(duel.textContent).toContain(player.name)
+        expect(duel.textContent).toContain(player.hero)
+      }
     }
-    now.mockReturnValue(26000)
+    at(20000)
+    expect(root.querySelector('.dl-scene')).toBeNull()
+    const lineup=root.querySelector('.lb-scene')!
+    expect(lineup.querySelectorAll('.st-strip')).toHaveLength(10)
+    at(23000)
     act(()=>vi.advanceTimersByTime(40000))
-    expect(lineup.getAttribute('data-phase')).toBe('team')
-    expect(lineup.querySelectorAll('.obss-lc')).toHaveLength(10)
-    expect(lineup.querySelector('.obss-ln-timer')).toBeNull()
+    expect(root.querySelector('.lb-scene')).toBe(lineup)
     view.unmount()
   } finally {
     vi.restoreAllMocks()
@@ -83,11 +92,25 @@ it('P03 skips partial and ambiguous lanes, keeps the final frame indefinitely', 
   const a:Player={name:'A',hero:'Alice',side:'a',lane:'mid'}
   const b:Player={...a,name:'B',side:'b'}
   expect(pairs([a,b,a])).toHaveLength(0)
-  expect(intro([a,{...b,hero:null}],0)).toBe('team')
-  expect(intro([a,b],0)).toBe('overview')
-  expect(intro([a,b],5000)).toMatchObject({players:[a,b]})
-  expect(intro([a,b],9000)).toBe('team')
-  expect(intro([a,b],1000000)).toBe('team')
+  expect(intro([a,{...b,hero:null}],5000).phase).toBe('assembly')
+  expect(intro([a,b],0).phase).toBe('ready')
+  expect(intro([a,b],5000)).toMatchObject({phase:'pair',pairIndex:0,leaving:true})
+  expect(intro([a,b],5700).leaving).toBe(false)
+  expect(intro([a,b],8000).phase).toBe('assembly')
+  expect(intro([a,b],10999).phase).toBe('assembly')
+  expect(intro([a,b],11000).phase).toBe('team')
+  expect(intro([a,b],1000000).phase).toBe('team')
+  expect(intro([a,b],0,'fast')).toMatchObject({phase:'pair',pairIndex:0,leaving:false})
+  expect(intro([a,b],1000,'fast').phase).toBe('team')
+  expect(intro([a,b],0,'off').phase).toBe('team')
+})
+
+it('lasts at most 23 seconds with five full lanes',()=>{
+  const five=(['top','jungle','mid','adc','support'] as const).flatMap(lane=>(['a','b'] as const)
+    .map((side):Player=>({name:side+lane,side,lane,hero:'Alice'})))
+  expect(intro(five,19999)).toMatchObject({phase:'pair',pairIndex:4})
+  expect(intro(five,22999).phase).toBe('assembly')
+  expect(intro(five,23000).phase).toBe('team')
 })
 
 it('P05 only crowns the verified tournament winner',()=>{
@@ -125,6 +148,55 @@ it('P01 only accepts the opened window and cleans up on loss of host access',asy
   iframe.remove()
 })
 
+it('starts a fresh stage when the popup reloads, so its keys keep working',async()=>{
+  const data=feed(await (await liveRoom()).state())
+  const open=vi.spyOn(window,'open')
+  const iframe=document.createElement('iframe')
+  document.body.append(iframe)
+  const addRoot=()=>{
+    const root=iframe.contentDocument!.createElement('div')
+    root.id='stage'
+    iframe.contentDocument!.body.replaceChildren(root)
+    return root
+  }
+  const child={opener:window,closed:false,focus:vi.fn(),name:'',document:iframe.contentDocument,location:{pathname:'/presentation.html'}}
+  open.mockReturnValue(child as unknown as Window)
+  render(<Presentation room="reload" feed={data}/>)
+  fireEvent.click(screen.getByRole('button',{name:'Trình chiếu'}))
+  child.name=String(open.mock.calls[0][1])
+  const ready=()=>fireEvent(window,new MessageEvent('message',{origin:location.origin,source:child as unknown as Window,data:'customaov:stage-ready'}))
+  const attached=()=>add.mock.calls.filter(([type])=>type==='keydown').length
+  const add=vi.spyOn(iframe.contentWindow!,'addEventListener')
+  addRoot()
+  ready()
+  const first=attached()
+  expect(first).toBeGreaterThan(0)
+  ready()
+  expect(attached()).toBe(first)
+  const reloaded=addRoot()
+  ready()
+  expect(attached()).toBe(first*2)
+  expect(reloaded.querySelector('main')?.dataset.scene).toBe('1')
+  cleanup()
+  iframe.remove()
+})
+
+it('survives a feed update right after the popup is closed',async()=>{
+  const room=await liveRoom(3)
+  const data=feed(await room.state())
+  const iframe=document.createElement('iframe')
+  document.body.append(iframe)
+  const root=iframe.contentDocument!.createElement('div')
+  iframe.contentDocument!.body.append(root)
+  const view=render(<Stage root={root} feed={data}/>)
+  // jsdom giữ defaultView, còn trình duyệt trả null ngay khi popup đóng.
+  vi.spyOn(root.ownerDocument,'defaultView','get').mockReturnValue(null)
+  view.rerender(<Stage root={root} feed={{...data,revision:data.revision+1}}/>)
+  expect(root.querySelector('main')?.dataset.scene).toBe('1')
+  cleanup()
+  iframe.remove()
+})
+
 it('P02 and P06 respect skip, replay, hidden controls, game revision and keyboard isolation',async()=>{
   const room=await liveRoom(3)
   const gameId=(await room.game()).id
@@ -136,16 +208,15 @@ it('P02 and P06 respect skip, replay, hidden controls, game revision and keyboar
   fireEvent.keyDown(window,{key:'ArrowRight'})
   expect(scene()).toBe('2')
   fireEvent.click(root.querySelector('main')!,{detail:2})
-  expect(root.querySelector('.obss-sc-lineup')?.getAttribute('data-phase')).toBe('overview')
+  expect(root.querySelector('.op-scene')).not.toBeNull()
   now.mockReturnValue(2000)
   fireEvent.keyDown(window,{key:' '})
-  expect(root.querySelector('.obss-sc-lineup')?.getAttribute('data-phase')).toBe('team')
-  expect(root.querySelectorAll('.obss-lc')).toHaveLength(10)
-  const first=root.querySelector('.obss-lc-art img')!
+  expect(root.querySelectorAll('.lb-scene .st-strip')).toHaveLength(10)
+  const first=root.querySelector('.st-strip-art img')!
   const player=data.current.players.find(p=>getHeroSplash(p.hero)===first.getAttribute('src'))!
   expect(player).toBeTruthy()
   fireEvent.error(first)
-  expect(root.querySelector('.obss-lc-art img')?.getAttribute('src')).toBe(getHeroPortrait(player.hero))
+  expect(root.querySelector('.st-strip-art img')?.getAttribute('src')).toBe(getHeroPortrait(player.hero))
   now.mockReturnValue(3000)
   fireEvent.keyDown(window,{key:'3'})
   expect(scene()).toBe('2')
@@ -154,7 +225,8 @@ it('P02 and P06 respect skip, replay, hidden controls, game revision and keyboar
   expect(root.querySelector('nav')).toBeNull()
   now.mockReturnValue(5000)
   fireEvent.keyDown(window,{key:'R'})
-  expect(root.querySelector('.obss-sc-lineup')?.getAttribute('data-phase')).toBe('overview')
+  expect(scene()).toBe('2')
+  expect(root.querySelector('.op-scene')).not.toBeNull()
   const result=feed(await room.act({kind:'confirm',confirm:true,winner:'a',gameId,matchId:''}))
   view.rerender(<Stage root={root} feed={result}/>)
   expect(scene()).toBe('2')
@@ -162,7 +234,9 @@ it('P02 and P06 respect skip, replay, hidden controls, game revision and keyboar
   now.mockReturnValue(6000)
   fireEvent.keyDown(window,{key:'3'})
   expect(scene()).toBe('3')
-  expect(root.querySelectorAll('article')).toHaveLength(5)
+  const shown=root.querySelector('.rs-scene')!
+  expect(shown.querySelectorAll('.st-strip')).toHaveLength(5)
+  for(const player of data.current.players) expect(shown.textContent).toContain(player.name)
   view.unmount()
   expect(fireEvent.keyDown(window,{key:'1'})).toBe(true)
 })
@@ -252,4 +326,65 @@ it('refreshes scene 2 lineup for the current unfinished game while keeping finis
   const confirmed=feed(await room.act({kind:'confirm',confirm:true,gameId,winner:'a',matchId:''}))
   const pinned=capture(confirmed,refreshed,2)!
   expect(pinned.frame).toBe(refreshed.frame)
+})
+
+it('gives each game of a room one background pair, from the waiting screen to the next preparation',async()=>{
+  const room=await liveRoom(3)
+  const first=feed(await room.state())
+  const turns=[first.artTurn]
+  for(const winner of ['a','a'] as const) {
+    const gameId=(await room.game()).id
+    const done=feed(await room.act({kind:'confirm',confirm:true,gameId,winner,matchId:''}))
+    expect(done.artTurn).toBe(turns.at(-1))
+    const state=await room.state()
+    const prep=feed(await room.act({kind:state.room.phase_v2==='SERIES_COMPLETE'?'fifo':'prepare'}))
+    expect(prep.artTurn).not.toBe(turns.at(-1))
+    expect(feed(await room.state()).artTurn).toBe(prep.artTurn)
+    const next=feed(await room.start())
+    expect(next.artTurn).toBe(prep.artTurn)
+    expect(next.artSeed).toBe(first.artSeed)
+    turns.push(next.artTurn)
+  }
+  // Loạt trước chỉ đánh 2/3 ván, loạt mới vẫn không trùng số với ván nào đã qua.
+  expect(turns).toEqual([1,2,8])
+})
+
+it('keeps the pair when the format changes, and never repeats the previous game',async()=>{
+  const state=await (await liveRoom(3)).state()
+  const at=(round:number,best_of:RoomV2State['room']['best_of'])=>
+    feed({...state,room:{...state.room,current_round_no:round,best_of}}).artTurn
+  expect(at(2,5)).toBe(at(2,3))
+  expect(at(2,1)).toBe(at(2,3))
+  expect(at(2,1)).toBeGreaterThan(7)
+})
+
+it('moves a cup room on to the next game while its last result stays available',()=>{
+  const r={room_id:'cup',version:2,phase:'BETWEEN_GAMES',active_game:null,
+    completed_games:[{game:{id:'g1',game_no:1,winner:'a',assignments:[]},roster:{players:[]}}],game_sides:[{game_no:2,blue_side:'b'}],
+    official_score:{a:1,b:0},match:{team_a:'ta',team_b:'tb',best_of:5}} as unknown as Room
+  const data=tournamentFeed(r,blue,red)
+  expect(data).toMatchObject({game:'g1',upNext:true,artTurn:2,current:{number:2,a:red,b:blue,score:'0 – 1',players:[]}})
+  const root=document.createElement('div')
+  render(<Stage root={root} feed={data} draft={null} locked={false}/>)
+  const scene=()=>root.querySelector('main')?.dataset.scene
+  const now=vi.spyOn(performance,'now')
+  const press=(key:string,at:number)=>{ now.mockReturnValue(at); fireEvent.keyDown(window,{key}) }
+  expect(scene()).toBe('3')
+  expect(within(root).getByRole<HTMLButtonElement>('button',{name:'Mở trận · 2'}).disabled).toBe(true)
+  press('2',1e6)
+  expect(scene()).toBe('3')
+  press('1',2e6)
+  expect(root.querySelector('.op-scene')!.textContent).toContain('Ván 2')
+  press('3',3e6)
+  expect(scene()).toBe('3')
+})
+
+it('uses the game number of a tournament room and swaps the pips with the sides',()=>{
+  const game=(game_no:number)=>({game:{id:'g'+game_no,game_no,winner:'a',assignments:[]},roster:{players:[]}})
+  const r={room_id:'cup',version:2,phase:'BETWEEN_GAMES',completed_games:[game(1),game(2)],game_sides:[{game_no:2,blue_side:'b'}],
+    official_score:{a:2,b:0},match:{team_a:'ta',team_b:'tb',best_of:5}} as unknown as Room
+  const data=tournamentFeed(r,blue,red,null,true)
+  expect(data).toMatchObject({artSeed:'cup',artTurn:3})
+  expect(data.results.get('g1')).toMatchObject({winner:'a',score:'1 – 0',wins:{a:1,b:0},bestOf:5})
+  expect(data.results.get('g2')).toMatchObject({winner:'b',score:'0 – 2',wins:{a:0,b:2},bestOf:5})
 })
