@@ -32,6 +32,7 @@ export function FinishedDraft({ session, sideLabels, blueSide = 'a', locked, red
         <button type="button" className="ld-btn" aria-expanded={redoing} onClick={onRedo}>Làm lại cấm chọn</button>
       </div>}
     </div>
+    <span className="ld-finished-hint">Tướng chưa đúng người thì bấm nút Đổi tướng, hoặc kéo thẻ tướng thả sang đồng đội. Đổi được cả sau khi chốt.</span>
     {bans.length > 0 && <div className="ld-finished-bans">
       {(['blue', 'red'] as const).map(tone => <div key={tone} className={`ld-finished-team ld-team--${tone}`} role="group" aria-label={`Tướng cấm của ${names[tone]}`}>
         <span className="ld-finished-name">{names[tone]} cấm</span>

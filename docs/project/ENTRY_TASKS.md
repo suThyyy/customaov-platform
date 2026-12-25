@@ -4,7 +4,7 @@ Linear: HUY-100 (cha), HUY-101 đến HUY-109, HUY-113 đến HUY-116, HUY-119 �
 
 - Web: nhánh `suThyyy/entry-and-match-tools`, tách từ `origin/dev` 25c0961, đã ghép `origin/dev` ff94057 (PR #52, xử thua) ở 35b124b.
 - Backend: nhánh `suThyyy/guest-invite-rpc` trong repo `customAOV`, commit 9333e5e (`_31`), fb082f8 (`_32`), c02199e đổi số từ 29, 30 vì nhánh ảnh đại diện đã dùng. PR customAOV #34.
-- Cập nhật: 25/12/2026. Đã push, PR mở vào `dev`. Chưa merge, chưa apply migration `_31`, `_32`.
+- Cập nhật: 25/12/2026. Đã merge vào `dev` (PR #55, customAOV #34). Chưa lên `main`, chưa apply migration `_31`, `_32`. Sửa đổi tướng (HUY-122): nhánh `fix/host-hero-swap`.
 
 ## Task
 
@@ -91,6 +91,7 @@ Chạy lại sau HUY-113 đến HUY-116: unit test 985/985 trong 96 file, `e2e-q
 - Nút Google chỉ hiện khi Supabase Auth báo đã bật Google. Tắt đăng ký ở Super Admin cũng chặn tài khoản Google mới.
 - Chỉ tab mở link trong thư mới được form đặt mật khẩu mới. Tài khoản có hai lớp phải nhập mã trước khi đổi.
 - Cấm chọn quốc tế: đội không dùng lại tướng của chính mình trong loạt, ván 7 của BO7 về luật thường. Công tắc lưu trên máy chủ phòng, không cần migration.
+- Chọn tướng chỉ là lấy tướng về cho đội. Ai cầm tướng nào do một mình host xếp lại, người chơi không thao tác gì trên web (Owner, 25/12/2026).
 - Trùng tướng giữa hai đội chỉ chặn ở giao diện: phòng Nghiêm túc và mọi phòng giải; Vui vẻ giữ như cũ. Khai sẵn bị trùng thì chỉ cảnh báo.
 - `a`/`b` luôn là đội. Đổi bên chỉ ghi đội nào ở bên xanh của ván đó, không đổi tỉ số. Chưa có `_32` thì ẩn nút Đổi bên, đội `a` ở bên xanh.
 - Chốt đội hình chỉ là bước kiểm tra trên màn hình chủ phòng, tướng vẫn tự lưu từng lượt. Không khai tướng vẫn nhập được kết quả.
@@ -99,6 +100,7 @@ Chạy lại sau HUY-113 đến HUY-116: unit test 985/985 trong 96 file, `e2e-q
 
 ## Lỗi đã sửa đáng nhớ
 
+- **Đổi tướng đọc như phải chờ người chơi xác nhận** (Owner báo, HUY-122): bấm ⇄ thì màn hình ghi "Đang giữ… Bấm đồng đội muốn đổi tướng". Thao tác luôn là của host, nhưng câu chữ làm hiểu là người chơi phải bấm. Giờ hỏi "Ai cầm {tướng}?", bấm tên là đổi ngay, hoặc kéo thẻ thả sang đồng đội; dùng được lúc đang cấm chọn, sau khi xong và sau khi chốt. Câu chữ ở màn host phải nói rõ host làm gì.
 - **Ảnh kết quả ghi sai đội thắng khi bị xử thua** (do ghép `dev`): ảnh đọc số ván thắng thật thay vì tỉ số chính thức. Mọi chỗ hiện tỉ số loạt phải dùng `officialScore`.
 - **CSS trang giải đè lên thanh điều khiển**: `.cup button`, `.cup p` mạnh hơn một class đơn. Component dùng ở cả phòng thường và phòng giải phải có tiền tố lớp cha và được xem ảnh ở cả hai nơi.
 - **Chức năng có mà host không thấy** (Owner báo): bản đầu chỉ có `Hoàn tác` lượt cuối, đổi tướng phải tự đoán là bấm vào thẻ, đi hết lượt thì không đổi hay sửa ô cấm được. Trước khi báo xong một màn thao tác, rà từng thao tác theo ba câu: bấm sai thì sửa ở đâu, có nút nhìn thấy không, sau bước kế tiếp còn sửa được không.
