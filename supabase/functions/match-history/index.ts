@@ -1,5 +1,6 @@
 ﻿import { createClient } from 'npm:@supabase/supabase-js@2'
 import { errorResponse, handleMatchHistoryRequest } from '../_shared/match_history.ts'
+import { handleSyncTickRequest } from '../_shared/match_history_sync_tick.ts'
 
 Deno.serve(async (req: Request) => {
   try {
@@ -16,6 +17,9 @@ Deno.serve(async (req: Request) => {
       auth: { persistSession: false, autoRefreshToken: false },
     })
 
+    const action = new URL(req.url).pathname.split('/').filter(Boolean).pop()
+    // Cron/pg_net gọi không có JWT người dùng; xác thực bằng x-match-history-job-secret.
+    if (action === 'sync-tick') return await handleSyncTickRequest(req, client as any)
     return await handleMatchHistoryRequest(req, client as any)
   } catch (err) {
     return errorResponse(err)

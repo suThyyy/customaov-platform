@@ -270,3 +270,16 @@ Edge Function `supabase/functions/match-history/` (path `match-history/link`, `m
 **Tách issue riêng (chưa làm trong đợt này):**
 1. **Case 1**: 10/10 Hero ID, stats cho user chưa link / UID khác, trừ account ảo; cần chốt nguồn map `game_hero_id` trước.
 2. **3 view lịch sử giải**: `tournament_history`, `tournament_series`, `tournament_series_detail` (ưu tiên view, không nhân bản dữ liệu).
+
+### 9.8 Đồng bộ phía server (job định kỳ) — thiết kế chờ duyệt, CHƯA apply/deploy
+
+Bổ sung cho HUY-67/68 để xử lý các ván còn `pending`/`error` ngay cả khi không có JWT người dùng, **kể cả ván giải do BTC xác nhận** (`command_competition_room` → `competition_core_confirm` set `ended_at`/`confirmed_at`/`confirmed_by`, nên job chỉ lọc `confirmed_at IS NOT NULL AND winner IN ('a','b')`, không phân biệt `confirmed_by` hay `mode`).
+
+- **SQL** `customAOV/db/migrations/20261224_02_match_history_sync_job.sql` + seed/test `customAOV/db/verification/huy67_sync_job_seed_test_rollback.sql` + harness PGlite `huy67_sync_job_pglite_harness.mjs` (local 13/13 PASS).
+  - `match_history_sync_state` / `match_history_sync_runs`: lease + audit mỗi tick; `pg_advisory_xact_lock` + `FOR UPDATE OF c SKIP LOCKED` + `lease_until` → **không chạy trùng**.
+  - `match_history_sync_claim_batch(p_limit 1..50, p_cooldown, p_max_attempts, p_lease)`: bỏ qua ván đã link, đã huỷ, chưa xác nhận, `not_found`/`needs_review`, `attempts >= MAX_ATTEMPTS = 6`; đánh dấu `checked_at = now()` khi claim.
+  - `match_history_finish_attempt` / `match_history_finish_run`: chốt kết quả, cộng `attempts` khi provider lỗi trước RPC (`p_attempts_delta`), nhả lease trong `finally`. Vì `game_context.sync_status` có CHECK chỉ cho phép `pending/matched/not_found/needs_review/error`, khi hết lượt thử vẫn lưu `error` + `last_error = 'MAX_ATTEMPTS_EXHAUSTED: ...'`; job không claim lại (`attempts >= max`), Host/BTC vẫn sync thủ công được.
+- **Xác thực job (không JWT người dùng, không key trong git):** `match_history_rotate_job_secret()` tạo 32 byte ngẫu nhiên qua `extensions.gen_random_bytes` lưu trong Supabase Vault (`vault.create_secret/update_secret`, chỉ `postgres`); `match_history_verify_job_secret(text)` so sánh constant-time từng byte với `vault.decrypted_secrets`, chỉ cấp `EXECUTE` cho `service_role`, **không trả secret**. Edge Function `POST /functions/v1/match-history/sync-tick` (deploy với `verify_jwt=false`) đọc header `x-match-history-job-secret` rồi gọi RPC xác thực; các route `link/unlink/sync` vẫn bắt buộc JWT qua `requireUser`.
+- **Lịch (chỉ sau khi Owner duyệt bật extension):** `match_history_sync_cron_register(url)` đăng ký `pg_cron` `*/2 * * * *` gọi `pg_net.http_post` tới `/match-history/sync-tick`, đính kèm secret đọc trực tiếp từ `vault.decrypted_secrets` lúc chạy. Prod hiện có `supabase_vault 0.3.1`, `pg_cron 1.6.4`/`pg_net 0.20.4` **chưa bật** (`installed_version: null`).
+- **Edge Function/tests:** `supabase/functions/_shared/match_history_sync_tick.ts`, route trong `supabase/functions/match-history/index.ts`, `sync_tick.test.ts` (local 27/27 PASS với `core.test.ts`).
+- **Trạng thái:** chờ Owner duyệt; **chưa apply 20261224_02, chưa xoay secret, chưa bật extension, chưa deploy Edge Function, chưa merge**.

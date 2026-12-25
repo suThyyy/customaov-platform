@@ -23,6 +23,31 @@ export interface SupabaseLike {
   }
 }
 
+type ProviderFetch = (args: { game: SeriesGameRow; context: GameContextRow; uid: string | null }) => Promise<ProviderPayload>
+
+function readEnv(name: string): string | undefined {
+  const deno = (globalThis as { Deno?: { env?: { get?: (key: string) => string | undefined } } }).Deno
+  return deno?.env?.get?.(name)
+}
+
+export function getMockAllowedRoomIds(): Set<string> {
+  const raw = readEnv('MATCH_HISTORY_MOCK_ROOM_IDS') ?? ''
+  return new Set(raw.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean))
+}
+
+export function isMockProviderAllowedForRoom(roomId: string): boolean {
+  return getMockAllowedRoomIds().has(roomId)
+}
+
+export function resolveDefaultProvider(roomId: string): ProviderFetch {
+  // Mặc định chặn mock trên prod; chỉ cho phòng test được chỉ định rõ bằng env.
+  // Chưa cấu hình provider thật => không import gì.
+  if (isMockProviderAllowedForRoom(roomId)) {
+    return async ({ game }) => await fetchMockProviderPayload(game)
+  }
+  throw new HttpError(503, 'PROVIDER_NOT_CONFIGURED', 'Chua cau hinh provider that cho phong nay; mock provider bi chan')
+}
+
 export type SyncStatus = 'pending' | 'matched' | 'not_found' | 'needs_review' | 'error'
 export interface SyncResponse { status: SyncStatus; uidHits: number | null; resultConflict: boolean; attempts: number }
 
@@ -129,7 +154,7 @@ async function getGameContext(client: SupabaseLike, gameId: string): Promise<Gam
   if (!data) throw new HttpError(404, 'NOT_FOUND', 'Khong tim thay game context')
   return data
 }
-async function getGame(client: SupabaseLike, gameId: string): Promise<SeriesGameRow> {
+export async function getGame(client: SupabaseLike, gameId: string): Promise<SeriesGameRow> {
   const { data, error } = await client.from('series_games').select('id, series_id, started_at, ended_at').eq('id', gameId).maybeSingle<SeriesGameRow>()
   if (error) throw new HttpError(500, 'INTERNAL', 'Khong doc duoc game', error.message)
   if (!data) throw new HttpError(404, 'NOT_FOUND', 'Khong tim thay game')
@@ -158,7 +183,7 @@ async function assertCanSync(client: SupabaseLike, user: AuthUser, gameId: strin
   if (!isHost && !isBtc) throw new HttpError(403, 'FORBIDDEN', 'Chi Host phong hoac BTC giai moi duoc sync game nay')
   return { game, context }
 }
-async function getLinkedUids(client: SupabaseLike, gameId: string): Promise<string[]> {
+export async function getLinkedUids(client: SupabaseLike, gameId: string): Promise<string[]> {
   const { data, error } = await client.from('game_players').select('game_uid').eq('game_id', gameId).returns<GamePlayerRow>()
   if (error) throw new HttpError(500, 'INTERNAL', 'Khong doc duoc game_players', error.message)
   const seen = new Set<string>()
@@ -171,15 +196,16 @@ async function getLinkedUids(client: SupabaseLike, gameId: string): Promise<stri
 }
 
 export function isTransientError(err: unknown): boolean {
+  const code = String((err as { code?: unknown } | null)?.code ?? '')
+  if (code === 'PROVIDER_NOT_CONFIGURED') return false
   const status = (err as { status?: unknown } | null)?.status
   if (typeof status === 'number' && (status === 408 || status >= 500)) return true
-  const code = String((err as { code?: unknown } | null)?.code ?? '')
   if (['ECONNRESET', 'ECONNREFUSED', 'ETIMEDOUT', 'ECONNABORTED', 'ENOTFOUND'].includes(code)) return true
   const msg = (err instanceof Error ? err.message : String(err ?? '')).toLowerCase()
   return /(timeout|timed out|temporarily|service unavailable|internal|9999|too many requests|rate limit|bad gateway|network)/.test(msg)
 }
 
-function isProviderTransientPayload(payload: ProviderPayload): boolean {
+export function isProviderTransientPayload(payload: ProviderPayload): boolean {
   const p = payload as unknown as Record<string, unknown>
   if (p.ok === false || p.error_code === 9999 || p.code === 9999) return true
   return typeof p.error === 'string' && isTransientError(new Error(p.error))
@@ -237,7 +263,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 export async function syncGame(client: SupabaseLike, user: AuthUser, body: unknown, deps: SyncDeps = {}): Promise<SyncResponse> {
   const input = parseSyncBody(body)
   const { game, context } = await assertCanSync(client, user, input.gameId)
-  const fetchProvider = deps.fetchProvider ?? ((args) => fetchMockProviderPayload(args.game))
+  const fetchProvider = deps.fetchProvider ?? resolveDefaultProvider(context.room_id)
   const maxRetries = deps.maxRetries ?? MAX_PROVIDER_RETRIES
   const backoffMs = deps.backoffMs ?? PROVIDER_BACKOFF_MS
   const linkedUids = await getLinkedUids(client, input.gameId)

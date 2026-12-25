@@ -134,6 +134,25 @@ test('rejects invalid JWT', async () => {
   assert.equal(res.status, 401)
 })
 
+test('link/unlink/sync vẫn từ chối khi không có JWT (kể cả khi gateway verify_jwt tắt)', async () => {
+  const { client } = makeClient({ userId: 'host-1', roomHostId: 'host-1' })
+  for (const [action, body] of [['link', { worldId: 1011, uid: '1' }], ['unlink', {}], ['sync', { gameId: GAME_ID }]] as const) {
+    const res = await call(new Request(`https://example.test/match-history/${action}`, {
+      method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' },
+    }), client as any, fast)
+    assert.equal(res.status, 401, action)
+  }
+})
+
+test('sync returns 503 when provider not configured for room (mock blocked by default)', async () => {
+  const { client, calls } = makeClient({ userId: 'host-1', roomHostId: 'host-1' })
+  const res = await call(req('sync', { gameId: GAME_ID }), client, fast) // no fetchProvider, no env allowlist
+  assert.equal(res.status, 503)
+  const body = await res.json() as any
+  assert.equal(body.error.code, 'PROVIDER_NOT_CONFIGURED')
+  assert.equal(calls.some((c) => c.kind === 'rpc' && c.name === 'sync_game'), false)
+})
+
 test('link uses JWT user id (ignores client user id) and calls link_game_uid', async () => {
   const { client, calls } = makeClient({ userId: 'user-1' })
   const res = await call(req('link', { worldId: 1011, uid: '999', ingameName: 'Ten', userId: 'evil' }), client)
@@ -173,7 +192,10 @@ test('sync forbidden for anonymous session even if room host id matches', async 
 
 test('sync allowed for tournament BTC (non-host)', async () => {
   const { client, calls, state } = makeClient({ userId: 'btc-1', roomHostId: 'host-1', tournamentId: TOURNAMENT_ID, btcId: 'btc-1' })
-  const res = await call(req('sync', { gameId: GAME_ID }), client, fast)
+  const res = await call(req('sync', { gameId: GAME_ID }), client, {
+    ...fast,
+    fetchProvider: async () => ({ ok: true, target_uid: '1', logic_world_id: 1011, match_count: 0, matches: [] }),
+  })
   assert.equal(res.status, 200)
   assert.equal((await res.json() as any).status, 'matched')
   assert.equal(calls.some((c) => c.kind === 'rpc' && c.name === 'sync_game'), true)
