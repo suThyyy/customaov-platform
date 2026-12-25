@@ -117,16 +117,9 @@
 }
 
 .obss-stage .obss-insignia {
+  display: inline-block;
   flex: none;
   height: auto;
-}
-
-.obss-stage .obss-insignia--blue {
-  color: var(--obss-blue);
-}
-
-.obss-stage .obss-insignia--red {
-  color: var(--obss-red);
 }
 
 .obss-stage .obss-lane-ic {

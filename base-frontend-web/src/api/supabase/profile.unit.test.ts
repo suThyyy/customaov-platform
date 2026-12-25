@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { AVATAR_UPLOAD_PATTERN } from '@customaov/contracts'
 import { setSupabaseClientForUnitTests } from './client'
 import { mapSupabaseProfile, supabaseProfileAdapter } from './profile'
 import type { GameProfileRow, ProfileRow } from './types'
@@ -37,5 +38,34 @@ describe('Supabase profile adapter (unit)', () => {
     expect(update).toHaveBeenCalledWith({ display_name: 'Mới', avatar_url: null, bio: 'Bio' })
     await supabaseProfileAdapter.requestGameUidChange!(' 999 ')
     expect(client.rpc).toHaveBeenCalledWith('request_game_uid_change', { new_game_uid: '999' })
+  })
+
+  it('tải avatar vào thư mục của mình, giữ ảnh đang dùng cho tới khi lưu xong', async () => {
+    const id = '00000000-0000-4000-8000-000000000001', saved = `upload:${id}/a.jpg`
+    const remove = vi.fn().mockResolvedValue({ error: null })
+    const upload = vi.fn().mockResolvedValue({ error: null })
+    const list = vi.fn().mockResolvedValue({ data: [{ name: 'a.jpg' }, { name: 'thua.jpg' }], error: null })
+    const read = { eq: () => read, maybeSingle: vi.fn().mockResolvedValue({ data: { avatar_url: saved }, error: null }) }
+    const eq = vi.fn().mockResolvedValue({ error: null })
+    setSupabaseClientForUnitTests({
+      auth: { getSession: vi.fn().mockResolvedValue({ data: { session: { user: { id } } }, error: null }) },
+      from: vi.fn(() => ({ select: () => read, update: () => ({ eq }) })),
+      storage: { from: () => ({ list, remove, upload }) },
+    } as unknown as SupabaseClient)
+    const image = new Blob(['x'], { type: 'image/jpeg' })
+    const code = await supabaseProfileAdapter.uploadAvatar(image)
+    expect(code).toMatch(AVATAR_UPLOAD_PATTERN)
+    expect(upload).toHaveBeenCalledWith(code.slice(7), image, expect.objectContaining({ contentType: 'image/jpeg' }))
+    expect(remove).toHaveBeenLastCalledWith([`${id}/thua.jpg`])
+
+    await supabaseProfileAdapter.update({ displayName: 'An' })
+    expect(remove).toHaveBeenCalledTimes(1)
+    await supabaseProfileAdapter.update({ avatarUrl: code })
+    expect(remove).toHaveBeenLastCalledWith([`${id}/a.jpg`, `${id}/thua.jpg`])
+    remove.mockRejectedValueOnce(new Error('mất mạng'))
+    await expect(supabaseProfileAdapter.update({ avatarUrl: null })).resolves.toBeUndefined()
+
+    upload.mockResolvedValueOnce({ error: { message: 'row-level security' } })
+    await expect(supabaseProfileAdapter.uploadAvatar(image)).rejects.toThrow('Không tải được ảnh lên')
   })
 })

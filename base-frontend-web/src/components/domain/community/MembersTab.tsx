@@ -6,7 +6,7 @@ import { cn } from '../../../lib/cn'
 import { Button } from '../../ui/Button'
 import { Modal } from '../../ui/Modal'
 import { Pagination } from '../../ui/Pagination'
-import { Badge } from '../../ui/primitives'
+import { Avatar, Badge } from '../../ui/primitives'
 import { usePage } from '../../ui/usePage'
 import { field, panel } from './CommunityList'
 import { ago, isManagerRole, laneName, leaderboard, nameOf, rankName, ROLE_LABEL } from './communityUi'
@@ -38,7 +38,8 @@ export function MembersTab({ snap, actor, run, busy, onLeave }: { snap: Communit
         <label className="min-w-0 md:w-64"><span className="sr-only">Tìm thành viên</span><input type="search" className={cn(field, 'h-10 py-0')} placeholder="Tìm thành viên…" value={query} onChange={e => setQuery(e.target.value)} /></label></div>
       {!members.length && <p className="text-fg-muted">Không có thành viên khớp “{query.trim()}”.</p>}
       <ul ref={list} className="scroll-mt-24 divide-y divide-line">{shown.map(m => <li key={m.user_id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-        <div className="min-w-0"><p className="flex flex-wrap items-center gap-2 font-semibold"><span className="break-words">{m.display_name}</span>
+        <Avatar seed={m.user_id} name={m.display_name} alt="" size={40} />
+        <div className="min-w-0 flex-1"><p className="flex flex-wrap items-center gap-2 font-semibold"><span className="break-words">{m.display_name}</span>
           {m.role !== 'member' && <Badge tone={m.role === 'owner' ? 'gold-outline' : 'success'}>{ROLE_LABEL[m.role]}</Badge>}{m.user_id === uid && <Badge>Bạn</Badge>}</p>
           <p className="text-sm text-fg-muted">{m.tier ? `Tier ${m.tier} · ` : ''}{facts(m)}</p></div>
         {manager && m.user_id !== uid && m.role !== 'owner' && <Button size="sm" variant="ghost" onClick={() => setManaging(m)} aria-label={`Quản lý ${m.display_name}`}>Quản lý</Button>}

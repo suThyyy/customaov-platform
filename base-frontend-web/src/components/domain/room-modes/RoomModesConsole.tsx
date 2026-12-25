@@ -60,6 +60,8 @@ import {
 } from '../quick-pick'
 import { DraftDesk } from '../../../live-draft/DraftDesk'
 import { useLiveDraft } from '../../../live-draft/useLiveDraft'
+import { useAccountAvatars } from '../../../api/avatars'
+import { defaultAvatar, roomAvatars } from '../../../brand/defaults'
 import { lineupKey, useLineupAutosave, type LineupSaveResult } from '../quick-pick/useLineupAutosave'
 
 const LineupAirButton = lazy(() => import('../../../broadcast/v2/control/LineupAirButton').then(m=>({default:m.LineupAirButton})))
@@ -261,10 +263,12 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
     return 'ok'
   }), [accept, actor, exclusive, refresh, roomId])
   const liveGame = liveGameId ? state?.games.at(-1) : undefined
+  const accountAvatar = useAccountAvatars(state?.members.map(m => m.user_id) ?? [])
+  const accountOf = useCallback((id: string) => state?.members.find(m => m.id === id)?.user_id, [state?.members])
   const pickPlayers = useMemo<QuickPickPlayer[]>(() => (state?.gamePlayers ?? []).filter(p => p.game_id === liveGameId)
     .map(p => ({ id: p.member_id, name: p.display_name, side: p.team, slot: p.slot,
-      avatar: state?.members.find(m=>m.id===p.member_id)?.user_id===actor.id ? user?.avatarUrl ?? undefined : undefined })),
-    [state?.gamePlayers, state?.members, liveGameId, actor.id, user?.avatarUrl])
+      avatar: accountOf(p.member_id) === actor.id ? user?.avatarUrl ?? undefined : accountAvatar(accountOf(p.member_id)) })),
+    [state?.gamePlayers, liveGameId, actor.id, user?.avatarUrl, accountOf, accountAvatar])
   const autosave = useLineupAutosave({ gameId: liveGameId, serverRows: liveGame?.assignments ?? NO_ROWS, players: pickPlayers, save: saveLineupRows })
   const lastLanes = useMemo(() => state && liveGameId ? previousLanesOf(state, liveGameId) : undefined, [state, liveGameId])
   const globalBan = useMemo(() => {
@@ -376,6 +380,9 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
   const canChangeFormat = canEditSetup || (!seriesRunning && ['MATCH_COMPLETE', 'SERIES_COMPLETE'].includes(s.room.phase_v2))
   const disabled = busy || !online || refreshing || connection !== 'connected'
   const nameOf = (id: string) => s.members.find(m => m.id === id)?.display_name ?? 'Người chơi'
+  const defaultAvatars = roomAvatars(s.members)
+  const avatarOf = (id: string) => (accountOf(id) === actor.id && user?.avatarUrl)
+    || accountAvatar(accountOf(id)) || (defaultAvatars.get(id) ?? defaultAvatar(id))
   const me = s.members.find(m => m.user_id === actor.id && m.status === 'active')
   const waiting = waitingIds(s)
   const gatherIds = s.room.phase_v2 === 'OPEN' ? waiting.slice(0, 10) : s.currentPlayers.map(p => p.member_id)
@@ -574,7 +581,7 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
   const preparing = stage === 'gather' || stage === 'split'
   const isHostMember = (id: string) => s.members.find(m => m.id === id)?.user_id === s.room.host_user_id
   const rowFor = (id: string, extra: Partial<Row> = {}): Row => ({
-    id, name: nameOf(id), tags: tags(id), avatar: s.members.find(m=>m.id===id)?.user_id===actor.id ? user?.avatarUrl ?? undefined : undefined, me: !host && me?.id === id,
+    id, name: nameOf(id), tags: tags(id), avatar: avatarOf(id), me: !host && me?.id === id,
     warn: preparing && tool !== 'random' && levelScore(tool, lv[id]) === null,
     right: !host && preparing && tool !== 'random' ? levelText(tool, lv[id]) : undefined,
     action: host && open && preparing && tool !== 'random' ? <LevelControl mode={tool} name={nameOf(id)} value={lv[id]} onPick={v => setLevel(id, v)} onOpen={() => setSheet({ kind: 'level', id })} /> : undefined,
@@ -697,7 +704,7 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
   const detailState = detail && detail.game.id === detailId ? stateAfterGame(s, detail, history) : null
   const resultRoster = lastPlayed ? s.gamePlayers.filter(p => p.game_id === lastPlayed.id) : []
   const aborted = Boolean(series?.aborted)
-  const resultCard = <RoomResultBoard state={s} streamer={streamer} self={me?.id} avatar={user?.avatarUrl ?? undefined}
+  const resultCard = <RoomResultBoard state={s} streamer={streamer} self={me?.id} avatar={avatarOf}
     actions={host && open && boRunning && <Button variant="ghost" className="text-danger" disabled={disabled} onClick={abortSeries}>Dừng loạt</Button>} />
 
   const closedCard = <section aria-label="Phòng đã đóng" className={cn(card, 'grid gap-3')}>
@@ -777,7 +784,7 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
   </section>
 
   const queue = <Bench key={stage} phase={stage} ids={queueIds} name={nameOf}
-    avatar={id=>s.members.find(m=>m.id===id)?.user_id===actor.id ? user?.avatarUrl ?? undefined : undefined}
+    avatar={avatarOf}
     rank={id=>levels.rank[id] ? levelText('rank',levels.rank[id]) : ''}
     manage={host && open && !disabled ? id=>setSheet({kind:'player',id}) : undefined}
     drag={host && open && !disabled && stage==='split' ? setDraggedPlayer : undefined}
@@ -922,7 +929,7 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
     <Modal open={sheet?.kind === 'add'} onClose={closeSheet} title={sheet?.kind === 'add' ? `Bổ sung vị trí ${sheet.slot}` : ''} placement="sheet">
       {sheet?.kind === 'add' && <div className="grid gap-4">
         <section className="grid gap-2"><h3 className="text-sm font-semibold">Chọn từ hàng chờ</h3>
-          {queueIds.length ? <ul className="grid max-h-56 gap-2 overflow-y-auto">{queueIds.map(id => <li key={id}><button type="button" disabled={disabled} onClick={() => fillSlot(sheet.slot, id)} className="flex min-h-12 w-full items-center gap-3 rounded-btn border border-line-strong bg-surface-2 px-3 text-left text-sm hover:border-gold"><Avatar alt="" name={nameOf(id)} size={28} /><span className="min-w-0 flex-1 truncate font-semibold">{nameOf(id)}</span><span className="text-xs text-fg-muted">Thêm vào</span></button></li>)}</ul>
+          {queueIds.length ? <ul className="grid max-h-56 gap-2 overflow-y-auto">{queueIds.map(id => <li key={id}><button type="button" disabled={disabled} onClick={() => fillSlot(sheet.slot, id)} className="flex min-h-12 w-full items-center gap-3 rounded-btn border border-line-strong bg-surface-2 px-3 text-left text-sm hover:border-gold"><Avatar alt="" name={nameOf(id)} src={avatarOf(id)} seed={id} size={28} /><span className="min-w-0 flex-1 truncate font-semibold">{nameOf(id)}</span><span className="text-xs text-fg-muted">Thêm vào</span></button></li>)}</ul>
             : <p className="rounded-btn border border-dashed border-line-strong p-3 text-sm text-fg-muted">Hàng chờ hiện chưa có người chơi.</p>}
         </section>
         <form className="grid gap-2 border-t border-line pt-4" onSubmit={event => { event.preventDefault(); const name = slotPlayerName.trim(); if (name && sheet?.kind === 'add') { void addToSlot(sheet.slot, name).then(() => setSlotPlayerName('')); setSlotPlayerName('') } }}>

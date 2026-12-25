@@ -2,6 +2,7 @@ import type { Me } from '@customaov/contracts'
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js'
 import type { AuthAdapter, RecoverySource, RecoveryState } from '../adapter'
 import { clearDataCache } from '../hooks'
+import { resolveAvatar } from '../../brand/defaults'
 import { getSupabaseClient } from './client'
 import { isRateLimitAuthError, mapSupabaseAuthError, throwSupabase } from './errors'
 import { clearSupabaseRuntime } from './lifecycle'
@@ -142,7 +143,7 @@ export async function mapSupabaseUser(user: User): Promise<Me> {
     id: user.id,
     username: safeUsername(data?.display_name || emailPrefix),
     displayName: displayName.slice(0, 24),
-    avatarUrl: data?.avatar_url ?? null,
+    avatarUrl: resolveAvatar(data?.avatar_url) ?? null,
     level: 1,
     crowned: data?.role === 'admin' || data?.role === 'organizer',
     uid: uidFromId(user.id),

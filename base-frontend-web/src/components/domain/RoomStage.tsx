@@ -1,6 +1,7 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { MonitorPlay, RotateCcw, X, Crown } from 'lucide-react'
 import { StageDock } from '../../presentation/control'
+import { SideMark } from '../../brand/TeamCrest'
 import './roomStage.css'
 
 type Player = { name: string; avatar?: string; detail?: string; captain?: boolean }
@@ -17,22 +18,11 @@ type Props = {
   red: Squad
 }
 
-// Original team insignia. The darker cutouts expose the arena lighting.
 export function Insignia({ red, logo }: { red: boolean; logo?: string }) {
   const [failed, setFailed] = useState('')
   if (logo && logo !== failed && /^https?:\/\//i.test(logo))
     return <img className="arena-mark" alt="" referrerPolicy="no-referrer" src={logo} onError={() => setFailed(logo)} />
-  return <svg viewBox="0 0 120 112" aria-hidden className="arena-mark">
-    {red ? <>
-      <path fill="currentColor" d="M112 5 90 41 62 52 95 46 78 64 52 66 77 71 57 82 42 105 37 76 17 62 6 68 12 47 34 36 24 26 57 30Z"/>
-      <path fill="#290e20" d="M102 15 58 38 30 36 40 44 17 51 12 60 20 56 44 70 44 89 57 72 38 57 67 45Z"/>
-      <path fill="#fff" d="M24 50 47 47 36 54Z M57 30 112 5 66 32Z"/>
-    </> : <>
-      <path fill="currentColor" d="M9 5 44 23 74 19 91 39 112 48 99 69 77 67 90 77 58 105 54 88 24 100 32 77 6 82 22 54 5 56 22 35Z"/>
-      <path fill="#041631" d="M19 17 48 32 71 26 85 45 104 51 94 60 68 57 81 75 61 93 60 72 36 89 48 63 20 72 42 45 20 49 32 35Z"/>
-      <path fill="#fff" d="M51 37 78 45 66 49Z M9 5 44 23 74 19 45 28Z M91 39 112 48 100 48Z"/>
-    </>}
-  </svg>
+  return <SideMark side={red ? 'red' : 'blue'} className="arena-mark" />
 }
 
 export function RoomStage({ presentation, title, phase, score, live, blue, red, waiting, seriesLabel }: Props) {

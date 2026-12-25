@@ -200,7 +200,7 @@ const schemaCases: SchemaCase[] = [
     valid: { user, uid: "102394", bio: "", bioExtra: "", roleBadge: "Đấu sĩ", playerBadge: "VIP", stats: { customMatches: 10, wins: 6, losses: 4, winRate: 60, tournamentsJoined: 2, titles: 1 }, achievements: [], history: [] },
     invalid: { user, uid: "102394", bio: "", bioExtra: "", roleBadge: "", playerBadge: "", stats: { customMatches: -1, wins: 0, losses: 0, winRate: 0, tournamentsJoined: 0, titles: 0 }, achievements: [], history: [] },
   },
-  { name: "UpdateMeBody", schema: contracts.UpdateMeBodySchema, valid: { avatarUrl: "https://example.com/a.png" }, invalid: {} },
+  { name: "UpdateMeBody", schema: contracts.UpdateMeBodySchema, valid: { avatarUrl: "avatar:tuong-murad" }, invalid: { avatarUrl: "https://example.com/a.png" } },
   { name: "UpdateMeResponse", schema: contracts.UpdateMeResponseSchema, valid: { user: { ...user, uid: "102394" } }, invalid: { user } },
   { name: "RoomCode", schema: contracts.RoomCodeSchema, valid: "AOV-1024", invalid: "AOV-12" },
   { name: "RoomMode", schema: contracts.RoomModeSchema, valid: "normal", invalid: "rank" },

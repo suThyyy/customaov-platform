@@ -22,7 +22,7 @@ it('renders the completed SQL snapshot without a profile or avatar', async () =>
   expect(html).toContain('Đội trưởng')
   expect(html).not.toContain('undefined')
   expect(html).toContain('Chưa có dữ liệu')
-  expect(html).not.toContain('<img')
+  expect(html).toMatch(/\/(chi|tuong)-[a-z0-9-]+\.(jpg|png)/)
   expect(renderToStaticMarkup(<Member p={{ ...captain, handle: 'linh' }} />)).toContain('@linh')
 })
 

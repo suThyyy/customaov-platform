@@ -36,7 +36,7 @@ export function UserMenu() {
         onClick={() => setOpen((v) => !v)}
         className="flex min-h-11 items-center gap-2.5 rounded-btn p-1 transition-colors hover:bg-white/5"
       >
-        <Avatar src={avatarSrc} name={displayName} alt="" size={36} rounded="lg" />
+        <Avatar src={avatarSrc} seed={user?.id ?? currentUser.id} name={displayName} alt="" size={36} rounded="lg" />
         <span className="hidden flex-col items-start gap-0.5 xl:flex">
           <span className="text-sm leading-none font-semibold">{displayName}</span>
           <LevelPill level={level} />
