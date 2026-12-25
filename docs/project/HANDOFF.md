@@ -4,15 +4,13 @@ Cập nhật: 25/12/2026 · Claude (Opus 5.6)
 
 ## Đang ở đâu
 
-- **Cửa sổ Trình chiếu (HUY-139 đến HUY-144):** làm lại theo mock đã duyệt, gồm cả `hotfix_room_obs` của Hoàng, đã lên `main` 25/12 (PR #61, #62). Còn: thử OBS Studio, nghe âm thanh, thử với Supabase thật.
-- **Chia đội nhanh (HUY-133):** sửa 5 lỗi, nhánh `fix/quick-team-recovery`, đã mở PR vào `dev`, chờ merge.
-- **Hiệu năng và phân trang (HUY-134):** PR `customaov-platform` #59 và `customAOV` #35 đã vào `dev`; migration 33 chờ Owner duyệt apply. Web chạy được cả khi chưa apply 33. Số đo ở `WORKLOG.md`.
-- **Video nền 1080p (HUY-132):** nhánh `feat/video-backgrounds-1080p`, xong ở local, chờ Owner duyệt để push và mở PR vào `dev`. File gốc của Owner ở Google Drive, thư mục `CustomAOV - Video Skin/Ready`. Thêm video mới: làm theo mục "Tranh động" trong `base-frontend-web/docs/THIEN_QUANG_IMPLEMENTATION.md`.
-- **Nền video và header (HUY-97, HUY-98):** đã lên `main` (PR #48, #49). Super Admin chọn được nền cho 10 trang; thêm trang khác cần migration mới.
-- **Quick Pick (HUY-88):** vào `dev` qua PR `customaov-platform` #44 (24/12, Owner duyệt), chưa lên `main`. Còn: Huy Hoàng thử OBS Studio cùng HUY-85 và thử với Supabase thật. Trước khi lên `main`: kiểm `broadcast_v2_drafts` vẫn trống. Chi tiết: `QUICK_PICK_TASKS.md`.
-- Màn Super Admin (S1–S6, Giai đoạn 3E) code và kiểm tra xong ở local, **đã apply Supabase (24/12, postflight 221/221), đã merge vào `dev` (FE `customaov-platform` #42, BE `customAOV` #28), cùng OBS v2 (#41, #27)**. Chưa đưa lên `main`.
-  - FE: worktree `C:/Users/DELL/orca/workspaces/base-workspace/super-admin`, nhánh `feat/super-admin`.
-  - BE: worktree `C:/Users/DELL/orca/workspaces/ProjectCustom/super-admin-rpc`, nhánh `feat/super-admin-rpc`. `docs/` của repo này bị `.git/info/exclude` bỏ qua: commit contract bằng `git add -f docs/PLATFORM_ADMIN_CONTRACT.md`.
+- **Đợt gom 25/12:** Bách khoa và Tier List (HUY-99, PR #50), bộ ảnh thương hiệu và avatar (HUY-110, 112, 117, 118, PR #51), Super Admin gỡ ảnh (HUY-125, PR #54). Đã gộp `dev` mới, lên `main` cùng một lượt.
+- **Chờ apply Supabase:** migration `_29` rồi `_30` (backend PR #30, #33), Owner đã duyệt 25/12, chưa chạy vì kết nối Supabase chỉ đọc. Chưa chạy thì web hiện avatar mặc định, chưa tải ảnh lên được. Kịch bản kiểm trước và sau ở `db/verification/release_29_*`, `release_30_*`.
+- **Cửa sổ Trình chiếu (HUY-139 đến HUY-144):** đã lên `main` (PR #61, #62), gồm cả `hotfix_room_obs`. Còn: thử OBS Studio, nghe âm thanh, thử với Supabase thật.
+- **Đã lên `main` trước đó:** Chia đội nhanh (HUY-133), hiệu năng và phân trang (HUY-134, migration 33 đã apply), video nền 1080p (HUY-132), nền video và header (HUY-97, 98), Quick Pick (HUY-88), Super Admin và OBS v2. Không chạy lại `_24`–`_27`, `_31`–`_33`.
+- File gốc video của Owner ở Google Drive, thư mục `CustomAOV - Video Skin/Ready`. Thêm video: mục "Tranh động" trong `base-frontend-web/docs/THIEN_QUANG_IMPLEMENTATION.md`.
+- Repo backend bỏ qua `docs/` bằng `.git/info/exclude`: commit contract bằng `git add -f docs/PLATFORM_ADMIN_CONTRACT.md`.
+- Lịch sử đấu của Hòa (`feat/match-history-v2`) chưa có PR, đang làm dở; không gộp khi Hòa chưa báo xong.
 
 ## Bước kế tiếp
 
