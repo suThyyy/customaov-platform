@@ -1,3 +1,4 @@
+import { officialScore } from '../../../platform/forfeit'
 import type { RoomV2State } from '../../../api/roomModesTypes'
 import type { GameLane, Side } from '../../../api/supabase/series'
 import { LANE_BY_KEY } from '../../../broadcast/v2/control/lineup/lanes'
@@ -227,14 +228,15 @@ export function buildResultCard(state: RoomV2State): ResultCard | null {
   const aborted = Boolean(series?.aborted)
   if (!game && !series?.complete && !aborted) return null
 
+  const score = officialScore(series)
   const gameNo = game ? games.length : null
   const final = Boolean(bo && series?.complete && !aborted)
   const winner: Side | null = aborted
     ? null
     : final && series
-      ? series.blue_wins >= winTarget(series.best_of)
+      ? score.a >= winTarget(series.best_of)
         ? 'a'
-        : series.red_wins >= winTarget(series.best_of)
+        : score.b >= winTarget(series.best_of)
           ? 'b'
           : null
       : game?.winner ?? null
@@ -244,7 +246,7 @@ export function buildResultCard(state: RoomV2State): ResultCard | null {
     : !winner
       ? 'Chưa có kết quả'
       : final
-        ? 'Chiến thắng chung cuộc'
+        ? series?.forfeit_loser ? 'Thắng do đối thủ bị xử thua' : 'Chiến thắng chung cuộc'
         : bo && gameNo
           ? `Chiến thắng ván ${gameNo}`
           : 'Chiến thắng'
@@ -289,7 +291,7 @@ export function buildResultCard(state: RoomV2State): ResultCard | null {
     winner,
     winnerLabel: winner ? SIDE_LABEL[winner] : null,
     headline,
-    seriesScore: bo && series ? { blue: series.blue_wins, red: series.red_wins } : null,
+    seriesScore: bo && series ? { blue: score.a, red: score.b } : null,
     gameHistory: bo ? games.map((g, index) => ({ gameNo: index + 1, winner: g.winner! })) : [],
     hasLineup,
     teams: { blue, red },

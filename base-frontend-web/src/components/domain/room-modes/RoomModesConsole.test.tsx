@@ -22,6 +22,40 @@ afterEach(() => {
   heroesApi.mockReset(); heroesApi.mockImplementation(real.heroesRoomV2)
 })
 
+it.each([null, 3] as const)('unlocks split and settings on a zero-score cancellation (%s)', async bestOf => {
+  const room = await liveRoom(bestOf)
+  await room.act({ kind: 'cancel', gameId: (await room.game()).id })
+  openRoom(room.id)
+  await screen.findByRole('button', { name: 'Chia lại' })
+  expect(screen.queryByText('Xử thua')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Cấu hình phòng' }))
+  expect((screen.getByRole('radio', { name: /^BO5/ }) as HTMLButtonElement).disabled).toBe(false)
+})
+
+it('forfeits the leading team after cancellation and displays both scores', async () => {
+  const room = await liveRoom(3)
+  await room.act({ kind: 'confirm', winner: 'a', matchId: '', confirm: true, gameId: (await room.game()).id })
+  await room.act({ kind: 'prepare' })
+  await room.start()
+  await room.act({ kind: 'cancel', gameId: (await room.game()).id })
+  openRoom(room.id)
+  fireEvent.click(await screen.findByRole('button', { name: 'Xử thua' }))
+  expect(screen.queryByText('Chia lại')).toBeNull()
+  expect(screen.queryByText('Dừng loạt')).toBeNull()
+  const dialog = within(screen.getByRole('dialog'))
+  fireEvent.change(dialog.getByRole('combobox'), { target: { value: 'a' } })
+  const confirm = dialog.getByRole('button', { name: 'Xác nhận xử thua' }) as HTMLButtonElement
+  expect(confirm.disabled).toBe(true)
+  dialog.getByText('Tỉ số chính thức · 1 – 2')
+  fireEvent.change(dialog.getByLabelText('Lý do'), { target: { value: 'Bỏ trận' } })
+  fireEvent.click(confirm)
+  await screen.findByRole('heading', { name: 'Đội Đỏ thắng chung cuộc' })
+  screen.getByText('Tỉ số thực tế · 1–0')
+  screen.getByText('1–2')
+  expect(sent('forfeit')).toHaveLength(1)
+  expect(document.querySelector('.room-desk')?.getAttribute('data-reveal')).toBe('final')
+})
+
 it('edits room settings from the header and discards changes on dismiss', async () => {
   const id = await createRoomV2(HOST, { name: 'Phòng thử', roomMode: 'NORMAL', bestOf: null, access: 'private', playStyle: 'fun', splitTool: 'random' }, crypto.randomUUID())
   openRoom(id)

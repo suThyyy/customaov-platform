@@ -1,3 +1,4 @@
+import { officialScore } from '../platform/forfeit'
 import { describe, expect, it } from 'vitest'
 import { changeRoomModesDemo, createEventRoomDemo, createRoomModesDemo, emptyRoomModesDemo, invitePreviewDemo, lobbyCodeDemo, participateRoomModesDemo, roomModesHistory } from './roomModes'
 import type { RoomV2Action, RoomV2Actor, RoomV2Config } from '../api/roomModesTypes'
@@ -105,16 +106,42 @@ describe('Room Modes v2 Mock contract',()=>{
     f.prepare();g=f.start();f.act({kind:'confirm',gameId:g.id,matchId:'',winner:'b',confirm:true})
     expect([f.state().series?.blue_wins,f.state().series?.red_wins]).toEqual([1,1])
   })
-  it('cancel keeps the ten players and teams, never scores, and the next Game reuses the Series',()=>{
-    const f=fixture(3);f.prepare();const g=f.start()
+  it.each([null,3,5,7] as const)('cancel at zero unlocks setup and retains the lineup for %s',bo=>{
+    const f=fixture(bo);f.prepare();const g=f.start()
     const teams=JSON.stringify(f.state().gamePlayers.map(p=>[p.member_id,p.slot,p.team]))
     f.act({kind:'cancel',gameId:g.id})
     const s=f.state()
-    expect([s.room.phase_v2,s.preparation?.planned_game_no,s.series?.blue_wins,s.series?.red_wins]).toEqual(['PREPARING',2,0,0])
+    expect([s.room.phase_v2,s.preparation?.planned_game_no,s.series?.blue_wins,s.series?.red_wins]).toEqual(['PREPARING',1,0,0])
     expect(JSON.stringify(s.currentPlayers.map(p=>[p.member_id,p.slot,p.team]))).toBe(teams)
     expect(roomModesHistory(f.store(),'room')).toHaveLength(0)
+    expect(s.preparation?.series_id).toBeNull()
+    f.act({kind:'format',roomMode:'COMPETITIVE',bestOf:5})
+    f.act({kind:'configure',playStyle:'tryhard',splitTool:'random'})
     f.act({kind:'start',preparationId:s.preparation!.id})
-    expect(f.state().games.map(g=>g.game_no)).toEqual([1,2])
+    expect(f.state().series?.id).not.toBe(s.series?.id)
+    expect(f.state().games.map(g=>g.game_no)).toEqual([1])
+  })
+  it.each([3,5,7] as const)('preserves a scored BO%s and can forfeit the leading team without fake games',bo=>{
+    const f=fixture(bo)
+    const forfeit={kind:'forfeit',loser:'a',reason:' AFK ',confirm:true} as const
+    f.prepare();f.start();f.confirm()
+    const id=f.state().series!.id
+    expect(()=>f.act(forfeit)).toThrow()
+    f.prepare();const g=f.start()
+    expect(()=>f.act(forfeit)).toThrow()
+    f.act({kind:'cancel',gameId:g.id})
+    expect(f.state().preparation?.series_id).toBe(id)
+    expect(()=>f.act({kind:'format',roomMode:'NORMAL',bestOf:null})).toThrow()
+    expect(()=>f.act({...forfeit,reason:'  '})).toThrow()
+    f.act(forfeit)
+    expect(f.state().series).toMatchObject({complete:true,blue_wins:1,red_wins:0,forfeit_loser:'a'})
+    expect(officialScore(f.state().series)).toEqual({a:1,b:(bo+1)/2})
+    expect(f.state().room.phase_v2).toBe('SERIES_COMPLETE')
+    expect(f.store().forfeits?.[id]).toMatchObject({reason:'AFK',actor:owner.id})
+    expect(roomModesHistory(f.store(),'room')).toHaveLength(1)
+    expect(()=>f.act(forfeit)).toThrow()
+    f.act({kind:'nextSeries',keepPlayers:true})
+    expect(f.state().currentPlayers).toHaveLength(10)
   })
   it('abort stops a BO between Games, then format and next Series restart with the same ten',()=>{
     const f=fixture(5);f.prepare();f.start();f.confirm()

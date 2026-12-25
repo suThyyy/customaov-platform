@@ -45,8 +45,9 @@ import { useLineupAutosave, type LineupSaveResult } from '../components/domain/q
 import { Modal } from '../components/ui/Modal'
 import { Crest, Loading, Member, Persona } from './Shared'
 import { useData, type Api } from './useData'
+import { Forfeit } from '../components/domain/Forfeit'
 import { blueTeamOf, gameNoInView, otherSide } from './sides'
-import { teamName, threshold, when, type Room, type Game, type Starter, type EventData } from './types'
+import { teamName, when, type Room, type Game, type Starter, type EventData } from './types'
 type Op = Parameters<Api['play']>[1]
 type Send = (a: Op) => Promise<unknown>
 type Result = Extract<Op, { type: 'result' }>
@@ -470,52 +471,6 @@ function LiveGame({ streamer, advanced, r, t, g, blocked, send, saveLineup, forf
     </>
   )
 }
-function Forfeit({ r, t, send }: { r: Room; t: EventData; send: Send }) {
-  const close = useCallback(() => show(false), [])
-  const [open, show] = useState(false),
-    [loser, set] = useState(''),
-    [reason, explain] = useState('')
-  const m = r.match,
-    target = threshold(m.best_of)
-  return (
-    <>
-      <button className="text-danger" onClick={() => show(true)}>
-        Xử thua
-      </button>
-      <Modal open={open} title="Xác nhận xử thua" onClose={close}>
-        <div className="cup stack">
-          <label>
-            Đội bị xử thua
-            <select value={loser} onChange={(e) => set(e.target.value)}>
-              <option value="">Chọn đội</option>
-              {[m.team_a, m.team_b].map((id) => (
-                <option key={id} value={id!}>
-                  {teamName(t, id)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Lý do
-            <textarea value={reason} onChange={(e) => explain(e.target.value)} />
-          </label>
-          {loser && (
-            <p>
-              Tỉ số chính thức · {loser === m.team_a ? r.actual_score.a : target} –{' '}
-              {loser === m.team_b ? r.actual_score.b : target}. Trận sẽ kết thúc ngay. Ván đang chơi sẽ bị hủy.
-            </p>
-          )}
-          <button
-            disabled={!loser || !reason.trim()}
-            onClick={() => send({ type: 'forfeit', reason, loser_team_id: loser, confirm: true })}
-          >
-            Xác nhận xử thua
-          </button>
-        </div>
-      </Modal>
-    </>
-  )
-}
 export function TournamentRoom() {
   const { roomId = '', slug = '' } = useParams()
   const held = useRef<{ actor?: string; data: RoomData } | null>(null)
@@ -637,7 +592,9 @@ export function TournamentRoom() {
   const blue = blueTeamOf(r, gameNoInView(r)),
     red = otherSide(blue)
   const sidesOpen = m.team_a && m.team_b && !m.finalized_at && r.phase !== 'CLOSED'
-  const forfeit = r.can_manage && !m.finalized_at && m.team_a && m.team_b && <Forfeit r={r} t={t} send={send} />
+  const forfeit = r.can_manage && !m.finalized_at && m.team_a && m.team_b && <Forfeit key={m.node_id} names={[teamName(t, m.team_a), teamName(t, m.team_b)]}
+    bestOf={m.best_of} score={r.actual_score} live={!!r.active_game}
+    onConfirm={(side, reason) => send({ type: 'forfeit', loser_team_id: side === 'a' ? m.team_a! : m.team_b!, reason, confirm: true })} />
   const stageTeam = (side: Side) => ({
     name: name(side),
     logo: t.registrations.find(x => x.team_id === (side === 'a' ? m.team_a : m.team_b))?.team_logo || undefined,

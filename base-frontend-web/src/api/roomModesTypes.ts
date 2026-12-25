@@ -32,7 +32,7 @@ export interface RoomV2State {
   room: RoomV2Header; version: number; members: OpenRoomMemberRow[]; queue: QueueEntryRow[]
   currentPlayers: (CurrentPlayerRow & { preparation_id: string })[]
   preparation: RoomV2Preparation | null
-  series: (Omit<SeriesRow, 'best_of'> & { best_of: 1 | 3 | 5 | 7; rules_version: 2; aborted?: boolean }) | null
+  series: (Omit<SeriesRow, 'best_of'> & { best_of: 1 | 3 | 5 | 7; rules_version: 2; aborted?: boolean; forfeit_loser?: Side | null }) | null
   games: RoomV2Game[]; gamePlayers: RoomV2Player[]
 }
 /** What an invited account sees before joining; never the member list. */
@@ -69,6 +69,7 @@ export type RoomV2Action =
   | { kind: 'upgrade'; bestOf: 3 | 5 | 7 }
   | { kind: 'cancel'; gameId: string }
   | { kind: 'abort' }
+  | { kind: 'forfeit'; loser: Side; reason: string; confirm: true }
   | { kind: 'nextSeries'; keepPlayers: boolean }
   | { kind: 'requeue'; memberId: string }
   | { kind: 'lobby'; gameId: string; code: string }

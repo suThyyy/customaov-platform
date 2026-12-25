@@ -137,7 +137,7 @@ export async function commandRoomV2(actor: RoomV2Actor, roomId: string, version:
   if (DATA_SOURCE === 'mock') {
     // Serialize cross-tab read/modify/write when the browser provides Web Locks.
     const apply=async()=>{
-      await guard(g=>g.assertCanWrite(actor.id,action.kind==='confirm'))
+      await guard(g=>g.assertCanWrite(actor.id,action.kind==='confirm'||action.kind==='forfeit'))
       const store=load()
       if(action.kind==='batch' && !store.receipts[roomId+':'+commandId]){
         const { readCommunity }=await import('./community')
@@ -178,6 +178,7 @@ export async function commandRoomV2(actor: RoomV2Actor, roomId: string, version:
     case 'upgrade': name='upgrade_series_best_of_v2'; args.p_best_of=action.bestOf; break
     case 'cancel': name='cancel_game_v2'; args.p_game_id=action.gameId; break
     case 'abort': name='abort_series_v2'; break
+    case 'forfeit': name='forfeit_series_v2'; Object.assign(args,{p_loser:action.loser,p_reason:action.reason,p_confirm:action.confirm}); break
     case 'nextSeries': name='prepare_next_series_v2'; args.p_keep_players=action.keepPlayers; break
     case 'requeue': name='requeue_room_member_v2'; args.p_member_id=action.memberId; break
     case 'lobby': name='set_game_lobby_code_v2'; Object.assign(args,{p_game_id:action.gameId,p_code:action.code}); break

@@ -286,6 +286,19 @@ describe('buildResultCard', () => {
     expect(card!.teams.red.won).toBe(false)
   })
 
+  it('credits the opponent of a forfeited team even when that team was ahead', () => {
+    const room = makeRoom({ bestOf: 3 })
+    room.start()
+    room.confirm('a')
+    const state = room.state()
+    const card = buildResultCard({ ...state, series: { ...state.series!, complete: true, forfeit_loser: 'a' } })
+    expect(card).toMatchObject({
+      winner: 'b',
+      headline: 'Thắng do đối thủ bị xử thua',
+      seriesScore: { blue: 1, red: 2 },
+    })
+  })
+
   it('returns null when no game has been confirmed and series is not complete', () => {
     const room = makeRoom({ bestOf: 3 })
     room.start()

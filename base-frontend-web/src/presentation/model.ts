@@ -1,3 +1,4 @@
+import { officialScore } from '../platform/forfeit'
 import type { GameAssignment, Side } from '../api/supabase/series'
 import type { RoomV2State } from '../api/roomModesTypes'
 import type { Room } from '../competition/types'
@@ -47,6 +48,7 @@ function lineup(players: { member_id: string; display_name: string; team: Side; 
 export function roomFeed(s: RoomV2State, a: Team, b: Team): Feed {
   const stage = stageOf(s)
   const series = s.series
+  const score = officialScore(series)
   const bo = formatOf(s.room)
   const prep = stage === 'split' || stage === 'gather'
   const latest = s.games.at(-1)
@@ -58,15 +60,15 @@ export function roomFeed(s: RoomV2State, a: Team, b: Team): Feed {
   for (const g of games) {
     if (!g.winner || !g.ended_at) continue
     wins[g.winner]++
-    const final = series?.complete && !series.aborted && games.at(-1)?.id === g.id && series.best_of > 1
+    const final = series?.complete && !series.aborted && !series.forfeit_loser && games.at(-1)?.id === g.id && series.best_of > 1
     results.set(g.id, { ...base, number: g.game_no, winner: g.winner,
       title: final ? 'CHIẾN THẮNG CHUNG CUỘC' : 'CHIẾN THẮNG',
       score: series && series.best_of > 1 && wins.a + wins.b === g.game_no ? wins.a + ' – ' + wins.b : undefined,
       players: lineup(s.gamePlayers.filter(p => p.game_id === g.id), g.assignments) })
   }
   return { revision: s.version, game, results, current: { ...base, number: seriesGameNumber(s),
-    wins: bo && series && !prep ? { a: series.blue_wins, b: series.red_wins } : undefined,
-    score: bo && series && (!prep || s.preparation?.series_id === series.id) ? series.blue_wins + ' – ' + series.red_wins : undefined,
+    wins: bo && series && !prep ? score : undefined,
+    score: bo && series && (!prep || s.preparation?.series_id === series.id) ? score.a + ' – ' + score.b : undefined,
     players: game && latest ? lineup(s.gamePlayers.filter(p => p.game_id === game), latest.assignments) : [] } }
 }
 

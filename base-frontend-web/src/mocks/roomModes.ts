@@ -7,6 +7,7 @@ export const ROOM_DEMO_HEROES = ['Heino', 'Krixi', 'Yorn', 'Violet', 'Valhein', 
   'Omen', 'Florentino', 'Richter', 'Murad', 'Keera', 'Aoi', 'Liliana', 'Tulen', 'Hayate', 'Elsu', 'Gildur', 'Aya']
 /** Lobby codes live outside Room state, like game_lobby_codes: only the Host and that Game's ten players read them. */
 export interface RoomModesDemo { rooms: Record<string, RoomV2State>; history: Record<string, RoomV2Detail>; receipts: Record<string, { actor: string; payload: string }>
+  forfeits?: Record<string, { actor: string; reason: string; at: string }>
   lobby?: Record<string, { room_id: string; code: string; updated_at: string }> }
 export const emptyRoomModesDemo = (): RoomModesDemo => ({ rooms: {}, history: {}, receipts: {} })
 const timestamp = () => new Date().toISOString()
@@ -226,12 +227,26 @@ export function changeRoomModesDemo(store: RoomModesDemo, actor: RoomV2Actor, ro
     const game = s.games.find(g => g.id === action.gameId)
     if (!game || game.ended_at || s.room.phase_v2 !== 'IN_GAME') throw new Error('Ván này không còn đang diễn ra.')
     game.ended_at = game.cancelled_at = timestamp()
+    if (s.series && (s.room.room_mode === 'NORMAL' || !s.series.blue_wins && !s.series.red_wins)) {
+      s.series.complete = true
+      s.series.aborted = true
+    }
     prepare(true)
-  } else if (action.kind === 'abort') {
+  } else if (action.kind === 'abort' || action.kind === 'forfeit') {
     const series = s.series
     if (!series || series.complete || s.room.room_mode !== 'COMPETITIVE' || !['BETWEEN_GAMES','PREPARING'].includes(s.room.phase_v2)) throw new Error('Chỉ dừng loạt giữa các ván.')
     if (s.games.some(g => !g.ended_at)) throw new Error('Hủy ván đang đấu trước khi dừng loạt.')
-    series.complete = true; series.aborted = true
+    if (action.kind === 'forfeit') {
+      if (s.room.phase_v2 !== 'PREPARING' || s.preparation?.series_id !== series.id ||
+          series.best_of < 3 || !s.games.some(g => g.series_id === series.id && g.winner && !g.cancelled_at) ||
+          !action.reason.trim() || action.confirm !== true || !['a','b'].includes(action.loser)) {
+        throw new Error('Chỉ xử thua khi đã có điểm và xác nhận lý do.')
+      }
+      series.forfeit_loser = action.loser
+      next.forfeits ??= {}
+      next.forfeits[series.id] = { actor: actor.id, reason: action.reason.trim(), at: timestamp() }
+    } else series.aborted = true
+    series.complete = true
     if (s.preparation) { s.preparation.state = 'discarded'; s.preparation = null }
     s.currentPlayers = []
     s.queue.forEach(q => { if (q.status === 'selected') { q.status = 'waiting'; q.selected_round_no = null } })
