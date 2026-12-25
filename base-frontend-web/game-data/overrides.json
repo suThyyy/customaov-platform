@@ -51,6 +51,66 @@
     ["Agnie", "Roxie"]
   ],
   "add": {
+    "items": [
+      {
+        "note": "Trang học viện chưa có. Nguồn: thông báo cập nhật 29/09/2026 của Garena. Giá: arenaofvalor.fandom.com/vi.",
+        "id": "khien-thanh-quang",
+        "name": "Khiên thánh quang",
+        "category": "Thủ",
+        "tier": "Cấp 3",
+        "price_gold": 2040,
+        "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2026/09/unnamed-4.png",
+        "description": "+10% Giảm hồi chiêu, +180 Giáp, +1000 Máu tối đa\nNội tại – Quang thuẫn: Khi đánh thường hoặc tung chiêu gây sát thương lên tướng địch, bản thân và tướng đồng minh thấp máu nhất ở gần nhận lá chắn bằng 250 – 500 (+4% máu tối đa) trong 3 giây. Nếu gần đó không có tướng đồng minh, lá chắn tăng 50%. Hồi chiêu 10 giây với tướng đánh gần, 12.5 giây với tướng đánh xa."
+      },
+      {
+        "note": "Trang học viện chưa có. Nguồn: thông báo cập nhật 29/09/2026 của Garena. Giá: arenaofvalor.fandom.com/vi.",
+        "id": "vo-anh-tien",
+        "name": "Vô ảnh tiễn",
+        "category": "Công",
+        "tier": "Cấp 3",
+        "price_gold": 2040,
+        "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2026/09/unnamed-5.png",
+        "description": "+40 Công vật lý, +20% Tốc đánh, +20% Tỷ lệ chí mạng, +650 Máu tối đa\nKích hoạt – Vô hình: Tàng hình trong 2.5 giây, tướng đánh gần là 1 giây, đồng thời tăng 30% tốc chạy và hồi 130 – 260 máu mỗi 0.5 giây. Đánh thường hoặc tung chiêu sẽ thoát khỏi trạng thái tàng hình. Hồi chiêu 75 giây."
+      }
+    ],
+    "spells": [
+      {
+        "note": "Trang học viện chưa có. Nguồn: thông báo cập nhật 29/09/2026 của Garena.",
+        "id": "dich-chuyen",
+        "name": "Dịch chuyển",
+        "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2026/09/unnamed.png",
+        "description": "90 giây hồi chiêu: Sau khi niệm trong 2 giây, dịch chuyển tướng đến bên cạnh lính hoặc công trình đồng minh, kể cả trụ đã bị phá hủy. Trong thời gian dịch chuyển, đơn vị được chọn miễn sát thương. Nếu hủy giữa chừng hoặc dùng trong vòng 30 giây sau khi qua Cổng dịch chuyển, thời gian hồi chiêu giảm 30 giây."
+      },
+      {
+        "note": "Trang học viện chưa có. Nguồn: thông báo cập nhật 29/09/2026 của Garena. Chỉ số lấy theo bản chỉnh 17/11/2026 (280 + 20 thành 350 + 25). Phép giới hạn theo mùa, hết mùa thì xem lại.",
+        "id": "ma-chung-hac-am",
+        "name": "Ma chủng hắc ám",
+        "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2026/09/unnamed-1.png",
+        "description": "100 giây hồi chiêu: Giảm 50% thời gian hồi chiêu còn lại của toàn bộ chiêu, nhận lá chắn 350 (+25/cấp tướng), đồng thời triệu hồi Ma vật hỗn mang gây 350 (+25/cấp tướng) sát thương phép và làm chậm 30% trong 1 giây. Phép giới hạn trong mùa Vết nứt thời không."
+      }
+    ],
+    "badges": [
+      {
+        "note": "Trang học viện chưa có. Nguồn: thông báo cập nhật 29/09/2026 của Garena. Garena không ghi nhãn công dụng, nhãn này tự đặt.",
+        "id": "san-nha",
+        "name": "Tăng sát thương",
+        "effect_name": "Sân nhà",
+        "branch": "Vực hỗn mang",
+        "tier": 2,
+        "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2026/09/unnamed-2.png",
+        "description": "Khi ở nửa bản đồ thuộc phe mình, tăng 3% tỷ lệ sát thương và 3% tốc chạy."
+      },
+      {
+        "note": "Trang học viện chưa có. Nguồn: thông báo cập nhật 29/09/2026 của Garena. Garena không ghi nhãn công dụng, nhãn này tự đặt.",
+        "id": "cuu-vien",
+        "name": "Hồi máu",
+        "effect_name": "Cứu viện",
+        "branch": "Rừng nguyên sinh",
+        "tier": 2,
+        "icon_url": "https://lienquan.garena.vn/wp-content/uploads/2026/09/unnamed-3.png",
+        "description": "Mỗi 15 giây trị liệu một lần cho các tướng đồng minh xung quanh và bản thân, hồi 210 (+15/cấp tướng) máu."
+      }
+    ],
     "runes": [
       {
         "note": "Trang Garena thiếu. Chỉ số: samurai-gamers.com/arena-of-valor/arcana-list (Reave). Tạm dùng ảnh Tím III Hút máu phép.",

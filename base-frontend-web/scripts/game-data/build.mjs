@@ -136,6 +136,8 @@ const badges = buildKind('badges', 'game-data/raw/all_enchantments.json', (raw, 
     description: proseOf(raw.description),
   }, patch)
 })
+const branches = [...new Set(badges.map(badge => badge.branch))]
+badges.sort((a, b) => branches.indexOf(a.branch) - branches.indexOf(b.branch) || a.tier - b.tier)
 
 const staleText = overrides.text.filter(([from]) => !usedText.has(from))
 if (staleText.length) fail(`overrides.json: không còn chữ nào khớp "${staleText.map(([from]) => from).join('", "')}"`)

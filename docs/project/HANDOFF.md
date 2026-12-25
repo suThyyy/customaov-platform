@@ -4,7 +4,7 @@ Cập nhật: 25/12/2026 · Claude (Opus 5.6)
 
 ## Đang ở đâu
 
-- **Cửa sổ Trình chiếu (HUY-139 đến HUY-144):** làm lại theo mock đã duyệt, nhánh `suThyyy/stage-thien-quang` (đã gồm `hotfix_room_obs` của Hoàng), xong ở local, chờ Owner duyệt push và mở PR vào `dev`. Còn: thử OBS Studio, nghe âm thanh, thử với Supabase thật.
+- **Cửa sổ Trình chiếu (HUY-139 đến HUY-144):** làm lại theo mock đã duyệt, gồm cả `hotfix_room_obs` của Hoàng, đã lên `main` 25/12 (PR #61, #62). Còn: thử OBS Studio, nghe âm thanh, thử với Supabase thật.
 - **Chia đội nhanh (HUY-133):** sửa 5 lỗi, nhánh `fix/quick-team-recovery`, đã mở PR vào `dev`, chờ merge.
 - **Hiệu năng và phân trang (HUY-134):** PR `customaov-platform` #59 và `customAOV` #35 đã vào `dev`; migration 33 chờ Owner duyệt apply. Web chạy được cả khi chưa apply 33. Số đo ở `WORKLOG.md`.
 - **Video nền 1080p (HUY-132):** nhánh `feat/video-backgrounds-1080p`, xong ở local, chờ Owner duyệt để push và mở PR vào `dev`. File gốc của Owner ở Google Drive, thư mục `CustomAOV - Video Skin/Ready`. Thêm video mới: làm theo mục "Tranh động" trong `base-frontend-web/docs/THIEN_QUANG_IMPLEMENTATION.md`.
@@ -19,9 +19,9 @@ Cập nhật: 25/12/2026 · Claude (Opus 5.6)
 1. Owner bấm thử ở mock: `npx vite --mode mock --port 5175`, đổi "Vai trò kiểm thử" sang Quản trị nền tảng, mở `/platform-admin`.
 2. Đưa `dev` lên `main` khi Owner duyệt. Trước khi bật `VITE_BROADCAST_V2`: apply `_28` (công tắc "Phát sóng OBS" cho v2, nhánh `fix/obs-v2-toggle` ở cả hai repo) khi Owner duyệt.
 3. S7: Owner đã đăng nhập, cài TOTP và sửa được Giao diện; còn thử các màn khác với Supabase thật. Tiêu đề trang chủ đã sửa về "Lập đội chơi" (bản 3). Không sửa, không chạy lại `_24`–`_27`.
-4. Sau đó G2 → G3 → G4 (`GAME_DATA.md`), rồi V2 → V3 (`EVENT_PROPOSAL_FLOW.md`). A4 chờ Owner duyệt `docs/product/ULTIMATE_SPLIT_ANIMATION.md`.
+4. Sau đó G4 (`GAME_DATA.md`), rồi V2 → V3 (`EVENT_PROPOSAL_FLOW.md`). A4 chờ Owner duyệt `docs/product/ULTIMATE_SPLIT_ANIMATION.md`.
 
-G2: `game-data/images.json` đã có link ảnh gốc. G3: nạp `src/game-data` qua `React.lazy`. V2 viết migration mới, không sửa file đã apply.
+Component dùng `src/game-data` phải nạp qua `React.lazy`. V2 viết migration mới, không sửa file đã apply.
 
 ## Còn dở
 

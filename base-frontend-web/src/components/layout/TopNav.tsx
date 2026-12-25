@@ -8,7 +8,7 @@ import { NotificationBell } from './NotificationBell'
 import { ButtonLink } from '../ui/Button'
 import { Brand } from './Brand'
 import { Container } from './Container'
-import { loginHref, MAIN_NAV, type NavItem } from './nav'
+import { loginHref, MAIN_NAV, WIKI_NAV, type NavItem } from './nav'
 import { UserMenu } from './UserMenu'
 
 const iconBtn =
@@ -48,6 +48,7 @@ export function TopNav() {
                 <TopNavLink item={item} active={item.isActive(pathname)} />
               </li>
             ))}
+            <li className="hidden h-full lg:block"><TopNavLink item={WIKI_NAV} active={WIKI_NAV.isActive(pathname)} /></li>
           </ul>
         </nav>
 

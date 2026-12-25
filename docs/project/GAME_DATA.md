@@ -21,7 +21,7 @@ Bản gốc: `base-frontend-web/game-data/raw/` (chép từ `D:\CustomAOV\game-d
 | Loại | Số lượng | Có gì | Nén gzip |
 |---|---|---|---|
 | Tướng | 130, mỗi tướng đủ 4 chiêu | ảnh, vai trò, tên, ảnh và mô tả chiêu | 68 KB |
-| Trang bị | 112 | nhóm, cấp, giá vàng, mô tả | 11 KB |
+| Trang bị | 114 | nhóm, cấp, giá vàng, mô tả | 11 KB |
 | Ngọc | 88 (sau G1: 90) | màu, cấp, chỉ số | 4 KB |
 | Phù hiệu | 31 | nhánh, bậc, mô tả | 2 KB |
 | Phép bổ trợ | 9 | hồi chiêu, mô tả | 1 KB |
@@ -148,7 +148,7 @@ Tướng
 ## 7. Tiêu chí nghiệm thu
 
 1. Chạy lại script không có gì đổi thì file xuất ra giống hệt.
-2. Đủ 130 tướng, 112 trang bị, 90 ngọc, 9 phép bổ trợ, 31 phù hiệu; mọi mục có ảnh; không trùng `id`.
+2. Đủ 130 tướng, 114 trang bị, 90 ngọc, 11 phép bổ trợ, 33 phù hiệu; mọi mục có ảnh; không trùng `id`.
 3. Mọi tên trong `series_hero_catalog` khớp đúng một tướng.
 4. Tổng ảnh dưới 6 MB. Mở trang chủ không tải dữ liệu game.
 5. Trong phòng: chọn tướng, xếp tự động, nhập kết quả chạy như cũ ở cả hai mode; ván cũ hiện đúng ảnh.
