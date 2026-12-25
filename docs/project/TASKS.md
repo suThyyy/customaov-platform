@@ -205,6 +205,8 @@ Trạng thái, quyết định và task QP1–QP9: `QUICK_PICK_TASKS.md`. Owner 
 
 ## Việc phát sinh
 
+- [~] Tối ưu hiệu năng và phân trang (HUY-134, gồm HUY-135 đến HUY-138): xong ở local, nhánh `perf/web-performance` và `perf/room-discovery-page` (`customAOV`). Chờ Owner duyệt push và apply migration 33.
+  - Còn kiểm: nhiều người cùng một phòng giải trên Supabase thật; độ nét video 720p trên điện thoại.
 - [~] Video nền 1080p, 14 video (HUY-132, nhánh `feat/video-backgrounds-1080p`): xong ở local, chờ Owner duyệt để push.
 - [x] Làm gọn header và thanh dưới (HUY-98): đã lên `main` (PR #48, #49).
 - [x] Nền các trang chạy video (HUY-97): đã lên `main` (PR #48, #49).
