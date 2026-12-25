@@ -107,6 +107,11 @@ describe('look', () => {
     expect(artOf('rooms', other).path).toBe(other)
     expect(skinName(null)).toBe('Nền mặc định')
   })
+  it('keeps looks saved with the old PNG names', () => {
+    for (const name of ['02-Than-long/13-Tulen-Hoa-Than-Long-Toc', '04-Dau-truong/31-Alice-Be-Du-Xuan']) {
+      expect(artOf('rooms', `${name}.png`).path).toBe(`${name}.webp`)
+    }
+  })
 })
 
 describe('texts', () => {

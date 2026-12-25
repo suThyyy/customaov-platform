@@ -22,110 +22,15 @@ import { Bracket } from './Bracket'
 import { useToast } from '../context/AppContext'
 import { DATA_SOURCE } from '../api'
 import { createFixture, deleteFixture } from './api'
-import { ArtBackdrop, type ArtPlacement } from '../components/domain/ArtBackdrop'
+import { Banner } from './TournamentList'
 import { FeatureOff } from '../components/domain/FeatureOff'
 import { featureOn, useAppConfig } from '../platform/store'
 
-const eventArt: Record<EventData['state'], ArtPlacement> = {
-  DRAFT: 'tournament-ready',
-  REGISTRATION_OPEN: 'tournament-registration',
-  REGISTRATION_CLOSED: 'tournament-ready',
-  READY: 'tournament-ready',
-  IN_PROGRESS: 'tournament-live',
-  COMPLETED: 'tournament-completed',
-  CANCELLED: 'tournament-ready',
-}
 const formatOn = (format: Settings['format']) => featureOn(({ SE: 'se', DE: 'de', GROUP_KNOCKOUT: 'gk' } as const)[format])
 /** The current format stays listed so an existing tournament can still be saved unchanged. */
 const formatOptions = (current?: Settings['format']) =>
   (Object.keys(formats) as Settings['format'][]).filter((k) => k === current || formatOn(k)).map((k) => <option value={k} key={k}>{formats[k]}</option>)
 
-function Banner({ t, placement, sizes }: { t: Pick<EventData,'banner'>; placement: ArtPlacement; sizes?: string }) {
-  const [failed, setFailed] = useState('')
-  return /^https?:\/\//.test(t.banner) && failed !== t.banner ? (
-    <div className="tq-art" aria-hidden="true">
-      <img alt="" referrerPolicy="no-referrer" src={t.banner} onError={() => setFailed(t.banner)} />
-    </div>
-  ) : (
-    <ArtBackdrop placement={placement} sizes={sizes} priority={placement === 'tournament'} />
-  )
-}
-export function Tournaments({ featured = false }: { featured?: boolean }) {
-  const [params] = useSearchParams(),
-    community = params.get('community'),
-    team = params.get('team')
-  const q = useData('events', (api) => api.events(), 10000)
-  const { settings } = useAppConfig()
-  const { list } = useCommunityList(q.actor)
-  const [filter, set] = useState(''),
-    [query, search] = useState('')
-  const events = q.data?.filter(
-    (t) =>
-      (!community || community === t.community_id) &&
-      (!team || Object.values(t.placements).includes(team)) &&
-      (!filter || (filter === 'mine' ? t.can_manage : t.state === filter)) &&
-      t.name.toLowerCase().includes(query.toLowerCase()),
-  )
-  const can = (DATA_SOURCE === 'mock' && q.actor) ||
-    list?.some((c) => c.my_role && c.my_role !== 'member' && (!community || c.id === community))
-  return (
-    <div className="cup stack">
-      {!featured && (
-        <>
-          <PageHeader art="tournaments" title="Giải đấu"
-            description="Tìm giải, đăng ký đội và theo dõi lịch thi đấu."
-            actions={can && settings.cup && (
-              <Link className="gold" to={'/tournaments/new' + (community ? '?community=' + community : '')}>
-                + Tạo giải đấu
-              </Link>
-            )}
-          />
-          <Persona />
-          <div className="line">
-            <input
-              type="search"
-              placeholder="Tìm giải đấu"
-              aria-label="Tìm giải đấu"
-              value={query}
-              onChange={(e) => search(e.target.value)}
-            />
-            <select aria-label="Trạng thái" onChange={(e) => set(e.target.value)}>
-              <option value="">Tất cả trạng thái</option>
-              {Object.entries(states).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-              <option value="mine">Tôi tổ chức</option>
-            </select>
-            {(community || team) && <Link to="/tournaments">Xem tất cả giải</Link>}
-          </div>
-        </>
-      )}
-      {!events ? (
-        <Loading {...q} />
-      ) : !events.length ? (
-        <p>Chưa có giải phù hợp.</p>
-      ) : (
-        <div className={featured ? '' : 'tiles'}>
-          {events.slice(0, featured ? 1 : events.length).map((t) => (
-            <Link className="hero tq-event-card" data-active={['IN_PROGRESS','REGISTRATION_OPEN'].includes(t.state)} key={t.id} to={'/tournaments/' + t.id}>
-              <div className="tq-card-cover tq-art-panel">
-                <Banner t={t} placement={featured ? 'tournament-feature' : eventArt[t.state]} sizes="(max-width: 640px) 100vw, 35vw" />
-                <small className="tq-event-state" data-state={t.state}>{states[t.state]}</small>
-                <h2>{t.name}</h2>
-              </div>
-              <div className="tq-event-meta">
-                <small>{[list?.find((c) => c.id === t.community_id)?.name, formats[t.format]].filter(Boolean).join(' · ')}</small>
-                <p>{when(t.starts_at)} {t.graph && ' · ' + t.graph.count + ' đội'}{t.can_manage && ' · Bạn tổ chức'}</p>
-              </div>
-            </Link>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
 const steps = ['Thông tin giải', 'Thể thức', 'Lịch và điều lệ', 'Xác nhận']
 export function Editor({ t, save, organizer, community }: {
   t?: EventData; save: (s: Settings) => unknown; organizer?: ReactNode; community?: string

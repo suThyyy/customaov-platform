@@ -1,7 +1,7 @@
-@font-face{font-family:Inter;src:url('./brand/fonts/inter/Inter_400Regular.ttf');font-display:swap}
-@font-face{font-family:Inter;src:url('./brand/fonts/inter/Inter_700Bold.ttf');font-weight:700;font-display:swap}
-@font-face{font-family:Barlow Condensed;src:url('./brand/fonts/barlow-condensed/BarlowCondensed_700Bold_Italic.ttf');font-style:italic;font-weight:700;font-display:swap}
-@font-face{font-family:Barlow Condensed;src:url('./brand/fonts/barlow-condensed/BarlowCondensed_700Bold.ttf');font-weight:700;font-display:swap}
+@font-face{font-family:Inter;src:url('./brand/fonts/inter/Inter_400Regular.woff2') format("woff2");font-display:swap}
+@font-face{font-family:Inter;src:url('./brand/fonts/inter/Inter_700Bold.woff2') format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:Barlow Condensed;src:url('./brand/fonts/barlow-condensed/BarlowCondensed_700Bold_Italic.woff2') format("woff2");font-style:italic;font-weight:700;font-display:swap}
+@font-face{font-family:Barlow Condensed;src:url('./brand/fonts/barlow-condensed/BarlowCondensed_700Bold.woff2') format("woff2");font-weight:700;font-display:swap}
 body:has([data-tq]),.obs-source{
   --color-bg:#071324;--color-sidebar:#102540;--color-surface:#102540;--color-surface-2:#193657;
   --color-surface-3:#23466a;--color-surface-4:#325273;--color-line:#274564;--color-line-strong:#42678b;

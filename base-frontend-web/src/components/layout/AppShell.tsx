@@ -4,6 +4,7 @@ import { BottomNav } from './BottomNav'
 import { Container } from './Container'
 import { Footer } from './Footer'
 import { PageArt, PageArtHost } from './PageArt'
+import { PageBoundary } from './PageBoundary'
 import { TopNav } from './TopNav'
 import { useRouteScroll } from './hooks'
 import { ArtBackdrop } from '../domain/ArtBackdrop'
@@ -47,7 +48,7 @@ export function AppShell() {
       <TopNav />
       <main id="main" ref={mainRef} tabIndex={-1} className="tq-viewport min-w-0 flex-1 outline-none">
         <Container wide={isWideRoute(pathname) || operational || pathname === '/quick-team'}>
-          <Outlet />
+          <PageBoundary><Outlet /></PageBoundary>
         </Container>
       </main>
       {!create && !operational && pathname !== '/quick-team' && <Footer />}

@@ -1,12 +1,19 @@
 import art from '../lib/thienQuangArt.json'
 
-const files = import.meta.glob<string>('../../asset/skins/**/*.{jpg,jpeg,png,webp,avif}', { eager: true, query: '?url', import: 'default' })
+const files = import.meta.glob<string>('../../asset/skins/**/*.{jpg,jpeg,webp,avif}', { eager: true, query: '?url', import: 'default' })
 /** "01-Dau-an-Viet/01-Lauriel-Lac-Than.jpg" → bundled URL. */
 export const SKINS: Record<string, string> = Object.fromEntries(Object.entries(files).map(([path, url]) => [path.replace('../../asset/skins/', ''), url]))
 
 const clips = import.meta.glob<string>('../../asset/skins/**/*.mp4', { eager: true, query: '?url', import: 'default' })
 /** Picture path → its animated version. The picture is the first frame of the clip. */
 export const SKIN_VIDEOS: Record<string, string> = Object.fromEntries(Object.entries(clips).map(([path, url]) => [path.replace('../../asset/skins/', '').replace(/\.mp4$/, '.webp'), url]))
+
+const smallClips = import.meta.glob<string>('../../asset/skins-mobile/*.mp4', { eager: true, query: '?url', import: 'default' })
+/** The same clips at 720p for phones. */
+export const SKIN_VIDEOS_SMALL: Record<string, string> = Object.fromEntries(Object.keys(SKIN_VIDEOS).flatMap(path => {
+  const url = smallClips['../../asset/skins-mobile/' + path.split('/').pop()!.replace(/\.webp$/, '.mp4')]
+  return url ? [[path, url]] : []
+}))
 
 const NAMES: Record<string, string> = {
   '01': 'Lauriel Lạc thần', '02': 'Volkath Xung thiên thần tướng', '03': 'Ilumia Thiên nữ áo dài', '04': 'Veres Men Lam Hồn Gốm', '05': 'Bright Kỳ Lân Soái', '06': 'Laville Kim quy thần vương',
@@ -29,6 +36,8 @@ export type ArtPlacement = keyof typeof art
 /** Picture and focal points for a placement; a replacement reuses the focal points tuned for the same picture. */
 export function artOf(placement: ArtPlacement, override?: string): { path: string; desktop: string; mobile: string } {
   const own = art[placement] as [string, number, string, string]
+  // Looks published before the PNG files became WebP still store the old name.
+  override = override?.replace(/\.png$/, '.webp')
   if (!override || !SKINS[override] || override === own[0]) return { path: own[0], desktop: own[2], mobile: own[3] }
   const tuned = (Object.values(art) as [string, number, string, string][]).find(a => a[0] === override)
   return { path: override, desktop: tuned?.[2] ?? '50% 20%', mobile: tuned?.[3] ?? '50% 20%' }
