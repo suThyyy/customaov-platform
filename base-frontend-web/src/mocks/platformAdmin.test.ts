@@ -25,7 +25,7 @@ beforeEach(() => { localStorage.clear(); sessionStorage.clear(); signIn(); as('s
 describe('who may use it', () => {
   it('refuses every admin call from anyone else', async () => {
     const calls: (() => Promise<unknown>)[] = [
-      () => admin.overview(), () => admin.accounts('', 'all', 10, 0), () => admin.account('a-linh'), () => admin.setRole('a-chi', 'user', 'admin', WHY), () => admin.restrict('a-chi', 'lock', 7, WHY), () => admin.lift('a-long', WHY),
+      () => admin.overview(), () => admin.accounts('', 'all', 10, 0), () => admin.account('a-linh'), () => admin.setRole('a-chi', 'user', 'admin', WHY), () => admin.restrict('a-chi', 'lock', 7, WHY), () => admin.lift('a-long', WHY), () => admin.removeAvatar('a-phuc', 'upload:x', WHY),
       () => admin.invites(), () => admin.createInvite('a@b.vn', WHY), () => admin.revokeInvite('x'), () => admin.config('settings'), () => admin.applyConfig('settings', 1, settings({ open: 6 }), WHY), () => admin.rollbackConfig('settings', 1, 1, WHY),
       () => admin.baseHeroes(), () => admin.uploadAsset('image/png', ''), () => admin.startMaintenance(0, 20, WHY), () => admin.stopMaintenance(), () => admin.reports(), () => admin.targets('room', '', 10, 0), () => admin.moderate('post', 'p-3', 'hide', WHY),
       () => admin.lockCommunity('arena', true, WHY), () => admin.closeRoom('x', WHY), () => admin.cancelTournament('x', 'x', WHY), () => admin.reassign('community', 'arena', 'a-linh', 'a-huyhoang', WHY), () => admin.announcements(),
@@ -67,6 +67,17 @@ describe('accounts', () => {
     await admin.lift('a-chi', WHY)
     expect(await code(admin.lift('a-chi', WHY))).toBe('not_restricted')
     expect(await code(createCommunity(who('a-chi'), { name: 'Hội mới', description: '', rules: '', join_mode: 'open', moderated: false }))).toBe('ok')
+  })
+  it('removes only the uploaded picture on screen, tells the person and records it', async () => {
+    const picture = (await admin.account('a-phuc')).avatar_url!
+    expect(await code(admin.removeAvatar('a-phuc', 'avatar:tuong-murad', WHY))).toBe('invalid_input')
+    expect(await code(admin.removeAvatar('a-phuc', picture + 'x', WHY))).toBe('avatar_changed')
+    expect(await code(admin.removeAvatar('a-huyhoang', picture, WHY))).toBe('cannot_target_super_admin')
+    await admin.removeAvatar('a-phuc', picture, WHY)
+    expect((await admin.account('a-phuc')).avatar_url).toBeNull()
+    expect(await last()).toMatchObject({ area: 'acc', before: 'Ảnh tự tải', after: 'Ảnh mặc định', reason: WHY })
+    signIn('a-phuc')
+    expect((await readInbox())!.notifications[0]).toMatchObject({ title: 'Ảnh đại diện của bạn đã bị gỡ', body: `Lý do: ${WHY}` })
   })
   it('ends a timed lock by itself', async () => {
     await admin.restrict('a-chi', 'lock', 1, WHY)

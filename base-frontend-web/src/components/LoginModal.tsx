@@ -494,7 +494,7 @@ function MockLoginModal({
         khoản mẫu để xem giao diện người dùng.
       </p>
       <div className="mt-5 flex items-center gap-3 rounded-btn border border-line bg-surface-2 p-3">
-        <Avatar src={currentUser.avatar} alt="" size={44} rounded="lg" />
+        <Avatar src={currentUser.avatar} seed={currentUser.id} alt="" size={44} rounded="lg" />
         <div className="flex flex-col gap-1">
           <span className="text-base font-semibold">{currentUser.name}</span>
           <LevelPill level={currentUser.level ?? 1} className="self-start" />

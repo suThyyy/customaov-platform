@@ -24,15 +24,6 @@ export type Feed = {
   artSeed: string; artTurn: number
 }
 
-const avatars = Object.values(import.meta.glob<string>('../../asset/avatar/chi-*.jpg', {
-  eager: true, import: 'default', query: '?url',
-}))
-export function chibi(id: string) {
-  let hash = 0
-  for (const char of id) hash = (Math.imul(hash, 31) + char.charCodeAt(0)) >>> 0
-  return avatars[hash % avatars.length]
-}
-
 // Strip credentials, signed links and fragments from the set of permitted media.
 function publicImage(url?: string | null) {
   if (!url) return undefined

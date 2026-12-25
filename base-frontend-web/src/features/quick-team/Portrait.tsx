@@ -1,15 +1,11 @@
 import {useState} from 'react'
 import rankSprite from '../../../asset/identity/it13.jpg'
+import {avatarAt} from '../../brand/defaults'
 import {rankGroupOf,type QuickPlayer} from './model'
-const avatars = import.meta.glob<string>('../../../asset/avatar/chi-*.jpg', {
-  eager: true, query: '?url', import: 'default',
-})
 
 export function Portrait({player}:{player:QuickPlayer}){
   const [failed,setFailed]=useState(false)
-  const n=Number(player.id.split('-')[1])
-  const id = String(2+(n*7)%40).padStart(2,'0')
-  const src = avatars[`../../../asset/avatar/chi-${id}.jpg`]
+  const src=avatarAt(Number(player.id.split('-')[1]))
   return src && !failed ? <img className="duelist" alt="" onError={()=>setFailed(true)} src={src}/> :
     <b className="duelist">{player.name.trim()[0]}</b>
 }

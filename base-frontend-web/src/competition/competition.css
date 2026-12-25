@@ -194,6 +194,10 @@
   font-weight: 800;
   object-fit: cover;
 }
+.cup .crest.crest-default {
+  background: none;
+  border-radius: 0;
+}
 .cup .target {
   border-style: dashed;
   flex: 1;

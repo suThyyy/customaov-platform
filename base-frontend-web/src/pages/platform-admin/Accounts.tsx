@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { platformAdmin, type Account, type AccountDetail, type AccountFilter, type AccountRole, type Named } from '../../api/platformAdmin'
 import { Button } from '../../components/ui/Button'
 import { Modal } from '../../components/ui/Modal'
+import { resolveAvatar } from '../../brand/defaults'
 import { Avatar, Badge } from '../../components/ui/primitives'
 import { useToast } from '../../context/AppContext'
 import { useAppConfig } from '../../platform/store'
@@ -31,7 +32,7 @@ export function Accounts() {
           <p className="text-sm text-fg-muted">{page.total} tài khoản</p>
           {page.items.length ? <ul className={list}>{page.items.map(a => <li key={a.user_id}>
             <button type="button" id={`account-${a.user_id}`} aria-pressed={selected === a.user_id} onClick={() => setSelected(a.user_id)} className="flex w-full min-w-0 items-center gap-3 px-4 py-3 text-left hover:bg-surface-2 aria-pressed:bg-surface-2">
-              <Avatar src={a.avatar_url ?? undefined} name={a.display_name} alt="" size={40} rounded="lg" />
+              <Avatar src={resolveAvatar(a.avatar_url)} seed={a.user_id} name={a.display_name} alt="" size={40} rounded="lg" />
               <span className="min-w-0 flex-1"><strong className="block break-words">{a.display_name}</strong><span className="block break-words text-fg-muted">{a.handle}</span></span>
               <span className="flex flex-wrap justify-end gap-1">{a.restriction && <Badge tone="danger">{restrictionName(a.restriction)}</Badge>}<RoleBadge role={a.role} /></span></button></li>)}</ul>
             : <div className={list}><Empty>Không có tài khoản nào khớp. Thử tên khác hoặc bỏ bộ lọc.</Empty></div>}
@@ -53,7 +54,7 @@ export function Accounts() {
   </>
 }
 
-type Task = 'grant' | 'take' | 'lock' | 'unlock'
+type Task = 'grant' | 'take' | 'lock' | 'unlock' | 'avatar'
 function Detail({ id, onBack, onChanged }: { id: string; onBack: () => void; onChanged: () => Promise<void> }) {
   const account = useLoad(useCallback(() => platformAdmin.account(id), [id])), [task, setTask] = useState<Task | null>(null)
   const panel = useRef<HTMLDivElement>(null)
@@ -62,7 +63,7 @@ function Detail({ id, onBack, onChanged }: { id: string; onBack: () => void; onC
   return <div ref={panel} tabIndex={-1} className="space-y-4 rounded-card bg-surface p-4 outline-none">
     <Button size="lg" variant="ghost" className="lg:hidden" onClick={onBack}>Quay lại danh sách</Button>
     <Loadable from={account}>{a => <>
-      <div className="flex min-w-0 items-center gap-3"><Avatar src={a.avatar_url ?? undefined} name={a.display_name} alt="" size={48} rounded="lg" />
+      <div className="flex min-w-0 items-center gap-3"><Avatar src={resolveAvatar(a.avatar_url)} seed={a.user_id} name={a.display_name} alt="" size={48} rounded="lg" />
         <div className="min-w-0"><h2 className="text-lg font-semibold break-words">{a.display_name}</h2><p className="break-words text-fg-muted">{a.handle}</p></div></div>
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 [&_dd]:text-right [&_dd]:break-words [&_dt]:text-fg-muted">
         <dt>Vai trò</dt><dd><RoleBadge role={a.role} /></dd>
@@ -74,12 +75,25 @@ function Detail({ id, onBack, onChanged }: { id: string; onBack: () => void; onC
       {a.is_me ? <Note>Bạn không tự đổi quyền của mình.</Note> : a.role === 'super_admin' ? <Note>Quyền Super Admin chỉ thay đổi được trong database.</Note>
         : <div className="flex flex-col gap-2">
           {a.role === 'user' ? <Button size="lg" disabled={Boolean(a.restriction)} onClick={() => setTask('grant')}>Cấp quyền Admin</Button> : <Button size="lg" variant="outline" className="text-danger" onClick={() => setTask('take')}>Thu quyền Admin</Button>}
+          {a.avatar_url?.startsWith('upload:') && <Button size="lg" variant="outline" className="text-danger" onClick={() => setTask('avatar')}>Gỡ ảnh đại diện</Button>}
           {a.restriction ? <Button size="lg" variant="outline" onClick={() => setTask('unlock')}>Mở khóa tài khoản</Button> : <Button size="lg" variant="outline" className="text-danger" onClick={() => setTask('lock')}>Khóa tài khoản</Button>}
           {a.restriction && a.role === 'user' && <p className="text-xs text-fg-muted">Mở khóa trước khi cấp quyền Admin.</p>}</div>}
-      {task && task !== 'lock' && <RoleDialog a={a} task={task} onClose={() => setTask(null)} onSettled={settle} />}
+      {task && task !== 'lock' && task !== 'avatar' && <RoleDialog a={a} task={task} onClose={() => setTask(null)} onSettled={settle} />}
       {task === 'lock' && <LockDialog a={a} onClose={() => setTask(null)} onSettled={settle} />}
+      {task === 'avatar' && <AvatarDialog a={a} onClose={() => setTask(null)} onSettled={settle} />}
     </>}</Loadable>
   </div>
+}
+
+function AvatarDialog({ a, onClose, onSettled }: { a: AccountDetail; onClose: () => void; onSettled: () => Promise<void> }) {
+  // The picture the person saw when opening the dialog, even if the account reloads underneath.
+  const [code] = useState(a.avatar_url ?? ''), { notify } = useToast()
+  return <ActionDialog title={`Gỡ ảnh đại diện của ${a.display_name}?`} confirm="Gỡ ảnh" danger reason="Người bị gỡ ảnh sẽ thấy lý do này" onClose={onClose} onRun={async why => {
+    try { await platformAdmin.removeAvatar(a.user_id, code, why); notify(`Đã gỡ ảnh đại diện của ${a.display_name}.`) } finally { void onSettled() }
+  }}>
+    <div className="flex min-w-0 items-center gap-4"><Avatar src={resolveAvatar(code)} seed={a.user_id} name={a.display_name} alt="Ảnh sẽ bị gỡ" size={96} rounded="lg" />
+      <p className="min-w-0">Ảnh bị xóa hẳn và tài khoản trở về ảnh mặc định. Họ vẫn tải được ảnh khác; muốn chặn thì khóa tài khoản.</p></div>
+  </ActionDialog>
 }
 
 function RoleDialog({ a, task, onClose, onSettled }: { a: AccountDetail; task: 'grant' | 'take' | 'unlock'; onClose: () => void; onSettled: () => Promise<void> }) {

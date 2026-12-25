@@ -1,6 +1,8 @@
 // Super Admin adapter. Mode `supabase`: customAOV RPCs (docs/PLATFORM_ADMIN_CONTRACT.md). Mode `mock`: src/mocks/platformAdmin.ts.
+import { AVATAR_UPLOAD_PATTERN } from '@customaov/contracts'
 import type { Change, ConfigKey, ConfigValues } from '../platform/config'
 import { platformMessage } from '../platform/errors'
+import { setAccountAvatar } from './avatars'
 import { DATA_SOURCE } from './source'
 import type { Announcement, AnnouncementInput, Maintenance, Restriction, RestrictionKind } from './platformPublic'
 import { getSupabaseClient } from './supabase/client'
@@ -37,6 +39,8 @@ export interface PlatformAdmin {
   setRole(id: string, expected: 'user' | 'admin', role: 'user' | 'admin', reason: string): Promise<void>
   restrict(id: string, kind: RestrictionKind, days: 1 | 7 | 30 | null, reason: string): Promise<void>
   lift(id: string, reason: string): Promise<void>
+  /** `code` is the uploaded picture on screen; another one is left alone. */
+  removeAvatar(id: string, code: string, reason: string): Promise<void>
   invites(): Promise<RoleInvite[]>
   createInvite(email: string, reason: string): Promise<{ id: string; token: string; expires_at: string }>
   revokeInvite(id: string): Promise<void>
@@ -82,6 +86,8 @@ const MESSAGES: Record<string, string> = {
   cannot_target_super_admin: 'Không đổi quyền hay khóa được Super Admin trên web.',
   target_restricted: 'Mở khóa tài khoản trước khi cấp quyền Admin.',
   already_restricted: 'Tài khoản này đang bị khóa rồi.',
+  avatar_changed: 'Người này vừa đổi ảnh khác. Đã tải lại, hãy kiểm tra trước khi làm tiếp.',
+  avatar_file_exists: 'Chưa xóa được file ảnh nên ảnh vẫn còn. Hãy thử lại.',
   not_restricted: 'Tài khoản này không còn bị khóa.',
   invalid_email: 'Nhập đúng địa chỉ email.',
   already_admin: 'Tài khoản này đã có quyền Admin.',
@@ -135,6 +141,14 @@ const remote: PlatformAdmin = {
   setRole: (p_target, p_expected_role, p_role, p_reason) => call('set_platform_role', { p_target, p_expected_role, p_role, p_reason }),
   restrict: (p_target, p_kind, p_days, p_reason) => call('restrict_account', { p_target, p_kind, p_days, p_reason }),
   lift: (p_target, p_reason) => call('lift_restriction', { p_target, p_reason }),
+  async removeAvatar(p_target, p_expected, p_reason) {
+    const path = AVATAR_UPLOAD_PATTERN.exec(p_expected)?.[1]
+    if (!path) throw new PlatformError('invalid_input')
+    // Only the Storage API can delete the file. If that fails, the RPC refuses with avatar_file_exists.
+    await getSupabaseClient().storage.from('avatars').remove([path]).catch(() => { throw new PlatformError('network') })
+    await call('remove_account_avatar', { p_target, p_expected, p_reason })
+    setAccountAvatar(p_target)
+  },
   invites: () => call('list_role_invites'),
   createInvite: (p_email, p_reason) => call('create_role_invite', { p_email, p_reason }),
   revokeInvite: p_id => call('revoke_role_invite', { p_id }),

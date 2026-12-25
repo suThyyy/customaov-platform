@@ -134,7 +134,7 @@ Làm theo thứ tự V6 → V1 → V2 → V3 → V4 → V5. Vì các nhánh trư
   - File: `game-data/` (`raw/*.json`, `overrides.json`, `hero-catalog.json`, `images.json`), `scripts/game-data/build.mjs`, `src/game-data/` và test; sửa `docs/product/PRD.md` theo D1.
   - Xong khi: đạt tiêu chí 1–3 của `GAME_DATA.md`; lỗi ở mục 3 đã sửa, hoặc để trống và ghi vào `Chờ Owner`.
   - Kiểm tra: kiểm tra FE; chạy script hai lần, `git diff` không đổi.
-- [ ] **G2 — Ảnh** (phụ thuộc G1, D2)
+- [x] **G2 — Ảnh** (25/12/2026, HUY-99, nhánh `feat/wiki-tier-list`; 754 ảnh, 4,2 MB. Chân dung tướng dùng bộ có sẵn ở `asset/heroes/portraits`)
   - File: `scripts/game-data/images.mjs` (đọc `game-data/images.json`: đường dẫn ảnh → link gốc), `public/game-data/`.
   - Xong khi: đủ 878 ảnh gốc (ảnh dùng chung chỉ lưu một lần), WebP 128px, tổng dưới 6 MB; test báo lỗi khi dữ liệu trỏ tới ảnh không có.
   - Kiểm tra: kiểm tra FE; mở 10 ảnh bất kỳ.
@@ -146,11 +146,11 @@ Làm theo thứ tự V6 → V1 → V2 → V3 → V4 → V5. Vì các nhánh trư
   - File: `RoomModesConsole.tsx`, `RoomFlowParts.tsx` (thẻ người chơi, kết quả, chi tiết ván).
   - Xong khi: ảnh tướng hiện lúc đang đấu, kết quả, lịch sử; tên dài không tràn ở 390px.
   - Kiểm tra: như G3.
-- [ ] **G5 — Bách khoa: tướng** (phụ thuộc G2, D3)
+- [~] **G5 — Bách khoa: tướng** (HUY-99: code và kiểm tra xong, chờ Owner bấm thử. Có thêm `/wiki/tier-list` kéo thả S/A/B/C/D)
   - File: `src/pages/wiki/` mới, `src/App.tsx`, `src/components/layout/nav.ts`, `Footer.tsx`, `scripts/e2e-wiki.mjs` mới.
   - Xong khi: `/wiki/heroes` và trang từng tướng đúng mục 6; khách xem được; header không chồng chữ ở 768–1310px (xem `BUGS.md`).
   - Kiểm tra: kiểm tra FE; `e2e-wiki.mjs`, `e2e-roles.mjs`.
-- [ ] **G6 — Bách khoa: trang bị, ngọc, phép bổ trợ, phù hiệu** (phụ thuộc G5)
+- [~] **G6 — Bách khoa: trang bị, ngọc, phép bổ trợ, phù hiệu** (HUY-99: code và kiểm tra xong, chờ Owner bấm thử)
   - File: `src/pages/wiki/`, `scripts/e2e-wiki.mjs`.
   - Xong khi: đạt tiêu chí 4 và 6.
   - Kiểm tra: như G5.
@@ -205,13 +205,13 @@ Trạng thái, quyết định và task QP1–QP9: `QUICK_PICK_TASKS.md`. Owner 
 
 ## Việc phát sinh
 
-- [~] Làm lại cửa sổ Trình chiếu theo Thiên Quang (HUY-139, gồm HUY-140 đến HUY-144, nhánh `suThyyy/stage-thien-quang`): xong ở local, chờ Owner duyệt để push.
+- [~] Làm lại cửa sổ Trình chiếu theo Thiên Quang (HUY-139, gồm HUY-140 đến HUY-144): đã lên `main` 25/12/2026 (PR #61, #62).
   - Còn kiểm: OBS Studio thật, nghe âm thanh, Supabase thật.
 - [ ] Trình chiếu dùng ảnh người chơi thật thay ảnh tướng: cảnh đã nhận `Player.photo`, còn phần gửi ảnh và duyệt ảnh.
-- [~] Chia đội nhanh: không mất danh sách, quay lại đội hình trước, tên dài, thanh Tier (HUY-133, nhánh `fix/quick-team-recovery`): đã mở PR vào `dev`, chờ merge.
-- [~] Tối ưu hiệu năng và phân trang (HUY-134, gồm HUY-135 đến HUY-138): PR `customaov-platform` #59 và `customAOV` #35 đã vào `dev` (25/12/2026), chờ Owner duyệt apply migration 33.
+- [~] Chia đội nhanh: không mất danh sách, quay lại đội hình trước, tên dài, thanh Tier (HUY-133): đã lên `main` 25/12/2026.
+- [~] Tối ưu hiệu năng và phân trang (HUY-134, gồm HUY-135 đến HUY-138): PR `customaov-platform` #59 và `customAOV` #35 đã lên `main` 25/12/2026, migration 33 đã apply.
   - Còn kiểm: nhiều người cùng một phòng giải trên Supabase thật; độ nét video 720p trên điện thoại.
-- [~] Video nền 1080p, 14 video (HUY-132, nhánh `feat/video-backgrounds-1080p`): xong ở local, chờ Owner duyệt để push.
+- [~] Video nền 1080p, 14 video (HUY-132): đã lên `main` 25/12/2026.
 - [x] Làm gọn header và thanh dưới (HUY-98): đã lên `main` (PR #48, #49).
 - [x] Nền các trang chạy video (HUY-97): đã lên `main` (PR #48, #49).
 - [~] Công tắc "Phát sóng OBS" tắt được OBS v2: migration `_28` và phần web đã code, test local PASS (24/12/2026, nhánh `fix/obs-v2-toggle` ở cả hai repo). Còn lại: apply `_28` trước khi bật `VITE_BROADCAST_V2`.
@@ -221,11 +221,21 @@ Trạng thái, quyết định và task QP1–QP9: `QUICK_PICK_TASKS.md`. Owner 
 - [ ] Số liệu người chơi, phòng, giải ở trang chủ là số bịa (`src/mocks/home.ts`): đếm số thật hoặc ẩn.
 - [ ] Đổi chữ Chủ, Quản trị cộng đồng thành Trưởng, Phó cộng đồng ở web (chờ Owner). Chưa chốt Phó có được sửa tên, nội quy, chế độ tham gia không.
 - [ ] Cấp Super Admin cho Huy Hoàng (chạy trong database, chờ Owner).
-- [ ] Trang bị, ngọc, phù hiệu, phép sửa ở Danh mục mới chỉ được lưu; nối vào Bách khoa khi làm G5, G6.
-- [ ] Thêm mục mới của bản 29/09/2026 mà trang học viện Garena chưa có: trang bị Vô ảnh tiễn, Khiên Thánh Quang (chưa rõ giá); phù hiệu Sân nhà, Cứu viện; phép Dịch chuyển. Chỉ số và ảnh ở [thông báo cập nhật](https://lienquan.garena.vn/chi-tiet-ban-cap-nhat-vet-nut-thoi-khong-29-09-2026/). Nên làm trước G6.
+- [ ] Trang bị, ngọc, phù hiệu, phép sửa ở Danh mục mới chỉ được lưu; Bách khoa chưa đọc được phần sửa này vì cấu hình công khai chưa trả về nhóm `gamedata` (cần sửa backend).
+- [x] Thêm mục mới của bản 29/09/2026: trang bị Khiên thánh quang, Vô ảnh tiễn; phép Dịch chuyển, Ma chủng hắc ám; phù hiệu Sân nhà, Cứu viện (25/12/2026, HUY-99, ở `game-data/overrides.json`). Ma chủng hắc ám giới hạn theo mùa, sang mùa mới thì xem lại.
 - [x] Sửa header chồng chữ, thông báo che hộp thoại, tab Cộng đồng, phòng mẫu dùng giao diện cũ (11/12/2026).
 - [x] Vai trò theo Huy Hoàng: chỉ Admin tạo phòng, cộng đồng, giải đấu (11/12/2026).
 - Thẻ "Tạo phòng nhanh" ở trang chủ: chuyển thành task V6.
 - [x] `LoginModal.test.tsx` và `configuration.test.tsx` chập chờn khi máy tải nặng (11/12/2026, xem `BUGS.md`).
 - [x] Sửa nốt chữ mời tạo phòng, tổ chức giải ở trang chủ khách, dashboard của User và chân trang (11/12/2026).
 - [x] Bảng "Phòng custom đang hoạt động" ở dashboard: chủ phòng, số người, trạng thái thật, nút đúng theo thành viên (11/12/2026, migration `_13` đã apply).
+
+## Bộ ảnh thương hiệu (HUY-110)
+
+- [~] **BA1 — Bộ ảnh gốc:** 6 cúp pixel, logo đội dựng từ chữ cái trong tên, hai cánh chữ V cho bên xanh và bên đỏ. Xem nhanh: `docs/brand-assets/tong-quan.webp`. Owner chọn hướng 2 (chữ số áo đấu) và 4 (pixel) ngày 25/12, sau khi loại bộ động vật cắt mảng và bộ tranh 3D. Ảnh pixel tạo bằng AI, chưa chốt quyền sử dụng; logo đội và hai cánh vẽ tay bằng SVG. Avatar: Owner loại 12 mặt pixel tự nghĩ ra vì không liên quan tướng Liên Quân, giữ 40 chibi cũ và thêm 40 tướng kiểu pixel (Owner duyệt kiểu 25/12); ảnh mặc định lấy từ cả hai bộ. Cúp và logo đội Owner tạm dùng.
+- [~] **BA2 — Gắn làm ảnh mặc định (HUY-112):** đã vào `dev` 25/12 (PR #51). Gồm cả biểu tượng bên xanh, bên đỏ thay con sói và con chim. Ảnh trong app ở `base-frontend-web/src/brand/`, chọn ảnh ở `defaults.ts`.
+- [~] **BA3 — Màn chọn avatar (HUY-117):** đã vào `dev` 25/12 (PR #51), chờ Owner bấm thử. Hộp Sửa hồ sơ chọn Tướng pixel hoặc Chibi; lưu mã `avatar:<tên file>` vào `profiles.avatar_url`, không cần migration. Không đổi tên file ảnh vì mã nằm trong hồ sơ người dùng.
+- [~] **BA3b — Tải ảnh lên, người khác thấy avatar (HUY-118):** code và test local xong 25/12. Backend nhánh `feat/avatars`, migration `20261225_29_avatars.sql` Owner đã duyệt nhưng chưa apply vì kết nối Supabase đang chỉ đọc; chưa apply thì web chạy với avatar mặc định, chưa tải ảnh lên được. PR: web #51, backend #30. Còn: thử hai tài khoản thật.
+- [~] **BA3d — Super Admin gỡ ảnh vi phạm (HUY-125):** code và test local xong 25/12, PR web #54, backend #33. Migration `20261225_30_avatar_takedown.sql` Owner đã duyệt, chưa apply, chạy sau `_29`.
+- [ ] **BA3c — Màn chọn logo đội:** chưa kiểm RPC đội có nhận mã ảnh có sẵn không.
+- [ ] **BA4 — Dọn ảnh cũ:** thay phù hiệu Garena trên OBS (`TEAM_CREST`), chờ Owner duyệt.

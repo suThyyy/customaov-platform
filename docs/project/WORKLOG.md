@@ -11,6 +11,7 @@ Mục mới thêm lên đầu.
 - `stage/faces.ts` ghi vị trí khuôn mặt của 53 tướng cho dải tranh hẹp. Thêm tướng mới mà mặt bị cắt thì bổ sung ở đây.
 - Review chéo: Neon soi phần của Claude, báo 7 lỗi, sửa 6. Không sửa timer 40ms ngắt âm vì không ảnh hưởng người dùng.
 - Kiểm tra (Mock, Edge): typecheck PASS; lint 0 lỗi, 2 warning cũ; vitest 1185 PASS; build PASS; `e2e-live-draft` `room`, `cup` PASS, `remote` PASS 6/6 lần; `shot-stage.mjs` đủ 9 cảnh. Lúc kiểm lộ thêm lỗi trắng trang phòng khi đóng cửa sổ, có sẵn trên `main`, đã sửa (xem `BUGS.md`).
+- Đã lên `main` (PR #61 vào `dev`, #62 vào `main`), Vercel deploy xong.
 - Chưa kiểm: OBS Studio, nghe âm thanh thật, Supabase thật.
 
 ## 25/12/2026 · Claude (Opus 5.6) · HUY-133 Chia đội nhanh: không mất dữ liệu, quay lại được đội hình
@@ -46,6 +47,40 @@ Mục mới thêm lên đầu.
 - Nén bằng ffmpeg: H.264 CRF 23, trần 4.5 Mbps, bỏ tiếng, 3–7 MB mỗi video. Ảnh khung đầu `.webp` xuất lại ở 1920×1080.
 - Lauriel Lạc thần không lặp khớp vì máy quay zoom dần: hòa 1 giây cuối vào đầu, còn 9 giây.
 - Kiểm tra (Mock, Chrome): typecheck PASS; lint 0 lỗi, 2 warning cũ; vitest 872 PASS (chạy lại màn Super Admin sau khi sửa số video trong test); build mock PASS; `shot-video-backgrounds.mjs` PASS 60 lượt ở 390/768/1280/1440. Tương phản chữ phụ trên lớp tối 72% (tính trên điểm ảnh thu nhỏ): 99% diện tích đạt từ 4.57:1 ở cả 14 video. Chưa thử Safari iPhone.
+
+## 25/12/2026 · Claude (Opus 5.6) · HUY-99 Bách khoa và Tier List kéo thả
+
+- Nhánh `feat/wiki-tier-list` từ `origin/dev` 25c0961, chưa push. Code ở `src/pages/wiki/`, nạp bằng `React.lazy`. Không thêm thư viện, không đổi backend.
+- Bách khoa: tướng và bộ chiêu, trang bị, ngọc, phù hiệu, phép bổ trợ; tìm không dấu, bộ lọc nằm trên URL.
+- Tier List có hai bảng riêng, Tướng (`/wiki/tier-list`) và Trang bị (`/wiki/tier-list/items`, mặc định lọc cấp III): kéo thả bằng chuột, giữ để kéo trên cảm ứng, hoặc chọn nhiều tướng rồi chọn hàng (dùng được bằng bàn phím); sửa hàng, hoàn tác, tự lưu ở `localStorage`, tải PNG. Link chia sẻ chứa cả bảng trong phần `#`, không gửi lên máy chủ; mở link không ghi đè bảng đang có.
+- Thêm 6 mục của bản 29/09/2026 mà trang học viện Garena chưa có, theo thông báo cập nhật và bản chỉnh 17/11/2026; giá hai trang bị (2040) lấy từ wiki Fandom vì Garena không ghi. Đã so tên trang bị và phép với hai nguồn khác, không còn thiếu.
+- Menu: header từ 1024px, menu tài khoản, chân trang. Thanh dưới trên điện thoại giữ nguyên 4 mục.
+- Kiểm tra (Mock, Edge): typecheck PASS; lint 0 lỗi, 2 warning cũ; vitest 872 PASS; build mock PASS, dữ liệu game không nằm trong gói trang chủ; `e2e-wiki.mjs` 105 PASS ở 390/768/1280/1440; `e2e-roles.mjs` 96 PASS (chạy khoảng 135 giây). Chưa thử trên điện thoại thật và chế độ Supabase.
+
+## 25/12/2026 · Claude (Opus 5.6) · Super Admin gỡ ảnh đại diện vi phạm (HUY-125)
+
+- Backend, migration `_30` (chưa apply): Super Admin đã xác thực hai lớp xóa được file trong kho `avatars`, trừ ảnh của Super Admin khác. RPC `remove_account_avatar` chỉ gỡ đúng ảnh đang xem, từ chối khi file chưa xóa, ghi nhật ký và báo lý do cho người bị gỡ.
+- Web: nút "Gỡ ảnh đại diện" trong chi tiết tài khoản, chỉ hiện với ảnh tự tải. Bản mock có Phúc T dùng ảnh tự tải.
+- Kiểm tra: 877 test web, 47 test backend, `test:avatars` và 506 kiểm tra Super Admin đạt; typecheck đạt, lint 0 lỗi (2 cảnh báo cũ), build mock và build chế độ Supabase đạt. Bấm thử bằng Chrome ở mock tại 390, 768, 1280, 1440. Chưa thử với Supabase thật.
+
+## 25/12/2026 · Claude (Opus 5.6) · Tải avatar lên và thấy avatar của nhau (HUY-118)
+
+- Backend, migration `_29` (chưa apply): kho ảnh `avatars` chỉ nhận JPEG tới 200 KB, mỗi người ghi và xóa trong thư mục của mình, tối đa 5 file. RPC `read_avatars` trả mã `avatar:` hoặc `upload:`, không trả link ngoài; tài khoản bị khóa thì ảnh tải lên bị ẩn.
+- Web: `src/lib/squareImage.ts` cắt vuông 256px và bỏ dữ liệu ẩn của ảnh trước khi gửi. `src/api/avatars.ts` gộp các lượt hỏi avatar trên trang; RPC lỗi thì vẫn hiện ảnh mặc định. Hiện ở phòng, kết quả, giải, đội và danh sách thành viên cộng đồng. Bỏ ô dán link.
+- Kiểm tra: 874 test web, 89 test contract, 47 test backend, test Postgres cho avatar và 506 kiểm tra Super Admin đạt; typecheck, lint 0 lỗi, build mock và build chế độ Supabase đạt. Bấm thử bằng Chrome ở mock: ảnh hỏng, ảnh 3000×1600, lưu. Chưa thử với Supabase thật.
+
+## 25/12/2026 · Claude (Opus 5.6) · Chọn avatar: chibi hoặc tướng pixel (HUY-117)
+
+- 40 avatar tướng kiểu pixel ở `src/brand/avatars/` (176 KB). `BRAND_AVATARS` trong `src/brand/defaults.ts` gộp với 40 chibi; ảnh mặc định lấy từ cả hai.
+- `AvatarPicker` trong hộp Sửa hồ sơ. Contract `avatarUrl` nhận thêm mã `avatar:...`; adapter đổi mã thành link khi đọc. Bản mock giờ đổi ảnh thật tới khi tải lại trang.
+- Kiểm tra: typecheck đạt, lint 0 lỗi (2 cảnh báo cũ), 870 test frontend và 89 test contract đạt, build mock đạt. Bấm thử bằng Chrome ở 390, 768, 1280, 1440: chọn, đổi bộ, phím mũi tên, lưu. Chưa thử Supabase thật.
+
+## 25/12/2026 · Claude (Opus 5.6) · Bộ ảnh thương hiệu làm ảnh mặc định (HUY-112)
+
+- Bộ pixel và chữ số áo đấu theo hướng Owner chọn, thay bộ tranh 3D. `src/brand/`: `cups/` 6 ảnh, `TeamCrest.tsx` dựng logo đội từ tên (4 dáng, 10 màu theo id) và `SideMark` cho hai bên.
+- `Avatar` nhận `seed`, `Crest` nhận `team` hoặc `person`; ảnh lỗi thì lùi về ảnh mặc định, rồi chữ cái. Avatar mặc định vẫn là 40 chibi cũ (`asset/avatar/chi-*.jpg`): Owner loại 12 mặt pixel tự nghĩ ra.
+- Trong phòng, khách nhận ảnh chưa ai dùng (`roomAvatars`); người có tài khoản giữ ảnh như ở hồ sơ, nên hai tài khoản vẫn có thể trùng.
+- Kiểm tra: typecheck đạt, lint 0 lỗi (2 cảnh báo cũ), 868 test đạt, build mock đạt. Mở bằng Chrome ở 390, 768, 1280, 1440: phòng, Chia đội nhanh, đội, 3 giải không tràn ngang, không lỗi console; đã xem cảnh trình chiếu. Chưa xem cảnh OBS, chưa thử Supabase thật.
 
 ## 25/12/2026 · Claude (Opus 5.6) · HUY-98 Làm gọn header và thanh dưới
 

@@ -1,3 +1,4 @@
+import { useAccountAvatars } from '../api/avatars'
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { openingEnabled, pendingContract } from './eligibility'
@@ -245,6 +246,7 @@ function LiveGame({ streamer, advanced, r, t, g, blocked, send, saveLineup, forf
   }, [])
   // Polling returns a new roster object every time; key it by content so the picker is not rebuilt.
   const roster = JSON.stringify(g.roster.players)
+  const accountAvatar = useAccountAvatars(g.roster.players.map((p) => p.account_id))
   const players = useMemo<QuickPickPlayer[]>(
     () =>
       (JSON.parse(roster) as Game['roster']['players']).map((p) => ({
@@ -252,9 +254,9 @@ function LiveGame({ streamer, advanced, r, t, g, blocked, send, saveLineup, forf
         name: p.display_name,
         side: p.team,
         slot: p.slot,
-        avatar: p.avatar_url ?? undefined,
+        avatar: p.avatar_url ?? accountAvatar(p.account_id),
       })),
-    [roster],
+    [roster, accountAvatar],
   )
   const { value, saveState, onChange, retry, flush } = useLineupAutosave({
     gameId: g.game.id,
@@ -537,6 +539,7 @@ export function TournamentRoom() {
     node?.scrollIntoView?.({ block: 'start' })
     node?.focus({ preventScroll: true })
   }, [])
+  const accountAvatar = useAccountAvatars(current?.active_game?.roster.players.map((p) => p.account_id) ?? [])
   const back = <Link to={'/tournaments/' + slug + '?view=bracket'}>← Sơ đồ thi đấu</Link>
   if (!q.data)
     return (
@@ -608,7 +611,7 @@ export function TournamentRoom() {
     logo: t.registrations.find(x => x.team_id === (side === 'a' ? m.team_a : m.team_b))?.team_logo || undefined,
     players: g ? g.roster.players.filter(p => p.team === side).map(p => {
       const pick = g.game.assignments?.find(a => a.member_id === p.member_id)
-      return { name: p.display_name, captain: p.captain, avatar: p.avatar_url ?? undefined, hero: pick?.hero, lane: pick?.lane,
+      return { name: p.display_name, captain: p.captain, avatar: p.avatar_url ?? accountAvatar(p.account_id), hero: pick?.hero, lane: pick?.lane,
         detail: [LANES.find(([key]) => key === pick?.lane)?.[1], pick?.hero].filter(Boolean).join(' · ') }
     }) : r.phase === 'IN_GAME' ? [] : r.preparation.players.filter(p => p.side === side).map(p => ({
       name: r.live_roster.find(x => x.account_id === p.account_id)?.display_name ?? 'Tuyển thủ',
@@ -643,6 +646,7 @@ export function TournamentRoom() {
               <Crest
                 name={name(s)}
                 url={t.registrations.find((x) => x.team_id === (s === 'a' ? m.team_a : m.team_b))?.team_logo}
+                team={s === 'a' ? m.team_a : m.team_b}
               />
               {name(s)} <b>{r.official_score[s]}</b>
             </span>

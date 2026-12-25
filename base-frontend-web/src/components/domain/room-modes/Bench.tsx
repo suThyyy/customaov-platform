@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { chibi } from '../../../presentation/model'
 import { Avatar } from '../../ui/primitives'
 import type { Stage } from './roomFlow'
 import './roomV3.css'
@@ -34,7 +33,7 @@ export function Bench({ids, name, rank, phase, add, manage, drag, drop, avatar}:
       <div ref={strip} className="min-w-0 flex-1">
         {!expanded && !!ids.length && <div className="v3-faces">
           {rows.map(({id,index})=><button type="button" key={id} title={name(id)}
-            onClick={()=>expand(true)}><Avatar alt="" name={name(id)} src={avatar(id)||chibi(id)} size={44}/>
+            onClick={()=>expand(true)}><Avatar alt="" name={name(id)} src={avatar(id)} seed={id} size={44}/>
             <span>{index+1}. {name(id)}</span></button>)}
           {more>0 && <button type="button" onClick={()=>expand(true)}>+{more}</button>}
         </div>}
@@ -47,7 +46,7 @@ export function Bench({ids, name, rank, phase, add, manage, drag, drop, avatar}:
       <ol aria-label="Danh sách hàng chờ">{rows.map(({id,index})=>
         <li key={id} value={index+1} draggable={!!drag} onDragStart={e=>{ e.dataTransfer.setData('text/plain','bench');drag?.(id) }}
           onDragEnd={()=>drag?.(null)} onDragOver={e=>{if(drop)e.preventDefault()}} onDrop={e=>{e.preventDefault();drop?.(id)}}>
-          <span>#{index+1}</span><Avatar alt="" name={name(id)} src={avatar(id)||chibi(id)} size={44}/>
+          <span>#{index+1}</span><Avatar alt="" name={name(id)} src={avatar(id)} seed={id} size={44}/>
           <div className="min-w-0 flex-1"><b>{name(id)}</b>{rank(id) && <small className="block">{rank(id)}</small>}</div>
           {manage && <button type="button" aria-label={'Quản lý '+name(id)} onClick={()=>manage(id)}>•••</button>}
         </li>)}</ol>
