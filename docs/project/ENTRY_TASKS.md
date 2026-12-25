@@ -3,15 +3,15 @@
 Linear: HUY-100 (cha), HUY-101 đến HUY-109, HUY-113 đến HUY-116, HUY-119 đến HUY-131. File riêng để không đụng `TASKS.md`, `HANDOFF.md`, `WORKLOG.md`, `BUGS.md` mà nhánh Bách khoa (HUY-99) đang sửa.
 
 - Web: nhánh `suThyyy/entry-and-match-tools`, tách từ `origin/dev` 25c0961, đã ghép `origin/dev` ff94057 (PR #52, xử thua) ở 35b124b.
-- Backend: nhánh `suThyyy/guest-invite-rpc` trong repo `customAOV`, commit 9333e5e (`_29`), fb082f8 (`_30`).
-- Cập nhật: 25/12/2026. Chưa push, chưa mở PR, chưa apply migration `_29`, `_30`.
+- Backend: nhánh `suThyyy/guest-invite-rpc` trong repo `customAOV`, commit 9333e5e (`_31`), fb082f8 (`_32`), c02199e đổi số từ 29, 30 vì nhánh ảnh đại diện đã dùng. PR customAOV #34.
+- Cập nhật: 25/12/2026. Đã push, PR mở vào `dev`. Chưa merge, chưa apply migration `_31`, `_32`.
 
 ## Task
 
 | Issue | Việc | Commit | Trạng thái | Còn lại |
 |---|---|---|---|---|
-| HUY-101 | Khách mở link mời thấy phòng trước khi đăng nhập | ac8a5d2, ed90e1f | `[~]` review | Thử với Supabase thật sau khi apply `_29` |
-| HUY-102 | Migration `_29`: khách xem tóm tắt phòng bằng mã mời | 9333e5e (backend) | `[~]` review | Owner chạy trong SQL Editor, rồi chạy postflight |
+| HUY-101 | Khách mở link mời thấy phòng trước khi đăng nhập | ac8a5d2, ed90e1f | `[~]` review | Thử với Supabase thật sau khi apply `_31` |
+| HUY-102 | Migration `_31`: khách xem tóm tắt phòng bằng mã mời | 9333e5e (backend) | `[~]` review | Owner chạy trong SQL Editor, rồi chạy postflight |
 | HUY-103 | Quên mật khẩu, đăng nhập Google | a92dcad | `[~]` review | Thư thật, Google thật, Redirect URLs |
 | HUY-104 | Thẻ xem trước khi gửi link | 5319db7 | `[~]` review | Xem trên Zalo, Facebook sau khi deploy |
 | HUY-105 | Bỏ số liệu mẫu ở trang chủ | a92dcad, ac2d689 | `[x]` xong | |
@@ -20,8 +20,8 @@ Linear: HUY-100 (cha), HUY-101 đến HUY-109, HUY-113 đến HUY-116, HUY-119 �
 | HUY-108 | Sửa giao diện trang cộng đồng, nhãn tiếng Việt | 7e042ee | `[x]` xong | |
 | HUY-109 | Ghép, chạy đủ kiểm tra, nghiệm thu | a7f024b, 5ae1d66, 13345db | `[~]` đang làm | Owner bấm thử, duyệt push và PR |
 | HUY-113 | Hai đội không chọn trùng tướng (Nghiêm túc và giải) | dbf8527 | `[x]` xong | |
-| HUY-114 | Migration `_30`: lưu bên xanh của từng ván giải | fb082f8 (backend) | `[~]` review | Owner chạy trong SQL Editor, rồi chạy postflight |
-| HUY-115 | Phòng giải: đổi bên, hiện đội chọn trước | bea0b1b, 0ee9e18 | `[~]` review | Thử với Supabase thật sau khi apply `_30` |
+| HUY-114 | Migration `_32`: lưu bên xanh của từng ván giải | fb082f8 (backend) | `[~]` review | Owner chạy trong SQL Editor, rồi chạy postflight |
+| HUY-115 | Phòng giải: đổi bên, hiện đội chọn trước | bea0b1b, 0ee9e18 | `[~]` review | Thử với Supabase thật sau khi apply `_32` |
 | HUY-116 | Tướng đã dùng theo ván, tab Tất cả, chốt đội hình | f479336, 38bd46b | `[~]` review | Owner bấm thử |
 | HUY-119 | Cấm chọn trực tiếp cho host bình luận (cha của 120 đến 124) | | `[~]` đang làm | Owner bấm thử |
 | HUY-120 | Màn trình chiếu tự chuyển cảnh | bec608d, 348c92c | `[~]` review | Owner bấm thử |
@@ -83,7 +83,7 @@ Chạy lại sau HUY-113 đến HUY-116: unit test 985/985 trong 96 file, `e2e-q
 - Đồng hồ mỗi lượt chỉ để hiển thị, hết giờ không tự chọn thay host.
 - Màn trình chiếu tự chuyển cảnh theo bước của trận, bấm tay vẫn được, phím A để tắt.
 - Phòng thường: `Đổi bên` đảo nguyên hai đội, chỉ có trước khi loạt có tỉ số, vì tỉ số gắn với Đội Xanh và Đội Đỏ. Sau đó host chọn đội `Đi trước` ở bước cấm chọn theo lượt; lựa chọn này chỉ nằm trên máy host.
-- Phòng giải: máy chủ có `_30` thì dùng `Đổi bên`, chưa có thì hiện `Đi trước`. Không hiện cả hai.
+- Phòng giải: máy chủ có `_32` thì dùng `Đổi bên`, chưa có thì hiện `Đi trước`. Không hiện cả hai.
 - Web không biết lúc nào game bị pause: host bấm `Tạm nghỉ` (hoặc phím P). Đang nghỉ thì trận sang bước mới vẫn giữ màn nghỉ, bấm `Tiếp tục` mới vào cảnh mới; cảnh cũ chạy tiếp đúng chỗ đã dừng.
 - Bấm vào màn hình hoặc phím mũi tên lúc đang nghỉ không thoát nghỉ, chỉ nút hoặc phím chọn cảnh mới thoát.
 - Mức giới thiệu lane nhớ theo trình duyệt, áp dụng từ lần chiếu kế tiếp; riêng `Tắt` cắt luôn đoạn đang chạy.
@@ -92,7 +92,7 @@ Chạy lại sau HUY-113 đến HUY-116: unit test 985/985 trong 96 file, `e2e-q
 - Chỉ tab mở link trong thư mới được form đặt mật khẩu mới. Tài khoản có hai lớp phải nhập mã trước khi đổi.
 - Cấm chọn quốc tế: đội không dùng lại tướng của chính mình trong loạt, ván 7 của BO7 về luật thường. Công tắc lưu trên máy chủ phòng, không cần migration.
 - Trùng tướng giữa hai đội chỉ chặn ở giao diện: phòng Nghiêm túc và mọi phòng giải; Vui vẻ giữ như cũ. Khai sẵn bị trùng thì chỉ cảnh báo.
-- `a`/`b` luôn là đội. Đổi bên chỉ ghi đội nào ở bên xanh của ván đó, không đổi tỉ số. Chưa có `_30` thì ẩn nút Đổi bên, đội `a` ở bên xanh.
+- `a`/`b` luôn là đội. Đổi bên chỉ ghi đội nào ở bên xanh của ván đó, không đổi tỉ số. Chưa có `_32` thì ẩn nút Đổi bên, đội `a` ở bên xanh.
 - Chốt đội hình chỉ là bước kiểm tra trên màn hình chủ phòng, tướng vẫn tự lưu từng lượt. Không khai tướng vẫn nhập được kết quả.
 - Tướng đã dùng không tô mỗi ván một màu: xanh, đỏ là màu đội, vàng là màu nút.
 - Ảnh kết quả không có mã mời, mã trận, ID phòng trong game, UID.
