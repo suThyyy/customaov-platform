@@ -2,6 +2,13 @@
 
 Mục mới thêm lên đầu.
 
+## 25/12/2026 · Claude (Opus 5.6) · HUY-154 Video nền Murad Chí tôn thần kiếm
+
+- Nhánh `feat/murad-video` từ `origin/dev` 8c2dd5c. Thêm `51-Murad-Chi-Ton-Than-Kiem`: 1080p 3,4 MB, 720p 1,3 MB cho điện thoại, ảnh khung đầu `.webp`. Thêm tên vào `src/platform/skins.ts`, hai test đếm video 14 → 15. Không đổi nền trang nào, không đổi SQL.
+- Bản gốc 10 giây lặp không khớp (khung cuối nhắm mắt): hòa 1 giây cuối vào đầu, còn 9 giây.
+- Kiểm tra (Mock, Chrome): typecheck PASS; lint 0 lỗi, 2 warning cũ; vitest 1217 PASS; build mock PASS; chọn video trong Super Admin, áp dụng cho trang Phòng, chạy ở 390/768/1440, không tràn ngang.
+- Chưa kiểm: điện thoại thật, bản deploy.
+
 ## 25/12/2026 · Claude (Opus 5.6) và Antigravity Neon · HUY-139 Làm lại cửa sổ Trình chiếu
 
 - Nhánh `suThyyy/stage-thien-quang` từ `origin/dev` e0084a6, gộp `hotfix_room_obs` của Hoàng. File: `base-frontend-web/src/presentation/` (cảnh mới ở `stage/`), `scripts/shot-stage.mjs`, `scripts/e2e-live-draft.mjs`.
