@@ -11,7 +11,7 @@ import { ArtBackdrop } from '../domain/ArtBackdrop'
 
 /** Sảnh và bàn điều khiển phòng dùng khung 1440px. */
 const isWideRoute = (pathname: string) =>
-  pathname === '/dashboard' || pathname === '/rooms' || (/^\/rooms\/[^/]+$/.test(pathname) && pathname !== '/rooms/new') ||
+  pathname === '/dashboard' || pathname === '/rooms' || pathname.startsWith('/wiki/tier-list') || (/^\/rooms\/[^/]+$/.test(pathname) && pathname !== '/rooms/new') ||
   /^\/tournaments\/[^/]+\/rooms\/[^/]+$/.test(pathname)
 
 /** Trang không có ảnh riêng ở PageHeader; PageHeader bỏ qua đúng các vị trí này. */

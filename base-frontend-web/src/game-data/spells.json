@@ -61,5 +61,19 @@
     "cooldown": 100,
     "image": "/game-data/spells/toc-hanh.webp",
     "description": "Tăng tốc chạy trong một khoảng thời gian. Kích hoạt lập tức xóa trạng thái bị làm chậm đang gánh chịu và giảm hiệu ứng bị làm chậm khi đang chạy nhanh. Ngoài ra khi rời giao tranh được tăng tốc chạy."
+  },
+  {
+    "id": "dich-chuyen",
+    "name": "Dịch chuyển",
+    "cooldown": 90,
+    "image": "/game-data/spells/dich-chuyen.webp",
+    "description": "Sau khi niệm trong 2 giây, dịch chuyển tướng đến bên cạnh lính hoặc công trình đồng minh, kể cả trụ đã bị phá hủy. Trong thời gian dịch chuyển, đơn vị được chọn miễn sát thương. Nếu hủy giữa chừng hoặc dùng trong vòng 30 giây sau khi qua Cổng dịch chuyển, thời gian hồi chiêu giảm 30 giây."
+  },
+  {
+    "id": "ma-chung-hac-am",
+    "name": "Ma chủng hắc ám",
+    "cooldown": 100,
+    "image": "/game-data/spells/ma-chung-hac-am.webp",
+    "description": "Giảm 50% thời gian hồi chiêu còn lại của toàn bộ chiêu, nhận lá chắn 350 (+25/cấp tướng), đồng thời triệu hồi Ma vật hỗn mang gây 350 (+25/cấp tướng) sát thương phép và làm chậm 30% trong 1 giây. Phép giới hạn trong mùa Vết nứt thời không."
   }
 ]

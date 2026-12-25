@@ -36,6 +36,7 @@ const Profile = lazy(() => import('./pages/Profile'))
 const Activities = lazy(() => import('./pages/Activities'))
 const About = lazy(() => import('./pages/About'))
 const PlatformAdmin = lazy(() => import('./pages/platform-admin'))
+const Wiki = lazy(() => import('./pages/wiki'))
 
 /** Tải sẵn các trang trên thanh điều hướng khi máy rảnh, để bấm vào là mở ngay. */
 function usePreloadPages() {
@@ -68,6 +69,7 @@ export default function App() {
             <Route path="/quick-team" element={<FeatureGate feature="quick" title="Chia đội nhanh" art="quick-team" back={['/', 'Về trang chủ']}><QuickTeam /></FeatureGate>} />
             <Route path="/rooms" element={<Rooms />} />
             <Route path="/gioi-thieu" element={<About />} />
+            <Route path="/wiki/*" element={<Suspense fallback={<p role="status" className="p-6 text-center">Đang tải Bách khoa…</p>}><Wiki /></Suspense>} />
             <Route path="/nhan-quyen" element={<AcceptInvite />} />
             <Route path="/communities" element={<Communities />} />
             <Route path="/communities/:communityId" element={<Communities />} />

@@ -1006,5 +1006,23 @@
     "price": 250,
     "image": "/game-data/items/kiem-ngan.webp",
     "description": "+20 Công vật lý"
+  },
+  {
+    "id": "khien-thanh-quang",
+    "name": "Khiên thánh quang",
+    "group": "Thủ",
+    "tier": 3,
+    "price": 2040,
+    "image": "/game-data/items/khien-thanh-quang.webp",
+    "description": "+10% Giảm hồi chiêu\n+180 Giáp\n+1000 Máu tối đa\nNội tại – Quang thuẫn: Khi đánh thường hoặc tung chiêu gây sát thương lên tướng địch, bản thân và tướng đồng minh thấp máu nhất ở gần nhận lá chắn bằng 250 – 500 (+4% máu tối đa) trong 3 giây. Nếu gần đó không có tướng đồng minh, lá chắn tăng 50%. Hồi chiêu 10 giây với tướng đánh gần, 12.5 giây với tướng đánh xa."
+  },
+  {
+    "id": "vo-anh-tien",
+    "name": "Vô ảnh tiễn",
+    "group": "Công",
+    "tier": 3,
+    "price": 2040,
+    "image": "/game-data/items/vo-anh-tien.webp",
+    "description": "+40 Công vật lý\n+20% Tốc đánh\n+20% Tỷ lệ chí mạng\n+650 Máu tối đa\nKích hoạt – Vô hình: Tàng hình trong 2.5 giây, tướng đánh gần là 1 giây, đồng thời tăng 30% tốc chạy và hồi 130 – 260 máu mỗi 0.5 giây. Đánh thường hoặc tung chiêu sẽ thoát khỏi trạng thái tàng hình. Hồi chiêu 75 giây."
   }
 ]

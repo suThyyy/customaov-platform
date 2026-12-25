@@ -46,6 +46,13 @@ Mục mới thêm lên đầu. Tìm ở đây trước khi sửa lỗi.
 - Cách sửa: viết `import type { ErrorCode } from ...`.
 - Phòng tránh: chỉ cần kiểu thì luôn dùng `import type`.
 
+## 25/12/2026 · Bấm "Bỏ qua tới nội dung chính" làm mất Tier List được chia sẻ
+
+- Triệu chứng: đang xem link người khác gửi, dùng link bỏ qua menu thì trang chuyển sang bảng của mình.
+- Nguyên nhân: bảng chia sẻ nằm trong phần `#` của URL, link đó thay phần `#` bằng `#main`.
+- Cách sửa: `TierList.tsx` bỏ qua `#main`. `e2e-wiki.mjs` có bước kiểm.
+- Phòng tránh: trang nào giữ dữ liệu trong `#` thì phải bỏ qua `#main`.
+
 ## 25/12/2026 · Nền video che mất thanh thông báo trên cùng
 
 - Triệu chứng: thanh demo và thanh thông báo biến mất sau khi thêm nền phủ màn hình.

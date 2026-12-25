@@ -759,6 +759,8 @@
   "items/gang-tay.webp": "https://lienquan.garena.vn/wp-content/uploads/2024/05/iconad6ef58a9c119afbe9fce74b3025b1c95ef413c1a087b1.png",
   "items/dao-gam.webp": "https://lienquan.garena.vn/wp-content/uploads/2024/05/d0892f500e089e6e24d02a65ba5fe048583eaaa57aa961.png",
   "items/kiem-ngan.webp": "https://lienquan.garena.vn/wp-content/uploads/2024/05/icon2e47616ebfaf6569b90f705b86600dc55ef41367e43541.png",
+  "items/khien-thanh-quang.webp": "https://lienquan.garena.vn/wp-content/uploads/2026/09/unnamed-4.png",
+  "items/vo-anh-tien.webp": "https://lienquan.garena.vn/wp-content/uploads/2026/09/unnamed-5.png",
   "runes/xanh-ii-giap-phep.webp": "https://lienquan.garena.vn/wp-content/uploads/2024/05/985ceb215d7cfd963391472001d2e1735dbab2663c1391.png",
   "runes/xanh-i-giam-hoi-chieu.webp": "https://lienquan.garena.vn/wp-content/uploads/2024/05/386c2bec6d867442d6b871e86c6c31bd5dbbaed5b55d91.png",
   "runes/xanh-ii-giam-hoi-chieu.webp": "https://lienquan.garena.vn/wp-content/uploads/2024/05/d5f5c6849fef95e195bd8a3873cf24d45dbab3191e9f11.png",
@@ -846,6 +848,8 @@
   "spells/trung-tri.webp": "https://lienquan.garena.vn/wp-content/uploads/2024/05/13d652f7da1ac0e05374ce62dc3e8dee583ec18be52611.png",
   "spells/boc-pha.webp": "https://lienquan.garena.vn/wp-content/uploads/2024/05/cc5125aca6d0af36e8e9faebc9d840d6583ec165cad261.png",
   "spells/toc-hanh.webp": "https://lienquan.garena.vn/wp-content/uploads/2024/05/011f068e44af36e08efb5814d395f3ee583ec145170121.png",
+  "spells/dich-chuyen.webp": "https://lienquan.garena.vn/wp-content/uploads/2026/09/unnamed.png",
+  "spells/ma-chung-hac-am.webp": "https://lienquan.garena.vn/wp-content/uploads/2026/09/unnamed-1.png",
   "badges/qua-cau-bang-suong.webp": "https://lienquan.garena.vn/wp-content/uploads/2024/05/icon-badge.png",
   "badges/sieu-hoi-mau.webp": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_10105.png",
   "badges/mat-ngu.webp": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_10106.png",
@@ -876,5 +880,7 @@
   "badges/bom-mau.webp": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_40201.png",
   "badges/du-hiep.webp": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_40307.png",
   "badges/moc-giap.webp": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_40306.png",
-  "badges/troi-buoc.webp": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_40303.png"
+  "badges/troi-buoc.webp": "https://lienquan.garena.vn/wp-content/uploads/2024/05/mowen_40303.png",
+  "badges/san-nha.webp": "https://lienquan.garena.vn/wp-content/uploads/2026/09/unnamed-2.png",
+  "badges/cuu-vien.webp": "https://lienquan.garena.vn/wp-content/uploads/2026/09/unnamed-3.png"
 }

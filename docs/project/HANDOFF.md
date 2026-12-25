@@ -19,9 +19,9 @@ Cập nhật: 25/12/2026 · Claude (Opus 5.6)
 1. Owner bấm thử ở mock: `npx vite --mode mock --port 5175`, đổi "Vai trò kiểm thử" sang Quản trị nền tảng, mở `/platform-admin`.
 2. Đưa `dev` lên `main` khi Owner duyệt. Trước khi bật `VITE_BROADCAST_V2`: apply `_28` (công tắc "Phát sóng OBS" cho v2, nhánh `fix/obs-v2-toggle` ở cả hai repo) khi Owner duyệt.
 3. S7: Owner đã đăng nhập, cài TOTP và sửa được Giao diện; còn thử các màn khác với Supabase thật. Tiêu đề trang chủ đã sửa về "Lập đội chơi" (bản 3). Không sửa, không chạy lại `_24`–`_27`.
-4. Sau đó G2 → G3 → G4 (`GAME_DATA.md`), rồi V2 → V3 (`EVENT_PROPOSAL_FLOW.md`). A4 chờ Owner duyệt `docs/product/ULTIMATE_SPLIT_ANIMATION.md`.
+4. Sau đó G4 (`GAME_DATA.md`), rồi V2 → V3 (`EVENT_PROPOSAL_FLOW.md`). A4 chờ Owner duyệt `docs/product/ULTIMATE_SPLIT_ANIMATION.md`.
 
-G2: `game-data/images.json` đã có link ảnh gốc. G3: nạp `src/game-data` qua `React.lazy`. V2 viết migration mới, không sửa file đã apply.
+Component dùng `src/game-data` phải nạp qua `React.lazy`. V2 viết migration mới, không sửa file đã apply.
 
 ## Còn dở
 

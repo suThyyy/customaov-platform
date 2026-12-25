@@ -48,6 +48,15 @@ Mục mới thêm lên đầu.
 - Lauriel Lạc thần không lặp khớp vì máy quay zoom dần: hòa 1 giây cuối vào đầu, còn 9 giây.
 - Kiểm tra (Mock, Chrome): typecheck PASS; lint 0 lỗi, 2 warning cũ; vitest 872 PASS (chạy lại màn Super Admin sau khi sửa số video trong test); build mock PASS; `shot-video-backgrounds.mjs` PASS 60 lượt ở 390/768/1280/1440. Tương phản chữ phụ trên lớp tối 72% (tính trên điểm ảnh thu nhỏ): 99% diện tích đạt từ 4.57:1 ở cả 14 video. Chưa thử Safari iPhone.
 
+## 25/12/2026 · Claude (Opus 5.6) · HUY-99 Bách khoa và Tier List kéo thả
+
+- Nhánh `feat/wiki-tier-list` từ `origin/dev` 25c0961, chưa push. Code ở `src/pages/wiki/`, nạp bằng `React.lazy`. Không thêm thư viện, không đổi backend.
+- Bách khoa: tướng và bộ chiêu, trang bị, ngọc, phù hiệu, phép bổ trợ; tìm không dấu, bộ lọc nằm trên URL.
+- Tier List có hai bảng riêng, Tướng (`/wiki/tier-list`) và Trang bị (`/wiki/tier-list/items`, mặc định lọc cấp III): kéo thả bằng chuột, giữ để kéo trên cảm ứng, hoặc chọn nhiều tướng rồi chọn hàng (dùng được bằng bàn phím); sửa hàng, hoàn tác, tự lưu ở `localStorage`, tải PNG. Link chia sẻ chứa cả bảng trong phần `#`, không gửi lên máy chủ; mở link không ghi đè bảng đang có.
+- Thêm 6 mục của bản 29/09/2026 mà trang học viện Garena chưa có, theo thông báo cập nhật và bản chỉnh 17/11/2026; giá hai trang bị (2040) lấy từ wiki Fandom vì Garena không ghi. Đã so tên trang bị và phép với hai nguồn khác, không còn thiếu.
+- Menu: header từ 1024px, menu tài khoản, chân trang. Thanh dưới trên điện thoại giữ nguyên 4 mục.
+- Kiểm tra (Mock, Edge): typecheck PASS; lint 0 lỗi, 2 warning cũ; vitest 872 PASS; build mock PASS, dữ liệu game không nằm trong gói trang chủ; `e2e-wiki.mjs` 105 PASS ở 390/768/1280/1440; `e2e-roles.mjs` 96 PASS (chạy khoảng 135 giây). Chưa thử trên điện thoại thật và chế độ Supabase.
+
 ## 25/12/2026 · Claude (Opus 5.6) · HUY-98 Làm gọn header và thanh dưới
 
 - Cùng nhánh `feat/video-backgrounds`, PR vào `dev`. Header còn 4 mục phẳng: Chia đội, Phòng, Giải đấu, Cộng đồng. Bỏ ô tìm kiếm (`SearchDialog`), menu "Thêm", mục Trang chủ và Bảng xếp hạng (chưa làm). Thanh dưới cùng 4 mục, Admin có thêm nút Tạo phòng ở giữa; Trang chủ vào bằng logo, Hồ sơ vào bằng avatar.
