@@ -1,6 +1,6 @@
 # ENTRY_TASKS — Đường vào cho người mới và tiện ích trận đấu
 
-Linear: HUY-100 (cha), HUY-101 đến HUY-109, HUY-113 đến HUY-116, HUY-119 đến HUY-130. File riêng để không đụng `TASKS.md`, `HANDOFF.md`, `WORKLOG.md`, `BUGS.md` mà nhánh Bách khoa (HUY-99) đang sửa.
+Linear: HUY-100 (cha), HUY-101 đến HUY-109, HUY-113 đến HUY-116, HUY-119 đến HUY-131. File riêng để không đụng `TASKS.md`, `HANDOFF.md`, `WORKLOG.md`, `BUGS.md` mà nhánh Bách khoa (HUY-99) đang sửa.
 
 - Web: nhánh `suThyyy/entry-and-match-tools`, tách từ `origin/dev` 25c0961, đã ghép `origin/dev` ff94057 (PR #52, xử thua) ở 35b124b.
 - Backend: nhánh `suThyyy/guest-invite-rpc` trong repo `customAOV`, commit 9333e5e (`_29`), fb082f8 (`_30`).
@@ -34,6 +34,7 @@ Linear: HUY-100 (cha), HUY-101 đến HUY-109, HUY-113 đến HUY-116, HUY-119 �
 | HUY-128 | Live trên kênh khác qua OBS | | `[ ]` chưa duyệt | |
 | HUY-129 | Live ngay trên web | | hủy | Owner bỏ (25/12/2026) |
 | HUY-130 | Điều khiển trình chiếu trong phòng, bỏ qua giới thiệu lane, màn tạm nghỉ | baf4df0 | `[~]` review | Owner bấm thử, thử trong OBS Studio |
+| HUY-131 | Đổi bên và chọn đội đi trước ở phòng thường | f1bea59 | `[~]` review | Owner bấm thử |
 
 ## Kiểm tra (25/12/2026, trên bản ghép với `feat/wiki-tier-list` 5b57f2e)
 
@@ -47,6 +48,11 @@ Linear: HUY-100 (cha), HUY-101 đến HUY-109, HUY-113 đến HUY-116, HUY-119 �
 Chạy lại sau HUY-113 đến HUY-116: unit test 985/985 trong 96 file, `e2e-quick-pick` 7/7, `e2e-quick-pick-cup` 9 luồng, typecheck sạch, lint 0 lỗi. Backend: `test:game-sides` 47, `test:community` 139, `test:room-modes` 203, `test:room-flow` 106, `test:release-24-26` 18, `test:platform-admin` 506, `test:guest-invite-preview` 211, `test:room-discovery`, `test:broadcast-v2` đạt. `e2e-entry` 296/296 và build Supabase chạy trước HUY-116. Ghép với `feat/wiki-tier-list` không xung đột, không file nào bị cả hai nhánh sửa.
 
 `e2e-room-flow`, `e2e-quick-team`, `e2e-room-modes-v2` không đạt. Chạy trên đúng `dev` 25c0961 cũng dừng ở cùng chỗ: script cũ hơn giao diện, không do đợt này. Theo dõi ở HUY-111.
+
+### Sau HUY-131 (25/12/2026)
+
+- Unit test 1082/1082 trong 104 file, typecheck sạch, lint 0 lỗi và 2 warning cũ, build Mock và build Supabase đạt.
+- Trình duyệt: `e2e-live-draft` ba luồng, `e2e-quick-pick` 7/7, `e2e-quick-pick-cup` 9 luồng, `e2e-entry` 296/296.
 
 ### Sau khi ghép `dev` và thêm HUY-130 (25/12/2026)
 
@@ -76,6 +82,8 @@ Chạy lại sau HUY-113 đến HUY-116: unit test 985/985 trong 96 file, `e2e-q
 - Đã chốt đội hình thì chỉ còn đổi tướng; muốn xóa hoặc cấm lại phải bấm `Sửa đội hình`, tránh mở lại lượt khi đang lên hình.
 - Đồng hồ mỗi lượt chỉ để hiển thị, hết giờ không tự chọn thay host.
 - Màn trình chiếu tự chuyển cảnh theo bước của trận, bấm tay vẫn được, phím A để tắt.
+- Phòng thường: `Đổi bên` đảo nguyên hai đội, chỉ có trước khi loạt có tỉ số, vì tỉ số gắn với Đội Xanh và Đội Đỏ. Sau đó host chọn đội `Đi trước` ở bước cấm chọn theo lượt; lựa chọn này chỉ nằm trên máy host.
+- Phòng giải: máy chủ có `_30` thì dùng `Đổi bên`, chưa có thì hiện `Đi trước`. Không hiện cả hai.
 - Web không biết lúc nào game bị pause: host bấm `Tạm nghỉ` (hoặc phím P). Đang nghỉ thì trận sang bước mới vẫn giữ màn nghỉ, bấm `Tiếp tục` mới vào cảnh mới; cảnh cũ chạy tiếp đúng chỗ đã dừng.
 - Bấm vào màn hình hoặc phím mũi tên lúc đang nghỉ không thoát nghỉ, chỉ nút hoặc phím chọn cảnh mới thoát.
 - Mức giới thiệu lane nhớ theo trình duyệt, áp dụng từ lần chiếu kế tiếp; riêng `Tắt` cắt luôn đoạn đang chạy.
