@@ -1,12 +1,11 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { Info, Share2, ShieldOff } from 'lucide-react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
+import { Info, ShieldOff } from 'lucide-react'
 import type { RoomV2State } from '../../../api/roomModesTypes'
 import type { Side } from '../../../api/supabase/series'
 import { getHeroPortrait, getHeroStage } from '../../../broadcast/v2/lineup/heroArt'
 import { LANES } from '../../../broadcast/v2/control/lineup/lanes'
-import { useToast } from '../../../context/AppContext'
-import { Button } from '../../ui/Button'
 import { Insignia } from '../RoomStage'
+import { ShareImageButton } from './ShareImageButton'
 import { formatLabel, formatOf, winTarget, type Format } from './roomFlow'
 
 function ResultArt({ hero, avatar, name }: { hero?: string | null; avatar?: string; name: string }) {
@@ -20,14 +19,6 @@ function ResultArt({ hero, avatar, name }: { hero?: string | null; avatar?: stri
 export function RoomResultBoard({ state, streamer, self, avatar, actions }: {
   state: RoomV2State; streamer: boolean; self?: string; avatar?: string; actions?: ReactNode
 }) {
-  const { notify } = useToast()
-  const [sharing, setSharing] = useState(false)
-  const mountedRef = useRef(true)
-  useEffect(() => {
-    mountedRef.current = true
-    return () => { mountedRef.current = false }
-  }, [])
-
   const { series } = state
   const games = state.games.filter(g => g.ended_at && g.winner && !g.cancelled_at && (!series || g.series_id === series.id))
   const game = games.at(-1)
@@ -50,19 +41,6 @@ export function RoomResultBoard({ state, streamer, self, avatar, actions }: {
   const label = (side: Side) => side === 'a' ? 'Đội Xanh' : 'Đội Đỏ'
   const roster = game ? state.gamePlayers.filter(p => p.game_id === game.id) : []
 
-  const handleShareImage = async () => {
-    if (sharing || !canShareImage) return
-    setSharing(true)
-    try {
-      const { shareOrDownloadResultImage } = await import('./resultImage')
-      await shareOrDownloadResultImage(state)
-    } catch (error) {
-      const abortedByUser = typeof error === 'object' && error !== null && (error as { name?: unknown }).name === 'AbortError'
-      if (!abortedByUser) notify('Không tạo được ảnh kết quả. Hãy thử lại.')
-    } finally {
-      if (mountedRef.current) setSharing(false)
-    }
-  }
   const team = (side: Side) => <section className="rv-squad" data-side={side} data-won={side === winner} aria-label={label(side)}>
     <h3><Insignia red={side === 'b'}/>{label(side)}{side === winner && <small>Thắng</small>}</h3>
     {roster.filter(p => p.team === side).sort((a,b) => a.slot - b.slot).map((p,i) => {
@@ -91,18 +69,7 @@ export function RoomResultBoard({ state, streamer, self, avatar, actions }: {
         {bo && games.length > 0 && <ol aria-label="Lịch sử từng ván">{games.map((g, index) =>
           <li key={g.id} data-side={g.winner} title={label(g.winner!) + ' thắng'}>Ván {index + 1}<span className="sr-only">{label(g.winner!)} thắng</span></li>)}</ol>}
         {aborted && <p>Các ván đã đấu vẫn được giữ trong lịch sử.</p>}
-        {canShareImage && (
-          <Button
-            variant="outline"
-            className="mt-2"
-            disabled={sharing}
-            aria-busy={sharing || undefined}
-            leftIcon={<Share2 size={16} aria-hidden />}
-            onClick={() => void handleShareImage()}
-          >
-            {sharing ? 'Đang tạo ảnh…' : 'Chia sẻ ảnh'}
-          </Button>
-        )}
+        {canShareImage && <ShareImageButton state={state} className="mt-2" />}
       </div>
       {roster.length > 0 && team('b')}
     </div>

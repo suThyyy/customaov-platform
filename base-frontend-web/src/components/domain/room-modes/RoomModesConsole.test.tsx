@@ -365,3 +365,31 @@ it('tolerates blocked localStorage when rendering and toggling global ban', asyn
     spy.mockRestore()
   }
 })
+
+it('offers the result image for an older game in the history dialog', async () => {
+  const room = await liveRoom(3), g1 = await room.game()
+  await room.act({ kind: 'confirm', gameId: g1.id, matchId: '', winner: 'a', confirm: true })
+  await room.act({ kind: 'prepare' }); await room.start()
+  openRoom(room.id)
+  fireEvent.click((await screen.findAllByRole('button', { name: /Lịch sử/ }))[0])
+  const dialog = within(await screen.findByRole('dialog', { name: /Lịch sử ván/ }))
+  fireEvent.click(dialog.getByRole('button', { name: /Loạt 1 · Ván 1/ }))
+  expect(await dialog.findByText(/Ván 1 · Đội Xanh thắng/)).toBeTruthy()
+  expect(dialog.getByRole('button', { name: 'Chia sẻ ảnh' })).toBeTruthy()
+})
+
+it('keeps random heroes different for both teams in a serious room', async () => {
+  const room = await liveRoom(null, 'tryhard')
+  openRoom(room.id)
+  await screen.findByText('Hai đội không được chọn trùng tướng.')
+  fireEvent.click(screen.getByRole('button', { name: 'Tướng ngẫu nhiên' }))
+  await waitFor(async () => expect(new Set((await room.game()).assignments.map(a => a.hero)).size).toBe(10), { timeout: 3000 })
+  cleanup()
+
+  heroesApi.mockResolvedValue(['Heino', 'Krixi', 'Yorn', 'Violet', 'Valhein', 'Omen'])
+  openRoom(room.id)
+  await screen.findByText('10/10 đã xếp')
+  await waitFor(() => expect((screen.getByRole('button', { name: 'Tướng ngẫu nhiên' }) as HTMLButtonElement).disabled).toBe(false))
+  fireEvent.click(screen.getByRole('button', { name: 'Tướng ngẫu nhiên' }))
+  expect((await screen.findByRole('alert')).textContent).toBe('Không đủ tướng để hai đội chọn ngẫu nhiên mà không trùng nhau.')
+})

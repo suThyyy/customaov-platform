@@ -15,8 +15,8 @@ export function signIn(role: 'admin' | 'user' | null) {
   else sessionStorage.removeItem('customaov.mockRole')
 }
 
-export async function liveRoom(bestOf: 3 | null = null) {
-  const id = await createRoomV2(HOST, { name: 'Phòng thử', roomMode: bestOf ? 'COMPETITIVE' : 'NORMAL', bestOf, access: 'private', playStyle: 'fun', splitTool: 'random' }, crypto.randomUUID())
+export async function liveRoom(bestOf: 3 | null = null, playStyle: 'fun' | 'tryhard' = 'fun') {
+  const id = await createRoomV2(HOST, { name: 'Phòng thử', roomMode: bestOf ? 'COMPETITIVE' : 'NORMAL', bestOf, access: 'private', playStyle, splitTool: 'random' }, crypto.randomUUID())
   const state = () => readRoomV2(id)
   const act = async (action: RoomV2Action) => { await commandRoomV2(HOST, id, (await state()).version, crypto.randomUUID(), action); return state() }
   for (let i = 1; i < 10; i++) await act({ kind: 'add', name: `Người ${i}` })

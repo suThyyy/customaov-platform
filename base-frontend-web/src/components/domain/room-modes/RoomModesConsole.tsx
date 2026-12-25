@@ -39,6 +39,8 @@ type Sheet =
   | { kind: 'confirm'; title: string; text: string; label: string; run: () => void; danger?: boolean }
 
 import { turnPreview } from './roomFlow'
+import { stateAfterGame } from './historyResult'
+import { ShareImageButton } from './ShareImageButton'
 import { BatchAdd } from './BatchAdd'
 import { Studio } from '../../../broadcast/Broadcast'
 import { BROADCAST_V2_ENABLED } from '../../../broadcast/v2/flags'
@@ -665,6 +667,7 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
     </section>
   </section>
 
+  const detailState = detail && detail.game.id === detailId ? stateAfterGame(s, detail, history) : null
   const resultRoster = lastPlayed ? s.gamePlayers.filter(p => p.game_id === lastPlayed.id) : []
   const aborted = Boolean(series?.aborted)
   const resultCard = <RoomResultBoard state={s} streamer={streamer} self={me?.id} avatar={user?.avatarUrl ?? undefined}
@@ -937,7 +940,7 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
         <ul className="grid gap-1 text-sm">{detail.roster.players.map(p => { const a = detail.game.assignments.find(x => x.member_id === p.member_id)
           return <li key={p.member_id} className="break-words">{p.display_name} · {sideName(p.team)} · {[laneLabel(a?.lane), a?.hero].filter(Boolean).join(' · ') || 'Chưa xếp'}</li> })}</ul>
         <p className="text-xs text-fg-muted">Kết quả do chủ phòng nhập, chưa xác minh từ game.</p>
-        <div><Button variant="ghost" onClick={() => { setSheet({ kind: 'history' }); setParams({}) }}>Quay lại danh sách</Button></div>
+        <div className="flex flex-wrap gap-2">{detailState && <ShareImageButton state={detailState} />}<Button variant="ghost" onClick={() => { setSheet({ kind: 'history' }); setParams({}) }}>Quay lại danh sách</Button></div>
       </div> : <p role="status" className="text-sm">Đang tải chi tiết…</p>
         : history.length ? <ul className="grid gap-2">{history.map(g => <li key={g.id}><button type="button" onClick={() => setParams({ game: g.id })}
           className="flex min-h-11 w-full items-center justify-between gap-2 rounded-btn border border-line bg-surface-2 px-3 text-left text-sm hover:bg-surface-3">
