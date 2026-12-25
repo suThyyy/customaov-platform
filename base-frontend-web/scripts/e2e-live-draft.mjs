@@ -61,9 +61,13 @@ async function take(page) {
   await grid(page).locator('button:disabled').filter({ hasText: name }).waitFor()
   return name
 }
-async function finishTurns(page) {
+async function finishTurns(page, { keyboard = false } = {}) {
   for (let left = 20; left && (await page.locator('.ld-banner').count()); left--) {
-    await grid(page).locator('button:enabled').first().click()
+    const hero = grid(page).locator('button:enabled').first()
+    if (keyboard) {
+      await hero.press('Enter')
+      if (await page.locator('.ld-banner').count()) assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'INPUT', 'Focus returns to the search box')
+    } else await hero.click()
   }
   await page.getByText('10/10 đã xếp', { exact: true }).waitFor()
 }
@@ -150,26 +154,20 @@ async function room(browser) {
   await button(page, 'Bắt đầu trận').waitFor()
   await start()
   await scene(stageB, 1)
-  await button(page, 'Bắt đầu cấm chọn').click()
+  await page.getByRole('radio', { name: 'Chuẩn giải' }).press('ArrowLeft')
+  assert.equal(await page.getByRole('radio', { name: 'Lần lượt' }).getAttribute('aria-checked'), 'true', 'Arrow keys change the mode')
+  await button(page, 'Bắt đầu cấm chọn').press('Enter')
   await scene(stageB, 'b')
   await stageB.getByText('TƯỚNG ĐÃ DÙNG', { exact: true }).waitFor()
   await stageB.keyboard.press('a')
-  await finishTurns(page)
+  await finishTurns(page, { keyboard: true })
   await button(page, 'Chốt đội hình').click()
   await page.waitForTimeout(500)
   await scene(stageB, 'b')
   return session.problems
 }
 
-async function cup(browser) {
-  const session = await createSession(browser, 'a-linh')
-  const page = await session.context.newPage()
-  await page.goto(`${URL}/tournaments`)
-  await page.getByRole('link', { name: new RegExp(EVENT) }).first().click()
-  await page.getByRole('heading', { level: 1, name: EVENT }).waitFor()
-  await page.goto(`${page.url().split('?')[0]}?view=bracket`)
-  await page.getByRole('button', { name: /· W1-1 · BO/ }).first().click()
-  await button(page.getByRole('dialog'), 'Vào phòng đấu').click()
+async function startCupGame(page) {
   for (const side of ['a', 'b']) {
     await page.getByLabel(`Đội ${side} vị trí 1`).waitFor()
     for (let slot = 1; slot <= 5; slot++) {
@@ -184,6 +182,18 @@ async function cup(browser) {
   if (await begin.isDisabled()) await button(page, 'Lưu đội hình').click()
   await begin.click()
   await page.getByText('0/10 đã xếp', { exact: true }).waitFor()
+}
+
+async function cup(browser) {
+  const session = await createSession(browser, 'a-linh')
+  const page = await session.context.newPage()
+  await page.goto(`${URL}/tournaments`)
+  await page.getByRole('link', { name: new RegExp(EVENT) }).first().click()
+  await page.getByRole('heading', { level: 1, name: EVENT }).waitFor()
+  await page.goto(`${page.url().split('?')[0]}?view=bracket`)
+  await page.getByRole('button', { name: /· W1-1 · BO/ }).first().click()
+  await button(page.getByRole('dialog'), 'Vào phòng đấu').click()
+  await startCupGame(page)
   const stage = await present(page)
   const order = () => page.locator('.qp-team').evaluateAll((n) => n.map((x) => x.getAttribute('aria-label')))
   const [first, second] = await order()
@@ -207,6 +217,21 @@ async function cup(browser) {
   await button(page, 'Xác nhận kết quả').click()
   await scene(stage, 3)
   await page.getByText(`Ván 1 · ${second} thắng`, { exact: true }).waitFor()
+
+  const next = button(page, 'Ván tiếp theo')
+  if (await next.count()) await next.click()
+  await startCupGame(page)
+  await scene(stage, 1)
+  await page.getByRole('radio', { name: 'Chuẩn giải' }).click()
+  await button(page, 'Bắt đầu cấm chọn').click()
+  await scene(stage, 'b')
+  assert.equal(await stage.locator('.ds-ban').count(), 8, 'Four ban slots for each team')
+  await stage.keyboard.press('1')
+  await take(page)
+  await scene(stage, 1)
+  await finishTurns(page)
+  await button(page, 'Chốt đội hình').click()
+  await scene(stage, 2)
 
   await page.getByLabel('Xem với tư cách').selectOption('a-minz')
   await button(page, 'Trình chiếu').waitFor({ state: 'hidden' })
