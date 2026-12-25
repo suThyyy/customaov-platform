@@ -1148,6 +1148,27 @@ button.ld-ban:hover {
     padding: 12px;
   }
 
+  .ld-modes {
+    display: grid;
+    flex: 1 1 100%;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .ld-mode-btn {
+    padding: 0 4px;
+    font-size: var(--text-xs, 0.75rem);
+  }
+
+  .ld-setup[data-mode='quick'] {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .ld-setup[data-mode='quick'] .ld-mode-desc {
+    display: none;
+  }
+
   .ld-banner {
     grid-template-columns: minmax(0, 1fr) auto;
     padding: 12px;

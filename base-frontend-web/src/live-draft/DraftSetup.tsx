@@ -58,7 +58,7 @@ export function DraftSetup({ session, hasHeroes }: DraftSetupProps) {
   }
 
   return (
-    <section className="ld ld-setup" aria-label="Cài đặt cấm chọn" data-running={locked}>
+    <section className="ld ld-setup" aria-label="Cài đặt cấm chọn" data-mode={activeConfig.mode} data-running={locked}>
       {locked ? <p className="ld-mode-desc"><strong>{currentMode.label}</strong> · {currentMode.desc}</p> : <>
       <div className="ld-setup-top">
         <div className="ld-modes" role="radiogroup" aria-label="Chế độ cấm chọn">
