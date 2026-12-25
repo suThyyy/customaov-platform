@@ -503,30 +503,6 @@
   font-size: var(--text-sm, 0.875rem);
 }
 
-/* Nổi ở đáy màn hình để bảng không bị đẩy xuống đúng lúc host sắp bấm. */
-.ld-swap-bar {
-  position: fixed;
-  bottom: 24px;
-  left: 50%;
-  z-index: 45;
-  width: max-content;
-  max-width: calc(100vw - 32px);
-  box-shadow: 0 8px 32px rgb(0 0 0 / 0.5);
-  transform: translateX(-50%);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  padding: 8px 12px;
-  border: 1px solid color-mix(in srgb, var(--ld-gold) 55%, transparent);
-  border-radius: var(--ld-btn-r);
-  background: var(--ld-gold-tint);
-  color: var(--ld-fg);
-  font-size: var(--text-sm, 0.875rem);
-  font-weight: 600;
-}
-
 /* ---------- 3-column desktop board ---------- */
 .ld-board {
   display: grid;
@@ -1456,16 +1432,7 @@ button.ld-ban:hover .ld-ban-x {
   }
 }
 
-@media (max-width: 767px) {
-  .ld-swap-bar {
-    top: calc(var(--header-h, 56px) + 8px);
-    bottom: auto;
-    flex-wrap: nowrap;
-    width: calc(100vw - 32px);
-  }
-}
-
-.ld-swap-bar .ld-btn {
-  flex: none;
-  white-space: nowrap;
+.ld-finished-hint {
+  color: var(--ld-muted);
+  font-size: var(--text-sm, 0.875rem);
 }

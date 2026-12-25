@@ -1,0 +1,129 @@
+/* Có tiền tố .give-hero vì trang giải có `.cup button` mạnh hơn một class đơn. */
+.give-hero {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  z-index: 45;
+  display: grid;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--color-gold, #f7c974);
+  border-radius: var(--radius-btn, 8px);
+  background: var(--color-surface-2, #193657);
+  box-shadow: 0 8px 32px rgb(0 0 0 / 0.55);
+  color: var(--color-fg, #f4faff);
+}
+
+li:nth-child(n + 4) > .give-hero {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+.give-hero .give-hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-left: 4px;
+  font-size: var(--text-sm, 0.875rem);
+}
+
+.give-hero .give-hero-close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-btn, 8px);
+  background: none;
+  color: var(--color-fg-muted, #afc8e1);
+  cursor: pointer;
+}
+
+.give-hero .give-hero-close svg {
+  width: 16px;
+  height: 16px;
+}
+
+.give-hero .give-hero-mates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.give-hero .give-hero-mate {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 4px 8px;
+  border: 1px solid var(--color-line-strong, #42678b);
+  border-radius: var(--radius-btn, 8px);
+  background: var(--color-surface, #102540);
+  color: var(--color-fg, #f4faff);
+  text-align: left;
+  cursor: pointer;
+}
+
+.give-hero .give-hero-mate:hover,
+.give-hero .give-hero-close:hover {
+  border-color: var(--color-gold, #f7c974);
+  color: var(--color-gold, #f7c974);
+}
+
+.give-hero .give-hero-mate svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.give-hero .give-hero-text {
+  display: grid;
+  min-width: 0;
+}
+
+.give-hero .give-hero-name,
+.give-hero .give-hero-now {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.give-hero .give-hero-name {
+  font-size: var(--text-sm, 0.875rem);
+  font-weight: 700;
+}
+
+.give-hero .give-hero-now {
+  color: var(--color-fg-muted, #afc8e1);
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: 500;
+}
+
+.qp button.hero-drop-over,
+.ld button.hero-drop-over {
+  border: 2px solid var(--color-gold, #f7c974);
+  filter: brightness(1.2);
+}
+
+@media (max-width: 767px) {
+  .give-hero,
+  li:nth-child(n + 4) > .give-hero {
+    position: fixed;
+    top: auto;
+    right: 16px;
+    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+    left: 16px;
+  }
+
+  .give-hero .give-hero-close {
+    width: 44px;
+    height: 44px;
+  }
+}

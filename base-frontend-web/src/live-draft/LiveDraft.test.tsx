@@ -245,22 +245,37 @@ describe('LiveDraft & DraftSetup', () => {
     const kaitoBtn = within(blueTeam).getByRole('button', { name: /Kaito, Đội Xanh, Yena/ })
     const soiBtn = within(blueTeam).getByRole('button', { name: /Sói, Đội Xanh, Nakroth/ })
 
-    // Hold Kaito -> guidance shown -> Escape cancels
+    // Bấm thẻ có tướng -> hỏi ai cầm, Esc thì đóng
     fireEvent.click(kaitoBtn)
-    expect(screen.getByText(/Đang giữ Kaito \(Yena\)/)).toBeTruthy()
+    expect(screen.getByRole('group', { name: 'Chọn người cầm Yena' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Đưa Yena cho Zero' })).toBeNull()
     fireEvent.keyDown(document, { key: 'Escape' })
-    expect(screen.queryByText(/Đang giữ Kaito/)).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Chọn người cầm Yena' })).toBeNull()
 
-    // Hold Kaito then click teammate Sói -> swap
+    // Host bấm tên người cầm là đổi ngay
     const callsBeforeSwap = onRows.mock.calls.length
     fireEvent.click(kaitoBtn)
-    fireEvent.click(soiBtn)
+    fireEvent.click(screen.getByRole('button', { name: 'Đưa Yena cho Sói' }))
     expect(onRows).toHaveBeenCalledTimes(callsBeforeSwap + 1)
+    expect(screen.queryByRole('group', { name: /Chọn người cầm/ })).toBeNull()
 
     const swappedRows = onRows.mock.calls.at(-1)?.[0] as QuickPickRow[]
     expect(swappedRows.find(r => r.member_id === 'a1')?.hero).toBe('Nakroth')
     expect(swappedRows.find(r => r.member_id === 'a2')?.hero).toBe('Yena')
     expect(within(blueTeam).getByRole('button', { name: /Kaito, Đội Xanh, Nakroth/ })).toBeTruthy()
+
+    // Kéo thẻ: sang đồng đội thì đổi, sang đội kia thì không
+    const dataTransfer = { setData: vi.fn(), effectAllowed: '', dropEffect: '' }
+    const drop = (target: HTMLElement) => {
+      fireEvent.dragStart(kaitoBtn, { dataTransfer })
+      fireEvent.dragOver(target, { dataTransfer })
+      fireEvent.drop(target, { dataTransfer })
+      fireEvent.dragEnd(kaitoBtn, { dataTransfer })
+    }
+    drop(screen.getByRole('button', { name: /, Đội Đỏ, Tulen/ }))
+    expect(onRows).toHaveBeenCalledTimes(callsBeforeSwap + 1)
+    drop(soiBtn)
+    expect(within(blueTeam).getByRole('button', { name: /Kaito, Đội Xanh, Yena/ })).toBeTruthy()
   })
 
   it('disables banned, picked, and global-banned heroes with reasons from heroBlock', async () => {

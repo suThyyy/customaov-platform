@@ -19,6 +19,7 @@ await server.listen()
 `
 const EVENT = 'Đại chiến hai miền'
 const WIDTHS = [390, 768, 1280, 1440]
+const flow = process.argv[2] ?? 'all'
 const DESKTOP = { width: 1440, height: 950 }
 mkdirSync(SHOTS_DIR, { recursive: true })
 
@@ -75,13 +76,32 @@ async function finishTurns(page, { keyboard = false } = {}) {
 const cardOf = (page, team, index) => page.getByRole('region', { name: team, exact: true }).getByRole('listitem').nth(index).locator('button').first()
 const heroOf = async (page, team, index) => (await cardOf(page, team, index).getAttribute('aria-label')).split(', ').at(-1)
 
+/** The host picks who plays the hero in one press; the menu fits every width. */
+async function giveToSecond(page, team, hero, shot) {
+  const menu = page.getByRole('group', { name: `Chọn người cầm ${hero}`, exact: true })
+  const mates = menu.getByRole('button', { name: /^Đưa / })
+  assert.equal(await mates.count(), 4)
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 })
+    const box = await menu.boundingBox()
+    assert.ok(box.x >= 0 && box.x + box.width <= width, `The give menu fits ${width}`)
+    await page.screenshot({ path: resolve(SHOTS_DIR, `give-${flow}-${shot}-${width}.png`) })
+  }
+  await page.setViewportSize(DESKTOP)
+  await mates.first().click()
+  await menu.waitFor({ state: 'hidden' })
+}
+
 /** Wrong picks: fix one hero, trade two teammates, take it back; the presentation follows each step. */
 async function fixPicks(page, stage, team, tone, { finished = false } = {}) {
   const before = [await heroOf(page, team, 0), await heroOf(page, team, 1)]
   const shown = (hero) => stage.locator(`.ds-col[data-tone="${tone}"]`).getByText(hero, { exact: true })
   await page.getByRole('region', { name: team, exact: true }).getByRole('button', { name: /^Đổi tướng của / }).first().click()
-  await cardOf(page, team, 1).click()
+  await giveToSecond(page, team, before[0], finished ? 'finished' : `draft-${tone}`)
   assert.deepEqual([await heroOf(page, team, 0), await heroOf(page, team, 1)], before.toReversed(), 'Teammates trade heroes')
+  await cardOf(page, team, 0).dragTo(cardOf(page, team, 1))
+  assert.deepEqual([await heroOf(page, team, 0), await heroOf(page, team, 1)], before, 'Dragging a card trades heroes too')
+  await button(page, 'Hoàn tác').click()
   await button(page, 'Hoàn tác').click()
   assert.deepEqual([await heroOf(page, team, 0), await heroOf(page, team, 1)], before, 'Undo reverts the trade')
 
@@ -347,7 +367,7 @@ async function cup(browser) {
   await button(page, 'Chốt đội hình').click()
   await scene(stage, 2)
   await page.getByRole('region', { name: second, exact: true }).getByRole('button', { name: /^Đổi tướng của / }).first().click()
-  await cardOf(page, second, 1).click()
+  await giveToSecond(page, second, await heroOf(page, second, 0), 'locked')
   await button(page, 'Sửa đội hình').waitFor()
   await page.getByLabel('Đội thắng').selectOption({ label: second })
   await button(page, 'Xác nhận kết quả').click()

@@ -1019,30 +1019,6 @@ button.qp-card.qp-card--active:hover {
   height: 16px;
 }
 
-/* Nổi ở đáy màn hình để bảng không bị đẩy xuống đúng lúc host sắp bấm. */
-.qp-swap-bar {
-  position: fixed;
-  bottom: 24px;
-  left: 50%;
-  z-index: 45;
-  width: max-content;
-  max-width: calc(100vw - 32px);
-  box-shadow: 0 8px 32px rgb(0 0 0 / 0.5);
-  transform: translateX(-50%);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  padding: 8px 12px;
-  border: 1px solid color-mix(in srgb, var(--qp-gold) 55%, transparent);
-  border-radius: var(--qp-btn-r);
-  background: var(--color-gold-tint, #2a2219);
-  color: var(--qp-fg);
-  font-size: var(--text-sm, 0.875rem);
-  font-weight: 600;
-}
-
 .qp-card-tools {
   position: absolute;
   top: 50%;
@@ -1557,14 +1533,6 @@ button.qp-card.qp-card--active:hover {
   }
 }
 
-@media (max-width: 767px) {
-  .qp-swap-bar {
-    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
-    flex-wrap: nowrap;
-    width: calc(100vw - 32px);
-  }
-}
-
 .qp .qp-strip-btn--swap {
   border: 1px dashed var(--qp-gold);
 }
@@ -1574,9 +1542,4 @@ button.qp-card.qp-card--active:hover {
     font-size: var(--text-xs, 0.75rem);
     white-space: nowrap;
   }
-}
-
-.qp-swap-bar .qp-sub-btn {
-  flex: none;
-  white-space: nowrap;
 }

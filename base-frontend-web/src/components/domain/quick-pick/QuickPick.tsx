@@ -35,6 +35,8 @@ import {
   type QuickPickPlayer,
   type QuickPickRow,
 } from './quickPickLogic'
+import { GiveHeroMenu } from './GiveHero'
+import { useHeroDrag } from './useHeroDrag'
 import './quickPick.css'
 
 export type { QuickPickPlayer, QuickPickRow }
@@ -476,16 +478,17 @@ export function QuickPick({
     if (byKeyboard) searchInputRef.current?.focus()
   }
 
-  const handleSwapWith = (mate: QuickPickPlayer) => {
+  const giveHero = (from: QuickPickPlayer, mate: QuickPickPlayer) => {
     setSwapId(null)
-    if (!swapping || swapping.id === mate.id || swapping.side !== mate.side) return
-    const result = applySwapHeroes({ state, memberIdA: swapping.id, memberIdB: mate.id, players: orderedPlayers, previousLanes })
+    if (readOnly || from.id === mate.id || from.side !== mate.side) return
+    const result = applySwapHeroes({ state, memberIdA: from.id, memberIdB: mate.id, players: orderedPlayers, previousLanes })
     if (!result.changed) return
-    dispatch({ type: 'SWAP_HEROES', memberIdA: swapping.id, memberIdB: mate.id, carryLanes: result.carryLanes })
+    dispatch({ type: 'SWAP_HEROES', memberIdA: from.id, memberIdB: mate.id, carryLanes: result.carryLanes })
     setActiveHistory(prev => [...prev.slice(-49), resolvedActiveId])
     emitSlots(result.state.draft.slots)
-    setAnnouncement(`Đã đổi tướng giữa ${swapping.name} và ${mate.name}`)
+    setAnnouncement(`${mate.name} cầm ${slotById.get(from.id)?.hero}`)
   }
+  const drag = useHeroDrag<QuickPickPlayer>(giveHero, () => setSwapId(null))
 
   const handleUndo = () => {
     if (readOnly || state.history.length === 0) return
@@ -526,7 +529,7 @@ export function QuickPick({
             const conflict = !readOnly ? warningOf(player.id) : ''
             const warnId = conflict ? `${globalBanId}-warn-${player.id}` : undefined
             const isSwapSource = swapping?.id === player.id
-            const isSwapMate = Boolean(swapping && !isSwapSource && swapping.side === player.side)
+            const isSwapMate = Boolean(swapping && !isSwapSource && swapping.side === player.side) || drag.isTarget(player)
             const slotNumber = String(index + 1).padStart(2, '0')
             const heroText = hero ?? (isActive ? 'Chọn tướng' : 'Chưa xếp')
             const cardAriaLabel = `${player.name}, ${label}, ${laneMeta ? laneMeta.short : 'chưa chọn đường'}, ${hero ?? 'chưa chọn tướng'}`
@@ -578,7 +581,7 @@ export function QuickPick({
             )
 
             return (
-              <li key={player.id} className="qp-team-item">
+              <li key={player.id} className="qp-team-item" {...drag.targetProps(player)}>
                 {readOnly ? (
                   <div className="qp-card" role="group" aria-label={cardAriaLabel}>
                     {inner}
@@ -586,11 +589,12 @@ export function QuickPick({
                 ) : (
                   <button
                     type="button"
-                    className={`qp-card${hero ? ' qp-card--filled' : ''}${isActive ? ' qp-card--active' : ''}${conflict ? ' qp-card--warn' : ''}${isSwapMate ? ' qp-card--swap-target' : ''}`}
+                    className={`qp-card${hero ? ' qp-card--filled' : ''}${isActive ? ' qp-card--active' : ''}${conflict ? ' qp-card--warn' : ''}${isSwapMate ? ' qp-card--swap-target' : ''}${drag.isOver(player) ? ' hero-drop-over' : ''}`}
+                    {...drag.sourceProps(player, Boolean(hero))}
                     aria-pressed={isActive}
                     aria-label={cardAriaLabel}
                     aria-describedby={warnId}
-                    onClick={() => (swapping ? handleSwapWith(player) : handleSelectPlayer(player.id))}
+                    onClick={() => (swapping ? giveHero(swapping, player) : handleSelectPlayer(player.id))}
                   >
                     {inner}
                   </button>
@@ -602,7 +606,7 @@ export function QuickPick({
                       className="qp-tool"
                       aria-pressed={isSwapSource}
                       aria-label={`Đổi tướng của ${player.name}`}
-                      title="Đổi tướng với đồng đội"
+                      title={`Đổi người cầm ${hero}`}
                       onClick={() => setSwapId(isSwapSource ? null : player.id)}
                     >
                       <ArrowLeftRight aria-hidden="true" />
@@ -619,6 +623,16 @@ export function QuickPick({
                       </button>
                     )}
                   </div>
+                )}
+                {isSwapSource && hero && (
+                  <GiveHeroMenu
+                    hero={hero}
+                    mates={teamPlayers
+                      .filter(mate => mate.id !== player.id)
+                      .map(mate => ({ id: mate.id, name: mate.name, hero: slotById.get(mate.id)?.hero ?? null, lane: slotById.get(mate.id)?.lane }))}
+                    onGive={mateId => giveHero(player, teamPlayers.find(mate => mate.id === mateId)!)}
+                    onClose={() => setSwapId(null)}
+                  />
                 )}
               </li>
             )
@@ -752,17 +766,6 @@ export function QuickPick({
         <p className="qp-rule">Hai đội không được chọn trùng tướng.</p>
       )}
 
-      {swapping && (
-        <div className="qp-swap-bar" role="status">
-          <span>
-            Đang giữ {swapping.name} ({slotById.get(swapping.id)?.hero}). Bấm đồng đội muốn đổi tướng.
-          </span>
-          <button type="button" className="qp-sub-btn qp-sub-btn--edit" onClick={() => setSwapId(null)}>
-            Hủy đổi
-          </button>
-        </div>
-      )}
-
       <div className="qp-board">
         {renderTeamColumn(blueSide, bluePlayers)}
 
@@ -783,7 +786,7 @@ export function QuickPick({
                       aria-pressed={active}
                       aria-label={`Chọn nhanh ${player.name}${done ? ', đã xếp' : ''}`}
                       title={player.name}
-                      onClick={() => (swapping ? handleSwapWith(player) : handleSelectPlayer(player.id))}
+                      onClick={() => (swapping ? giveHero(swapping, player) : handleSelectPlayer(player.id))}
                     >
                       <span className="qp-strip-name">{player.name}</span>
                       <span className="qp-strip-dot" aria-hidden="true" />
