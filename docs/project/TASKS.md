@@ -205,6 +205,9 @@ Trạng thái, quyết định và task QP1–QP9: `QUICK_PICK_TASKS.md`. Owner 
 
 ## Việc phát sinh
 
+- [~] Làm lại cửa sổ Trình chiếu theo Thiên Quang (HUY-139, gồm HUY-140 đến HUY-144, nhánh `suThyyy/stage-thien-quang`): xong ở local, chờ Owner duyệt để push.
+  - Còn kiểm: OBS Studio thật, nghe âm thanh, Supabase thật.
+- [ ] Trình chiếu dùng ảnh người chơi thật thay ảnh tướng: cảnh đã nhận `Player.photo`, còn phần gửi ảnh và duyệt ảnh.
 - [~] Chia đội nhanh: không mất danh sách, quay lại đội hình trước, tên dài, thanh Tier (HUY-133, nhánh `fix/quick-team-recovery`): đã mở PR vào `dev`, chờ merge.
 - [~] Tối ưu hiệu năng và phân trang (HUY-134, gồm HUY-135 đến HUY-138): PR `customaov-platform` #59 và `customAOV` #35 đã vào `dev` (25/12/2026), chờ Owner duyệt apply migration 33.
   - Còn kiểm: nhiều người cùng một phòng giải trên Supabase thật; độ nét video 720p trên điện thoại.

@@ -20,7 +20,6 @@ type SceneSlot = Omit<LineupSlot, 'lane'> & { lane?: LineupSlot['lane']; avatar?
 export interface LineupSceneProps {
   payload: Omit<LineupPayload, 'slots'> & { slots: SceneSlot[] }
   duelLanes?: LineupSlot['lane'][]
-  presentationFrame?: { phase: 'overview' | 'pair' | 'team'; pairIndex: number | null }
   elapsedMs: number
   remainingMs: number | null
   reducedMotion: boolean
@@ -96,12 +95,11 @@ function OverviewRow({
 export function LineupScene({
   payload,
   duelLanes,
-  presentationFrame,
   elapsedMs,
   remainingMs,
   reducedMotion,
 }: LineupSceneProps) {
-  const timeline = presentationFrame ?? computeLineupTimeline(
+  const timeline = computeLineupTimeline(
     elapsedMs,
     payload.durationSeconds,
     payload.introSkipped || reducedMotion,
@@ -202,7 +200,7 @@ export function LineupScene({
           const r = red[i]
           const lane = b?.lane ?? r?.lane
           return (
-            <div className="obss-du" data-i={i} data-active={presentationFrame?.pairIndex === i || undefined} key={b?.key ?? r?.key ?? `du-${i}`}>
+            <div className="obss-du" data-i={i} key={b?.key ?? r?.key ?? `du-${i}`}>
               <div className="obss-du-half obss-du-half--blue">
                 <div className="obss-du-art">
                   <HeroArtSlot hero={b?.hero} />

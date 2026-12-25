@@ -1,0 +1,158 @@
+.st-stage .dl-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.st-stage .dl-half {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.st-stage .dl-half[data-side="a"] {
+  clip-path: polygon(0 0, 1080px 0, 840px 1080px, 0 1080px);
+  animation: dl-inL var(--dl-in, 550ms) var(--ease) both;
+}
+.st-stage .dl-half[data-side="b"] {
+  clip-path: polygon(1080px 0, 100% 0, 100% 1080px, 840px 1080px);
+  animation: dl-inR var(--dl-in, 550ms) var(--ease) both;
+}
+.st-stage .dl-half .dl-pic {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1240px;
+  overflow: hidden;
+}
+.st-stage .dl-half[data-side="a"] .dl-pic {
+  left: -80px;
+}
+.st-stage .dl-half[data-side="b"] .dl-pic {
+  right: -80px;
+}
+.st-stage .dl-pic > * {
+  transform: scale(1.07);
+  animation: dl-push var(--dl-push, 6000ms) linear both;
+}
+.st-stage .dl-half::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #071324a6, transparent 22%, transparent 50%, #071324cc 80%, #071324f2);
+}
+
+.st-stage .dl-lane {
+  position: absolute;
+  z-index: 5;
+  top: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 44px;
+  background: var(--bg);
+  clip-path: polygon(24px 0, 100% 0, calc(100% - 24px) 100%, 0 100%);
+  font-size: 52px;
+  line-height: 1.15;
+  color: var(--gold2);
+  white-space: nowrap;
+}
+.st-stage .dl-lane svg {
+  width: 50px;
+  height: 50px;
+  flex: none;
+  color: var(--gold);
+}
+
+.st-stage .dl-who {
+  position: absolute;
+  z-index: 4;
+  bottom: 176px;
+  width: 800px;
+  animation: dl-up var(--dl-who-in, 550ms) var(--dl-who-delay, 180ms) var(--ease) both;
+}
+.st-stage .dl-who[data-side="a"] {
+  left: 72px;
+}
+.st-stage .dl-who[data-side="b"] {
+  right: 72px;
+  text-align: right;
+}
+.st-stage .dl-player {
+  display: block;
+  font-size: 132px;
+  line-height: 1.18;
+  color: var(--fg);
+  text-shadow: 0 6px 30px #071324;
+}
+.st-stage .dl-hero {
+  display: block;
+  font-size: 56px;
+  line-height: 1.2;
+  color: var(--t);
+  text-shadow: 0 4px 20px #071324;
+  overflow-wrap: anywhere;
+}
+
+.st-stage .dl-rail {
+  position: absolute;
+  z-index: 6;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 112px;
+  display: grid;
+  grid-template-columns: repeat(var(--dl-count, 5), minmax(0, 1fr));
+  background: var(--bg);
+}
+.st-stage .dl-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-width: 0;
+  padding: 0 16px;
+  font: italic 700 36px/1 var(--disp);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.st-stage .dl-cell svg {
+  width: 36px;
+  height: 36px;
+  flex: none;
+}
+.st-stage .dl-cell::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 5px;
+  background: var(--line);
+}
+.st-stage .dl-cell[data-s="done"]::before {
+  background: var(--gold);
+}
+.st-stage .dl-cell[data-s="on"] {
+  color: var(--gold2);
+  background: var(--s2);
+}
+.st-stage .dl-cell[data-s="on"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 5px;
+  background: var(--gold);
+  transform-origin: 0 0;
+  animation: dl-fill var(--dl-dur, 3000ms) linear both;
+}
+
+@keyframes dl-inL { from { transform: translateX(-50%); } }
+@keyframes dl-inR { from { transform: translateX(50%); } }
+@keyframes dl-push { from { transform: scale(1); } }
+@keyframes dl-up { from { transform: translateY(70px); opacity: 0; } }
+@keyframes dl-fill { from { transform: scaleX(0); } }

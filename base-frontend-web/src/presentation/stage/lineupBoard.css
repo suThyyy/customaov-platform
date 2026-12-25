@@ -1,0 +1,108 @@
+.st-stage .lb-scene {
+  background: var(--bg);
+}
+
+.st-stage .lb-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.st-stage .lb-board {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 250px;
+  background: linear-gradient(180deg, #071324 40%, #071324d1 66%, transparent);
+}
+
+.st-stage .lb-row {
+  position: absolute;
+  left: 72px;
+  right: 72px;
+  top: 46px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px minmax(0, 1fr);
+  align-items: center;
+}
+
+.st-stage .lb-tm {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-width: 0;
+}
+
+.st-stage .lb-tm[data-side=b] {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
+.st-stage .lb-tm .lb-mark {
+  width: 92px;
+  height: 86px;
+  color: var(--t);
+}
+
+.st-stage .lb-tm .lb-name {
+  flex: 1;
+  font-size: 76px;
+  line-height: 1.08;
+  min-width: 0;
+}
+
+.st-stage .lb-mid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.st-stage .lb-score {
+  display: block;
+  font-size: 124px;
+  line-height: 1;
+  text-align: center;
+}
+
+.st-stage .lb-meta {
+  display: block;
+  text-align: center;
+  font: 700 24px/1.2 var(--ui);
+  color: var(--gold2);
+}
+
+.st-stage .lb-meta-solo {
+  font-size: 36px;
+}
+
+.st-stage .lb-scene:not([data-still="true"]) .st-strip {
+  animation: st-drop .75s var(--ease) calc(var(--i) * .17s) both;
+}
+
+.st-stage .lb-scene:not([data-still="true"]) .st-strip .st-cap {
+  animation: st-up .5s calc(var(--i) * .17s + .3s) var(--ease) both;
+}
+
+.st-stage .lb-scene:not([data-still="true"]) .lb-board {
+  animation: lb-board .5s 1.3s both;
+}
+
+.st-stage .lb-scene[data-still="true"] *,
+.st-stage .lb-scene[data-still="true"] *::before,
+.st-stage .lb-scene[data-still="true"] *::after {
+  animation: none !important;
+}
+
+@keyframes lb-board {
+  from {
+    opacity: 0;
+    transform: translateY(-60px);
+  }
+}

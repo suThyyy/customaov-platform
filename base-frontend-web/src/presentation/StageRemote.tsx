@@ -9,7 +9,7 @@ import './stageRemote.css'
 interface Choice<T> { value: T; label: string; title?: string }
 
 const INTRO_CHOICES: readonly Choice<IntroMode>[] = [
-  { value: 'full', label: 'Đầy đủ', title: 'Tối đa 27 giây' },
+  { value: 'full', label: 'Đầy đủ', title: 'Tối đa 23 giây' },
   { value: 'fast', label: 'Nhanh', title: 'Khoảng 5 giây' },
   { value: 'off', label: 'Tắt', title: 'Vào thẳng bảng đội hình' },
 ]
@@ -85,9 +85,10 @@ export function StageRemote({ status, onKey, introMode, onIntroMode, pause, onPa
   const tooLong = written.some(line => line.length > MAX_LINE_LENGTH)
 
   const scenes: { key: StageKey; scene: Scene; label: string; disabled?: boolean; title?: string }[] = [
-    { key: '1', scene: 2, label: 'Mở trận', disabled: !status.canLineup, title: 'Cần chốt đội hình trước' },
+    { key: '1', scene: 1, label: 'Chờ' },
     ...(status.hasDraft ? [{ key: 'b' as const, scene: 'b' as const, label: 'Cấm chọn' }] : []),
-    { key: '2', scene: 3, label: 'Kết quả', disabled: !status.canResult, title: 'Cần kết quả đã xác nhận' },
+    { key: '2', scene: 2, label: 'Mở trận', disabled: !status.canLineup, title: 'Cần bắt đầu ván trước' },
+    { key: '3', scene: 3, label: 'Kết quả', disabled: !status.canResult, title: 'Cần kết quả đã xác nhận' },
   ]
   const sceneLabel = scenes.find(item => item.scene === status.scene)?.label
 
@@ -114,7 +115,7 @@ export function StageRemote({ status, onKey, introMode, onIntroMode, pause, onPa
       <div className="sr-head">
         <p className="sr-status" role="status">
           <strong>{pause ? <>Đang tạm nghỉ · <span>{KIND_LABEL[pause.kind]}</span></> : 'Trình chiếu'}</strong>
-          {!pause && <span>{status.introRunning ? 'Đang mở trận' : `Đang chiếu: ${sceneLabel ?? 'Chờ đội hình'}`}</span>}
+          {!pause && <span>{status.introRunning ? 'Đang mở trận' : `Đang chiếu: ${sceneLabel ?? 'Chờ'}`}</span>}
         </p>
         {status.autoCapable && (
           <button type="button" role="switch" className="sr-switch" aria-checked={status.auto} onClick={() => onKey('a')}>
