@@ -4,6 +4,18 @@
  * DESIGN TOKENS — nguồn duy nhất cho màu, chữ, bo góc, bóng.
  * Giá trị lấy mẫu pixel từ UI-Mock (1672×941). Đánh dấu (~) = ước lượng bằng mắt.
  */
+@layer components {
+  .journey-focus {
+    @apply flex min-w-0 flex-wrap items-center justify-between gap-4 rounded-card border border-gold/40 bg-surface p-4 md:p-6;
+    background-image: radial-gradient(ellipse at top right, var(--color-gold-tint), transparent 70%);
+    overflow-wrap: anywhere;
+  }
+  .journey-focus > div { @apply min-w-0 space-y-2; }
+  .journey-focus small { @apply text-xs font-semibold tracking-wide text-gold; }
+  .journey-focus h2 { @apply text-2xl font-bold; }
+  .journey-focus p { @apply text-sm text-fg-muted; }
+}
+
 @theme {
   /* Nền */
   --color-bg: #0d0f13;            /* nền trang (mẫu: trang-chu-user 900,920) */

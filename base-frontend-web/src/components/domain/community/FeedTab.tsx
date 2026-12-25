@@ -1,3 +1,4 @@
+import { useDecision } from '../../ui/useDecision'
 import { useState } from 'react'
 import { Heart, MessageSquare } from 'lucide-react'
 import { COMMUNITY_LIMITS, type CommunityAction, type CommunityActor, type CommunityPost, type CommunitySnapshot } from '../../../api/communityTypes'
@@ -51,9 +52,14 @@ function PostCard({ snap, post: p, uid, manager, run, busy, onReport, onReportCo
   snap: CommunitySnapshot; post: CommunityPost; uid?: string; manager: boolean; run: Run; busy: boolean; onReport: () => void; onReportComment: (id: string) => void
 }) {
   const [showComments, setShowComments] = useState(false), [comment, setComment] = useState('')
-  const mod = (op: Op, ok: string) => void run({ type: 'moderate_post', post_id: p.id, op }, ok)
+  const decision = useDecision(p.id + ':' + snap.version)
+  const mod = async (op: Op, ok: string) => {
+    if (op === 'delete' && await decision.ask({title: p.status === 'pending' ? 'Rút bài đang chờ?' : 'Xóa bài viết?', body: p.body, action: p.status === 'pending' ? 'Rút bài' : 'Xóa bài', danger:true}) === null) return
+    await run({ type: 'moderate_post', post_id: p.id, op }, ok)
+  }
   const mine = p.author_id === uid, published = p.status === 'published'
   return <article className={cn(panel, 'space-y-3', p.pinned && 'border-gold/40', p.status !== 'published' && 'border-dashed')}>
+    {decision.panel}
     <div className="flex flex-wrap items-center gap-2">
       <strong className="break-words">{nameOf(snap, p.author_id)}</strong><span className="text-sm text-fg-muted">{ago(p.created_at)}</span>
       {p.announcement && <Badge tone="gold-outline">Thông báo</Badge>}{p.pinned && !p.announcement && <Badge tone="gold-outline">Đã ghim</Badge>}
@@ -84,7 +90,7 @@ function PostCard({ snap, post: p, uid, manager, run, busy, onReport, onReportCo
         <span className="flex shrink-0">
           {snap.my_role && c.author_id !== uid && <Button size="sm" variant="ghost" aria-label={`Báo cáo bình luận của ${nameOf(snap, c.author_id)}`} onClick={() => onReportComment(c.id)}>Báo cáo</Button>}
           {(c.author_id === uid || manager) && <Button size="sm" variant="ghost" className="text-danger" aria-label={`Xóa bình luận của ${nameOf(snap, c.author_id)}`} disabled={busy}
-            onClick={() => void run({ type: 'delete_comment', post_id: p.id, comment_id: c.id }, 'Đã xóa bình luận.')}>Xóa</Button>}
+            onClick={async () => { if (await decision.ask({title:'Xóa bình luận?',body:c.body,action:'Xóa bình luận',danger:true}) !== null) await run({ type: 'delete_comment', post_id: p.id, comment_id: c.id }, 'Đã xóa bình luận.') }}>Xóa</Button>}
         </span>
       </div>)}
       {snap.my_role && <form className="flex gap-2" onSubmit={async e => { e.preventDefault(); if (comment.trim() && await run({ type: 'comment', post_id: p.id, body: comment.trim() })) setComment('') }}>

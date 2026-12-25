@@ -56,7 +56,7 @@ export default function App() {
   return (
     <AppProviders>
       {DATA_SOURCE === 'mock' && <div role="status" className="relative z-10 bg-surface-2 p-2 text-center text-sm">Chế độ demo · Dữ liệu mẫu, không lưu lên máy chủ</div>}
-      {DATA_SOURCE === 'supabase' && <div role="status" className="relative z-10 bg-surface-2 p-2 text-center text-sm">Giải đấu, hoạt động và chat đang là dữ liệu mẫu.</div>}
+      {DATA_SOURCE === 'supabase' && <div role="status" className="relative z-10 bg-surface-2 p-2 text-center text-sm">Hoạt động và chat đang dùng dữ liệu mẫu.</div>}
       <BrowserRouter>
         <MockPersonaSelector />
         <SystemBars />

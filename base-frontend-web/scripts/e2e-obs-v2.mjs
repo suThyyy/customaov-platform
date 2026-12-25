@@ -873,17 +873,19 @@ async function flowH(browser) {
     }
     await page.getByRole('link', { name: /Đại chiến hai miền/i }).first().click()
     await page.getByRole('heading', { name: /Đại chiến hai miền/i }).waitFor({ state: 'visible', timeout: 10_000 })
-    const tournamentUrl = page.url()
+    const tournamentUrl = page.url().split('?')[0] + '?view=bracket'
+    await page.goto(tournamentUrl, { waitUntil:'networkidle' })
 
     // Mở phòng trận 1 (Hỏa Phượng vs Sóng Ngầm) để có room_id
     await page.getByRole('button', { name: /Hỏa Phượng.*Sóng Ngầm/i }).first().click()
-    await page.getByRole('button', { name: 'Vào phòng đấu', exact: true }).click()
+    await page.getByRole('button', { name: 'Mở phòng đấu', exact: true }).click()
+    await page.getByRole('button', { name: 'Mở phòng và khóa', exact: true }).click()
     await page.waitForURL(/\/tournaments\/[^/]+\/rooms\/[^/]+/, { timeout: 10_000 })
 
     // Quay lại giải, mở phòng trận 2 (Bão Đêm vs Thiên Hà) rồi đứng tại phòng trận 2
     await page.goto(tournamentUrl, { waitUntil: 'networkidle' })
     await page.getByRole('button', { name: /Bão Đêm.*Thiên Hà/i }).first().click()
-    await page.getByRole('button', { name: 'Vào phòng đấu', exact: true }).click()
+    await page.getByRole('button', { name: 'Mở phòng đấu', exact: true }).click()
     await page.waitForURL(/\/tournaments\/[^/]+\/rooms\/[^/]+/, { timeout: 10_000 })
 
     const panel = await openObsPanel(page)

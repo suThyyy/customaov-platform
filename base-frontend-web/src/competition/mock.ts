@@ -6,6 +6,7 @@ import type {
   Award,
   Directory,
   EventData,
+  EventSummary,
   Game,
   Person,
   Play,
@@ -490,7 +491,7 @@ export function mock(actor: CommunityActor | null) {
           current_team_id: teams.find((a) => a.members.some((m) => m.account_id === p.user_id))?.id,
         }))
     },
-    async events(): Promise<EventData[]> {
+    async events(): Promise<EventSummary[]> {
       return store()
         .events.filter((t) => t.state !== 'DRAFT' || t.btc_id === me)
         .map((t) => ({ ...t, can_manage: t.btc_id === me, registrations: [], matches: [], standings: [] }))

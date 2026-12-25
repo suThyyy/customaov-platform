@@ -93,6 +93,7 @@ it('changes scenes for the match on air and never for another match of the tourn
   await waitFor(async () => expect(await onAir()).toEqual([a.id, 'RESULT_FRAME']), { timeout: 5000 })
 
   fireEvent.submit((screen.getByLabelText('Đội thắng') as HTMLSelectElement).form!)
+  fireEvent.click(await screen.findByRole('button', { name: 'Xác nhận đội thắng' }))
   await waitFor(async () => {
     t = await api.detail(a.tid)
     room = await api.readRoom(a.id)

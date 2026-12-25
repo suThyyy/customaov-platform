@@ -1,5 +1,6 @@
+import { useDecision } from '../components/ui/useDecision'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Modal } from '../components/ui/Modal'
 import { Crest } from './Shared'
 import { openingEnabled, pendingContract, rosterErrors } from './eligibility'
@@ -35,6 +36,7 @@ function Ranking({ t, s, q, manage }: { t: EventData; s: Standing; q: Query; man
   const { rows, complete, unresolved } = s.standing
   const [ids, set] = useState(rows.map((r) => r.team_id))
   const ordered = ids.map((id) => rows.find((r) => r.team_id === id)!)
+  const decision = useDecision(t.id + ':' + t.version)
   const manual = complete && unresolved && manage
   const showResults = rows.length > 0 && rows.every((row) => row.wins != null && row.losses != null)
   return (
@@ -83,11 +85,13 @@ function Ranking({ t, s, q, manage }: { t: EventData; s: Standing; q: Query; man
           </tbody>
         </table>
       </div>
+      {decision.panel}
       {manual && (
         <button
-          onClick={() =>
-            confirm('Chốt thứ hạng và chuyển đội đi tiếp?') && q.run(ids, (api) => api.tie(t, s.group, ids))
-          }
+          onClick={async () => {
+            if (await decision.ask({title:'Chốt thứ hạng bảng ' + s.group + '?',body:ids.map(id=>teamName(t,id)).join(' → ') + '. Hai đội đầu sẽ đi tiếp.',action:'Chốt thứ hạng'}) !== null)
+              await q.run(ids, (api) => api.tie(t, s.group, ids))
+          }}
         >
           Chốt thứ hạng
         </button>
@@ -110,10 +114,26 @@ export function Bracket({
     [fit, setFit] = useState(1),
     [show, present] = useState(false),
     [pick, select] = useState(''),
-    [id, focus] = useState('')
+    [query, search] = useState(''),
+    [phase, filter] = useState('')
+  const location = useLocation()
+  const id = new URLSearchParams(location.search).get('match') ?? ''
+  const decision = useDecision(JSON.stringify([t.id,t.version,t.can_manage,id]))
+  const stage = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const exit = () => { if (!document.fullscreenElement) present(false) }
+    document.addEventListener('fullscreenchange',exit)
+    return () => document.removeEventListener('fullscreenchange',exit)
+  }, [])
   const ref = useRef<HTMLDivElement>(null),
     nav = useNavigate()
-  const close = useCallback(() => focus(''), [])
+  const focus = useCallback((node: string) => {
+    const params = new URLSearchParams(location.search)
+    if (node) params.set('match',node)
+    else params.delete('match')
+    nav({search:params.toString(),hash:location.hash},{replace:true,state:location.state})
+  }, [location,nav])
+  const close = useCallback(() => focus(''), [focus])
   const graph = t.graph!,
     { cards, edges, width, height, top } = layout(graph)
   const approved = t.registrations.filter((r) => r.status === 'approved')
@@ -153,6 +173,11 @@ export function Bracket({
   }
   const editable = t.can_manage && !opened && !t.locked_at && !show && !schedule
   const m = matches.get(id)
+  const results = t.matches.filter(match =>
+    [match.node_id,teamName(t,match.team_a),teamName(t,match.team_b)].join(' ').toLowerCase().includes(query.trim().toLowerCase())
+    && (!schedule || !phase || label(match) === phase))
+    .sort((a,b) => (a.scheduled_at || 'z').localeCompare(b.scheduled_at || 'z'))
+  const day = (match: Match) => match.scheduled_at ? new Date(match.scheduled_at).toLocaleDateString('vi-VN') : 'Chưa xếp lịch'
   const place = async (slot: number, team_id: string | null) => {
     if (editable && (await send({ type: 'place', slot: String(slot), team_id }))) select('')
   }
@@ -208,6 +233,7 @@ export function Bracket({
         key={n.id}
         data-final={n.id === graph.final}
         data-follow={involves(match)}
+        aria-description={involves(match) ? 'Trận của đội đang theo dõi' : undefined}
         data-live={match.room_phase === 'IN_GAME' && !match.finalized_at && !match.result_type}
         data-open={!!match.room_id && !match.finalized_at && !match.result_type && match.room_phase !== null &&
           (!match.room_phase || ['OPEN', 'PREPARING', 'BETWEEN_GAMES', 'IN_GAME'].includes(match.room_phase))}
@@ -234,7 +260,7 @@ export function Bracket({
           match.result_type === 'BYE',
         )}
         <small>
-          {label(match)} {match.scheduled_at && ' · ' + when(match.scheduled_at)}
+          {involves(match) && '★ '}{label(match)} {match.scheduled_at && ' · ' + when(match.scheduled_at)}
         </small>
       </button>
     )
@@ -275,11 +301,24 @@ export function Bracket({
   }
   return (
     <div
+      ref={stage}
       className={'stack ' + (show ? 'broadcast' : '')}
       onKeyDown={(e) => {
         if (e.key === 'Escape') present(false)
       }}
     >
+      {decision.panel}
+      {id && !m && <p role="status">Trận không còn trong sơ đồ hiện tại. <button onClick={close}>Quay lại</button></p>}
+      {!show && <div className="line">
+        <input type="search" placeholder="Tên đội hoặc mã trận" aria-label="Tìm trận" value={query} onChange={e => search(e.target.value)}/>
+        {schedule && <select aria-label="Trạng thái trận" value={phase} onChange={e=>filter(e.target.value)}>
+          <option value="">Mọi trạng thái</option>{[...new Set(t.matches.map(label))].map(value=><option key={value}>{value}</option>)}
+        </select>}
+        {!results.length && <span>Không có trận phù hợp.</span>}
+        {!schedule && query.trim() && results.map(match=><button key={match.node_id} onClick={()=>focus(match.node_id)}>
+          {match.node_id.split(':').pop()} · {teamName(t,match.team_a)} – {teamName(t,match.team_b)}
+        </button>)}
+      </div>}
       {show && (
         <h2>
           {t.name} {t.champion_team_id && ' · 🏆 ' + teamName(t, t.champion_team_id)}
@@ -323,8 +362,10 @@ export function Bracket({
       {t.locked_at && !show && <small>Đã khóa xếp đội. BTC vẫn có thể điều hành từng trận.</small>}
       {!t.locked_at && opened && !show && <small role="status">Giải đã có phòng nhưng máy chủ chưa xác nhận khóa. Tạm ngừng xếp đội.</small>}
       {schedule ? (
-        <div className="tiles">
-          {[...t.matches].sort((a, b) => (a.scheduled_at || 'z').localeCompare(b.scheduled_at || 'z')).map(card)}
+        <div className="stack">
+          {[...new Set(results.map(day))].map(date => <section key={date} className="stack">
+            <h3>{date}</h3><div className="tiles">{results.filter(match=>day(match)===date).map(card)}</div>
+          </section>)}
         </div>
       ) : (
         <>
@@ -348,7 +389,11 @@ export function Bracket({
             >
               Tới phòng mở
             </button>
-            <button onClick={() => present(!show)}>{show ? 'Thoát trình chiếu' : 'Trình chiếu'}</button>
+            {document.fullscreenEnabled && <button onClick={async () => {
+              if (document.fullscreenElement) await document.exitFullscreen()
+              else try { await stage.current?.requestFullscreen(); present(true) } catch { present(true) }
+            }}>Toàn màn hình</button>}
+            <button onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); present(!show) }}>{show ? 'Thoát trình chiếu' : 'Trình chiếu'}</button>
           </div>
           {t.standings.map((s) => (
             <div className="stack" key={s.group}>
@@ -407,7 +452,7 @@ export function Bracket({
         </>
       )}
       {m && !show && (
-        <Modal open onClose={close} title={teamName(t, m.team_a) + ' – ' + teamName(t, m.team_b)}>
+        <Modal open placement="sheet" onClose={close} title={teamName(t, m.team_a) + ' – ' + teamName(t, m.team_b)}>
           <div className="cup stack">
             <MatchSummary match={m} />
             {graph.nodes.find((n) => n.id === id)?.sources.map((s, i) => <small key={i}>{sourceLabel(s)}</small>)}
@@ -458,15 +503,20 @@ export function Bracket({
                 className="gold"
                 disabled={q.busy||(!m.room_id&&(!openingEnabled||!!issues.length))}
                 onClick={async () => {
-                  if(!opened&&!confirm('Chốt danh sách tất cả đội và khóa sơ đồ toàn giải khi mở phòng thành công?'))return
+                  if (!opened && !m.room_id && await decision.ask({
+                    title:'Mở phòng và khóa sơ đồ toàn giải?',
+                    body:<><b>{t.name} · {teamName(t,m.team_a)} – {teamName(t,m.team_b)}</b>
+                      <p>Khi mở phòng thành công, hệ thống chốt danh sách thi đấu của toàn bộ {approved.length} đội. Bạn sẽ không thể xếp lại đội hoặc tạo lại sơ đồ.</p></>,
+                    action:'Mở phòng và khóa'
+                  }) === null) return
                   const rid =
                     t.can_manage && !m.finalized_at && !m.room_id
                       ? (await q.run(id, (api) => api.open(t.id, id)))?.result
                       : m.room_id
-                  if (rid) nav('/tournaments/' + t.id + '/rooms/' + rid)
+                  if (rid) nav('/tournaments/' + t.id + '/rooms/' + rid, {state:{fromSchedule:schedule,match:id}})
                 }}
               >
-                Vào phòng đấu
+                {m.room_id ? 'Vào phòng đấu' : 'Mở phòng đấu'}
               </button>
             )}
           </div>

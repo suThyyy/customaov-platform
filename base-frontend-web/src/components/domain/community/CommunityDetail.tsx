@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowRight, Settings } from 'lucide-react'
 import { COMMUNITY_LIMITS, type CommunityAction, type CommunityActor, type CommunitySettings, type CommunitySnapshot } from '../../../api/communityTypes'
 import { cn } from '../../../lib/cn'
@@ -19,44 +19,58 @@ import { useCommunitySnapshot } from './useCommunity'
 
 import {Teams} from '../../../competition/Teams'
 import { PageHeader } from '../../layout/PageHeader'
-type Tab = 'schedule' | 'ranking' | 'members' | 'feed' | 'teams'
-const TABS: { id: Tab; label: string }[] = [{ id: 'schedule', label: 'Lịch kèo' }, { id: 'ranking', label: 'Xếp hạng' }, { id: 'members', label: 'Thành viên' }, { id: 'feed', label: 'Bảng tin' }]
-TABS.push({id:'teams',label:'Đội tuyển'})
+type Tab = 'overview' | 'schedule' | 'ranking' | 'members' | 'feed' | 'teams'
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'overview', label: 'Tổng quan' }, { id: 'schedule', label: 'Lịch kèo' },
+  { id: 'teams', label: 'Đội tuyển' }, { id: 'members', label: 'Thành viên' },
+  { id: 'ranking', label: 'Xếp hạng' }, { id: 'feed', label: 'Bảng tin' },
+]
 type Run = (action: CommunityAction, ok?: string) => Promise<boolean>
 
 function Crumbs({ name, sub }: { name: string; sub?: string }) {
-  return <nav aria-label="Đường dẫn" className="flex min-w-0 flex-wrap gap-1 text-sm text-fg-muted"><Link to="/communities" className="hover:text-fg">Cộng đồng</Link><span aria-hidden>/</span>
+  const { state } = useLocation()
+  const search = state?.communitySearch
+  return <nav aria-label="Đường dẫn" className="flex min-w-0 flex-wrap gap-1 text-sm text-fg-muted"><Link to={typeof search === "string" && search.startsWith("?") ? "/communities"+search : "/communities"} className="hover:text-fg">Cộng đồng</Link><span aria-hidden>/</span>
     {sub ? <><Link to="?" className="break-words hover:text-fg">{name}</Link><span aria-hidden>/</span><span className="text-fg">{sub}</span></> : <span className="break-words text-fg">{name}</span>}</nav>
 }
 
 export function CommunityDetail({ actor, id }: { actor: CommunityActor | null; id: string }) {
-  const { snap, error, reload, run, busy } = useCommunitySnapshot(actor, id)
+  const { state } = useLocation()
+  const { snap, error, reload, run: command, busy: sending } = useCommunitySnapshot(actor, id)
   const [params, setParams] = useSearchParams()
   const [leaving, setLeaving] = useState(false), [inbox, setInbox] = useState(false)
   const navigate = useNavigate()
   const lock = useCommunityLock(id, snap?.version)
-  if (error) return <div role="alert" className={cn(panel, 'mt-6 space-y-3')}><p>{error}</p><div className="flex gap-2"><Button variant="outline" onClick={() => void reload()}>Thử lại</Button><ButtonLink to="/communities" variant="ghost">Về danh sách</ButtonLink></div></div>
+  const busy = sending || !!lock || !!error
+  const run: Run = (action, ok) => busy ? Promise.resolve(false) : command(action, ok)
+  const failure = error && <div role="alert" className={cn(panel, 'mt-6 space-y-3')}><p>{error}</p><div className="flex gap-2"><Button variant="outline" onClick={() => void reload()}>Thử lại</Button><ButtonLink to="/communities" variant="ghost">Về danh sách</ButtonLink></div></div>
+  if (!snap && failure) return failure
   if (!snap) return <p role="status" className="mt-6 text-fg-muted">Đang tải cộng đồng…</p>
-  if (!snap.my_role) return <Visitor snap={snap} actor={actor} run={run} busy={busy} lock={lock} />
+  if (!snap.my_role) return <>{failure}<Visitor snap={snap} actor={actor} run={run} busy={busy} lock={lock} /></>
   const manager = isManagerRole(snap.my_role), tasks = manager ? pendingTasks(snap) : 0
-  const tabParam = params.get('tab')
-  if (tabParam === 'settings' && manager) return <>
+  const tabParam = params.get('tab') ?? (params.has('event') ? 'schedule' : null)
+  if (tabParam === 'settings' && manager && !lock) return <>
     <PageHeader variant="desk" art="community" title="Thiết lập cộng đồng" description="Cập nhật giới thiệu, nội quy và quyền tham gia." />
     <CommunityNotice actor={actor} />
+    {failure}
     <SettingsPanel snap={snap} run={run} busy={busy} onDeleted={() => navigate('/communities')} />
   </>
-  const tab: Tab = TABS.some(t => t.id === tabParam) ? tabParam as Tab : 'schedule'
-  const setTab = (t: Tab) => setParams(t === 'schedule' ? {} : { tab: t }, { replace: true })
+  const tab: Tab = TABS.some(t => t.id === tabParam) ? tabParam as Tab : 'overview'
+  const setTab = (t: Tab) => setParams(t === 'overview' ? {} : { tab: t }, {state})
+  const next = snap.events.filter(e => e.status === 'scheduled' && !e.room_id)
+    .sort((a,b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))[0]
+  const last = snap.sessions[0]
   return <div className="min-w-0 space-y-3 md:space-y-4">
     <PageHeader variant={tabParam ? 'desk' : 'cover'} art="community" title={snap.name} leading={<Monogram name={snap.name} large />}
       description={<>{snap.member_count} thành viên{snap.events_this_month > 0 && ` · ${snap.events_this_month} kèo tháng này`}</>}
       actions={<>
-        {snap.my_role !== 'member' && <Badge tone={snap.my_role === 'owner' ? 'gold-outline' : 'success'}>{ROLE_LABEL[snap.my_role]}</Badge>}
+        {snap.my_role && <Badge tone={snap.my_role === 'owner' ? 'gold-outline' : 'success'}>{ROLE_LABEL[snap.my_role]}</Badge>}
         {tasks > 0 && <Button size="sm" variant="gold-outline" onClick={() => setInbox(true)}>Cần xử lý ({tasks})</Button>}
-        {manager && <ButtonLink size="sm" variant="outline" to="?tab=settings" leftIcon={<Settings size={16} aria-hidden />}>Thiết lập</ButtonLink>}
+        {manager && !lock && <ButtonLink size="sm" variant="outline" state={state} to="?tab=settings" leftIcon={<Settings size={16} aria-hidden />}>Thiết lập</ButtonLink>}
       </>}
     />
     <CommunityNotice actor={actor} />
+    {failure}
     <LockNotice reason={lock} />
     <Crumbs name={snap.name} />
     {snap.open_room_id && tab !== 'schedule' && <Link to={`/rooms/${snap.open_room_id}`} className="flex items-center justify-between gap-2 rounded-card border border-success/40 bg-success-bg p-4 text-success">
@@ -65,9 +79,35 @@ export function CommunityDetail({ actor, id }: { actor: CommunityActor | null; i
     <Tabs items={TABS} value={tab} onChange={setTab} label="Mục trong cộng đồng" idPrefix="community" itemClassName="max-md:flex-1 max-md:px-1 max-md:text-xs" />
     <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div id="community-panel" role="tabpanel" aria-labelledby={`community-tab-${tab}`} className="min-w-0">
-        {tab === 'schedule' && <ScheduleTab snap={snap} actor={actor} run={run} busy={busy} focusEvent={params.get('event')} />}
+        {tab === 'overview' && <div className="space-y-4">
+          {next ? <section className="journey-focus">
+            <div><small>KÈO GIAO LƯU TIẾP THEO · {FORMAT_LABEL[next.format]}</small>
+              <h2>{next.name}</h2><strong>{formatWhen(next.starts_at)}</strong>
+              <p>Chủ phòng {nameOf(snap,next.host_id)} · {next.going.length} người nhận lời</p>
+              {actor && <p>{next.going.includes(actor.id) ? 'Bạn đã nhận lời' : next.reserve.includes(actor.id) ? 'Bạn đang dự bị' : 'Bạn chưa đăng ký'}</p>}
+            </div>
+            <Button variant={snap.open_room_id ? 'outline' : 'primary'} onClick={() => setParams({tab:'schedule',event:next.id},{state})}>Xem kèo</Button>
+          </section> : <div className={panel}>Chưa có kèo sắp tới. <Button variant="outline" onClick={() => setTab('schedule')}>Xem lịch kèo</Button></div>}
+          <div className="grid gap-3 md:grid-cols-2">
+            <section className={cn(panel,'space-y-2')}><h2 className="font-semibold">Đội tuyển</h2>
+              <p className="text-sm text-fg-muted">Xem đội của bạn hoặc đề nghị thành lập đội để dự giải.</p>
+              <Button variant="outline" onClick={() => setTab('teams')}>Tìm đội</Button>
+            </section>
+            <section className={cn(panel,'space-y-2')}><h2 className="font-semibold">Hoạt động gần đây</h2>
+              <p className="text-sm text-fg-muted">{last ? last.name + ' · ' + last.games.length + ' ván đã ghi nhận' : 'Chưa có kết quả kèo.'}</p>
+              <Button variant="outline" onClick={() => setTab('ranking')}>Xem xếp hạng</Button>
+            </section>
+          </div>
+          {manager && <section className={cn(panel,'flex flex-wrap items-center gap-3')}>
+            <strong>Quản lý cộng đồng</strong>
+            <Button variant="outline" onClick={() => setTab('members')}>Mời thành viên</Button>
+            <Button variant="outline" onClick={() => setTab('schedule')}>Lên lịch kèo</Button>
+            <ButtonLink variant="ghost" to={'/tournaments?community='+snap.id}>Giải của cộng đồng</ButtonLink>
+          </section>}
+        </div>}
+        {tab === 'schedule' && <ScheduleTab key={params.get('event')} snap={snap} actor={actor} run={run} busy={busy} focusEvent={params.get('event')} />}
         {tab === 'ranking' && <RankingTab snap={snap} uid={actor?.id} />}
-        {tab === 'teams' && <Teams snap={snap} key={actor?.id}/>}
+        {tab === 'teams' && <Teams locked={!!lock || !!error} snap={snap} key={actor?.id}/>}
         {tab === 'members' && <MembersTab snap={snap} actor={actor} run={run} busy={busy} onLeave={() => setLeaving(true)} />}
         {tab === 'feed' && <FeedTab snap={snap} actor={actor} run={run} busy={busy} />}
       </div>
@@ -78,7 +118,7 @@ export function CommunityDetail({ actor, id }: { actor: CommunityActor | null; i
       <div className="mt-4 flex justify-end gap-2"><Button variant="ghost" onClick={() => setLeaving(false)}>Ở lại</Button>
         <Button variant="outline" className="text-danger" disabled={busy} onClick={async () => { if (await run({ type: 'leave' }, `Đã rời ${snap.name}.`)) navigate('/communities') }}>Rời cộng đồng</Button></div>
     </Modal>
-    {inbox && <Inbox snap={snap} run={run} busy={busy} onClose={() => setInbox(false)} />}
+    {inbox && manager && <Inbox snap={snap} run={run} busy={busy} onClose={() => setInbox(false)} />}
   </div>
 }
 
@@ -124,7 +164,7 @@ function Welcome({ onTab, onDismiss }: { onTab: (t: Tab) => void; onDismiss: () 
 
 function Visitor({ snap, actor, run, busy, lock }: { snap: CommunitySnapshot; actor: CommunityActor | null; run: Run; busy: boolean; lock: string | null }) {
   const next = snap.events[0]
-  const action = !actor ? <><ButtonLink to={loginHref('login', `/communities/${snap.id}`)}>Đăng nhập để tham gia</ButtonLink><span className="text-sm text-fg-muted">Đăng nhập để gửi yêu cầu hoặc tham gia cộng đồng này.</span></>
+  const action = !actor ? <><ButtonLink to={loginHref('login', `/communities/${snap.id}${window.location.search}`)}>Đăng nhập để tham gia</ButtonLink><span className="text-sm text-fg-muted">Đăng nhập để gửi yêu cầu hoặc tham gia cộng đồng này.</span></>
     : snap.my_invite_id ? <><Button disabled={busy} onClick={() => void run({ type: 'respond_invite', invite_id: snap.my_invite_id!, accept: true }, `Đã tham gia ${snap.name}.`)}>Chấp nhận lời mời</Button>
       <Button variant="outline" disabled={busy} onClick={() => void run({ type: 'respond_invite', invite_id: snap.my_invite_id!, accept: false }, 'Đã từ chối lời mời.')}>Từ chối</Button><span className="text-sm text-fg-muted">Bạn đang có lời mời tham gia cộng đồng này.</span></>
     : snap.my_request === 'pending' ? <><Button variant="secondary" disabled>Đang chờ duyệt</Button><Button variant="outline" disabled={busy} onClick={() => void run({ type: 'cancel_request' }, 'Đã hủy yêu cầu.')}>Hủy yêu cầu</Button></>
@@ -172,12 +212,21 @@ function Inbox({ snap, run, busy, onClose }: { snap: CommunitySnapshot; run: Run
 function SettingsPanel({ snap, run, busy, onDeleted }: { snap: CommunitySnapshot; run: Run; busy: boolean; onDeleted: () => void }) {
   const [form, setForm] = useState<CommunitySettings>({ name: snap.name, description: snap.description, rules: snap.rules, join_mode: snap.join_mode, moderated: snap.moderated })
   const [error, setError] = useState(''), [confirmName, setConfirmName] = useState('')
+  const [baseline, review] = useState(snap.version)
+  const stale = baseline !== snap.version
   const save = async () => {
+    if (stale) return
     if (form.name.trim().length < 3) { setError('Tên cộng đồng cần từ 3 đến 80 ký tự.'); return }
-    setError(''); await run({ type: 'update_settings', settings: form }, 'Đã lưu thiết lập.')
+    setError('')
+    if (await run({ type: 'update_settings', settings: form }, 'Đã lưu thiết lập.')) review(snap.version + 1)
   }
   return <div className="mx-auto min-w-0 max-w-2xl space-y-4">
     <Crumbs name={snap.name} sub="Thiết lập" />
+    {stale && <section role="alert" className={panel}>
+      <strong>Thiết lập vừa thay đổi. Hãy kiểm tra dữ liệu mới trước khi lưu.</strong>
+      <p className="whitespace-pre-wrap break-words">{[snap.name,snap.description,snap.rules,JOIN_MODE_LABEL[snap.join_mode],snap.moderated ? 'Duyệt bài' : 'Đăng ngay'].join('\n')}</p>
+      <Button variant="outline" onClick={() => review(snap.version)}>Giữ bản sửa của tôi</Button>
+    </section>}
     <form className={cn(panel, 'space-y-4')} noValidate onSubmit={e => { e.preventDefault(); void save() }}>
       {error && <p role="alert" className="rounded-btn bg-danger-bg p-3 text-sm text-danger">{error}</p>}
       <label className="block space-y-2"><span className="font-semibold">Tên cộng đồng</span><input className={field} maxLength={COMMUNITY_LIMITS.name} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></label>
@@ -185,11 +234,11 @@ function SettingsPanel({ snap, run, busy, onDeleted }: { snap: CommunitySnapshot
       <label className="block space-y-2"><span className="font-semibold">Nội quy cộng đồng</span><textarea className={field} rows={4} maxLength={COMMUNITY_LIMITS.rules} value={form.rules} onChange={e => setForm({ ...form, rules: e.target.value })} /></label>
       <JoinModeField value={form.join_mode} onChange={join_mode => setForm({ ...form, join_mode })} />
       <label className="flex gap-2"><input type="checkbox" checked={form.moderated} onChange={e => setForm({ ...form, moderated: e.target.checked })} /><span>Duyệt bài viết của thành viên trước khi hiện lên bảng tin</span></label>
-      <div className="flex justify-end gap-2 border-t border-line pt-4"><ButtonLink to="?" variant="ghost">Quay lại</ButtonLink><Button type="submit" disabled={busy}>Lưu thiết lập</Button></div>
+      <div className="flex justify-end gap-2 border-t border-line pt-4"><ButtonLink to="?" variant="ghost">Quay lại</ButtonLink><Button type="submit" disabled={busy || stale}>Lưu thiết lập</Button></div>
     </form>
     {snap.my_role === 'owner' && <section className={cn(panel, 'space-y-3 border-danger/50')}>
       <h2 className="text-lg font-semibold text-danger">Xóa cộng đồng</h2>
-      <p className="text-sm text-fg-muted">Lịch kèo, bảng tin và xếp hạng sẽ bị xóa cùng cộng đồng. Không hoàn tác được.</p>
+      <p className="text-sm text-fg-muted">{snap.member_count} thành viên sẽ mất quyền truy cập. Các đội sẽ giải thể, đơn lập đội đang chờ sẽ bị từ chối. Lịch kèo, bảng tin và xếp hạng sẽ bị xóa cùng cộng đồng. Không hoàn tác được.</p>
       <label className="block space-y-2"><span className="text-sm">Gõ <strong>{snap.name}</strong> để xác nhận</span><input className={field} value={confirmName} onChange={e => setConfirmName(e.target.value)} /></label>
       <Button variant="outline" className="text-danger" disabled={busy || confirmName.trim() !== snap.name}
         onClick={async () => { if (await run({ type: 'delete_community', confirm_name: confirmName.trim() }, 'Đã xóa cộng đồng.')) onDeleted() }}>Xóa cộng đồng</Button>

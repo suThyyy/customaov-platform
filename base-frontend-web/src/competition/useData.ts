@@ -13,9 +13,9 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
  * `live` trả về phần dữ liệu mà realtime có báo khi đổi. Người không phải thành viên phòng vẫn kết nối được
  * nhưng không nhận tin nào (RLS của `rooms`), nên chỉ giãn nhịp sau khi đã nhận tin, và quay lại `delay` khi tin bị sót.
  */
-export function useData<T>(key: string, load: (api: Api) => Promise<T>, delay = 10_000, live?: (data: T) => unknown) {
+export function useData<T>(key: string, load: (api: Api) => Promise<T>, delay: number | ((data: T) => number) = 10_000, live?: (data: T) => unknown) {
   const actor = useCommunityActor(),
-    scope = JSON.stringify([actor?.id, key])
+    scope = JSON.stringify([actor?.id, actor?.role, key])
   const [snapshot, set] = useState<{ scope: string; data?: T; error?: string }>()
   const [busy, pending] = useState(false)
   const current = useRef({ scope, load, actor, live })
@@ -54,13 +54,17 @@ export function useData<T>(key: string, load: (api: Api) => Promise<T>, delay = 
             hearing = false
             schedule()
           }
+          if (typeof delay === 'function') schedule(delay(value))
           seen = version
           heard = false
           set((old) =>
-            old?.scope === scope && old.data !== undefined && same(old.data, value) ? old : { scope, data: value })
+            old?.scope === scope && !old.error && old.data !== undefined && same(old.data, value) ? old : { scope, data: value })
         }
       } catch (e) {
-        if (alive && !again) set({ scope, error: message(e) })
+        if (alive && !again) {
+          const transient = key.startsWith('event:') && (e instanceof TypeError || !navigator.onLine || (e instanceof Error && /Failed to fetch|NetworkError|Load failed/i.test(e.message)))
+          set(old => ({scope, error: message(e), data: transient && old?.scope === scope ? old.data : undefined}))
+        }
       } finally {
         running = false
         if (again) {
@@ -73,12 +77,15 @@ export function useData<T>(key: string, load: (api: Api) => Promise<T>, delay = 
     }
     refresh.current = fetchData
     void fetchData()
-    const schedule = () => {
+    let interval = typeof delay === 'number' ? delay : 10_000
+    const schedule = (next = interval) => {
       clearTimeout(timer)
+      interval = next
+      if (!interval) return
       timer = window.setTimeout(() => {
         if (!running) void fetchData(false, true)
         schedule()
-      }, connected && hearing ? LIVE_DELAY : delay)
+      }, connected && hearing ? LIVE_DELAY : interval)
     }
     schedule()
     const onVisibleOrOnline = () => void fetchData()

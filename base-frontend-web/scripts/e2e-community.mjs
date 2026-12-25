@@ -7,7 +7,7 @@ const target = new URL(process.argv[2] ?? 'http://localhost:5174');
 const shots = process.argv[3];
 if (!['127.0.0.1', 'localhost'].includes(target.hostname) || target.protocol !== 'http:') throw Error('Loopback Mock server required');
 if (shots) mkdirSync(shots, { recursive: true });
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, channel: process.env.E2E_CHANNEL });
 const forbidden = [], errors = [];
 let checks = 0;
 const verify = (a, b, m) => { assert.deepEqual(a, b, m); checks++ };
@@ -27,7 +27,7 @@ const toast = text => page.getByText(text).first().waitFor();
 const community = id => page.evaluate(x => JSON.parse(localStorage.getItem('customaov.community-flow.v1')).communities.find(c => c.id === x), id);
 async function shoot(name, p = page) {
   if (!shots) return;
-  for (const width of [390, 768, 1280, 1440]) {
+  for (const width of [375, 390, 768, 1280, 1440]) {
     await p.setViewportSize({ width, height: 900 });
     verify(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `No horizontal overflow at ${width} (${name})`);
     if (width === 390 || width === 1280) await p.screenshot({ path: `${shots}/${name}-${width}.png`, fullPage: true });
@@ -40,9 +40,11 @@ await go('/communities');
 verify(await page.getByRole('tab', { name: /^Của tôi \(2\)/ }).getAttribute('aria-selected'), 'true', 'Member lands on Của tôi');
 await shoot('c01-list');
 
-// Schedule (default tab), RSVP keeps order: suthy becomes number 15 on tonight's event.
+// Schedule after overview, RSVP keeps order: suthy becomes number 15 on tonight's event.
 await page.getByRole('link', { name: 'Arena After Hours' }).click();
-verify(await tab('Lịch kèo').getAttribute('aria-selected'), 'true', 'Lịch kèo is the default tab');
+verify(await tab('Tổng quan').getAttribute('aria-selected'), 'true', 'Members see the overview first');
+await tab('Lịch kèo').click();
+verify(await tab('Lịch kèo').getAttribute('aria-selected'), 'true', 'Schedule opens');
 const tonight = page.locator('#event-ev-tonight');
 await btn('Đăng ký', tonight).click();
 await tonight.getByText('Đã đăng ký · số 15').waitFor(); checks++;
@@ -82,6 +84,7 @@ await page.getByRole('heading', { name: 'Thiết lập cộng đồng' }).waitFo
 await shoot('c07-settings');
 await btn('Lưu thiết lập').click(); await toast('Đã lưu thiết lập.'); checks++;
 await page.getByRole('link', { name: 'Quay lại' }).click();
+await tab('Lịch kèo').click();
 await btn('Tạo kèo').click();
 await page.getByLabel('Tên kèo').fill('Kèo BO5 kiểm thử');
 await page.getByText('BO5', { exact: true }).click();
@@ -97,7 +100,7 @@ const order = room.queue.map(q => room.members.find(m => m.id === q.member_id).u
 verify([order[0], order[1], order.at(-1), order.length], ['a-linh', 'a-ha', 'a-tram', 18], 'Queue: host, going in RSVP order, then reserve');
 await page.getByRole('button', { name: 'Cấu hình phòng' }).waitFor(); checks++; // host controls with platform role user
 await shoot('c09-event-room');
-await go('/communities/arena');
+await go('/communities/arena?event=ev-tonight');
 await tonight.getByText('Phòng đã mở').waitFor(); checks++;
 verify((await community('arena')).version > 1, true, 'Opening the room bumps the community version');
 
