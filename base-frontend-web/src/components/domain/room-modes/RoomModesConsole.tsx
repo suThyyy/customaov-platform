@@ -18,6 +18,8 @@ import { Bench } from './Bench'
 import { RoomStage } from '../RoomStage'
 import { loginHref } from '../../layout/nav'
 import { Button, ButtonLink } from '../../ui/Button'
+import { officialScore } from '../../../platform/forfeit'
+import { Forfeit } from '../Forfeit'
 import { Modal } from '../../ui/Modal'
 import { Avatar, Badge } from '../../ui/primitives'
 import { cn } from '../../../lib/cn'
@@ -74,7 +76,7 @@ function shuffle<T>(items: T[]): T[] {
 const sideName = (side: Side | null | undefined) => (side === 'a' ? 'Đội Xanh' : 'Đội Đỏ')
 const styleName = (style: string) => (style === 'tryhard' ? 'Nghiêm túc' : 'Vui vẻ')
 
-const STEP_ACTIONS = new Set<RoomV2Action['kind']>(['start', 'confirm', 'prepare', 'rotate', 'nextSeries', 'fifo', 'format', 'cancel', 'abort', 'close'])
+const STEP_ACTIONS = new Set<RoomV2Action['kind']>(['start', 'confirm', 'prepare', 'rotate', 'nextSeries', 'fifo', 'format', 'cancel', 'abort', 'forfeit', 'close'])
 const NO_ROWS: GameAssignment[] = []
 
 function ResultForm({ streamer, gameNo, missing, unsaved, busy, error, onSubmit, onResume, onCancel }: { streamer: boolean; gameNo: number; missing: number; unsaved: boolean; busy: boolean; error?: string; onSubmit: (winner: Side, matchId: string, discard: boolean) => void; onResume: () => void; onCancel: () => void }) {
@@ -303,6 +305,7 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
   const s = state, tool: SplitTool = s.room.allocation_mode, lv = tool === 'random' ? {} : levels[tool]
   const open = s.room.status === 'open', stage = stageOf(s)
   const bo = formatOf(s.room), isBo = s.room.room_mode === 'COMPETITIVE', series = s.series, seriesRunning = Boolean(series && !series.complete)
+  const score = officialScore(series)
   const boRunning = isBo && seriesRunning
   const canEditSetup = host && open && ['OPEN', 'PREPARING'].includes(s.room.phase_v2) && !seriesRunning
   const canChangeFormat = canEditSetup || (!seriesRunning && ['MATCH_COMPLETE', 'SERIES_COMPLETE'].includes(s.room.phase_v2))
@@ -315,6 +318,7 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
   const prepTeams = fillTeams([...s.currentPlayers].sort((a,b) => a.slot - b.slot)), teamOf = (side: Side) => prepTeams.filter(p => p.team === side).map(p => p.member_id)
   const game = s.games.at(-1), live = stage === 'ingame' ? game : undefined
   const lastPlayed = [...s.games].reverse().find(g => g.ended_at && !g.cancelled_at && (!series || g.series_id === series.id))
+  const resultWinner = series?.forfeit_loser ? (series.forfeit_loser === 'a' ? 'b' : 'a') : lastPlayed?.winner
   const roster = live ? s.gamePlayers.filter(p => p.game_id === live.id) : []
   const assigns = autosave.value, assignOf = (id: string) => assigns.find(a => a.member_id === id)
   const declared = usedAssignments(assigns).length > 0
@@ -533,7 +537,10 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
   }
   const splitCard = <section aria-label="Đội hình đã chia" className="rv-setup">
     {toolPanel}
-    {isBo && host && midway && <Button variant="ghost" className="text-danger justify-self-end" disabled={disabled} onClick={abortSeries}>Dừng loạt</Button>}
+    {isBo && host && midway && series && series.blue_wins + series.red_wins > 0 &&
+      <Forfeit key={series.id} names={['Đội Xanh', 'Đội Đỏ']} disabled={disabled} bestOf={series.best_of}
+        score={{ a: series.blue_wins, b: series.red_wins }}
+        onConfirm={(loser, reason) => void perform(send => send({ kind: 'forfeit', loser, reason, confirm: true }), 'Đã ghi nhận xử thua và kết thúc loạt.')} />}
     {tool !== 'random' && missing.length === 0 && gatherIds.length === 10 && <BalanceStrip blue={sum(blueIds)} red={sum(redIds)} mode={tool} />}
     {missingStrip}
     {s.currentPlayers.length < 10 && <p role="status" className="rounded-btn border border-warning/40 bg-warning-bg px-3 py-2 text-sm text-warning">Còn thiếu {10 - s.currentPlayers.length} người trong đội hình. Chọn người ở Hàng chờ để thay vào.</p>}
@@ -635,7 +642,7 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
     if (host) return queued || playing ? null : you('Bạn chưa có trong hàng chờ', 'Vào hàng chờ để chơi cùng mọi người.', joinButton('Vào hàng chờ', 'queue'))
     const prepSide = prepTeams.find(p => p.member_id === me.id)?.team
     if (live && playing) { const a = assignOf(me.id); return you([`Bạn ở ${sideName(playing.team)}`, laneLabel(a?.lane), a?.hero].filter(Boolean).join(' · '), `Ván ${gameNo} đang diễn ra — chờ nhập kết quả.`) }
-    if (playing) return you(`Bạn ở ${sideName(playing.team)} — ${lastPlayed?.winner === playing.team ? 'Đội bạn thắng' : 'Đội bạn thua'}`, seriesRunning ? 'Chờ chủ phòng mở ván tiếp theo.' : 'Chờ chủ phòng chơi tiếp hoặc đóng phòng.')
+    if (playing) return you(`Bạn ở ${sideName(playing.team)} — ${resultWinner === playing.team ? 'Đội bạn thắng' : 'Đội bạn thua'}`, seriesRunning ? 'Chờ chủ phòng mở ván tiếp theo.' : 'Chờ chủ phòng chơi tiếp hoặc đóng phòng.')
     if (stage === 'split' && prepSide && s.currentPlayers.some(p => p.member_id === me.id)) return you(`Bạn ở ${sideName(prepSide)}`, 'Chủ phòng đang rà soát đội hình trước khi bắt đầu trận.')
     const pos = gatherIds.indexOf(me.id)
     if (stage === 'gather' && pos >= 0) return you(`Bạn đã vào phòng · số ${pos + 1}`, gatherIds.length >= 10 ? 'Đã đủ 10 người — chờ chia đội.' : `Chờ đủ 10 người (thiếu ${need}).`)
@@ -655,7 +662,7 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
       {host && open ? <Button variant="ghost" size="sm" className="text-danger" disabled={disabled || seriesRunning} onClick={closeRoom}>Đóng phòng</Button>
         : me && open ? <Button variant="ghost" size="sm" className="text-danger" disabled={disabled} onClick={() => setSheet({ kind: 'leave' })}>Rời phòng</Button> : null}
     </div>
-    {host && open && seriesRunning && <p className="text-xs text-fg-muted">{boRunning ? `Đang trong loạt ${formatLabel(bo)} — dùng Dừng loạt nếu muốn kết thúc sớm.` : 'Đóng phòng được khi xong ván này.'}</p>}
+    {host && open && seriesRunning && <p className="text-xs text-fg-muted">{boRunning ? `Đang trong loạt ${formatLabel(bo)}. Có thể đóng phòng khi loạt kết thúc.` : 'Đóng phòng được khi xong ván này.'}</p>}
   </section>
 
   const queue = <Bench key={stage} phase={stage} ids={queueIds} name={nameOf}
@@ -721,7 +728,7 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
     </header>
     <RoomStage presentation={host ? <Presentation key={roomId} room={roomId} feed={roomFeed(s,stageTeam('a'),stageTeam('b'))}/> : null} title={s.room.room_name} phase={phaseLabel} live={!!live}
       seriesLabel={`${formatLabel(bo)} · Ván ${gameNo}`}
-      score={preparing && !midway ? undefined : series && (isBo||live||stage==='result') ? series.blue_wins + ' – ' + series.red_wins : undefined}
+      score={preparing && !midway ? undefined : series && (isBo||live||stage==='result') ? score.a + ' – ' + score.b : undefined}
       blue={stageTeam('a')} red={stageTeam('b')} />
     <section aria-label="Bảng điều khiển phòng" className="grid min-w-0 gap-3 rounded-card border border-line-strong bg-surface-2 p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-4">
       <div className="flex flex-wrap items-center gap-3">
@@ -750,8 +757,8 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
         </Suspense>
       ) : (
         <Studio key={roomId} input={{room:roomId,title:s.room.room_name,game:gameNo,bo:bo??1,
-          blue:preparing&&!midway?0:series?.blue_wins??0,red:preparing&&!midway?0:series?.red_wins??0,
-          playing:!!live,winner:stage==='result'?lastPlayed?.winner:null,a:stageTeam('a'),b:stageTeam('b')}}/>
+          blue:preparing&&!midway?0:score.a,red:preparing&&!midway?0:score.b,
+          playing:!!live,winner:stage==='result'?resultWinner:null,a:stageTeam('a'),b:stageTeam('b')}}/>
       )}</Advanced>}
 
     <Modal open={!!settings && host && open} onClose={closeSheet} title="Cấu hình phòng" placement="sheet" className="md:max-h-[calc(100dvh-3rem)] md:max-w-xl md:py-4">

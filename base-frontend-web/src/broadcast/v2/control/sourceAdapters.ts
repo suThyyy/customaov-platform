@@ -1,3 +1,4 @@
+import { officialScore } from '../../../platform/forfeit'
 import type { RoomV2State } from '../../../api/roomModesTypes'
 import type { GameAssignment, GameLane, Side } from '../../../api/supabase/series'
 import { teamName, type EventData, type Room as TournamentRoom } from '../../../competition/types'
@@ -108,9 +109,9 @@ export function buildRoomBroadcastSource(input: RoomSourceInput): BroadcastSourc
   if (stage === 'result' && lastPlayed?.winner) {
     result = {
       context: { roomId, gameRef: lastPlayedRef },
-      gameNumber: lastPlayed.game_no,
+      gameNumber: series?.forfeit_loser ? null : lastPlayed.game_no,
       status: isBo && series?.complete && !series.aborted ? 'series_won' : 'game_won',
-      winner: lastPlayed.winner,
+      winner: series?.forfeit_loser ? (series.forfeit_loser === 'a' ? 'b' : 'a') : lastPlayed.winner,
     }
   } else if (live) {
     result = {
@@ -127,8 +128,9 @@ export function buildRoomBroadcastSource(input: RoomSourceInput): BroadcastSourc
     }
   }
 
-  const winsA = isBo ? (preparing && !midway ? 0 : series?.blue_wins ?? 0) : null
-  const winsB = isBo ? (preparing && !midway ? 0 : series?.red_wins ?? 0) : null
+  const score = officialScore(series)
+  const winsA = isBo ? (preparing && !midway ? 0 : score.a) : null
+  const winsB = isBo ? (preparing && !midway ? 0 : score.b) : null
 
   return {
     channelId: `room:${roomId}`,
