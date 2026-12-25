@@ -34,10 +34,15 @@ export function useRouteScroll(focusRef?: RefObject<HTMLElement | null>) {
     const changed = prevKey.current !== null && prevKey.current !== key
     prevKey.current = key
     if (hash) {
-      // đợi trang mới render xong rồi mới tìm anchor
-      const t = window.setTimeout(() => {
-        document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      }, 0)
+      // đợi trang mới tải và render xong rồi mới tìm anchor, tối đa 5 giây
+      let tries = 0
+      let t = 0
+      const find = () => {
+        const target = document.getElementById(decodeURIComponent(hash.slice(1)))
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        else if (++tries <= 50) t = window.setTimeout(find, 100)
+      }
+      t = window.setTimeout(find, 0)
       return () => window.clearTimeout(t)
     }
     window.scrollTo(0, 0)

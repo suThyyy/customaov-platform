@@ -5,7 +5,9 @@ import { cn } from '../../../lib/cn'
 import { useAppConfig } from '../../../platform/store'
 import { Button } from '../../ui/Button'
 import { Modal } from '../../ui/Modal'
+import { Pagination } from '../../ui/Pagination'
 import { Badge } from '../../ui/primitives'
+import { usePage } from '../../ui/usePage'
 import { field, panel } from './CommunityList'
 import { useSendReport } from './useSendReport'
 import { ago, isManagerRole, nameOf } from './communityUi'
@@ -17,6 +19,7 @@ export function FeedTab({ snap, actor, run, busy }: { snap: CommunitySnapshot; a
   const manager = isManagerRole(snap.my_role)
   const [body, setBody] = useState(''), [announce, setAnnounce] = useState(false), [open, setOpen] = useState(false)
   const [reporting, setReporting] = useState<CommunityPost | null>(null), [comment, setComment] = useState<string | null>(null)
+  const { items: shown, list, pager } = usePage<CommunityPost, HTMLDivElement>(snap.posts, 10)
   const postLimit = useAppConfig().settings.post, sendReport = useSendReport()
   const post = async () => {
     if (!body.trim()) return
@@ -36,7 +39,8 @@ export function FeedTab({ snap, actor, run, busy }: { snap: CommunitySnapshot; a
       </>}
     </section>}
     {!snap.posts.length ? <div className={cn(panel, 'space-y-2 text-center')}><h2 className="text-lg font-semibold">Chưa có bài viết nào</h2><p className="text-fg-muted">Hãy là người đầu tiên chia sẻ với cộng đồng.</p></div>
-      : snap.posts.map(p => <PostCard key={p.id} snap={snap} post={p} uid={actor?.id} manager={manager} run={run} busy={busy} onReport={() => setReporting(p)} onReportComment={setComment} />)}
+      : <div ref={list} className="scroll-mt-24 space-y-4">{shown.map(p => <PostCard key={p.id} snap={snap} post={p} uid={actor?.id} manager={manager} run={run} busy={busy} onReport={() => setReporting(p)} onReportComment={setComment} />)}</div>}
+    <Pagination label="Phân trang bài viết" {...pager} />
     {comment && <ReportDialog title="Báo cáo bình luận" hint="Super Admin của CustomAOV sẽ xem báo cáo của bạn." busy={sendReport.busy} onClose={() => setComment(null)}
       onSend={async reason => { if (await sendReport.send('comment', comment, reason)) setComment(null) }} />}
     {reporting && <ReportDialog title="Báo cáo bài viết" hint="Chủ và quản trị viên cộng đồng sẽ xem báo cáo của bạn." busy={busy} onClose={() => setReporting(null)} onSend={async reason => { if (await run({ type: 'report_post', post_id: reporting.id, reason }, 'Đã gửi báo cáo cho quản trị viên.')) setReporting(null) }} />}

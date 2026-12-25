@@ -218,17 +218,19 @@ export async function detailGameV2(gameId: string): Promise<RoomV2Detail> {
   return {game,series:state.series,roster:{game_id:gameId,room_id:state.room.id,source_version:2,snapshot_origin:'game_start_v2',players:state.gamePlayers.filter(p=>p.game_id===gameId)},provenance:'HOST_REPORTED',verification:'UNVERIFIED',revisions:[]}
 }
 export const heroesRoomV2=async():Promise<string[]>=>DATA_SOURCE==='mock' ? visibleHeroes(ROOM_DEMO_HEROES) : readHeroCatalog()
-export function subscribeRoomV2(roomId: string, refresh:()=>void,connection?:(status:'connecting'|'connected'|'disconnected')=>void):()=>void {
+/** `changed` chỉ là true khi phòng thật sự có thay đổi, không phải lúc vừa kết nối hay có mạng lại. */
+export function subscribeRoomV2(roomId: string, refresh:(changed?:boolean)=>void,connection?:(status:'connecting'|'connected'|'disconnected')=>void):()=>void {
   const reconnect=()=>refresh()
+  const changed=()=>refresh(true)
   window.addEventListener('online',reconnect)
   if (DATA_SOURCE==='mock') {
     connection?.('connected')
-    const storage=(event: StorageEvent)=>{if (event.key===KEY) refresh()}
-    window.addEventListener(EVENT,refresh); window.addEventListener('storage',storage)
-    return ()=>{window.removeEventListener(EVENT,refresh);window.removeEventListener('storage',storage);window.removeEventListener('online',reconnect)}
+    const storage=(event: StorageEvent)=>{if (event.key===KEY) changed()}
+    window.addEventListener(EVENT,changed); window.addEventListener('storage',storage)
+    return ()=>{window.removeEventListener(EVENT,changed);window.removeEventListener('storage',storage);window.removeEventListener('online',reconnect)}
   }
   const client=getSupabaseClient()
-  const channel=client.channel(`room-v2:${roomId}:${crypto.randomUUID()}`).on('postgres_changes',{event:'UPDATE',schema:'public',table:'rooms',filter:`id=eq.${roomId}`},refresh)
+  const channel=client.channel(`room-v2:${roomId}:${crypto.randomUUID()}`).on('postgres_changes',{event:'UPDATE',schema:'public',table:'rooms',filter:`id=eq.${roomId}`},changed)
     .subscribe(status=>{if(status==='SUBSCRIBED'){connection?.('connected');refresh()}else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status))connection?.('disconnected');else connection?.('connecting')})
   return ()=>{void client.removeChannel(channel);window.removeEventListener('online',reconnect)}
 }

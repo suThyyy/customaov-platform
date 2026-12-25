@@ -44,7 +44,7 @@ import type { DraftView } from '../live-draft/state'
 import { useLineupAutosave, type LineupSaveResult } from '../components/domain/quick-pick/useLineupAutosave'
 import { Modal } from '../components/ui/Modal'
 import { Crest, Loading, Member, Persona } from './Shared'
-import { useData, type Api } from './useData'
+import { LIVE_DELAY, useData, type Api } from './useData'
 import { Forfeit } from '../components/domain/Forfeit'
 import { blueTeamOf, gameNoInView, otherSide } from './sides'
 import { teamName, when, type Room, type Game, type Starter, type EventData } from './types'
@@ -142,8 +142,15 @@ function Preparation({ r, t, blue, send, onEdit }: { r: Room; t: EventData; blue
     </>
   )
 }
-function Lobby({ game }: { game: string }) {
-  const q = useData('code:' + game, (api) => api.lobby(game))
+function Lobby({ game, version }: { game: string; version: number }) {
+  const q = useData('code:' + game, (api) => api.lobby(game), LIVE_DELAY)
+  const reload = q.reload
+  const read = useRef(version)
+  useEffect(() => {
+    if (read.current === version) return
+    read.current = version
+    reload()
+  })
   const [visible, show] = useState(false)
   const code = q.data?.code
   return code ? (
@@ -489,7 +496,7 @@ export function TournamentRoom() {
         return { ...last.data, offline: true }
       throw e
     }
-  })
+  }, 4000, (data) => data.r.version)
   const actor = q.actor?.id
   // Room re-read right after a lineup save; it stays in use until polling catches up.
   const [saved, setSaved] = useState<{ actor?: string; room: Room } | null>(null)
@@ -716,7 +723,7 @@ export function TournamentRoom() {
         <div key={g.game.id} className="stack match-live">
           <div className="line lobby-tools">
           <h2>Ván {g.game.game_no}</h2>
-          <Lobby game={g.game.id} />
+          <Lobby game={g.game.id} version={r.version} />
           {r.can_manage && (
             <form
               className="line"

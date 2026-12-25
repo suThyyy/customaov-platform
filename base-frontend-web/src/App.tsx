@@ -1,32 +1,56 @@
-import { lazy, Suspense } from 'react'
+import { lazy, useEffect } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AppProviders } from './context/AppContext'
 import { AppShell } from './components/layout/AppShell'
+import { PageBoundary } from './components/layout/PageBoundary'
 import { RequireAuth } from './components/layout/RequireAuth'
 import HomeGuest from './pages/HomeGuest'
-import HomeUser from './pages/HomeUser'
-import Rooms from './pages/Rooms'
 import { SystemBars } from './components/layout/SystemBars'
 import { FeatureGate } from './components/domain/FeatureOff'
-import AcceptInvite from './pages/AcceptInvite'
-import RoomDetail from './pages/RoomDetail'
-import CreateRoom from './pages/CreateRoom'
-import JoinRoom from './pages/JoinRoom'
-import {Tournaments,TournamentDetail,CreateTournament} from './competition/Events'
-import {TournamentRoom} from './competition/Room'
-import Profile from './pages/Profile'
-import Activities from './pages/Activities'
-import Communities from './pages/Communities'
 import { RequireRole } from './components/layout/RequireRole'
 import { MockPersonaSelector } from './components/layout/MockPersonaSelector'
 import NotFound from './pages/NotFound'
-import QuickTeam from './pages/QuickTeam'
-import About from './pages/About'
 import { DATA_SOURCE } from './api'
 
+const pages = {
+  rooms: () => import('./pages/Rooms'),
+  quickTeam: () => import('./pages/QuickTeam'),
+  tournaments: () => import('./competition/TournamentList'),
+  communities: () => import('./pages/Communities'),
+}
+const events = () => import('./competition/Events')
+
+const Rooms = lazy(pages.rooms)
+const QuickTeam = lazy(pages.quickTeam)
+const Tournaments = lazy(() => pages.tournaments().then(m => ({ default: m.Tournaments })))
+const Communities = lazy(pages.communities)
+const TournamentDetail = lazy(() => events().then(m => ({ default: m.TournamentDetail })))
+const CreateTournament = lazy(() => events().then(m => ({ default: m.CreateTournament })))
+const TournamentRoom = lazy(() => import('./competition/Room').then(m => ({ default: m.TournamentRoom })))
+const HomeUser = lazy(() => import('./pages/HomeUser'))
+const AcceptInvite = lazy(() => import('./pages/AcceptInvite'))
+const RoomDetail = lazy(() => import('./pages/RoomDetail'))
+const CreateRoom = lazy(() => import('./pages/CreateRoom'))
+const JoinRoom = lazy(() => import('./pages/JoinRoom'))
+const Profile = lazy(() => import('./pages/Profile'))
+const Activities = lazy(() => import('./pages/Activities'))
+const About = lazy(() => import('./pages/About'))
 const PlatformAdmin = lazy(() => import('./pages/platform-admin'))
 
+/** Tải sẵn các trang trên thanh điều hướng khi máy rảnh, để bấm vào là mở ngay. */
+function usePreloadPages() {
+  useEffect(() => {
+    const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } }
+    if (connection?.saveData || import.meta.env.MODE === 'test') return
+    const timer = window.setTimeout(() => {
+      for (const load of Object.values(pages)) load().catch(() => undefined)
+    }, 4000)
+    return () => window.clearTimeout(timer)
+  }, [])
+}
+
 export default function App() {
+  usePreloadPages()
   if (DATA_SOURCE === 'invalid') return <main className="p-8"><h1 className="text-2xl">Chưa cấu hình nguồn dữ liệu</h1><p>Đặt VITE_DATA_SOURCE thành supabase hoặc mock rồi khởi động lại ứng dụng. Chế độ API cũ đã ngừng hỗ trợ.</p></main>
   return (
     <AppProviders>
@@ -38,7 +62,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<HomeGuest />} />
           <Route element={<RequireRole superAdmin />}>
-            <Route path="/platform-admin/*" element={<Suspense fallback={<p role="status" className="p-6 text-center">Đang tải trang quản trị…</p>}><PlatformAdmin /></Suspense>} />
+            <Route path="/platform-admin/*" element={<PageBoundary loading="Đang tải trang quản trị…"><PlatformAdmin /></PageBoundary>} />
           </Route>
           <Route element={<AppShell />}>
             <Route path="/quick-team" element={<FeatureGate feature="quick" title="Chia đội nhanh" art="quick-team" back={['/', 'Về trang chủ']}><QuickTeam /></FeatureGate>} />
