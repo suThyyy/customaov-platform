@@ -4,6 +4,7 @@ import type { RoomV2State } from '../../../api/roomModesTypes'
 import type { Side } from '../../../api/supabase/series'
 import { getHeroPortrait, getHeroStage } from '../../../broadcast/v2/lineup/heroArt'
 import { LANES } from '../../../broadcast/v2/control/lineup/lanes'
+import { officialScore } from '../../../platform/forfeit'
 import { Insignia } from '../RoomStage'
 import { formatLabel, formatOf, winTarget } from './roomFlow'
 
@@ -19,13 +20,14 @@ export function RoomResultBoard({ state, streamer, self, avatar, actions }: {
   state: RoomV2State; streamer: boolean; self?: string; avatar?: string; actions?: ReactNode
 }) {
   const { series } = state
+  const score = officialScore(series)
   const games = state.games.filter(g => g.ended_at && g.winner && !g.cancelled_at && (!series || g.series_id === series.id))
   const game = games.at(-1)
   const bo = formatOf(state.room)
   const aborted = !!series?.aborted
   const final = !!bo && !!series?.complete && !aborted
   const winner = aborted || !game ? null : final && series
-    ? series.blue_wins >= winTarget(series.best_of) ? 'a' : series.red_wins >= winTarget(series.best_of) ? 'b' : null
+    ? score.a >= winTarget(series.best_of) ? 'a' : score.b >= winTarget(series.best_of) ? 'b' : null
     : game.winner
   const title = aborted ? 'Loạt đấu đã dừng' : !winner ? 'Chưa có kết quả'
     : final ? 'Chiến thắng chung cuộc' : bo ? 'Chiến thắng ván ' + game?.game_no : 'Chiến thắng'
@@ -51,11 +53,13 @@ export function RoomResultBoard({ state, streamer, self, avatar, actions }: {
     <div className="rv-podium">
       {roster.length > 0 && team('a')}
       <div className="rv-verdict" role="status">
-        <small>{formatLabel(bo)}{game && ' · Ván ' + game.game_no}</small>
+        <small>{formatLabel(bo)}{series?.forfeit_loser ? ' · XỬ THUA' : game && ' · Ván ' + game.game_no}</small>
         {winner ? <Insignia red={winner === 'b'}/> : <ShieldOff size={48}/>}
         <h2 aria-label={winner ? label(winner) + (final ? ' thắng chung cuộc' : bo ? ' thắng ván ' + game?.game_no : ' thắng') : title}>{title}</h2>
         {winner && <strong>{label(winner)}</strong>}
-        {bo && series && <b>{series.blue_wins}–{series.red_wins}</b>}
+        {series?.forfeit_loser && <p>{label(series.forfeit_loser)} bị xử thua<br/>Tỉ số chính thức</p>}
+        {bo && series && <b>{score.a}–{score.b}</b>}
+        {series?.forfeit_loser && <p>Tỉ số thực tế · {series.blue_wins}–{series.red_wins}</p>}
         {bo && games.length > 0 && <ol aria-label="Lịch sử từng ván">{games.map(g =>
           <li key={g.id} data-side={g.winner} title={label(g.winner!) + ' thắng'}>Ván {g.game_no}<span className="sr-only">{label(g.winner!)} thắng</span></li>)}</ol>}
         {aborted && <p>Các ván đã đấu vẫn được giữ trong lịch sử.</p>}

@@ -58,6 +58,8 @@ export function useRoomReveal(state: RoomV2State | null, connected: boolean) {
       game?.winner && game.ended_at && !game.cancelled_at && !state.series?.aborted) {
       type = state.room.room_mode === 'COMPETITIVE' && state.series?.complete ? 'final' : 'victory'
     }
+    if (stage === 'result' && (prior === 'split' || prior === 'gather') && state.series?.complete &&
+        state.series.forfeit_loser && state.series.id === before.preparation?.series_id) type = 'final'
     if (type && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       setMotion({type, version:state.version})
     } else if (stage !== prior || state.series?.aborted || (stage === 'split' && rosterChanged)) {
