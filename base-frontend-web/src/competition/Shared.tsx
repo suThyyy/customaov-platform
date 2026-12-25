@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Trophy } from 'lucide-react'
+import { defaultAvatar, defaultCup } from '../brand/defaults'
+import { TeamCrest } from '../brand/TeamCrest'
 import { communityIsDemo, setCommunityPersona } from '../api/community'
 import { COMMUNITY_PERSONAS } from '../mocks/communityFlow'
 import { laneName, rankName } from '../components/domain/community/communityUi'
@@ -34,10 +35,15 @@ export function Persona() {
     </label>
   ) : null
 }
-export function Crest({ name, url }: { name: string; url?: string }) {
-  const [failed, set] = useState('')
-  return url && url !== failed && /^https?:\/\//i.test(url) ? (
-    <img className="crest" alt="" draggable={false} referrerPolicy="no-referrer" src={url} onError={() => set(url)} />
+/** Thiếu ảnh hoặc ảnh lỗi: `team` hiện logo chữ, `person` hiện nhân vật mặc định, không có cả hai thì hiện chữ cái. */
+export function Crest({ name, url, team, person }: { name: string; url?: string; team?: string | null; person?: string }) {
+  const [failed, set] = useState<string[]>([])
+  const own = url && /^https?:\/\//i.test(url) && !failed.includes(url) ? url : undefined
+  if (!own && team) return <TeamCrest name={name} id={team} className="crest crest-default" />
+  const src = own ?? [person && defaultAvatar(person)].find((x) => x && !failed.includes(x))
+  return src ? (
+    <img className="crest" alt="" draggable={false} referrerPolicy="no-referrer" src={src}
+      onError={() => set((urls) => [...urls, src])} />
   ) : (
     <span aria-hidden className="crest">
       {name
@@ -53,7 +59,7 @@ export function Member({ p, game = false }: { p: RosterMember; game?: boolean })
   const name = rosterName(p)
   return (
     <div className="line">
-      {p.mock_avatar ? <img className="crest" alt="" src={p.mock_avatar} /> : <Crest name={name} url={p.avatar_url ?? undefined} />}
+      {p.mock_avatar ? <img className="crest" alt="" src={p.mock_avatar} /> : <Crest name={name} url={p.avatar_url ?? undefined} person={p.account_id} />}
       <div>
         <strong>
           {name} {p.captain && '· Đội trưởng'}
@@ -83,7 +89,7 @@ export function Awards({ account }: { account?: string }) {
       ) : q.data.length ? (
         q.data.map((a) => (
           <Link className="plate line" key={a.tournament_id} to={'/tournaments/' + a.tournament_id}>
-            <Trophy className="text-gold" />
+            <img className="size-12 object-contain" alt="" src={defaultCup(a.tournament_id)} />
             <div>
               Vô địch giải <b>{a.tournament_name}</b> cùng {a.team_name}
               <small>{when(a.earned_at)}</small>

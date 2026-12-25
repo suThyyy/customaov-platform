@@ -1,9 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { UpdateMeBodySchema, type UpdateMeBody } from '@customaov/contracts'
 import { profileAdapter, updateProfile, type UserProfile } from '../../api'
-import { useToast } from '../../context/AppContext'
+import { BRAND_AVATARS, resolveAvatar } from '../../brand/defaults'
+import { useAuth, useToast } from '../../context/AppContext'
 import { Button } from '../ui/Button'
 import { Modal } from '../ui/Modal'
+import { Avatar } from '../ui/primitives'
+import { AvatarPicker } from './AvatarPicker'
 
 type FieldName = 'displayName' | 'bio' | 'bioExtra' | 'avatarUrl'
 type FieldErrors = Partial<Record<FieldName, string>>
@@ -11,7 +14,9 @@ type FieldErrors = Partial<Record<FieldName, string>>
 const fieldClass =
   'mt-2 w-full rounded-btn border border-line-strong bg-surface-2 px-3 py-2 text-base text-fg outline-none transition-colors placeholder:text-fg-subtle focus:border-gold/70 focus:ring-2 focus:ring-gold/15 aria-invalid:border-danger aria-invalid:ring-danger/15'
 
-const editableAvatarUrl = (value: string | undefined): string => value?.startsWith('https://') ? value : ''
+/** Hồ sơ giữ link ảnh đã giải mã; form cần lại mã của ảnh có sẵn. */
+const editableAvatarUrl = (value: string | undefined): string =>
+  BRAND_AVATARS.find((item) => item.url === value)?.code ?? (value?.startsWith('https://') ? value : '')
 
 export function EditProfileDialog({
   open,
@@ -25,6 +30,7 @@ export function EditProfileDialog({
   onSaved: () => void
 }) {
   const { notify } = useToast()
+  const { user, login } = useAuth()
   const [displayName, setDisplayName] = useState(profile.player.name)
   const [bio, setBio] = useState(profile.bio)
   const [bioExtra, setBioExtra] = useState(profile.bioExtra)
@@ -71,6 +77,7 @@ export function EditProfileDialog({
     try {
       await updateProfile(parsed.data)
       notify(profileAdapter.persistsWrites ? 'Đã cập nhật hồ sơ' : 'Đã lưu (giả lập)')
+      if (user) login({ ...user, displayName: parsed.data.displayName ?? user.displayName, avatarUrl: resolveAvatar(parsed.data.avatarUrl) ?? null })
       if (profileAdapter.persistsWrites) onSaved()
       onClose()
     } catch (error) {
@@ -86,8 +93,14 @@ export function EditProfileDialog({
   })
 
   return (
-    <Modal open={open} onClose={onClose} title="Chỉnh sửa hồ sơ" className="max-w-[560px]">
+    <Modal open={open} onClose={onClose} title="Chỉnh sửa hồ sơ" className="max-w-[560px]" placement="sheet">
       <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
+        <div className="flex items-center gap-4">
+          <Avatar src={resolveAvatar(avatarUrl)} seed={profile.player.id} name={displayName} alt="" size={64} />
+          <p className="min-w-0 flex-1 text-sm text-fg-muted">{avatarUrl ? 'Ảnh bạn đang chọn.' : 'Bạn chưa chọn ảnh nên đang dùng ảnh mặc định.'}</p>
+          {avatarUrl && <Button variant="ghost" size="sm" onClick={() => setAvatarUrl('')}>Dùng ảnh mặc định</Button>}
+        </div>
+        <AvatarPicker value={avatarUrl} onChange={setAvatarUrl} error={errors.avatarUrl} />
         <label className="text-sm font-medium">
           Tên hiển thị
           <input
@@ -129,21 +142,6 @@ export function EditProfileDialog({
             {errors.bioExtra ? <span id="edit-profile-bioExtra-error" className="text-danger">{errors.bioExtra}</span> : <span />}
             <span className="tabular">{bioExtra.length}/280</span>
           </span>
-        </label>
-
-        <label className="text-sm font-medium">
-          URL ảnh đại diện
-          <input
-            aria-label="URL ảnh đại diện"
-            className={fieldClass}
-            value={avatarUrl}
-            onChange={(event) => setAvatarUrl(event.target.value)}
-            type="url"
-            inputMode="url"
-            placeholder="https://example.com/avatar.jpg"
-            {...errorProps('avatarUrl')}
-          />
-          {errors.avatarUrl && <span id="edit-profile-avatarUrl-error" className="mt-1 block text-sm text-danger">{errors.avatarUrl}</span>}
         </label>
 
         {serverError && <p role="alert" className="rounded-btn border border-danger/30 bg-danger-bg/30 px-3 py-2 text-sm text-danger">{serverError}</p>}

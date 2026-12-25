@@ -36,7 +36,8 @@ describe('EditProfileDialog', () => {
     await user.click(screen.getByRole('button', { name: 'Mở chỉnh sửa' }))
 
     const bio = screen.getByLabelText('Giới thiệu')
-    const avatar = screen.getByLabelText('URL ảnh đại diện')
+    await user.click(screen.getByRole('radio', { name: 'Link ảnh' }))
+    const avatar = screen.getByLabelText('Link ảnh đại diện')
     fireEvent.change(bio, { target: { value: 'a'.repeat(281) } })
     await user.clear(avatar)
     await user.type(avatar, 'http://example.com/avatar.png')
@@ -63,6 +64,24 @@ describe('EditProfileDialog', () => {
     expect(onSaved).toHaveBeenCalledTimes(1)
     expect(await screen.findByText('Đã cập nhật hồ sơ')).toBeTruthy()
     await waitFor(() => expect(document.activeElement).toBe(opener))
+  })
+
+  it('chọn ảnh có sẵn thì lưu mã, bỏ chọn thì lưu null', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(screen.getByRole('button', { name: 'Mở chỉnh sửa' }))
+    await user.click(screen.getByRole('radio', { name: 'Murad' }))
+    await user.click(screen.getByRole('radio', { name: 'Chibi' }))
+    expect(screen.queryByRole('radio', { name: 'Batman' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    await waitFor(() => expect(api.updateProfile).toHaveBeenCalledWith(expect.objectContaining({ avatarUrl: 'avatar:tuong-murad' })))
+
+    await user.click(screen.getByRole('button', { name: 'Mở chỉnh sửa' }))
+    await user.click(screen.getByRole('radio', { name: 'Tướng pixel' }))
+    await user.click(screen.getByRole('radio', { name: 'Murad' }))
+    await user.click(screen.getByRole('button', { name: 'Dùng ảnh mặc định' }))
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    await waitFor(() => expect(api.updateProfile).toHaveBeenLastCalledWith(expect.objectContaining({ avatarUrl: null })))
   })
 
   it('hiện lỗi server trong vùng alert và giữ dialog mở', async () => {

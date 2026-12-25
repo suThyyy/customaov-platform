@@ -222,3 +222,12 @@ Trạng thái, quyết định và task QP1–QP9: `QUICK_PICK_TASKS.md`. Owner 
 - [x] `LoginModal.test.tsx` và `configuration.test.tsx` chập chờn khi máy tải nặng (11/12/2026, xem `BUGS.md`).
 - [x] Sửa nốt chữ mời tạo phòng, tổ chức giải ở trang chủ khách, dashboard của User và chân trang (11/12/2026).
 - [x] Bảng "Phòng custom đang hoạt động" ở dashboard: chủ phòng, số người, trạng thái thật, nút đúng theo thành viên (11/12/2026, migration `_13` đã apply).
+
+## Bộ ảnh thương hiệu (HUY-110)
+
+- [~] **BA1 — Bộ ảnh gốc:** 6 cúp pixel, logo đội dựng từ chữ cái trong tên, hai cánh chữ V cho bên xanh và bên đỏ. Xem nhanh: `docs/brand-assets/tong-quan.webp`. Owner chọn hướng 2 (chữ số áo đấu) và 4 (pixel) ngày 25/12, sau khi loại bộ động vật cắt mảng và bộ tranh 3D. Ảnh pixel tạo bằng AI, chưa chốt quyền sử dụng; logo đội và hai cánh vẽ tay bằng SVG. Avatar: Owner loại 12 mặt pixel tự nghĩ ra vì không liên quan tướng Liên Quân, giữ 40 chibi cũ và thêm 40 tướng kiểu pixel (Owner duyệt kiểu 25/12); ảnh mặc định lấy từ cả hai bộ. Cúp và logo đội Owner tạm dùng.
+- [~] **BA2 — Gắn làm ảnh mặc định (HUY-112):** code và kiểm tra xong ở local 25/12, chờ Owner xem trước khi commit. Gồm cả biểu tượng bên xanh, bên đỏ thay con sói và con chim. Ảnh trong app ở `base-frontend-web/src/brand/`, chọn ảnh ở `defaults.ts`.
+- [~] **BA3 — Màn chọn avatar (HUY-117):** xong ở local 25/12, chờ Owner xem. Hộp Sửa hồ sơ chọn Tướng pixel, Chibi hoặc link riêng; lưu mã `avatar:<tên file>` vào `profiles.avatar_url`, không cần migration. Không đổi tên file ảnh vì mã nằm trong hồ sơ người dùng.
+- [ ] **BA3b — Người khác thấy avatar mình chọn:** RLS chỉ cho đọc hồ sơ của mình, dữ liệu phòng không kèm avatar, `competition_snapshot_member` chỉ nhận link Supabase Storage. Cần migration mới, hỏi Owner trước.
+- [ ] **BA3c — Màn chọn logo đội:** chưa kiểm RPC đội có nhận mã ảnh có sẵn không.
+- [ ] **BA4 — Dọn ảnh cũ:** thay phù hiệu Garena trên OBS (`TEAM_CREST`), chờ Owner duyệt.

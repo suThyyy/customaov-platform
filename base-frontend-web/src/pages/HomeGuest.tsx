@@ -360,7 +360,7 @@ function PreviewTeam({ name, tone, members }: { name: string; tone: 'blue' | 're
       <ul className="flex flex-col">
         {members.map((m, i) => (
           <li key={m.player.id} className={cn('flex items-center gap-3 px-4 py-2', i > 0 && 'border-t border-line')}>
-            <Avatar src={m.player.avatar} name={m.player.name} alt="" size={32} />
+            <Avatar src={m.player.avatar} seed={m.player.id} name={m.player.name} alt="" size={32} />
             <span className="min-w-0 flex-1 text-sm font-medium">{m.player.name}</span>
             <span className="rounded-chip bg-lane-chip px-2 py-1 text-xs font-semibold text-fg-muted">{m.lane}</span>
           </li>

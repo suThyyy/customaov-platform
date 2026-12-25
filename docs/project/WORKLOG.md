@@ -2,6 +2,19 @@
 
 Mục mới thêm lên đầu.
 
+## 25/12/2026 · Claude (Opus 5.6) · Chọn avatar: chibi hoặc tướng pixel (HUY-117)
+
+- 40 avatar tướng kiểu pixel ở `src/brand/avatars/` (176 KB). `BRAND_AVATARS` trong `src/brand/defaults.ts` gộp với 40 chibi; ảnh mặc định lấy từ cả hai.
+- `AvatarPicker` trong hộp Sửa hồ sơ. Contract `avatarUrl` nhận thêm mã `avatar:...`; adapter đổi mã thành link khi đọc. Bản mock giờ đổi ảnh thật tới khi tải lại trang.
+- Kiểm tra: typecheck đạt, lint 0 lỗi (2 cảnh báo cũ), 870 test frontend và 89 test contract đạt, build mock đạt. Bấm thử bằng Chrome ở 390, 768, 1280, 1440: chọn, đổi bộ, phím mũi tên, lưu. Chưa thử Supabase thật.
+
+## 25/12/2026 · Claude (Opus 5.6) · Bộ ảnh thương hiệu làm ảnh mặc định (HUY-112)
+
+- Bộ pixel và chữ số áo đấu theo hướng Owner chọn, thay bộ tranh 3D. `src/brand/`: `cups/` 6 ảnh, `TeamCrest.tsx` dựng logo đội từ tên (4 dáng, 10 màu theo id) và `SideMark` cho hai bên.
+- `Avatar` nhận `seed`, `Crest` nhận `team` hoặc `person`; ảnh lỗi thì lùi về ảnh mặc định, rồi chữ cái. Avatar mặc định vẫn là 40 chibi cũ (`asset/avatar/chi-*.jpg`): Owner loại 12 mặt pixel tự nghĩ ra.
+- Trong phòng, khách nhận ảnh chưa ai dùng (`roomAvatars`); người có tài khoản giữ ảnh như ở hồ sơ, nên hai tài khoản vẫn có thể trùng.
+- Kiểm tra: typecheck đạt, lint 0 lỗi (2 cảnh báo cũ), 868 test đạt, build mock đạt. Mở bằng Chrome ở 390, 768, 1280, 1440: phòng, Chia đội nhanh, đội, 3 giải không tràn ngang, không lỗi console; đã xem cảnh trình chiếu. Chưa xem cảnh OBS, chưa thử Supabase thật.
+
 ## 25/12/2026 · Claude (Opus 5.6) · HUY-98 Làm gọn header và thanh dưới
 
 - Cùng nhánh `feat/video-backgrounds`, PR vào `dev`. Header còn 4 mục phẳng: Chia đội, Phòng, Giải đấu, Cộng đồng. Bỏ ô tìm kiếm (`SearchDialog`), menu "Thêm", mục Trang chủ và Bảng xếp hạng (chưa làm). Thanh dưới cùng 4 mục, Admin có thêm nút Tạo phòng ở giữa; Trang chủ vào bằng logo, Hồ sơ vào bằng avatar.

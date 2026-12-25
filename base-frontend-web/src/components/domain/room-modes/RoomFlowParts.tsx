@@ -3,7 +3,6 @@ import { Insignia } from '../RoomStage'
 import { RankIcon } from '../../../features/quick-team/Portrait'
 import { MoreVertical } from 'lucide-react'
 import { RankName } from '../RankName'
-import { chibi } from '../../../presentation/model'
 import { Avatar, Badge } from '../../ui/primitives'
 import { cn } from '../../../lib/cn'
 import { RANK_GROUPS, rankGroupOf, rankLabel, TIER_META } from '../../../features/quick-team/model'
@@ -47,7 +46,7 @@ export interface Row { id: string; avatar?: string; name: string; tags?: string[
 export function PlayerRow({ row, slot, draggable, onDragStart, onDragOver, onDrop, dropTarget }: { row: Row; slot?: number; draggable?: boolean; onDragStart?: (event: DragEvent<HTMLElement>) => void; onDragOver?: (event: DragEvent<HTMLLIElement>) => void; onDrop?: (event: DragEvent<HTMLLIElement>) => void; dropTarget?: boolean }) {
   const body = <>
     {slot !== undefined && <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-btn bg-surface-3 text-xs font-bold text-fg-muted tabular-nums">{slot.toString().padStart(2, '0')}</span>}
-    <Avatar alt="" src={row.avatar || chibi(row.id)} name={row.name} size={40} />
+    <Avatar alt="" src={row.avatar} seed={row.id} name={row.name} size={40} />
     <span className="min-w-0 flex-1 truncate text-sm font-semibold text-fg" title={row.name}>{row.name}</span>
     {row.tags?.map(t => <Badge key={t} tone={t === 'Bạn' || t === 'Chủ' ? 'gold-outline' : 'neutral'} className="shrink-0">{t}</Badge>)}
   </>

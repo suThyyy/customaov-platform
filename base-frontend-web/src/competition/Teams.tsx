@@ -85,7 +85,7 @@ export function Teams({ snap }: { snap: CommunitySnapshot }) {
           {!list.length && <p>Không có đội phù hợp.</p>}
           {list.map((x) => (
             <button key={x.id} className="line plate" onClick={() => set({ tab: 'teams', team: x.id })}>
-              <Crest name={x.name} url={x.logo} />
+              <Crest name={x.name} url={x.logo} team={x.id} />
               <span>
                 <b>
                   {x.name} {x === own && '· Đội của tôi'}
@@ -166,7 +166,7 @@ function Manage({
   return (
     <>
       <header className="hero line">
-        <Crest name={x.name} url={x.logo} />
+        <Crest name={x.name} url={x.logo} team={x.id} />
         <div>
           <small>{community}</small>
           <h2>{x.name}</h2>

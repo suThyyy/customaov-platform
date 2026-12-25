@@ -1,4 +1,5 @@
 import type { UpdateMeBody } from '@customaov/contracts'
+import { resolveAvatar } from '../../brand/defaults'
 import type { ProfileAdapter } from '../adapter'
 import type { UserProfile } from '../types'
 import { getSupabaseClient } from './client'
@@ -25,7 +26,7 @@ export function mapSupabaseProfile(
     player: {
       id: userId,
       name,
-      avatar: account?.avatar_url ?? '',
+      avatar: resolveAvatar(account?.avatar_url) ?? '',
       crowned: account?.role === 'admin' || account?.role === 'organizer',
       tier: game?.current_tier ?? undefined,
       rankTier: game?.current_rank ?? undefined,

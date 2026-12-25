@@ -109,7 +109,7 @@ function RoomMeta({ room, userId }: { room: Room; userId?: string }) {
     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted">
       {!room.formatLabel && <span className="tabular">#{room.id}</span>}
       <span className="inline-flex items-center gap-2">
-        <Avatar src={room.host.avatar} name={room.host.name} alt="" size={20} />
+        <Avatar src={room.host.avatar} seed={room.host.id || room.host.name} name={room.host.name} alt="" size={20} />
         <span className="text-fg">{room.host.name}</span>
         {room.host.crowned && <CrownMark size={14} />}
       </span>

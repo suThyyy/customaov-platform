@@ -1,6 +1,7 @@
 import { useState, type HTMLAttributes, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Crown } from 'lucide-react'
+import { defaultAvatar } from '../../brand/defaults'
 import { cn } from '../../lib/cn'
 
 /* ---------------- Card ---------------- */
@@ -199,6 +200,7 @@ export function Avatar({
   src,
   alt,
   name,
+  seed,
   size = 32,
   rounded = 'full',
   className,
@@ -208,13 +210,16 @@ export function Avatar({
   alt: string
   /** Tên dùng để tạo avatar chữ cái khi không có ảnh hoặc ảnh lỗi */
   name?: string
+  /** Id người chơi: thiếu ảnh hoặc ảnh lỗi thì hiện nhân vật mặc định thay vì chữ cái */
+  seed?: string
   size?: number
   rounded?: 'full' | 'lg' | 'xl'
   className?: string
   ring?: boolean
 }) {
   // Lưu src đã lỗi (thay vì boolean) để khi src đổi thì tự thử tải lại
-  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  const [failed, setFailed] = useState<string[]>([])
+  const shown = [src, seed && defaultAvatar(seed)].find((url) => url && !failed.includes(url))
   const shape = cn(
     'shrink-0',
     rounded === 'full' && 'rounded-full',
@@ -223,7 +228,7 @@ export function Avatar({
     ring && 'ring-2 ring-white/15',
   )
 
-  if (!src || failedSrc === src) {
+  if (!shown) {
     const label = name ?? alt
     return (
       <span
@@ -245,13 +250,13 @@ export function Avatar({
 
   return (
     <img
-      src={src}
+      src={shown}
       alt={alt}
       width={size}
       height={size}
       loading="lazy"
       decoding="async"
-      onError={() => setFailedSrc(src)}
+      onError={() => setFailed((urls) => [...urls, shown])}
       style={{ width: size, height: size }}
       className={cn(shape, 'bg-surface-3 object-cover', className)}
     />

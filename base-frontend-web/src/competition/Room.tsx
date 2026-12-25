@@ -588,6 +588,7 @@ export function TournamentRoom() {
               <Crest
                 name={name(s)}
                 url={t.registrations.find((x) => x.team_id === (s === 'a' ? m.team_a : m.team_b))?.team_logo}
+                team={s === 'a' ? m.team_a : m.team_b}
               />
               {name(s)} <b>{r.official_score[s]}</b>
             </span>

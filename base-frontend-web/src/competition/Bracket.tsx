@@ -176,7 +176,7 @@ export function Bracket({
                 : 'future'
     return (
       <span className={'side ' + state} title={name + ' · ' + sourceLabel(s)}>
-        <Crest name={name} url={r?.team_logo} />
+        <Crest name={name} url={r?.team_logo} team={r?.team_id} />
         <span>
           {champion ? '🏆 ' : eliminated ? 'Loại · ' : winner ? '✓ ' : s.kind === 'GROUP_RANK' && team ? '↑ ' : ''}
           {name}
@@ -304,7 +304,7 @@ export function Bracket({
                   onClick={() => select(pick === r.team_id ? '' : r.team_id)}
                   onDragStart={(e) => e.dataTransfer.setData('text/plain', r.team_id)}
                 >
-                  <Crest name={r.team_name} url={r.team_logo} />
+                  <Crest name={r.team_name} url={r.team_logo} team={r.team_id} />
                   <span>
                     <strong>{r.team_name}</strong>
                     <small>Đội trưởng · {captain ? rosterName(captain) : 'Chưa có thông tin'}</small>

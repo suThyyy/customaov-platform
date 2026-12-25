@@ -42,17 +42,20 @@ export const UserProfileSchema = z.object({
 });
 export type UserProfile = z.infer<typeof UserProfileSchema>;
 
-const HttpsUrlSchema = z
-  .url()
-  .max(300)
-  .refine((value) => value.startsWith("https://"), "avatarUrl phải dùng HTTPS");
+/** Ảnh có sẵn trong app lưu bằng mã, ví dụ `avatar:tuong-murad`, vì link ảnh đổi sau mỗi lần build. */
+export const AVATAR_CODE_PATTERN = /^avatar:[a-z0-9-]{1,40}$/;
+
+const AvatarSchema = z.union([
+  z.string().regex(AVATAR_CODE_PATTERN),
+  z.url().max(300).refine((value) => value.startsWith("https://")),
+], "Ảnh đại diện phải là ảnh có sẵn hoặc link https");
 
 export const UpdateMeBodySchema = z
   .object({
     displayName: z.string().trim().min(1).max(24).optional(),
     bio: z.string().max(280).optional(),
     bioExtra: z.string().max(280).optional(),
-    avatarUrl: HttpsUrlSchema.nullable().optional(),
+    avatarUrl: AvatarSchema.nullable().optional(),
   })
   .refine((body) => Object.keys(body).length > 0, "Cần ít nhất một trường để cập nhật");
 export type UpdateMeBody = z.infer<typeof UpdateMeBodySchema>;

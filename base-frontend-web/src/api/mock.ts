@@ -12,7 +12,8 @@ import {
   updateMockRoomConfig,
   tournaments,
 } from '../mocks'
-import type { CreateTournamentBody } from '@customaov/contracts'
+import { resolveAvatar } from '../brand/defaults'
+import type { CreateTournamentBody, UpdateMeBody } from '@customaov/contracts'
 import { normalizeVi } from '../lib/text'
 import type {
   ActivitiesParams,
@@ -87,6 +88,16 @@ export const createMockTournament = (body: CreateTournamentBody, signal?: AbortS
       .replace(/^-+|-+$/g, '') || 'giai-dau-moi'
   return resolved({ slug: `${base}-mock` }, signal)
 }
+/** Dữ liệu mẫu chỉ đổi tới khi tải lại trang. */
+const updateMockProfile = ({ displayName, avatarUrl, bio, bioExtra }: UpdateMeBody) => {
+  for (const player of [profile.player, currentUser]) {
+    if (displayName !== undefined) player.name = displayName
+    if (avatarUrl !== undefined) player.avatar = resolveAvatar(avatarUrl) ?? ''
+  }
+  if (bio !== undefined) profile.bio = bio
+  if (bioExtra !== undefined) profile.bioExtra = bioExtra
+}
+
 export const readMockProfile = (username?: string) => {
   if (!username || username === currentUser.id || username === profile.publicId.slice(1)) return profile
   const player = Object.values(players).find((item) => item.id === username)
@@ -136,7 +147,7 @@ export const mockAdapter: DataAdapter = {
     ...capabilities,
     initial: readMockProfile,
     load: (username, signal) => resolved(readMockProfile(username), signal),
-    update: (_body, signal) => resolved(undefined, signal),
+    update: (body, signal) => resolved(updateMockProfile(body), signal),
   },
   rooms: {
     ...capabilities,

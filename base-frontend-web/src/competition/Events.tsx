@@ -5,6 +5,7 @@ import { loginHref } from '../components/layout/nav'
 import { PageHeader } from '../components/layout/PageHeader'
 import { useData } from './useData'
 import { Crest, Loading, Member, Persona } from './Shared'
+import { defaultCup } from '../brand/defaults'
 import {
   formats,
   scopes,
@@ -494,8 +495,8 @@ export function TournamentDetail() {
         description={`${formats[t.format]} · ${scopes[t.scope]}`}
         meta={<b>{states[t.state]} · {approved.length} đội</b>}
       />
-      {t.champion_team_id && <h2 className="line champion-title">🏆 Vô địch
-        <Crest name={teamName(t,t.champion_team_id)} url={approved.find(r=>r.team_id===t.champion_team_id)?.team_logo}/>
+      {t.champion_team_id && <h2 className="line champion-title"><img className="size-12 object-contain" alt="" src={defaultCup(t.id)}/> Vô địch
+        <Crest name={teamName(t,t.champion_team_id)} url={approved.find(r=>r.team_id===t.champion_team_id)?.team_logo} team={t.champion_team_id}/>
         {teamName(t, t.champion_team_id)}</h2>}
       <div className="line spread">
         <Link to="/tournaments">← Giải đấu</Link>
@@ -605,7 +606,7 @@ export function TournamentDetail() {
           {t.registrations.map((r) => (
             <article className="plate stack" key={r.id}>
               <div className="line">
-                <Crest name={r.team_name} url={r.team_logo} />
+                <Crest name={r.team_name} url={r.team_logo} team={r.team_id} />
                 <b>{r.team_name}</b>
                 {statusText[r.status]}
               </div>
