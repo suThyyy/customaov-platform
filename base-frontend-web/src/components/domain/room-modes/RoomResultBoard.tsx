@@ -82,7 +82,7 @@ export function RoomResultBoard({ state, streamer, self, avatar, actions }: {
   return <section aria-label="Kết quả ván đấu" className="rv-result" data-winner={winner ?? 'none'} data-final={final}>
     <div className="rv-podium">
       {roster.length > 0 && team('a')}
-      <div className="rv-verdict" role="status">
+      <div className="rv-verdict" role="status" aria-atomic="false">
         <small>{formatLabel(bo)}{gameNo && ' · Ván ' + gameNo}</small>
         {winner ? <Insignia red={winner === 'b'}/> : <ShieldOff size={48}/>}
         <h2 aria-label={winner ? label(winner) + (final ? ' thắng chung cuộc' : bo ? ' thắng ván ' + gameNo : ' thắng') : title}>{title}</h2>
@@ -91,29 +91,25 @@ export function RoomResultBoard({ state, streamer, self, avatar, actions }: {
         {bo && games.length > 0 && <ol aria-label="Lịch sử từng ván">{games.map((g, index) =>
           <li key={g.id} data-side={g.winner} title={label(g.winner!) + ' thắng'}>Ván {index + 1}<span className="sr-only">{label(g.winner!)} thắng</span></li>)}</ol>}
         {aborted && <p>Các ván đã đấu vẫn được giữ trong lịch sử.</p>}
+        {canShareImage && (
+          <Button
+            variant="outline"
+            className="mt-2"
+            disabled={sharing}
+            aria-busy={sharing || undefined}
+            leftIcon={<Share2 size={16} aria-hidden />}
+            onClick={() => void handleShareImage()}
+          >
+            {sharing ? 'Đang tạo ảnh…' : 'Chia sẻ ảnh'}
+          </Button>
+        )}
       </div>
       {roster.length > 0 && team('b')}
     </div>
     <footer>
       {game && <span><Info size={15} aria-hidden/>Chủ phòng ghi nhận · Chưa xác minh từ game</span>}
       {game && <span>{streamer ? 'Mã trận đã ẩn' : game.match_id ? 'Mã trận ' + game.match_id : 'Không có mã trận'}</span>}
-      {(canShareImage || actions) && (
-        <div className="flex flex-wrap items-center gap-2">
-          {canShareImage && (
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={sharing}
-              aria-busy={sharing || undefined}
-              leftIcon={<Share2 size={15} aria-hidden />}
-              onClick={() => void handleShareImage()}
-            >
-              {sharing ? 'Đang tạo ảnh…' : 'Chia sẻ ảnh'}
-            </Button>
-          )}
-          {actions}
-        </div>
-      )}
+      {actions}
     </footer>
   </section>
 }

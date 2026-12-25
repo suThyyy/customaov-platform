@@ -361,7 +361,7 @@ describe('drawResultCard & shareOrDownloadResultImage', () => {
     expect(texts).toContain('Phòng Đêm')
   })
 
-  it('uses navigator.share when navigator.canShare({files}) returns true, silences AbortError, and downloads on other share failures', async () => {
+  it('on touch devices uses navigator.share when navigator.canShare({files}) returns true, silences AbortError, and downloads on other share failures', async () => {
     const room = makeRoom({ bestOf: null, name: 'Phòng Chia Sẻ' })
     room.start()
     room.confirm('a')
@@ -399,8 +399,16 @@ describe('drawResultCard & shareOrDownloadResultImage', () => {
     const share = vi.fn().mockResolvedValueOnce(undefined)
     Object.defineProperty(navigator, 'canShare', { value: canShare, configurable: true })
     Object.defineProperty(navigator, 'share', { value: share, configurable: true })
+    let touch = false
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: touch && query === '(pointer: coarse)' }))
 
     try {
+      expect(await shareOrDownloadResultImage(room.state())).toBe('downloaded')
+      expect(share).not.toHaveBeenCalled()
+      expect(clickSpy).toHaveBeenCalledTimes(1)
+      clickSpy.mockClear()
+      touch = true
+
       expect(await shareOrDownloadResultImage(room.state())).toBe('shared')
       expect(canShare).toHaveBeenCalledTimes(1)
       const sharedArg = share.mock.calls[0][0] as { files: File[] }
@@ -418,6 +426,7 @@ describe('drawResultCard & shareOrDownloadResultImage', () => {
       expect(clickSpy).toHaveBeenCalledTimes(1)
       expect(downloadedName).toBe('customaov-phong-chia-se-van-1.png')
     } finally {
+      vi.unstubAllGlobals()
       if (origCreateUrl) Object.defineProperty(URL, 'createObjectURL', origCreateUrl)
       else Reflect.deleteProperty(URL, 'createObjectURL')
       if (origRevokeUrl) Object.defineProperty(URL, 'revokeObjectURL', origRevokeUrl)

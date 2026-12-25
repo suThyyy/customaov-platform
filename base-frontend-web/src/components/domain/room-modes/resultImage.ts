@@ -1166,9 +1166,11 @@ export async function shareOrDownloadResultImage(
   const blob = await renderResultImageBlob(card)
   const file = new File([blob], card.fileName, { type: 'image/png' })
 
+  // Chrome và Edge trên Windows cũng có bảng chia sẻ, nhưng ở máy tính người dùng cần file ảnh.
+  const isTouchDevice = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches
   let canShareFiles = false
   if (
-    typeof navigator !== 'undefined' &&
+    isTouchDevice &&
     typeof navigator.share === 'function' &&
     typeof navigator.canShare === 'function'
   ) {
