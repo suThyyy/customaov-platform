@@ -1,15 +1,29 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { MonitorPlay } from 'lucide-react'
-import { capture, intro, type Feed, type Take, type Player } from './model'
+import { autoTransition, capture, initialScene, intro, type Feed, type Player, type Scene, type StepMemory, type Take } from './model'
+import type { DraftView } from '../live-draft/state'
 import { Insignia } from '../components/domain/RoomStage'
 import { getHeroPortrait, getHeroStage } from '../broadcast/v2/lineup/heroArt'
 import { LANES } from '../broadcast/v2/control/lineup/lanes'
 import { SCENE_ART } from '../broadcast/v2/scenes/assets'
+import { DraftStage } from './DraftStage'
 import { LineupVideo } from './LineupVideo'
 import styles from './stage.css?inline'
 
 const url = '/presentation.html'
+const AUTO_KEY = 'customaov.stage.auto'
+
+function readAuto() {
+  try {
+    const raw = localStorage.getItem(AUTO_KEY)
+    return raw !== 'off' && raw !== '0' && raw !== 'false'
+  } catch { return true }
+}
+
+function writeAuto(on: boolean) {
+  try { localStorage.setItem(AUTO_KEY, on ? 'on' : 'off') } catch { /* blocked storage */ }
+}
 function windowName(room: string) {
   const key = 'customaov.stage.' + room
   try {
@@ -19,7 +33,7 @@ function windowName(room: string) {
   } catch { return 'stage-' + Math.random().toString(36).slice(2) }
 }
 
-export function Presentation({room, feed}: {room: string; feed: Feed}) {
+export function Presentation({room, feed, draft, locked}: {room: string; feed: Feed; draft?: DraftView | null; locked?: boolean}) {
   const [name] = useState(() => windowName(room))
   const popup = useRef<Window | null>(null)
   const [blocked, setBlocked] = useState(false)
@@ -75,7 +89,7 @@ export function Presentation({room, feed}: {room: string; feed: Feed}) {
   return <div className="v3-launch">
     <button type="button" title="Trình chiếu" aria-label="Trình chiếu" onClick={launch}><MonitorPlay size={18}/> Trình chiếu</button>
     {blocked && <a href={url} target={name}>Mở tab riêng</a>}
-    {root && <Stage root={root} feed={feed}/>}
+    {root && <Stage root={root} feed={feed} draft={draft} locked={locked}/>}
   </div>
 }
 
@@ -92,26 +106,96 @@ function Portrait({player}: {player: Player}) {
   </article>
 }
 
-export function Stage({root, feed}: {root: HTMLElement; feed: Feed}) {
+type StageView = { scene: 1 | 'b' } | Take
+
+export function Stage({root, feed, draft, locked}: {root: HTMLElement; feed: Feed; draft?: DraftView | null; locked?: boolean}) {
   const doc = root.ownerDocument
   const win = doc.defaultView!
   const [accepted, setAccepted] = useState(feed)
   if (feed.revision > accepted.revision) setAccepted(feed)
   const source = feed.revision < accepted.revision ? accepted : feed
-  const [take, setTake] = useState<Take | null>(null)
+  const autoCapable = draft !== undefined || locked !== undefined
+  const [auto, setAuto] = useState(readAuto)
+  const autoActive = autoCapable && auto
+  const [view, setView] = useState<StageView>(() => {
+    if (!autoActive) return { scene: 1 }
+    const first = initialScene(feed, draft, locked)
+    if (first === 2 || first === 3) return capture(feed, null, first) ?? { scene: 1 }
+    return { scene: first }
+  })
+  const take = view.scene === 2 || view.scene === 3 ? view : null
   const result = take && source.results.get(take.game)
-  if (take && !take.result && result) setTake({...take, result})
-  const frame = take?.frame ?? source.current
-  const scene = take?.scene ?? 1
-  const [start, setStart] = useState(0)
+  const activeGame = take?.game ?? source.game
+  const liveLineup = Boolean(take && take.scene === 2 && take.game === source.game && !take.result && !result)
+  const frame = liveLineup ? source.current : (take?.frame ?? source.current)
+  const scene: Scene = view.scene === 'b' && !draft ? 1 : view.scene
+  const [start, setStart] = useState(() => performance.now())
+  const [playKey, setPlayKey] = useState(0)
   const [elapsed, setElapsed] = useState(0)
   const [hidden, hide] = useState(false)
   const [idle, setIdle] = useState(false)
   const last = useRef(-Infinity)
-  const reduced = win.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  const memoryRef = useRef<StepMemory>({
+    game: source.game,
+    hasDraft: Boolean(draft),
+    hasTurn: Boolean(draft?.turn),
+    locked: Boolean(locked),
+    results: source.results,
+  })
+  const reduced = Boolean(win.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
   const phase = scene === 2 ? intro(frame.players, reduced ? END_OF_INTRO : elapsed) : 'team'
   const finished = phase === 'team'
   const available = capture(source, take, 3)?.scene === 3
+
+  useLayoutEffect(() => {
+    const prev = memoryRef.current
+    const nextScene = autoActive ? autoTransition(prev, source, draft, locked, activeGame) : null
+    memoryRef.current = {
+      game: source.game ?? prev.game,
+      hasDraft: Boolean(draft),
+      hasTurn: Boolean(draft?.turn),
+      locked: Boolean(locked),
+      results: source.results,
+    }
+    if (nextScene !== null) {
+      if (nextScene === 1) {
+        if (view.scene !== 1) {
+          setView({ scene: 1 })
+          setStart(performance.now())
+          setElapsed(0)
+          setPlayKey(k => k + 1)
+        }
+      } else if (nextScene === 'b') {
+        if (draft && view.scene !== 'b') {
+          setView({ scene: 'b' })
+          setStart(performance.now())
+          setElapsed(0)
+          setPlayKey(k => k + 1)
+        }
+      } else {
+        const base = nextScene === 2 && source.game && take?.game !== source.game ? null : take
+        const next = capture(source, base, nextScene)
+        if (next) {
+          setView(next)
+          setStart(performance.now())
+          setElapsed(0)
+          setPlayKey(k => k + 1)
+        }
+      }
+      return
+    }
+    if (view.scene === 'b' && !draft) {
+      setView({ scene: 1 })
+      return
+    }
+    if (take) {
+      if (!take.result && result) {
+        setView({ ...take, result })
+      } else if (liveLineup && take.frame !== source.current) {
+        setView({ ...take, frame: source.current })
+      }
+    }
+  }, [activeGame, autoActive, draft, liveLineup, locked, result, source, take, view.scene])
 
   useEffect(() => {
     for (const p of frame.players) {
@@ -145,6 +229,13 @@ export function Stage({root, feed}: {root: HTMLElement; feed: Feed}) {
     if (now - last.current < 300) return
     last.current = now
     if (key === 'h') return hide(v=>!v)
+    if (key === 'a') {
+      if (!autoCapable) return
+      const next = !auto
+      writeAuto(next)
+      setAuto(next)
+      return
+    }
     if (key === 'f') {
       const task = doc.fullscreenElement ? doc.exitFullscreen?.() : doc.documentElement.requestFullscreen?.()
       void task?.catch(()=>{})
@@ -152,16 +243,25 @@ export function Stage({root, feed}: {root: HTMLElement; feed: Feed}) {
     }
     if (key === 'ArrowRight' || key === ' ') {
       if (scene === 2 && phase !== 'team') return setElapsed(END_OF_INTRO)
-      key = scene === 1 ? '2' : scene === 2 ? '3' : '1'
+      key = scene === 1 ? (draft ? 'b' : '2') : scene === 'b' ? '2' : scene === 2 ? '3' : '1'
     }
-    if (key === 'ArrowLeft') key = scene === 3 ? '2' : '1'
-    if (key !== 'r') {
-      const next = capture(source, take, Number(key) as 1|2|3)
-      if (next === take) return
-      setTake(next)
+    if (key === 'ArrowLeft') {
+      key = scene === 3 ? '2' : scene === 2 ? (draft ? 'b' : '1') : scene === 'b' ? '1' : '3'
+    }
+    if (key === '1') {
+      if (scene === 1) return
+      setView({ scene: 1 })
+    } else if (key === 'b') {
+      if (!draft || scene === 'b') return
+      setView({ scene: 'b' })
+    } else if (key === '2' || key === '3') {
+      const next = capture(source, take, Number(key) as 2|3)
+      if (!next || next === take) return
+      setView(next)
     }
     setStart(now)
     setElapsed(0)
+    setPlayKey(k => k + 1)
   }
   function onKey(e: KeyboardEvent) {
     if (e.key === 'Escape' && doc.fullscreenElement) {
@@ -169,7 +269,10 @@ export function Stage({root, feed}: {root: HTMLElement; feed: Feed}) {
       return
     }
     const key = e.key.length === 1 ? e.key.toLowerCase() : e.key
-    if (e.altKey || e.ctrlKey || e.metaKey || !['1','2','3','ArrowLeft','ArrowRight',' ','f','r','h'].includes(key)) return
+    const allowed = ['1','2','3','ArrowLeft','ArrowRight',' ','f','r','h']
+    if (draft) allowed.push('b')
+    if (autoCapable) allowed.push('a')
+    if (e.altKey || e.ctrlKey || e.metaKey || !allowed.includes(key)) return
     e.preventDefault()
     if (!e.repeat) act(key)
   }
@@ -183,11 +286,24 @@ export function Stage({root, feed}: {root: HTMLElement; feed: Feed}) {
   }, [win])
   const winner = scene === 3 ? frame.winner : undefined
   const players = frame.players.filter(p => p.side === winner)
+  const buttons: [string, string][] = [
+    ['ArrowLeft', '‹'],
+    ['1', '01'],
+    ...(draft ? [['b', 'Cấm chọn · B'] as [string, string]] : []),
+    ['2', '02'],
+    ['3', '03'],
+    ['ArrowRight', '›'],
+    ['r', 'Phát lại · R'],
+    ...(autoCapable ? [['a', 'Tự chuyển · A'] as [string, string]] : []),
+    ['f', 'Toàn màn hình · F'],
+    ['h', 'Ẩn / hiện · H'],
+  ]
   return createPortal(<>
     <style>{styles}</style>
     <main data-scene={scene} data-hide={hidden || idle} onClick={e=>{if(e.detail<2) act('ArrowRight')}}>
-      {scene === 2 ? <LineupVideo key={start} frame={frame} elapsed={elapsed} finished={finished} win={win}/> :
-      <section key={start} className={winner ? 'victory' : ''}>
+      {scene === 'b' && draft ? <DraftStage key={playKey} frame={source.current} view={draft} win={win} reduced={reduced}/> :
+      scene === 2 ? <LineupVideo key={playKey} frame={frame} elapsed={elapsed} finished={finished} win={win}/> :
+      <section key={playKey} className={winner ? 'victory' : ''}>
         <img className="bg" src={SCENE_ART.ice.src} alt=""/><img className="bg fire" src={SCENE_ART.fire.src} alt=""/>
         <header>CustomAOV  /  {frame.format}  •  Ván {frame.number}</header>
         {winner ? <div className="crown" data-side={winner}>
@@ -206,9 +322,11 @@ export function Stage({root, feed}: {root: HTMLElement; feed: Feed}) {
           </div>}
       </section>}
       {!hidden && <nav onClick={e=>e.stopPropagation()}>
-        {([['ArrowLeft','‹'],['1','01'],['2','02'],['3','03'],['ArrowRight','›'],['r','Phát lại · R'],['f','Toàn màn hình · F'],['h','Ẩn / hiện · H']]).map(([key,label])=>
-          <button key={key} type="button" disabled={key==='3' && !available || key==='2' && !take && !source.game}
-            aria-pressed={key===String(scene)} onClick={e=>{if(e.detail<2) act(key); e.currentTarget.blur()}}>{label}</button>)}
+        {buttons.map(([key,label])=>
+          <button key={key} type="button" data-auto={key==='a' ? '' : undefined}
+            disabled={key==='3' && !available || key==='2' && !take && !source.game}
+            aria-pressed={key==='a' ? auto : key===String(scene)}
+            onClick={e=>{if(e.detail<2) act(key); e.currentTarget.blur()}}>{label}</button>)}
         {!available && <small>03 cần kết quả đã xác nhận</small>}
         {winner && players.length < 5 && <small>Thiếu dữ liệu đội hình đã lưu</small>}
       </nav>}

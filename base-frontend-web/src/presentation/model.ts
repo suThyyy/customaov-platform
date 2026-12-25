@@ -5,6 +5,7 @@ import { blueTeamOf, otherSide } from '../competition/sides'
 import { LANES } from '../broadcast/v2/control/lineup/lanes'
 import { computeLineupTimeline } from '../broadcast/v2/lineupTimeline'
 import { formatLabel, formatOf, seriesGameNumber, stageOf } from '../components/domain/room-modes/roomFlow'
+import type { DraftView } from '../live-draft/state'
 
 export type Player = Pick<GameAssignment, 'hero' | 'lane'> & { name: string; side: Side; avatar?: string }
 export type Team = { name: string; logo?: string }
@@ -115,6 +116,8 @@ export function intro(players: Player[], elapsed: number) {
   return duels[timeline.pairIndex ?? -1] ?? 'team'
 }
 
+export type Scene = 1 | 'b' | 2 | 3
+
 export type Take = { scene: 2 | 3; game: string; frame: Frame; result?: Frame }
 export function capture(feed: Feed, take: Take | null, scene: 1 | 2 | 3): Take | null {
   if (scene === 1) return null
@@ -122,5 +125,40 @@ export function capture(feed: Feed, take: Take | null, scene: 1 | 2 | 3): Take |
   if (!game) return take
   const result = take?.result ?? feed.results.get(game)
   if (scene === 3) return result ? { scene, game, frame: result, result } : take
-  return { scene, game, frame: take?.frame ?? feed.current, result }
+  // Ván đang đấu chưa có kết quả thì lấy bản mới nhất, tránh kẹt thiếu tướng khi chốt sớm.
+  const frame = take && (take.game !== feed.game || result) ? take.frame : feed.current
+  return { scene, game, frame, result }
+}
+
+export interface StepMemory {
+  game?: string
+  hasDraft: boolean
+  hasTurn: boolean
+  locked: boolean
+  results: ReadonlyMap<string, Frame>
+}
+
+export function initialScene(feed: Feed, draft?: DraftView | null, locked?: boolean): Scene {
+  if (feed.game && feed.results.has(feed.game)) return 3
+  if (locked && feed.game) return 2
+  if (draft) return 'b'
+  return 1
+}
+
+export function autoTransition(
+  prev: StepMemory,
+  feed: Feed,
+  draft: DraftView | null | undefined,
+  locked: boolean | undefined,
+  activeGame: string | undefined,
+): Scene | null {
+  const hasDraft = Boolean(draft)
+  const hasTurn = Boolean(draft?.turn)
+  const isLocked = Boolean(locked)
+
+  if (activeGame && feed.results.has(activeGame) && !prev.results.has(activeGame)) return 3
+  if (!prev.locked && isLocked && (feed.game || activeGame)) return 2
+  if (hasDraft && (!prev.hasDraft || (!prev.hasTurn && hasTurn))) return 'b'
+  if (feed.game && feed.game !== prev.game && !feed.results.has(feed.game)) return 1
+  return null
 }
