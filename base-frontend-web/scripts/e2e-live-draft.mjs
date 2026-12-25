@@ -71,6 +71,28 @@ async function finishTurns(page, { keyboard = false } = {}) {
   }
   await page.getByText('10/10 đã xếp', { exact: true }).waitFor()
 }
+const cardOf = (page, team, index) => page.getByRole('region', { name: team, exact: true }).getByRole('listitem').nth(index).locator('button').first()
+const heroOf = async (page, team, index) => (await cardOf(page, team, index).getAttribute('aria-label')).split(', ').at(-1)
+
+/** Wrong picks: fix one hero, trade two teammates, take it back; the presentation follows each step. */
+async function fixPicks(page, stage, team, tone, { finished = false } = {}) {
+  const before = [await heroOf(page, team, 0), await heroOf(page, team, 1)]
+  const shown = (hero) => stage.locator(`.ds-col[data-tone="${tone}"]`).getByText(hero, { exact: true })
+  await page.getByRole('region', { name: team, exact: true }).getByRole('button', { name: /^Đổi tướng của / }).first().click()
+  await cardOf(page, team, 1).click()
+  assert.deepEqual([await heroOf(page, team, 0), await heroOf(page, team, 1)], before.toReversed(), 'Teammates trade heroes')
+  await button(page, 'Hoàn tác').click()
+  assert.deepEqual([await heroOf(page, team, 0), await heroOf(page, team, 1)], before, 'Undo reverts the trade')
+
+  await page.getByRole('region', { name: team, exact: true }).getByRole('button', { name: /^Xóa tướng của / }).first().click()
+  await shown(before[0]).waitFor({ state: 'hidden' })
+  const replacement = grid(page).locator('button:enabled').last()
+  const name = (await replacement.getAttribute('aria-label')).split(',')[0]
+  await replacement.click()
+  assert.deepEqual([await heroOf(page, team, 0), await heroOf(page, team, 1)], [name, before[1]], 'Only the wrong pick changes')
+  await shown(name).waitFor()
+  if (!finished) assert.equal(await page.locator('.ld-banner').count(), 1)
+}
 async function assertNoOverflow(page, name) {
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 })
@@ -137,9 +159,27 @@ async function room(browser) {
   const stageB = await present(page).catch(() => stage)
   await scene(stageB, 'b')
 
+  await take(page)
+  await take(page)
+  const turnBefore = await page.locator('.ld-turn-text').innerText()
+  await fixPicks(page, stageB, 'Đội Đỏ', 'red')
+  assert.equal(await page.locator('.ld-turn-text').innerText(), turnBefore, 'The draft goes on from the same turn')
+  await page.getByRole('button', { name: /^Cấm lại ô 1 của Đội Đỏ/ }).click()
+  await turn(page, 'Đội Đỏ cấm')
+  await take(page)
+  assert.equal(await page.locator('.ld-turn-text').innerText(), turnBefore)
+
   await finishTurns(page)
   await scene(stageB, 'b')
   assert.equal(await grid(page).getByRole('button', { name: `${banned}, Đã bị cấm`, exact: true }).isDisabled(), true, 'A banned hero stays closed in Quick Pick')
+  await fixPicks(page, stageB, 'Đội Xanh', 'blue', { finished: true })
+  await assertNoOverflow(page, 'room-finished')
+  const kept = await heroOf(page, 'Đội Xanh', 0)
+  await page.getByRole('button', { name: /^Cấm lại ô 1 của Đội Xanh/ }).click()
+  await turn(page, 'Đội Xanh cấm')
+  await take(page)
+  await page.getByText('10/10 đã xếp', { exact: true }).waitFor()
+  assert.equal(await heroOf(page, 'Đội Xanh', 0), kept, 'Changing a ban keeps later edits')
   await button(page, 'Chốt đội hình').click()
   await scene(stageB, 2)
 
@@ -210,9 +250,16 @@ async function cup(browser) {
   await turn(page, `${first} chọn 2 tướng`)
   await stage.locator('.ds-col[data-tone="blue"]').getByText(hero, { exact: true }).waitFor()
   await assertNoOverflow(page, 'cup-draft')
+  await take(page)
+  await take(page)
+  await fixPicks(page, stage, first, 'red')
   await finishTurns(page)
+  await fixPicks(page, stage, second, 'blue', { finished: true })
   await button(page, 'Chốt đội hình').click()
   await scene(stage, 2)
+  await page.getByRole('region', { name: second, exact: true }).getByRole('button', { name: /^Đổi tướng của / }).first().click()
+  await cardOf(page, second, 1).click()
+  await button(page, 'Sửa đội hình').waitFor()
   await page.getByLabel('Đội thắng').selectOption({ label: second })
   await button(page, 'Xác nhận kết quả').click()
   await scene(stage, 3)

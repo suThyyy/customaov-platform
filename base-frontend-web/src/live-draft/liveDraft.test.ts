@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { computeGlobalBan } from '../components/domain/quick-pick/globalBan'
 import type { QuickPickPlayer } from '../components/domain/quick-pick/quickPickLogic'
 import { buildTurns, DEFAULT_CONFIG, type DraftConfig } from './order'
-import { act, createLiveDraft, currentGroupSize, currentTurn, heroBlock, isDone, rowsOfDraft, swapPlayers, turnLabel, undoLast, viewOfDraft, type LiveDraft } from './state'
+import { act, createLiveDraft, currentGroupSize, currentTurn, heroBlock, isDone, removeEntry, rowsOfDraft, swapPlayers, turnLabel, undoLast, viewOfDraft, withRows, type LiveDraft } from './state'
 import { readDraftConfig, readLiveDraft, writeDraftConfig, writeLiveDraft } from './storage'
 
 const players: QuickPickPlayer[] = (['a', 'b'] as const).flatMap(side =>
@@ -69,6 +69,46 @@ describe('đi lượt', () => {
     expect(back.entries).toHaveLength(2)
     expect(currentTurn(back)).toMatchObject({ kind: 'ban', tone: 'blue' })
     expect(undoLast(createLiveDraft('g1', config({}), 0), 5).entries).toEqual([])
+  })
+  it('xóa một lượt ở giữa: các lượt sau giữ nguyên, lượt đó mở lại trước tiên', () => {
+    const six = play(createLiveDraft('g1', config({ mode: 'turns' }), 0), names(6))
+    const removed = removeEntry(six, 1, 7)
+    expect(removed.entries).toHaveLength(5)
+    expect(currentTurn(removed)).toMatchObject({ kind: 'pick', tone: 'red' })
+    expect(currentGroupSize(removed)).toBe(2)
+    const fixed = act(removed, { kind: 'pick', tone: 'red', hero: 'Aoi' }, context)
+    expect(fixed.entries.find(e => e.hero === 'Aoi')?.playerId).toBe('b1')
+    expect(currentTurn(fixed)).toEqual(currentTurn(six))
+  })
+  it('xóa một lượt cấm ở giai đoạn đầu khi đang ở giai đoạn sau', () => {
+    const late = play(createLiveDraft('g1', config({}), 0), ['A', null, 'C', 'D', ...names(7)])
+    const removed = removeEntry(late, 1, 7)
+    expect(currentTurn(removed)).toMatchObject({ kind: 'ban', tone: 'red' })
+    expect(currentTurn(act(removed, { kind: 'ban', tone: 'red', hero: 'Aoi' }, context))).toEqual(currentTurn(late))
+  })
+  it('hoàn tác được cả xóa và đổi tướng', () => {
+    const three = play(createLiveDraft('g1', config({ mode: 'turns' }), 0), names(4))
+    expect(undoLast(removeEntry(three, 0, 7), 8).entries).toEqual(three.entries)
+    expect(undoLast(swapPlayers(three, 'b1', 'b2', players), 8).entries).toEqual(three.entries)
+  })
+  it('đi hết lượt rồi sửa ở Quick Pick thì mở lại lượt theo bản đã sửa', () => {
+    const done = play(createLiveDraft('g1', config({ mode: 'turns' }), 0), names(10))
+    const rows = rowsOfDraft(done, players, []).map(r => (r.member_id === 'a1' ? { ...r, hero: 'Aoi' } : r))
+    expect(withRows(done, rows).entries[0].hero).toBe('Aoi')
+    expect(isDone(withRows(done, rows.slice(1)))).toBe(false)
+  })
+  it('đổi tướng: đường đi theo tướng, trừ khi đang đúng đường quen; hoàn tác trả lại cả đường', () => {
+    const three = play(createLiveDraft('g1', config({ mode: 'turns' }), 0), names(4))
+    const rows = [{ member_id: 'b1', hero: 'Tướng 2', lane: 'adc' as const }, { member_id: 'b2', hero: 'Tướng 3', lane: 'mid' as const }]
+    const swapped = swapPlayers(three, 'b1', 'b2', players)
+    const lanes = (list: typeof rows, previousLanes?: Record<string, 'adc' | 'mid'>) => {
+      const next = rowsOfDraft(swapped, players, list, { previousLanes })
+      return ['b1', 'b2'].map(id => next.find(r => r.member_id === id)?.lane)
+    }
+    expect(lanes(rows)).toEqual(['mid', 'adc'])
+    expect(lanes(rows, { b1: 'adc' })).toEqual(['adc', 'mid'])
+    const back = rowsOfDraft(undoLast(swapped, 9), players, rowsOfDraft(swapped, players, rows))
+    expect(back.filter(r => r.member_id[0] === 'b')).toEqual(rows)
   })
   it('đi tự do: đội nào còn lượt thì bấm được, hết lượt thì thôi', () => {
     let d = createLiveDraft('g1', config({ mode: 'turns', freeOrder: true }), 0)

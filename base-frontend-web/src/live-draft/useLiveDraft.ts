@@ -9,10 +9,12 @@ import {
   act as applyDraftAct,
   createLiveDraft,
   isDone,
+  removeEntry,
   rowsOfDraft,
   swapPlayers,
   undoLast,
   viewOfDraft,
+  withRows,
   type DraftView,
   type LiveDraft,
 } from './state'
@@ -39,6 +41,8 @@ export interface LiveDraftSession {
   restart: () => void
   act: (kind: TurnKind, tone: Tone, hero: string | null, playerId?: string | null) => void
   undo: () => void
+  /** Bỏ một lượt đã đi để làm lại, kể cả khi đã đi hết lượt. */
+  remove: (index: number) => void
   swap: (idA: string, idB: string) => void
   view: DraftView | null
   running: boolean
@@ -216,39 +220,40 @@ export function useLiveDraft(input: UseLiveDraftInput): LiveDraftSession {
     [commitDraft],
   )
 
-  const undo = useCallback(() => {
+  const replaceDraft = useCallback((next: LiveDraft) => {
     const cur = latestRef.current
-    if (!cur.enabled || !cur.draft || cur.draft.entries.length === 0) return
-    const removed = cur.draft.entries[cur.draft.entries.length - 1]
-    const next = undoLast(cur.draft, Date.now())
-    if (next === cur.draft) return
+    const picksOf = (draft: LiveDraft | null) =>
+      JSON.stringify(draft?.entries.filter(entry => entry.kind === 'pick').map(entry => [entry.playerId, entry.hero]).sort())
+    const picksChanged = picksOf(cur.draft) !== picksOf(next)
     commitDraft(next)
-    if (removed.kind === 'pick') {
-      cur.onRows(
-        rowsOfDraft(next, cur.players, cur.rows, {
-          previousLanes: cur.previousLanes,
-          roleMap: cur.roleMap,
-        }),
-      )
+    if (picksChanged) {
+      cur.onRows(rowsOfDraft(next, cur.players, cur.rows, { previousLanes: cur.previousLanes, roleMap: cur.roleMap }))
     }
   }, [commitDraft])
 
-  const swap = useCallback(
-    (idA: string, idB: string) => {
-      const cur = latestRef.current
-      if (!cur.enabled || !cur.draft) return
-      const next = swapPlayers(cur.draft, idA, idB, cur.players)
-      if (next === cur.draft) return
-      commitDraft(next)
-      cur.onRows(
-        rowsOfDraft(next, cur.players, cur.rows, {
-          previousLanes: cur.previousLanes,
-          roleMap: cur.roleMap,
-        }),
-      )
-    },
-    [commitDraft],
-  )
+  const undo = useCallback(() => {
+    const cur = latestRef.current
+    if (!cur.enabled || !cur.draft) return
+    const next = undoLast(cur.draft, Date.now())
+    if (next !== cur.draft) replaceDraft(next)
+  }, [replaceDraft])
+
+  const remove = useCallback((index: number) => {
+    const cur = latestRef.current
+    if (!cur.enabled || !cur.draft?.entries[index]) return
+    const target = cur.draft.entries[index]
+    const base = isDone(cur.draft) ? withRows(cur.draft, cur.rows) : cur.draft
+    const at = base.entries.findIndex(entry => entry.kind === target.kind && entry.tone === target.tone
+      && (target.kind === 'pick' ? entry.playerId === target.playerId : entry.hero === target.hero))
+    replaceDraft(at < 0 ? base : removeEntry(base, at, Date.now()))
+  }, [replaceDraft])
+
+  const swap = useCallback((idA: string, idB: string) => {
+    const cur = latestRef.current
+    if (!cur.enabled || !cur.draft) return
+    const next = swapPlayers(cur.draft, idA, idB, cur.players)
+    if (next !== cur.draft) replaceDraft(next)
+  }, [replaceDraft])
 
   const running = Boolean(enabled && draft && !isDone(draft))
   const activeGlobalBan = globalBanEnabled ? globalBan : null
@@ -268,6 +273,7 @@ export function useLiveDraft(input: UseLiveDraftInput): LiveDraftSession {
     restart,
     act,
     undo,
+    remove,
     swap,
     view,
     running,

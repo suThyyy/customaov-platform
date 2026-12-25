@@ -24,7 +24,7 @@ export type LineupDraftAction =
   | { type: 'ASSIGN_SLOT'; memberId: string; lane?: Lane | null; hero?: string | null }
   | { type: 'CLEAR_SLOT'; memberId: string }
   | { type: 'CLEAR_ALL' }
-  | { type: 'SWAP_HEROES'; memberIdA: string; memberIdB: string }
+  | { type: 'SWAP_HEROES'; memberIdA: string; memberIdB: string; carryLanes?: boolean }
   | { type: 'UNDO' }
   | { type: 'RECONCILE'; members: readonly ControlMember[] }
 
@@ -282,8 +282,8 @@ export function lineupDraftReducer(
       if (slotA.hero === slotB.hero) return state
 
       const nextSlots = cloneSlots(state.draft.slots)
-      nextSlots[indexA] = { ...slotA, hero: slotB.hero }
-      nextSlots[indexB] = { ...slotB, hero: slotA.hero }
+      nextSlots[indexA] = { ...slotA, hero: slotB.hero, lane: action.carryLanes ? slotB.lane : slotA.lane }
+      nextSlots[indexB] = { ...slotB, hero: slotA.hero, lane: action.carryLanes ? slotA.lane : slotB.lane }
       return {
         ...state,
         draft: { ...state.draft, slots: nextSlots },

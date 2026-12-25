@@ -66,6 +66,23 @@
   gap: 12px;
 }
 
+.ld-setup[data-running='true'] {
+  padding: 0 16px;
+}
+
+.ld-setup-more > summary {
+  min-height: 44px;
+  align-content: center;
+  color: var(--ld-muted);
+  font-size: var(--text-sm, 0.875rem);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ld-setup-more > .ld-setup-opts {
+  padding-bottom: 12px;
+}
+
 .ld-setup-top {
   display: flex;
   flex-wrap: wrap;
@@ -320,7 +337,51 @@
   gap: 8px;
 }
 
-.ld-finished,
+.ld-finished {
+  padding: 12px 16px;
+  border: 1px solid var(--ld-line);
+  border-radius: var(--ld-card-r);
+  background: var(--ld-s1);
+  font-size: var(--text-sm, 0.875rem);
+}
+
+.ld-finished-head,
+.ld-finished-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.ld-finished-bans {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
+}
+
+.ld-finished-team {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
+  gap: 6px;
+  min-width: 0;
+}
+
+.ld-finished-team.ld-team--blue {
+  --ld-side: var(--ld-blue);
+  --ld-side-fg: var(--ld-blue-fg);
+}
+
+.ld-finished-name {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ld-side-fg);
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: 700;
+}
+
 .ld-save-error {
   display: flex;
   flex-wrap: wrap;
@@ -442,7 +503,16 @@
   font-size: var(--text-sm, 0.875rem);
 }
 
+/* Nổi ở đáy màn hình để bảng không bị đẩy xuống đúng lúc host sắp bấm. */
 .ld-swap-bar {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 45;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  box-shadow: 0 8px 32px rgb(0 0 0 / 0.5);
+  transform: translateX(-50%);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -577,6 +647,24 @@ button.ld-ban:hover {
   object-fit: cover;
   opacity: 0.42;
   filter: grayscale(0.75);
+}
+
+.ld-ban-x {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 1;
+  width: 16px;
+  height: 16px;
+  padding: 2px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ld-bg) 78%, transparent);
+  color: var(--ld-fg);
+}
+
+button.ld-ban:hover .ld-ban-x {
+  background: var(--ld-danger-bg);
+  color: var(--ld-danger);
 }
 
 .ld-ban-label {
@@ -790,6 +878,64 @@ button.ld-ban:hover {
 .ld-card--active .ld-card-hero,
 .ld-card--upcoming .ld-card-hero {
   color: var(--ld-gold);
+}
+
+/* Nút nằm phía ảnh tướng, đối diện tên người chơi. */
+.ld-team-item {
+  position: relative;
+}
+
+.ld-card-tools {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  display: flex;
+  gap: 6px;
+  transform: translateY(-50%);
+}
+
+.ld-team--red .ld-card-tools {
+  right: 12px;
+  left: auto;
+  flex-direction: row-reverse;
+}
+
+.ld-card--filled {
+  padding-left: 100px;
+}
+
+.ld-team--red .ld-card--filled {
+  padding-right: 100px;
+  padding-left: 12px;
+}
+
+.ld-tool {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--ld-line-2);
+  border-radius: var(--ld-btn-r);
+  background: color-mix(in srgb, var(--ld-bg) 80%, transparent);
+  color: var(--ld-fg);
+  cursor: pointer;
+}
+
+.ld-tool svg {
+  width: 16px;
+  height: 16px;
+}
+
+.ld-tool:hover,
+.ld-tool[aria-pressed='true'] {
+  border-color: var(--ld-gold);
+  color: var(--ld-gold);
+}
+
+.ld-tool--remove:hover {
+  border-color: var(--ld-danger);
+  background: var(--ld-danger-bg);
+  color: var(--ld-danger);
 }
 
 /* ---------- Centre hero picker ---------- */
@@ -1148,6 +1294,10 @@ button.ld-ban:hover {
     padding: 12px;
   }
 
+  .ld-setup[data-running='true'] {
+    padding: 0 12px;
+  }
+
   .ld-modes {
     display: grid;
     flex: 1 1 100%;
@@ -1176,7 +1326,7 @@ button.ld-ban:hover {
   }
 
   .ld-banner-meta {
-    grid-column: 1 / -1;
+    display: none;
   }
 
   .ld-turn-text {
@@ -1209,6 +1359,41 @@ button.ld-ban:hover {
     min-height: 52px;
     padding: 6px 8px;
     gap: 6px;
+  }
+
+  .ld-card--filled {
+    padding-left: 76px;
+  }
+
+  .ld-team--red .ld-card--filled {
+    padding-right: 76px;
+    padding-left: 8px;
+  }
+
+  .ld-card-tools {
+    left: 6px;
+    gap: 4px;
+  }
+
+  .ld-team--red .ld-card-tools {
+    right: 6px;
+  }
+
+  .ld-tool {
+    width: 32px;
+    height: 40px;
+  }
+
+  .ld-finished {
+    padding: 12px;
+  }
+
+  .ld-finished-bans {
+    gap: 8px;
+  }
+
+  .ld-finished-team {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .ld-card-art {
@@ -1269,4 +1454,18 @@ button.ld-ban:hover {
   .ld-hero {
     transition: none;
   }
+}
+
+@media (max-width: 767px) {
+  .ld-swap-bar {
+    top: calc(var(--header-h, 56px) + 8px);
+    bottom: auto;
+    flex-wrap: nowrap;
+    width: calc(100vw - 32px);
+  }
+}
+
+.ld-swap-bar .ld-btn {
+  flex: none;
+  white-space: nowrap;
 }

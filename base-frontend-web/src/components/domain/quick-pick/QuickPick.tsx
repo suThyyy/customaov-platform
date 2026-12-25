@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
-import { LayoutGrid } from 'lucide-react'
+import { ArrowLeftRight, LayoutGrid, X } from 'lucide-react'
 import type { GameLane } from '../../../api/supabase/series'
 import { LANE_BY_KEY, LANES } from '../../../broadcast/v2/control/lineup/lanes'
 import { getHeroPortrait, getHeroStage } from '../../../broadcast/v2/lineup/heroArt'
@@ -20,6 +20,7 @@ import {
   applyClearSlot,
   applyPickHero,
   applyPickLane,
+  applySwapHeroes,
   applyUndo,
   completeCount,
   createDraftFromRows,
@@ -147,6 +148,7 @@ export function QuickPick({
     initialActivePlayerId(state.draft.slots, orderedPlayers, blueSide),
   )
   const [activeHistory, setActiveHistory] = useState<(string | null)[]>([])
+  const [swapId, setSwapId] = useState<string | null>(null)
   const [autoAdvance, setAutoAdvance] = useState(true)
   const [query, setQuery] = useState('')
   const [showAll, setShowAll] = useState(true)
@@ -240,6 +242,16 @@ export function QuickPick({
     () => new Map(state.draft.slots.map(slot => [slot.memberId, slot])),
     [state.draft.slots],
   )
+
+  const swapping = readOnly ? null : orderedPlayers.find(p => p.id === swapId && slotById.get(p.id)?.hero) ?? null
+  useEffect(() => {
+    if (!swapping) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSwapId(null)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [swapping])
 
   const resolvedActiveId = useMemo(() => {
     if (activeId && orderedPlayers.some(p => p.id === activeId)) return activeId
@@ -381,6 +393,7 @@ export function QuickPick({
 
   const handleSelectPlayer = (playerId: string) => {
     if (readOnly) return
+    setSwapId(null)
     reopen()
     setActiveId(playerId)
     setQuery('')
@@ -446,15 +459,29 @@ export function QuickPick({
     setAnnouncement(`${activePlayer.name} · ${heroName}${laneText}`)
   }
 
-  const handleClearActive = () => {
-    if (readOnly || !resolvedActiveId || !activePlayer) return
-    const result = applyClearSlot(state, resolvedActiveId)
+  const handleClear = (player: QuickPickPlayer, byKeyboard = false) => {
+    if (readOnly) return
+    const result = applyClearSlot(state, player.id)
     if (!result.changed) return
-    dispatch({ type: 'CLEAR_SLOT', memberId: resolvedActiveId })
+    dispatch({ type: 'CLEAR_SLOT', memberId: player.id })
     setActiveHistory(prev => [...prev.slice(-49), resolvedActiveId])
+    setActiveId(player.id)
+    setSwapId(null)
     emitSlots(result.state.draft.slots)
     setQuery('')
-    setAnnouncement(`Đã bỏ chọn cho ${activePlayer.name}`)
+    setAnnouncement(`Đã xóa tướng của ${player.name}`)
+    if (byKeyboard) searchInputRef.current?.focus()
+  }
+
+  const handleSwapWith = (mate: QuickPickPlayer) => {
+    setSwapId(null)
+    if (!swapping || swapping.id === mate.id || swapping.side !== mate.side) return
+    const result = applySwapHeroes({ state, memberIdA: swapping.id, memberIdB: mate.id, players: orderedPlayers, previousLanes })
+    if (!result.changed) return
+    dispatch({ type: 'SWAP_HEROES', memberIdA: swapping.id, memberIdB: mate.id, carryLanes: result.carryLanes })
+    setActiveHistory(prev => [...prev.slice(-49), resolvedActiveId])
+    emitSlots(result.state.draft.slots)
+    setAnnouncement(`Đã đổi tướng giữa ${swapping.name} và ${mate.name}`)
   }
 
   const handleUndo = () => {
@@ -462,6 +489,7 @@ export function QuickPick({
     const result = applyUndo(state)
     if (!result.changed) return
     dispatch({ type: 'UNDO' })
+    setSwapId(null)
     const previousActive = activeHistory[activeHistory.length - 1]
     setActiveHistory(prev => prev.slice(0, -1))
     if (previousActive && orderedPlayers.some(p => p.id === previousActive)) {
@@ -494,6 +522,8 @@ export function QuickPick({
             const isActive = !readOnly && resolvedActiveId === player.id
             const conflict = !readOnly ? warningOf(player.id) : ''
             const warnId = conflict ? `${globalBanId}-warn-${player.id}` : undefined
+            const isSwapSource = swapping?.id === player.id
+            const isSwapMate = Boolean(swapping && !isSwapSource && swapping.side === player.side)
             const slotNumber = String(index + 1).padStart(2, '0')
             const heroText = hero ?? (isActive ? 'Chọn tướng' : 'Chưa xếp')
             const cardAriaLabel = `${player.name}, ${label}, ${laneMeta ? laneMeta.short : 'chưa chọn đường'}, ${hero ?? 'chưa chọn tướng'}`
@@ -553,14 +583,39 @@ export function QuickPick({
                 ) : (
                   <button
                     type="button"
-                    className={`qp-card${isActive ? ' qp-card--active' : ''}${conflict ? ' qp-card--warn' : ''}`}
+                    className={`qp-card${hero ? ' qp-card--filled' : ''}${isActive ? ' qp-card--active' : ''}${conflict ? ' qp-card--warn' : ''}${isSwapMate ? ' qp-card--swap-target' : ''}`}
                     aria-pressed={isActive}
                     aria-label={cardAriaLabel}
                     aria-describedby={warnId}
-                    onClick={() => handleSelectPlayer(player.id)}
+                    onClick={() => (swapping ? handleSwapWith(player) : handleSelectPlayer(player.id))}
                   >
                     {inner}
                   </button>
+                )}
+                {!readOnly && hero && (
+                  <div className="qp-card-tools">
+                    <button
+                      type="button"
+                      className="qp-tool"
+                      aria-pressed={isSwapSource}
+                      aria-label={`Đổi tướng của ${player.name}`}
+                      title="Đổi tướng với đồng đội"
+                      onClick={() => setSwapId(isSwapSource ? null : player.id)}
+                    >
+                      <ArrowLeftRight aria-hidden="true" />
+                    </button>
+                    {!collapsed && (
+                      <button
+                        type="button"
+                        className="qp-tool qp-tool--remove"
+                        aria-label={`Xóa tướng của ${player.name}`}
+                        title={`Xóa ${hero}, chọn lại`}
+                        onClick={event => handleClear(player, event.detail === 0)}
+                      >
+                        <X aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
                 )}
               </li>
             )
@@ -694,6 +749,17 @@ export function QuickPick({
         <p className="qp-rule">Hai đội không được chọn trùng tướng.</p>
       )}
 
+      {swapping && (
+        <div className="qp-swap-bar" role="status">
+          <span>
+            Đang giữ {swapping.name} ({slotById.get(swapping.id)?.hero}). Bấm đồng đội muốn đổi tướng.
+          </span>
+          <button type="button" className="qp-sub-btn qp-sub-btn--edit" onClick={() => setSwapId(null)}>
+            Hủy đổi
+          </button>
+        </div>
+      )}
+
       <div className="qp-board">
         {renderTeamColumn(blueSide, bluePlayers)}
 
@@ -710,11 +776,11 @@ export function QuickPick({
                     <button
                       key={player.id}
                       type="button"
-                      className={`qp-strip-btn${done ? ' qp-strip-btn--done' : ''}${hasWarn ? ' qp-strip-btn--warn' : ''}`}
+                      className={`qp-strip-btn${done ? ' qp-strip-btn--done' : ''}${hasWarn ? ' qp-strip-btn--warn' : ''}${swapping && swapping.id !== player.id && swapping.side === side ? ' qp-strip-btn--swap' : ''}`}
                       aria-pressed={active}
                       aria-label={`Chọn nhanh ${player.name}${done ? ', đã xếp' : ''}`}
                       title={player.name}
-                      onClick={() => handleSelectPlayer(player.id)}
+                      onClick={() => (swapping ? handleSwapWith(player) : handleSelectPlayer(player.id))}
                     >
                       <span className="qp-strip-name">{player.name}</span>
                       <span className="qp-strip-dot" aria-hidden="true" />
@@ -762,6 +828,39 @@ export function QuickPick({
                 />
                 <span>Tự chuyển</span>
               </label>
+            </div>
+
+            <div className="qp-sub">
+              <button
+                type="button"
+                className="qp-sub-btn qp-sub-btn--edit"
+                disabled={!activeSlot?.hero}
+                onClick={() => setSwapId(swapping ? null : activePlayer.id)}
+              >
+                <ArrowLeftRight className="qp-sub-ic" aria-hidden="true" />
+                <span>Đổi tướng</span>
+              </button>
+              <button
+                type="button"
+                className="qp-sub-btn qp-sub-btn--edit"
+                disabled={!activeHasAssignment}
+                onClick={event => handleClear(activePlayer, event.detail === 0)}
+              >
+                <X className="qp-sub-ic" aria-hidden="true" />
+                <span>Xóa tướng</span>
+              </button>
+              <button
+                type="button"
+                className="qp-sub-btn qp-sub-btn--edit"
+                disabled={state.history.length === 0}
+                onClick={handleUndo}
+              >
+                <svg className="qp-undo-ic" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M9 14 4 9l5-5" />
+                  <path d="M4 9h11a5 5 0 0 1 0 10h-3" />
+                </svg>
+                <span>Hoàn tác</span>
+              </button>
             </div>
 
             {activeWarning && activeSlot?.hero && (
@@ -951,29 +1050,6 @@ export function QuickPick({
                   )
                 })
               )}
-            </div>
-
-            <div className="qp-sub">
-              <button
-                type="button"
-                className="qp-sub-btn"
-                disabled={!activeHasAssignment}
-                onClick={handleClearActive}
-              >
-                Bỏ chọn
-              </button>
-              <button
-                type="button"
-                className="qp-sub-btn"
-                disabled={state.history.length === 0}
-                onClick={handleUndo}
-              >
-                <svg className="qp-undo-ic" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M9 14 4 9l5-5" />
-                  <path d="M4 9h11a5 5 0 0 1 0 10h-3" />
-                </svg>
-                <span>Hoàn tác</span>
-              </button>
             </div>
           </section>
         )}

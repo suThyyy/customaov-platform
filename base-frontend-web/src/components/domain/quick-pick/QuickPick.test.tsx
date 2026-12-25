@@ -106,7 +106,7 @@ describe('QuickPick component', () => {
     await flushLazyRoleMap()
     expect(screen.getByText('Đã chốt đội hình')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /^Kaito,/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Bỏ chọn' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Xóa tướng' }))
     expect((screen.getByRole('button', { name: 'Chốt đội hình' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
@@ -225,7 +225,7 @@ describe('QuickPick component', () => {
 
     // Switch to b1 (An Nhiên, team B) -> Tulen is enabled!
     const redTeam = screen.getByRole('region', { name: 'Đội Đỏ' })
-    fireEvent.click(within(redTeam).getByRole('button', { name: /An Nhiên/i }))
+    fireEvent.click(within(redTeam).getByRole('button', { name: /^An Nhiên,/ }))
     const tulenOnRed = within(grid).getByRole('button', { name: 'Tulen' }) as HTMLButtonElement
     expect(tulenOnRed.disabled).toBe(false)
     fireEvent.click(tulenOnRed)
@@ -254,7 +254,7 @@ describe('QuickPick component', () => {
 
     // Select a2 (Sói, jungle) and click Giữa (mid, held by a1 Kaito).
     const blueTeam = screen.getByRole('region', { name: 'Đội Xanh' })
-    fireEvent.click(within(blueTeam).getByRole('button', { name: /Sói/i }))
+    fireEvent.click(within(blueTeam).getByRole('button', { name: /^Sói,/ }))
     const lanes = screen.getByRole('group', { name: /Chọn đường cho Sói/i })
     fireEvent.click(within(lanes).getByRole('button', { name: 'Giữa' }))
 
@@ -511,7 +511,7 @@ describe('QuickPick component', () => {
     expect(screen.getByRole('button', { name: /Kaito, Đội Xanh, Rừng, Murad/i })).toBeTruthy()
   })
 
-  it('clears active player with Bỏ chọn and supports actions slot', async () => {
+  it('clears active player with Xóa tướng and supports actions slot', async () => {
     const onChange = vi.fn()
     render(
       <QuickPick
@@ -528,8 +528,8 @@ describe('QuickPick component', () => {
     expect(screen.getByRole('button', { name: 'Phát đội hình' })).toBeTruthy()
 
     const blueTeam = screen.getByRole('region', { name: 'Đội Xanh' })
-    fireEvent.click(within(blueTeam).getByRole('button', { name: /Kaito/i }))
-    fireEvent.click(screen.getByRole('button', { name: 'Bỏ chọn' }))
+    fireEvent.click(within(blueTeam).getByRole('button', { name: /^Kaito,/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Xóa tướng' }))
 
     expect(onChange).toHaveBeenLastCalledWith([])
     expect(screen.getByText('0/10 đã xếp')).toBeTruthy()
@@ -637,7 +637,7 @@ describe('QuickPick component', () => {
 
     // Switch to Team B (An Nhiên) -> Tulen is enabled, Violet is disabled with "Đã dùng ván 1".
     const redTeam = screen.getByRole('region', { name: 'Đội Đỏ' })
-    fireEvent.click(within(redTeam).getByRole('button', { name: /An Nhiên/i }))
+    fireEvent.click(within(redTeam).getByRole('button', { name: /^An Nhiên,/ }))
     fireEvent.change(searchInput, { target: { value: '' } })
     expect((within(grid).getByRole('button', { name: 'Tulen' }) as HTMLButtonElement).disabled).toBe(false)
     const violetRed = within(grid).getByRole('button', { name: 'Violet, Đã dùng ván 1' }) as HTMLButtonElement

@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { LayoutGrid } from 'lucide-react'
+import { ArrowLeftRight, LayoutGrid, X } from 'lucide-react'
 import type { GameLane, Side } from '../api/supabase/series'
 import { LANE_BY_KEY, LANES } from '../broadcast/v2/control/lineup/lanes'
 import { getHeroPortrait, getHeroStage } from '../broadcast/v2/lineup/heroArt'
@@ -213,11 +213,11 @@ export function LiveDraft({
   const swapPlayer = resolvedSwapId ? orderedPlayers.find(p => p.id === resolvedSwapId) ?? null : null
   const swapHero = resolvedSwapId ? heroByPlayer.get(resolvedSwapId) ?? null : null
 
-  const bansByTone = (tone: Tone): (string | null | undefined)[] => {
+  const bansByTone = (tone: Tone): ({ hero: string | null; at: number } | undefined)[] => {
     const list = draft.entries
+      .map((entry, at) => ({ ...entry, at }))
       .filter(entry => entry.kind === 'ban' && entry.tone === tone)
-      .map(entry => entry.hero)
-    return Array.from({ length: rules.bans }, (_, i) => (i < list.length ? list[i] : undefined))
+    return Array.from({ length: rules.bans }, (_, i) => list[i])
   }
 
   const handleHeroAction = (heroName: string) => {
@@ -249,6 +249,18 @@ export function LiveDraft({
     setFreeTarget(null)
     setHoldingSwapId(null)
     setConfirmingRestart(false)
+  }
+
+  const handleRemove = (at: number, byKeyboard: boolean) => {
+    const entry = draft.entries[at]
+    if (!entry) return
+    session.remove(at)
+    setSelectedPlayerId(entry.playerId ?? null)
+    setFreeTarget({ kind: entry.kind, tone: entry.tone })
+    setHoldingSwapId(null)
+    setConfirmingRestart(false)
+    // Nút vừa bấm biến mất; chỉ đưa focus đi khi dùng phím để điện thoại không bật bàn phím.
+    if (byKeyboard) searchInputRef.current?.focus()
   }
 
   const handleRestartConfirm = () => {
@@ -339,7 +351,8 @@ export function LiveDraft({
             style={{ ['--ld-ban-cols' as string]: String(rules.bans) }}
             aria-label={`Tướng bị cấm bởi ${label}`}
           >
-            {bans.map((bannedHero, index) => {
+            {bans.map((ban, index) => {
+              const bannedHero = ban?.hero
               const isOpen = bannedHero === undefined
               const isActiveBan = isTeamBanning && index === firstOpenBanIndex
               const clickableBan = isOpen && canPickFreeBan
@@ -379,11 +392,27 @@ export function LiveDraft({
                 )
               }
 
+              if (ban) {
+                return (
+                  <button
+                    key={index}
+                    type="button"
+                    className={slotClass}
+                    title={`${ban.hero ?? 'Bỏ lượt cấm'} · bấm để cấm lại`}
+                    aria-label={`Cấm lại ô ${index + 1} của ${label}, đang là ${ban.hero ?? 'bỏ lượt cấm'}`}
+                    onClick={event => handleRemove(ban.at, event.detail === 0)}
+                  >
+                    {content}
+                    <X className="ld-ban-x" aria-hidden="true" />
+                  </button>
+                )
+              }
+
               return (
                 <div
                   key={index}
                   className={slotClass}
-                  title={bannedHero ?? (bannedHero === null ? 'Bỏ lượt cấm' : `Ô cấm ${index + 1}`)}
+                  title={`Ô cấm ${index + 1}`}
                 >
                   {content}
                 </div>
@@ -409,6 +438,7 @@ export function LiveDraft({
               (draft.config.freeOrder && canAct(draft, 'pick', tone))
 
             const slotNumber = String(index + 1).padStart(2, '0')
+            const entryAt = hero ? draft.entries.findIndex(entry => entry.playerId === player.id) : -1
             const heroText = hero ?? (isTarget ? 'Đang chọn' : isUpcoming ? 'Sắp chọn' : 'Chưa chọn')
             const cardAriaLabel = `${player.name}, ${label}, ${hero ?? 'chưa chọn tướng'}`
 
@@ -416,7 +446,7 @@ export function LiveDraft({
               <li key={player.id} className="ld-team-item">
                 <button
                   type="button"
-                  className={`ld-card${isTarget ? ' ld-card--active' : ''}${isUpcoming ? ' ld-card--upcoming' : ''}${isSwapSource ? ' ld-card--swap' : ''}${isSwapTeammate ? ' ld-card--swap-target' : ''}`}
+                  className={`ld-card${hero ? ' ld-card--filled' : ''}${isTarget ? ' ld-card--active' : ''}${isUpcoming ? ' ld-card--upcoming' : ''}${isSwapSource ? ' ld-card--swap' : ''}${isSwapTeammate ? ' ld-card--swap-target' : ''}`}
                   disabled={!canClick}
                   aria-pressed={isTarget || isSwapSource}
                   aria-label={cardAriaLabel}
@@ -452,6 +482,29 @@ export function LiveDraft({
                     </span>
                   </div>
                 </button>
+                {hero && (
+                  <div className="ld-card-tools">
+                    <button
+                      type="button"
+                      className="ld-tool"
+                      aria-pressed={isSwapSource}
+                      aria-label={`Đổi tướng của ${player.name}`}
+                      title="Đổi tướng với đồng đội"
+                      onClick={() => setHoldingSwapId(isSwapSource ? null : player.id)}
+                    >
+                      <ArrowLeftRight aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="ld-tool ld-tool--remove"
+                      aria-label={`Xóa tướng của ${player.name}`}
+                      title={`Xóa ${hero}, chọn lại`}
+                      onClick={event => handleRemove(entryAt, event.detail === 0)}
+                    >
+                      <X aria-hidden="true" />
+                    </button>
+                  </div>
+                )}
               </li>
             )
           })}
@@ -492,7 +545,7 @@ export function LiveDraft({
       {swapPlayer && swapHero && (
         <div className="ld-swap-bar" role="status" aria-live="polite">
           <span>
-            Đang giữ {swapPlayer.name} ({swapHero}). Bấm đồng đội để đổi tướng, hoặc nhấn Esc để hủy.
+            Đang giữ {swapPlayer.name} ({swapHero}). Bấm đồng đội muốn đổi tướng.
           </span>
           <button type="button" className="ld-btn ld-btn--sm" onClick={() => setHoldingSwapId(null)}>
             Hủy đổi

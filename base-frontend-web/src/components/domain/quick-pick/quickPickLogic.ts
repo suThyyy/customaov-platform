@@ -377,6 +377,32 @@ export function applyPickLane(params: {
   return { state: nextState, changed: nextState !== state }
 }
 
+/** Đổi tướng giữa hai đồng đội: có người đang đúng đường quen của mình thì giữ đường, không thì đường đi theo tướng. */
+export function keepsOwnLanes(
+  idA: string, laneA: GameLane | null | undefined,
+  idB: string, laneB: GameLane | null | undefined,
+  previousLanes?: Readonly<Record<string, GameLane>>,
+): boolean {
+  if (!laneA || !laneB) return false
+  return previousLanes?.[idA] === laneA || previousLanes?.[idB] === laneB
+}
+
+export function applySwapHeroes(params: {
+  state: LineupDraftState
+  memberIdA: string
+  memberIdB: string
+  players: readonly QuickPickPlayer[]
+  previousLanes?: Readonly<Record<string, GameLane>>
+}): { state: LineupDraftState; changed: boolean; carryLanes: boolean } {
+  const { state, memberIdA, memberIdB, players, previousLanes } = params
+  const sideOf = (id: string) => players.find(p => p.id === id)?.side
+  const laneOf = (id: string) => state.draft.slots.find(slot => slot.memberId === id)?.lane
+  const carryLanes = !keepsOwnLanes(memberIdA, laneOf(memberIdA), memberIdB, laneOf(memberIdB), previousLanes)
+  if (!sideOf(memberIdA) || sideOf(memberIdA) !== sideOf(memberIdB)) return { state, changed: false, carryLanes }
+  const nextState = lineupDraftReducer(state, { type: 'SWAP_HEROES', memberIdA, memberIdB, carryLanes })
+  return { state: nextState, changed: nextState !== state, carryLanes }
+}
+
 export function applyClearSlot(
   state: LineupDraftState,
   memberId: string,

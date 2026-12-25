@@ -1,7 +1,7 @@
 import type { GameLane, Side } from '../api/supabase/series'
 import { normalizeHeroKey } from '../broadcast/v2/lineup/heroSearch'
 import { formatUsedGamesLabel, usedHeroesByGame, type GlobalBanResult } from '../components/domain/quick-pick/globalBan'
-import { resolveAutoLane, sortQuickPickPlayers, type QuickPickPlayer, type QuickPickRow } from '../components/domain/quick-pick/quickPickLogic'
+import { keepsOwnLanes, resolveAutoLane, sortQuickPickPlayers, type QuickPickPlayer, type QuickPickRow } from '../components/domain/quick-pick/quickPickLogic'
 import type { HeroRole } from '../game-data'
 import { buildTurns, rulesOf, type DraftConfig, type DraftTurn, type Tone, type TurnKind } from './order'
 
@@ -19,7 +19,13 @@ export interface LiveDraft {
   entries: DraftEntry[]
   /** Lúc bắt đầu lượt hiện tại, tính bằng Date.now(). */
   turnStartedAt: number
+  /** Các bước trước, để hoàn tác được cả xóa và đổi tướng chứ không chỉ lượt cuối. */
+  past?: DraftEntry[][]
 }
+
+const MAX_PAST = 40
+const step = (draft: LiveDraft, entries: DraftEntry[], turnStartedAt: number): LiveDraft =>
+  ({ ...draft, entries, turnStartedAt, past: [...(draft.past ?? []), draft.entries].slice(-MAX_PAST) })
 
 export function createLiveDraft(gameId: string, config: DraftConfig, now: number): LiveDraft {
   return { gameId, config, entries: [], turnStartedAt: now }
@@ -113,12 +119,28 @@ export function act(
     if (!wanted) return draft
     entry.playerId = wanted
   }
-  const next = { ...draft, entries: [...draft.entries, entry] }
+  const next = step(draft, [...draft.entries, entry], context.now)
   const sameGroup = currentTurn(next)?.group === currentTurn(draft)?.group
-  return { ...next, turnStartedAt: sameGroup ? draft.turnStartedAt : context.now }
+  return sameGroup ? { ...next, turnStartedAt: draft.turnStartedAt } : next
+}
+
+/** Bỏ một lượt đã đi để làm lại. Các lượt sau giữ nguyên, lượt bị bỏ thành lượt kế tiếp. */
+export function removeEntry(draft: LiveDraft, index: number, now: number): LiveDraft {
+  return draft.entries[index] ? step(draft, draft.entries.filter((_, i) => i !== index), now) : draft
+}
+
+/** Đi hết lượt rồi host còn sửa ở Quick Pick; muốn mở lại lượt thì phải lấy theo bản đã sửa. */
+export function withRows(draft: LiveDraft, rows: readonly QuickPickRow[]): LiveDraft {
+  const heroOf = new Map(rows.map(row => [row.member_id, row.hero?.trim() || null]))
+  return { ...draft, entries: draft.entries.flatMap(entry => {
+    if (entry.kind === 'ban') return [entry]
+    const hero = heroOf.get(entry.playerId ?? '')
+    return hero ? [{ ...entry, hero }] : []
+  }) }
 }
 
 export function undoLast(draft: LiveDraft, now: number): LiveDraft {
+  if (draft.past?.length) return { ...draft, entries: draft.past.at(-1)!, past: draft.past.slice(0, -1), turnStartedAt: now }
   return draft.entries.length ? { ...draft, entries: draft.entries.slice(0, -1), turnStartedAt: now } : draft
 }
 
@@ -129,9 +151,9 @@ export function swapPlayers(
   const sideOf = (id: string) => players.find(p => p.id === id)?.side
   if (first === second || !sideOf(first) || sideOf(first) !== sideOf(second)) return draft
   if (!draft.entries.some(entry => entry.playerId === first || entry.playerId === second)) return draft
-  return { ...draft, entries: draft.entries.map(entry =>
+  return step(draft, draft.entries.map(entry =>
     entry.playerId === first ? { ...entry, playerId: second }
-      : entry.playerId === second ? { ...entry, playerId: first } : entry) }
+      : entry.playerId === second ? { ...entry, playerId: first } : entry), draft.turnStartedAt)
 }
 
 /** Đổi lượt chọn thành khai báo của Quick Pick. Giữ đường đã xếp, tự điền đường còn thiếu. */
@@ -142,11 +164,20 @@ export function rowsOfDraft(
   options: { previousLanes?: Readonly<Record<string, GameLane>>; roleMap?: ReadonlyMap<string, HeroRole> } = {},
 ): QuickPickRow[] {
   const heroOf = new Map(draft.entries.filter(entry => entry.playerId).map(entry => [entry.playerId, entry.hero]))
-  const slots = players.map(p => ({
-    memberId: p.id,
-    hero: heroOf.get(p.id) ?? null,
-    lane: heroOf.has(p.id) ? current.find(row => row.member_id === p.id)?.lane ?? null : null,
-  }))
+  const rowOf = (id: string) => current.find(row => row.member_id === id)
+  // Tướng vừa chuyển từ đồng đội sang: ai đang đúng đường quen thì cả hai giữ đường, không thì đường đi theo tướng.
+  const cameFrom = (p: QuickPickPlayer) => {
+    const hero = heroOf.get(p.id)
+    if (!hero || rowOf(p.id)?.hero === hero) return undefined
+    return players.find(mate => mate.side === p.side && mate.id !== p.id && rowOf(mate.id)?.hero === hero)
+  }
+  const keepLanes = (p: QuickPickPlayer, from: QuickPickPlayer) =>
+    keepsOwnLanes(p.id, rowOf(p.id)?.lane, from.id, rowOf(from.id)?.lane, options.previousLanes)
+  const slots = players.map(p => {
+    const from = cameFrom(p)
+    const lane = from && !keepLanes(p, from) ? rowOf(from.id)?.lane : rowOf(p.id)?.lane
+    return { memberId: p.id, hero: heroOf.get(p.id) ?? null, lane: heroOf.has(p.id) ? lane ?? null : null }
+  })
   for (const slot of slots) {
     if (slot.hero && !slot.lane) slot.lane = resolveAutoLane({ memberId: slot.memberId, hero: slot.hero, slots, players, ...options })
   }
@@ -195,7 +226,7 @@ export function viewOfDraft(
     return teamOf(players, tone, blueSide).map(p => {
       const row = rows.find(item => item.member_id === p.id)
       // Đi hết lượt rồi thì host còn sửa ở Quick Pick, nên lấy theo khai báo.
-      const hero = turn ? heroOf.get(p.id) ?? null : row?.hero ?? heroOf.get(p.id) ?? null
+      const hero = (turn || !rows.length ? heroOf.get(p.id) : row?.hero) ?? null
       const active = !hero && open > 0
       if (active) open--
       return { name: p.name, hero, lane: hero ? row?.lane ?? null : null, active }

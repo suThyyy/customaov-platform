@@ -171,7 +171,7 @@ async function startGame(page, gameNo) {
 async function readCards(page, readOnly = false) {
   const labels = await lineup(page)
     .getByRole('listitem')
-    .getByRole(readOnly ? 'group' : 'button')
+    .getByRole(readOnly ? 'group' : 'button', { name: /, (Caesar|Rừng|Giữa|Rồng|Trợ thủ|chưa chọn đường), / })
     .evaluateAll((nodes) => nodes.map((n) => n.getAttribute('aria-label')))
   return labels.map((label) => {
     const [name, team, lane, hero] = label.split(', ')

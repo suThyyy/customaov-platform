@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { QuickPickPlayer, QuickPickRow } from '../components/domain/quick-pick'
@@ -49,17 +49,74 @@ it('cấm chọn xong thì mở Quick Pick và chờ host bấm chốt', () => {
   expect(locks).toHaveBeenLastCalledWith(true)
 })
 
-it('hoàn tác lượt cuối mở lại bảng lượt; sửa ở Quick Pick rồi thì không lùi được nữa', async () => {
+const heroOf = (player: string) => screen.getByRole('button', { name: new RegExp(`^${player}, Đội`) }).getAttribute('aria-label')
+
+it('chọn sai thì xóa đúng người đó, chọn lại, các lượt sau giữ nguyên; tải lại vẫn hoàn tác được', () => {
+  use('turns')
+  const { unmount } = render(<Desk />)
+  click('Bắt đầu cấm chọn')
+  pick(5)
+  click('Xóa tướng của B1')
+  expect(screen.getByRole('status').textContent).toBe('Đội Đỏ chọn')
+  pick(1, 20)
+  expect(heroOf('B1')).toContain('Tướng 20')
+  expect(heroOf('A3')).toContain('Tướng 05')
+  click('Xóa tướng của A1')
+  unmount()
+  render(<Desk />)
+  click('Hoàn tác')
+  expect(heroOf('A1')).toContain('Tướng 01')
+})
+
+it('đi hết lượt vẫn sửa được ô cấm, không mất phần đã sửa ở Quick Pick', () => {
+  use('standard')
+  render(<Desk />)
+  expect(screen.queryByText('Đã đi hết lượt cấm chọn')).toBeNull()
+  click('Bắt đầu cấm chọn')
+  pick(18)
+  expect(screen.queryByRole('button', { name: 'Bắt đầu cấm chọn' })).toBeNull()
+  click('Xóa tướng của A1')
+  pick(1, 20)
+  click('Cấm lại ô 1 của Đội Xanh, đang là Tướng 01')
+  expect(screen.getByRole('status').textContent).toBe('Đội Xanh cấm')
+  pick(1, 22)
+  expect(heroOf('A1')).toContain('Tướng 20')
+  expect(screen.getByRole('button', { name: /Đội Xanh, đang là Tướng 22/ })).toBeTruthy()
+  click('Quay lại lượt cuối')
+  expect(screen.getByRole('status').textContent).toMatch(/cấm|chọn/)
+})
+
+it('đổi tướng giữa đồng đội khi đã xong và cả khi đã chốt, đội hình vẫn chốt', () => {
   use('turns')
   render(<Desk />)
   click('Bắt đầu cấm chọn')
   pick(10)
-  click('Hoàn tác lượt cuối')
-  expect(screen.getByText('Đội Đỏ chọn')).toBeTruthy()
-  pick(1, 10)
-  await act(async () => { click(/^A1, Đội Xanh/) })
-  pick(1, 20)
-  expect(screen.queryByRole('button', { name: 'Hoàn tác lượt cuối' })).toBeNull()
+  const before = [heroOf('B1'), heroOf('B2')].map(label => label!.split(', ').at(-1))
+  click('Đổi tướng của B1')
+  click(/^A1, Đội Xanh/)
+  expect(heroOf('B1')).toContain(before[0]!)
+  click('Đổi tướng của B1')
+  click(/^B2, Đội Đỏ/)
+  expect(heroOf('B1')).toContain(before[1]!)
+  click('Chốt đội hình')
+  expect(screen.queryByRole('button', { name: 'Quay lại lượt cuối' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Xóa tướng của B1' })).toBeNull()
+  click('Đổi tướng của B1')
+  click(/^B2, Đội Đỏ/)
+  expect(heroOf('B1')).toContain(before[0]!)
+  expect(locks).toHaveBeenLastCalledWith(true)
+})
+
+it('làm lại cấm chọn thì mở lại phần chọn chế độ và hỏi trước khi xóa', () => {
+  use('turns')
+  render(<Desk />)
+  click('Bắt đầu cấm chọn')
+  pick(10)
+  click('Làm lại cấm chọn')
+  click('Bắt đầu cấm chọn')
+  click('Xóa và bắt đầu')
+  expect(screen.getByRole('status').textContent).toBe('Đội Xanh chọn')
+  expect(heroOf('A1')).toContain('chưa chọn')
 })
 
 it('tướng đã bị cấm vẫn bị khóa khi sửa ở Quick Pick', () => {

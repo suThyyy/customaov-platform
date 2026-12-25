@@ -41,6 +41,7 @@ export function readLiveDraft(roomId: string, gameId: string): LiveDraft | null 
   const raw = read(draftKey(roomId)) as Partial<LiveDraft> | null
   if (raw?.gameId !== gameId || !Array.isArray(raw.entries) || !raw.entries.every(isEntry)) return null
   return { gameId, config: cleanConfig(raw.config), entries: raw.entries,
-    turnStartedAt: typeof raw.turnStartedAt === 'number' ? raw.turnStartedAt : Date.now() }
+    turnStartedAt: typeof raw.turnStartedAt === 'number' ? raw.turnStartedAt : Date.now(),
+    past: Array.isArray(raw.past) && raw.past.every(step => Array.isArray(step) && step.every(isEntry)) ? raw.past : [] }
 }
 export const writeLiveDraft = (roomId: string, draft: LiveDraft | null) => write(draftKey(roomId), draft)

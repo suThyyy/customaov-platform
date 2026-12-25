@@ -1,7 +1,16 @@
-import { useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { MAX_BANS, SECONDS_CHOICES, type DraftMode } from './order'
 import type { LiveDraftSession } from './useLiveDraft'
 import './liveDraft.css'
+
+/** Đang cấm chọn thì phần tùy chọn thu gọn, nhường chỗ cho bảng. */
+function Options({ folded, summary, children }: { folded: boolean; summary: string; children: ReactNode }) {
+  if (!folded) return <div className="ld-setup-opts">{children}</div>
+  return <details className="ld-setup-more">
+    <summary>{summary}</summary>
+    <div className="ld-setup-opts">{children}</div>
+  </details>
+}
 
 export interface DraftSetupProps {
   session: LiveDraftSession
@@ -59,7 +68,7 @@ export function DraftSetup({ session, hasHeroes }: DraftSetupProps) {
 
   return (
     <section className="ld ld-setup" aria-label="Cài đặt cấm chọn" data-mode={activeConfig.mode} data-running={locked}>
-      {locked ? <p className="ld-mode-desc"><strong>{currentMode.label}</strong> · {currentMode.desc}</p> : <>
+      {!locked && <>
       <div className="ld-setup-top">
         <div className="ld-modes" role="radiogroup" aria-label="Chế độ cấm chọn">
           {MODE_OPTIONS.map((option, index) => {
@@ -95,7 +104,7 @@ export function DraftSetup({ session, hasHeroes }: DraftSetupProps) {
       </>}
 
       {activeConfig.mode !== 'quick' && (
-        <div className="ld-setup-opts">
+        <Options folded={locked} summary={`${currentMode.label} · ${activeConfig.seconds ? `${activeConfig.seconds} giây mỗi lượt` : 'Không đồng hồ'}${activeConfig.freeOrder ? ' · Đi tự do' : ''}`}>
           {activeConfig.mode === 'custom' && !locked && (
             <>
               <div className="ld-opt-group" role="group" aria-label="Số lượt cấm mỗi đội">
@@ -163,7 +172,7 @@ export function DraftSetup({ session, hasHeroes }: DraftSetupProps) {
               }
             />
           </label>
-        </div>
+        </Options>
       )}
 
       {showConfirm && (

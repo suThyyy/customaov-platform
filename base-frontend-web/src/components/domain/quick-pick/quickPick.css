@@ -148,6 +148,7 @@
 }
 
 .qp-team-item {
+  position: relative;
   min-width: 0;
   display: flex;
 }
@@ -1000,15 +1001,104 @@ button.qp-card.qp-card--active:hover {
   font-size: var(--text-sm, 0.875rem);
 }
 
-/* ---------- Centre panel sub-footer ---------- */
+/* ---------- Sửa lượt chọn ---------- */
 .qp-sub {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.qp-sub .qp-sub-btn {
+  justify-content: center;
+  padding: 0 4px;
+}
+
+.qp-sub-ic {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+/* Nổi ở đáy màn hình để bảng không bị đẩy xuống đúng lúc host sắp bấm. */
+.qp-swap-bar {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 45;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  box-shadow: 0 8px 32px rgb(0 0 0 / 0.5);
+  transform: translateX(-50%);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-top: auto;
-  padding-top: 8px;
-  border-top: 1px solid var(--qp-line);
+  gap: 8px 12px;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--qp-gold) 55%, transparent);
+  border-radius: var(--qp-btn-r);
+  background: var(--color-gold-tint, #2a2219);
+  color: var(--qp-fg);
+  font-size: var(--text-sm, 0.875rem);
+  font-weight: 600;
+}
+
+.qp-card-tools {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  display: flex;
+  gap: 6px;
+  transform: translateY(-50%);
+}
+
+.qp-team--b .qp-card-tools {
+  right: 12px;
+  left: auto;
+  flex-direction: row-reverse;
+}
+
+.qp button.qp-card--filled {
+  padding-left: 100px;
+}
+
+.qp .qp-team--b button.qp-card--filled {
+  padding-right: 100px;
+  padding-left: 12px;
+}
+
+.qp-tool {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--qp-line-2);
+  border-radius: var(--qp-btn-r);
+  background: color-mix(in srgb, var(--qp-bg) 80%, transparent);
+  color: var(--qp-fg);
+  cursor: pointer;
+}
+
+.qp-tool svg {
+  width: 16px;
+  height: 16px;
+}
+
+.qp-tool:hover,
+.qp-tool[aria-pressed='true'] {
+  border-color: var(--qp-gold);
+  color: var(--qp-gold);
+}
+
+.qp-tool--remove:hover {
+  border-color: var(--color-danger, #f07a73);
+  background: var(--color-danger-bg, #3b1a1c);
+  color: var(--color-danger, #f07a73);
+}
+
+.qp button.qp-card--swap-target {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--qp-gold) 65%, transparent);
 }
 
 .qp-sub-btn {
@@ -1281,6 +1371,38 @@ button.qp-card.qp-card--active:hover {
     height: 14px;
   }
 
+  /* Thẻ hẹp: lúc đang khai thì dùng hàng nút trong khung chọn tướng, thu gọn rồi mới hiện nút đổi trên thẻ. */
+  .qp-card-tools {
+    left: 6px;
+  }
+
+  .qp-team--b .qp-card-tools {
+    right: 6px;
+  }
+
+  .qp-tool {
+    width: 32px;
+    height: 40px;
+  }
+
+  .qp[data-collapsed='false'] .qp-card-tools {
+    display: none;
+  }
+
+  .qp button.qp-card--filled {
+    padding-left: 44px;
+  }
+
+  .qp .qp-team--b button.qp-card--filled {
+    padding-right: 44px;
+    padding-left: 8px;
+  }
+
+  .qp[data-collapsed='false'] button.qp-card--filled {
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
   /* Sticky 10-player switcher above the picker so switching never needs scrolling back up */
   .qp-mobile-strip {
     display: grid;
@@ -1433,4 +1555,28 @@ button.qp-card.qp-card--active:hover {
   .qp-switch input::before {
     transition: none;
   }
+}
+
+@media (max-width: 767px) {
+  .qp-swap-bar {
+    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+    flex-wrap: nowrap;
+    width: calc(100vw - 32px);
+  }
+}
+
+.qp .qp-strip-btn--swap {
+  border: 1px dashed var(--qp-gold);
+}
+
+@media (max-width: 767px) {
+  .qp .qp-sub .qp-sub-btn {
+    font-size: var(--text-xs, 0.75rem);
+    white-space: nowrap;
+  }
+}
+
+.qp-swap-bar .qp-sub-btn {
+  flex: none;
+  white-space: nowrap;
 }
