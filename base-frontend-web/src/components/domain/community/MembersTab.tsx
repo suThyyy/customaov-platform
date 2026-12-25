@@ -18,11 +18,14 @@ const facts = (p: CommunityPerson) => [rankName(p.rank), laneName(p.lane)].filte
 export function MembersTab({ snap, actor, run, busy, onLeave }: { snap: CommunitySnapshot; actor: CommunityActor | null; run: Run; busy: boolean; onLeave: () => void }) {
   const manager = isManagerRole(snap.my_role), uid = actor?.id
   const [query, setQuery] = useState(''), [managing, setManaging] = useState<CommunityMember | null>(null)
+  const [role, filterRole] = useState('')
+  const [tier, filterTier] = useState('')
+  const [profile, preview] = useState<CommunityMember>()
   const q = normalizeVi(query.trim())
   const order = { owner: 0, admin: 1, member: 2 }
-  const members = snap.members.filter(m => !q || normalizeVi(`${m.display_name} ${m.handle}`).includes(q))
+  const members = snap.members.filter(m => (!role || m.role === role) && (!tier || String(m.tier) === tier)).filter(m => !q || normalizeVi(`${m.display_name} ${m.handle}`).includes(q))
     .sort((a, b) => order[a.role] - order[b.role] || (a.tier ?? 9) - (b.tier ?? 9) || a.display_name.localeCompare(b.display_name, 'vi'))
-  const { items: shown, list, pager } = usePage<CommunityMember, HTMLUListElement>(members, 20, q)
+  const { items: shown, list, pager } = usePage<CommunityMember, HTMLUListElement>(members, 20, q + role + tier)
   return <div className="space-y-4">
     {manager && snap.requests.length > 0 && <section aria-label="Yêu cầu tham gia chờ duyệt" className={cn(panel, 'space-y-3')}>
       <h2 className="text-lg font-semibold">Yêu cầu chờ duyệt ({snap.requests.length})</h2>
@@ -36,10 +39,22 @@ export function MembersTab({ snap, actor, run, busy, onLeave }: { snap: Communit
     <section className={cn(panel, 'space-y-3')}>
       <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">Thành viên ({snap.members.length})</h2>
         <label className="min-w-0 md:w-64"><span className="sr-only">Tìm thành viên</span><input type="search" className={cn(field, 'h-10 py-0')} placeholder="Tìm thành viên…" value={query} onChange={e => setQuery(e.target.value)} /></label></div>
+      <div className="grid grid-cols-2 gap-2">
+        <select aria-label="Vai trò" className={field} value={role} onChange={e => filterRole(e.target.value)}>
+          <option value="">Mọi vai trò</option>{Object.entries(ROLE_LABEL).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
+        </select>
+        <select aria-label="Tier" className={field} value={tier} onChange={e => filterTier(e.target.value)}>
+          <option value="">Mọi Tier</option><option value="null">Chưa xếp Tier</option>{TIERS.map(t => <option key={t} value={t}>Tier {t}</option>)}
+        </select>
+      </div>
+      {profile && <Modal open placement="sheet" title={profile.display_name} onClose={() => preview(undefined)}>
+        <p>{ROLE_LABEL[profile.role]} · {profile.tier ? 'Tier ' + profile.tier : 'Chưa xếp Tier'}</p>
+        <p>{facts(profile)}</p><p>Gia nhập {new Date(profile.joined_at).toLocaleDateString('vi-VN')}</p>
+      </Modal>}
       {!members.length && <p className="text-fg-muted">Không có thành viên khớp “{query.trim()}”.</p>}
       <ul ref={list} className="scroll-mt-24 divide-y divide-line">{shown.map(m => <li key={m.user_id} className="flex flex-wrap items-center justify-between gap-2 py-3">
         <Avatar seed={m.user_id} name={m.display_name} alt="" size={40} />
-        <div className="min-w-0 flex-1"><p className="flex flex-wrap items-center gap-2 font-semibold"><span className="break-words">{m.display_name}</span>
+        <div className="min-w-0 flex-1"><p className="flex flex-wrap items-center gap-2 font-semibold"><button className="break-words text-left hover:text-gold" onClick={() => preview(m)}>{m.display_name}</button>
           {m.role !== 'member' && <Badge tone={m.role === 'owner' ? 'gold-outline' : 'success'}>{ROLE_LABEL[m.role]}</Badge>}{m.user_id === uid && <Badge>Bạn</Badge>}</p>
           <p className="text-sm text-fg-muted">{m.tier ? `Tier ${m.tier} · ` : ''}{facts(m)}</p></div>
         {manager && m.user_id !== uid && m.role !== 'owner' && <Button size="sm" variant="ghost" onClick={() => setManaging(m)} aria-label={`Quản lý ${m.display_name}`}>Quản lý</Button>}
@@ -113,12 +128,17 @@ export function RankingTab({ snap, uid }: { snap: CommunitySnapshot; uid?: strin
       </div>
     </div>
     <p className="text-sm text-fg-muted">{totalGames} ván đã xác nhận. Kết quả do chủ phòng nhập, chưa xác minh từ game.</p>
+    {!!rows.length && <ol className="grid gap-2 sm:grid-cols-3">{rows.slice(0,3).map((r,i) =>
+      <li key={r.user_id} className="min-w-0 rounded-card border border-line bg-surface-2 p-3">
+        <strong className="text-gold">#{i+1}</strong> <b className="break-words">{r.name}</b>
+        <p className="text-sm">{r.wins} thắng · {r.games} trận · {r.rate}%</p>
+      </li>)}</ol>}
     {!rows.length ? <p className="text-fg-muted">Tháng này chưa có kèo nào.</p> : <div ref={list} className="relative scroll-mt-24 overflow-x-auto">
       <table className="w-full min-w-0 text-sm"><thead><tr className="text-left text-fg-muted"><th className="py-2 pr-3 font-medium">#</th><th className="py-2 pr-3 font-medium">Thành viên</th><th className="py-2 pr-3 text-right font-medium">Thắng</th><th className="py-2 pr-3 text-right font-medium">Trận</th><th className="py-2 text-right font-medium">Tỷ lệ</th></tr></thead>
         <tbody>{shown.map((r, i) => <tr key={r.user_id} className={cn('border-t border-line', r.user_id === uid && 'bg-gold-tint')}>
           <td className="py-2 pr-3">{from + i + 1}</td><td className="py-2 pr-3 break-words">{r.name}{r.user_id === uid ? ' (Bạn)' : ''}</td><td className="py-2 pr-3 text-right">{r.wins}</td><td className="py-2 pr-3 text-right">{r.games}</td><td className="py-2 text-right">{r.rate}%</td></tr>)}</tbody></table>
     </div>}
     <Pagination label="Phân trang bảng xếp hạng" {...pager} />
-    {myIndex >= 0 && <p className="sticky bottom-0 rounded-btn border border-gold/40 bg-surface-2 p-3 text-sm md:hidden" aria-live="polite">Bạn đứng thứ {myIndex + 1} · {rows[myIndex].wins} thắng / {rows[myIndex].games} trận</p>}
+    {myIndex >= 0 && <p className="sticky bottom-0 rounded-btn border border-gold/40 bg-surface-2 p-3 text-sm" aria-live="polite">Bạn đứng thứ {myIndex + 1} · {rows[myIndex].wins} thắng / {rows[myIndex].games} trận</p>}
   </section>
 }

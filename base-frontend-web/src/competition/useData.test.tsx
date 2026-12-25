@@ -20,6 +20,16 @@ vi.mock('../api/roomModes', () => ({
 }))
 import { LIVE_DELAY, useData } from './useData'
 
+it('stops recurring reads after a terminal snapshot and keeps manual retry', async () => {
+  const loadOnce = vi.fn(async () => ({ terminal: true }))
+  const interval = (data: {terminal:boolean}) => data.terminal ? 0 : 30000
+  const view = renderHook(() => useData('event:closed', loadOnce, interval))
+  await wait(90000)
+  expect(loadOnce).toHaveBeenCalledTimes(1)
+  await act(async () => view.result.current.reload())
+  expect(loadOnce).toHaveBeenCalledTimes(2)
+})
+
 const FAST = 4000
 let version = 1
 const load = vi.fn(async () => ({ version }))
@@ -33,6 +43,21 @@ async function open(key = 'room:1') {
 }
 beforeEach(() => { vi.useFakeTimers(); version = 1 })
 afterEach(() => { cleanup(); vi.useRealTimers() })
+
+it('keeps the event draft mounted through a network error but clears it on denied access', async () => {
+  const fetchDetail = vi.fn(async () => ({version:4}))
+  const view = renderHook(() => useData('event:draft', fetchDetail, 0))
+  await wait(0)
+  fetchDetail.mockRejectedValueOnce(new Error('Failed to fetch'))
+  await act(async () => view.result.current.reload())
+  expect(view.result.current.data?.version).toBe(4)
+  expect(view.result.current.error).toContain('Failed to fetch')
+  await act(async () => view.result.current.reload())
+  expect(view.result.current.error).toBeUndefined()
+  fetchDetail.mockRejectedValueOnce(new Error('NOT_ALLOWED'))
+  await act(async () => view.result.current.reload())
+  expect(view.result.current.data).toBeUndefined()
+})
 
 it('keeps the short interval for someone who is connected but hears nothing', async () => {
   await open()

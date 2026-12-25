@@ -4,7 +4,7 @@ import { getSupabaseClient } from '../api/supabase/client'
 import type { CommunityActor } from '../api/communityTypes'
 import { createMockTournament, deleteMockTournament, mock, subscribeMockCompetition } from './mock'
 import { platformMessage } from '../platform/errors'
-import type { EventData, Directory, Person, Award, Room, Receipt, Settings } from './types'
+import type { EventSummary, EventData, Directory, Person, Award, Room, Receipt, Settings } from './types'
 export function createFixture(actor: CommunityActor | null, format: Settings['format'], count: number) {
   if (DATA_SOURCE !== 'mock') throw Error('NOT_ALLOWED')
   return createMockTournament(actor, format, count)
@@ -37,7 +37,7 @@ export function competition(actor: CommunityActor | null): ReturnType<typeof moc
   return {
     directory: (p_community_id) => rpc<Directory>('read_competition_teams', { p_community_id }),
     search: (p_team_id, p_query) => rpc<Person[]>('search_competition_members', { p_team_id, p_query }),
-    events: () => rpc<EventData[]>('read_competition', {}),
+    events: () => rpc<EventSummary[]>('read_competition', {}),
     detail: (p_tournament_id) => rpc<EventData>('read_competition', { p_tournament_id }),
     awards: (p_account_id) => rpc<Award[]>('read_competition_achievements', { p_account_id }),
     validate: (p_tournament_id, p_token) => rpc('validate_competition_invitation', { p_tournament_id, p_token }),

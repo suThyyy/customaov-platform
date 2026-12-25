@@ -11,19 +11,23 @@ export function Today(){
   const q=useData('today',async api=>{
     if(!actor)return []
     const [groups,cups]=await Promise.all([listCommunities(actor),api.events()])
-    const tasks=await Promise.allSettled([
-      ...groups.filter(c=>c.my_role).map(async c=>{
+    const jobs = [
+      ...groups.filter(c=>c.my_role).map(c=>async ()=>{
         const group=await readCommunity(actor,c.id)
         return group.events.filter(e=>!e.room_id&&e.status==='scheduled'&&date.format(new Date(e.starts_at))===date.format(new Date()))
           .map(e=>({href:'/communities/'+c.id+'?event='+encodeURIComponent(e.id),name:e.name,status:clock.format(new Date(e.starts_at))+' · '+c.name}))
       }),
-      ...cups.filter(c=>c.can_manage&&['READY','IN_PROGRESS'].includes(c.state)).map(async c=>{
+      ...cups.filter(c=>c.can_manage&&['READY','IN_PROGRESS'].includes(c.state)).map(c=>async ()=>{
         const cup=await api.detail(c.id)
         return cup.matches.filter(m=>!m.finalized_at&&!m.result_type&&m.team_a&&m.team_b)
-          .map(m=>({href:'/tournaments/'+c.id+(m.room_id?'/rooms/'+m.room_id:'?view=schedule'),
+          .map(m=>({href:'/tournaments/'+c.id+(m.room_id?'/rooms/'+m.room_id:'?view=schedule&match='+encodeURIComponent(m.node_id)),
             name:teamName(cup,m.team_a)+' – '+teamName(cup,m.team_b),status:matchLabel(m)+' · '+c.name+' · '+m.node_id.split(':').pop()}))
       })
-    ])
+    ]
+    const tasks = []
+    for (let i = 0; i < jobs.length; i += 3) {
+      tasks.push(...await Promise.allSettled(jobs.slice(i, i+3).map(job => job())))
+    }
     return tasks.flatMap(task=>task.status==='fulfilled'?task.value:[{href:'',name:'Không tải được một phần lịch',status:'Thử lại'}])
   },60000)
   if(!actor)return null

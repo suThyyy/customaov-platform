@@ -44,7 +44,7 @@ export function Crest({ name, url, team, person }: { name: string; url?: string;
   if (!own && team) return <TeamCrest name={name} id={team} className="crest crest-default" />
   const src = own ?? [accountAvatar(person), person && defaultAvatar(person)].find((x) => x && !failed.includes(x))
   return src ? (
-    <img className="crest" alt="" draggable={false} referrerPolicy="no-referrer" src={src}
+    <img loading="lazy" className="crest" alt="" draggable={false} referrerPolicy="no-referrer" src={src}
       onError={() => set((urls) => [...urls, src])} />
   ) : (
     <span aria-hidden className="crest">
@@ -77,7 +77,7 @@ export function Member({ p, game = false }: { p: RosterMember; game?: boolean })
   )
 }
 export function Awards({ account }: { account?: string }) {
-  const q = useData('awards:' + account, (api) => api.awards(account!), 15000)
+  const q = useData('awards:' + account, (api) => api.awards(account!), 0)
   return (
     <section className="cup stack">
       <h2>Danh hiệu giải đấu</h2>

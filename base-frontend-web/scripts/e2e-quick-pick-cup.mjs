@@ -142,7 +142,14 @@ async function openRoom(session, origin, node, bestOf) {
     await page.getByRole('dialog').waitFor({ state: 'hidden' })
     await page.getByRole('button', { name: new RegExp(`· ${node} · BO${bestOf}`) }).first().click()
   }
-  await button(page.getByRole('dialog'), 'Vào phòng đấu').click()
+  await button(page.getByRole('dialog'), 'Mở phòng đấu').click()
+  const lock = page.getByRole('dialog',{name:'Mở phòng và khóa sơ đồ toàn giải?'})
+  await Promise.race([lock.waitFor(), page.waitForURL(/\/rooms\//)])
+  if (await lock.isVisible()) {
+    assert.equal(await lock.count(),1)
+    session.dialogs.push('Khóa toàn giải')
+    await button(lock,'Mở phòng và khóa').click()
+  }
   await page.waitForURL(/\/rooms\//)
   await page.getByLabel('Đội a vị trí 1').waitFor()
   return page
@@ -218,6 +225,13 @@ const waitSaved = (page) =>
 async function confirmResult(page, team) {
   await page.getByLabel('Đội thắng').selectOption({ label: team })
   await button(page, 'Xác nhận kết quả').click()
+  const dialog = page.getByRole('dialog').filter({hasText:/Xác nhận đội thắng|Bỏ khai báo và lưu kết quả/})
+  await dialog.waitFor()
+  const accept = button(dialog,'Xác nhận đội thắng')
+  if (await accept.isVisible()) {
+    assert.equal(await dialog.getByRole('heading').innerText(), 'Xác nhận ' + team + ' thắng ván này?')
+    await accept.click()
+  }
 }
 
 async function openPanel(page) {
@@ -380,7 +394,7 @@ async function flowA(browser) {
   await page.bringToFront()
   await overlay.evaluate(() => { window.__seen = [] })
   await confirmResult(page, teams[0])
-  assert.equal(session.dialogs.at(-1), `Xác nhận ${teams[0]} thắng ván này?`)
+  assert.deepEqual(session.dialogs,['Khóa toàn giải'], 'DOM confirmation only')
   await overlay.waitForFunction(() => document.querySelector('[data-result-status="game_won"]'), null, { timeout: 12_000 })
   const result = overlay.locator('[data-result-status="game_won"]')
   assert.equal(await result.getAttribute('data-winner'), 'blue')

@@ -151,6 +151,8 @@ export type EventData = Settings & {
   mock_fixture?: true
   cancelled_at?: string | null
 }
+/** The list RPC omits detail collections, even when a bracket exists. */
+export type EventSummary = Omit<EventData, 'registrations' | 'matches' | 'standings'>
 /** Completed and cancelled tournaments never change again. */
 export const isOver = (t: Pick<EventData, 'state'>) => t.state === 'COMPLETED' || t.state === 'CANCELLED'
 export type Award = {

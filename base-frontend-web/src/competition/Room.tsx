@@ -1,6 +1,7 @@
 import { useAccountAvatars } from '../api/avatars'
+import { useDecision } from '../components/ui/useDecision'
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { openingEnabled, pendingContract } from './eligibility'
 import { Studio } from '../broadcast/Broadcast'
 import { BROADCAST_V2_ENABLED } from '../broadcast/v2/flags'
@@ -331,6 +332,7 @@ function LiveGame({ streamer, advanced, r, t, g, blocked, send, saveLineup, forf
     if (!workingRef.current) setAsk(null)
   }, [])
 
+  const resultDialog = useDecision(g.game.id + ':' + r.can_manage)
   async function submitResult(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (workingRef.current) return
@@ -353,7 +355,11 @@ function LiveGame({ streamer, advanced, r, t, g, blocked, send, saveLineup, forf
     const declared = rows.current.some((x) => x.hero || x.lane)
     const missing = missingNames(players, rows.current).length
     if (!saved || (declared && missing)) setAsk({ result, missing, saved })
-    else if (confirm('Xác nhận ' + name(winner) + ' thắng ván này?')) void send(result)
+    else if (await resultDialog.ask({
+      title: 'Xác nhận ' + name(winner) + ' thắng ván này?',
+      body: 'Ghi nhận kết quả ván ' + g.game.game_no + ' và cập nhật tỉ số trận đấu.',
+      action: 'Xác nhận đội thắng'
+    }) !== null) void send(result)
   }
   async function discardAndSave() {
     if (!ask || workingRef.current) return
@@ -378,6 +384,7 @@ function LiveGame({ streamer, advanced, r, t, g, blocked, send, saveLineup, forf
 
   return (
     <>
+      {resultDialog.panel}
       <section id="tournament-lineup" tabIndex={-1} aria-label="Đường và tướng" className="tournament-lineup">
         {catalog.error && !catalog.data && (
           <p role="alert" className="text-sm text-danger">
@@ -482,6 +489,7 @@ function LiveGame({ streamer, advanced, r, t, g, blocked, send, saveLineup, forf
   )
 }
 export function TournamentRoom() {
+  const { state } = useLocation()
   const { roomId = '', slug = '' } = useParams()
   const held = useRef<{ actor?: string; data: RoomData } | null>(null)
   const actorId = useRef<string | undefined>(undefined)
@@ -540,7 +548,8 @@ export function TournamentRoom() {
     node?.focus({ preventScroll: true })
   }, [])
   const accountAvatar = useAccountAvatars(current?.active_game?.roster.players.map((p) => p.account_id) ?? [])
-  const back = <Link to={'/tournaments/' + slug + '?view=bracket'}>← Sơ đồ thi đấu</Link>
+  const returnView = state?.fromSchedule ? 'schedule' : 'bracket'
+  const back = <Link to={'/tournaments/' + slug + '?view=' + returnView + (state?.match ? '&match=' + encodeURIComponent(state.match) : '')}>← {state?.fromSchedule ? 'Lịch thi đấu' : 'Sơ đồ thi đấu'}</Link>
   if (!q.data)
     return (
       <div className="cup">

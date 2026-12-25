@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { cn } from '../../lib/cn'
@@ -40,13 +40,17 @@ export function Modal({
   /** 'top': neo gần đầu màn hình (hộp tìm kiếm); 'sheet': trượt từ đáy trên điện thoại, giữa màn hình từ 768px */
   placement?: 'center' | 'top' | 'sheet'
 }) {
+  const close = useRef(onClose)
+  useEffect(() => { close.current = onClose }, [onClose])
+  const titleId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!open) return
     const prev = document.activeElement as HTMLElement | null
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (panelRef.current?.parentElement !== Array.from(document.querySelectorAll('[data-modal-root]')).at(-1)) return
+      if (e.key === 'Escape') close.current()
       else if (e.key === 'Tab' && panelRef.current) keepTabInside(e, panelRef.current)
     }
     document.addEventListener('keydown', onKey)
@@ -60,12 +64,12 @@ export function Modal({
       window.clearTimeout(t)
       prev?.focus?.()
     }
-  }, [open, onClose])
+  }, [open])
 
   if (!open) return null
 
   return createPortal(
-    <div
+    <div data-modal-root
       className={cn(
         'fixed inset-0 z-[90] grid justify-items-center',
         placement === 'sheet' ? 'items-end md:items-center md:p-6' : 'p-4 sm:p-6',
@@ -81,7 +85,7 @@ export function Modal({
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="modal-title"
+        aria-labelledby={titleId}
         className={cn(
           'relative w-full max-w-[440px] rounded-card border border-line-strong bg-surface p-6 shadow-[0_24px_64px_-12px_rgb(0_0_0/0.8)] [animation:pop-in_200ms_var(--ease-out-soft)]',
           placement === 'sheet' && 'max-h-[85dvh] overflow-y-auto max-md:max-w-none max-md:rounded-b-none max-md:border-b-0 max-md:p-4',
@@ -96,7 +100,7 @@ export function Modal({
         >
           <X size={18} aria-hidden />
         </button>
-        <h2 id="modal-title" className="pr-8 text-lg font-semibold">
+        <h2 id={titleId} className="pr-8 text-lg font-semibold">
           {title}
         </h2>
         <div className="mt-3">{children}</div>

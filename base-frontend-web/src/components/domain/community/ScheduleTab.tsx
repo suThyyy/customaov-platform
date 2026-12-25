@@ -16,19 +16,29 @@ type Run = (action: CommunityAction, ok?: string) => Promise<boolean>
 
 export function ScheduleTab({ snap, actor, run, busy, focusEvent }: { snap: CommunitySnapshot; actor: CommunityActor | null; run: Run; busy: boolean; focusEvent: string | null }) {
   const uid = actor?.id, manager = isManagerRole(snap.my_role)
-  const [view, setView] = useState<'upcoming' | 'past'>('upcoming')
+  const [view, setView] = useState<'upcoming' | 'past'>(() =>
+    focusEvent && snap.events.some(ev=>ev.id === focusEvent && ev.status !== 'scheduled') ? 'past' : 'upcoming')
   const [opening, setOpening] = useState(false)
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set(focusEvent ? [focusEvent] : []))
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set(focusEvent ? [focusEvent, 's:' + focusEvent] : []))
   const [dialog, setDialog] = useState<{ event: CommunityEvent | null } | null>(null)
   const [confirmCancel, setConfirmCancel] = useState<CommunityEvent | null>(null)
   const { notify } = useToast(), navigate = useNavigate()
+  const [now, tick] = useState(() => new Date())
+  useEffect(() => {
+    if (view !== 'upcoming') return
+    const timer = window.setInterval(() => tick(new Date()), 15000)
+    return () => window.clearInterval(timer)
+  }, [view])
   const upcoming = snap.events.filter(e => e.status === 'scheduled')
+    .sort((a,b) => Number(!!b.room_id) - Number(!!a.room_id) || Date.parse(a.starts_at) - Date.parse(b.starts_at))
+  const group = (ev: CommunityEvent) => ev.room_id ? 'Phòng đang mở' :
+    fullDate(ev.starts_at) === fullDate(now.toISOString()) ? 'Hôm nay' : fullDate(ev.starts_at)
   const toggle = (id: string) => setExpanded(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
   useEffect(() => { if (focusEvent) document.getElementById(`event-${focusEvent}`)?.scrollIntoView({ block: 'center' }) }, [focusEvent])
 
   const enter = async (ev: CommunityEvent) => {
     if (ev.room_id) { navigate(`/rooms/${ev.room_id}`); return }
-    if (opening) return
+    if (busy || opening) return
     setOpening(true)
     try { const id = await openEventRoom(actor, ev.id); navigate(`/rooms/${id}`) } catch (e) { notify('Chưa mở được phòng', communityErrorText(e)) }
     finally { setOpening(false) }
@@ -53,7 +63,7 @@ export function ScheduleTab({ snap, actor, run, busy, focusEvent }: { snap: Comm
   const dialogs = <>
     {dialog && <EventDialog snap={snap} event={dialog.event} busy={busy} onClose={() => setDialog(null)}
       onSave={async input => { if (await run(dialog.event ? { type: 'update_event', event_id: dialog.event.id, event: input } : { type: 'create_event', event: input }, dialog.event ? 'Đã lưu kèo.' : 'Đã tạo kèo.')) setDialog(null) }} />}
-    <Modal open={Boolean(confirmCancel)} onClose={() => setConfirmCancel(null)} title="Hủy kèo này?">
+    <Modal open={Boolean(confirmCancel)} onClose={() => setConfirmCancel(null)} title={'Hủy kèo ' + confirmCancel?.name + '?'}>
       <p className="text-fg-muted">Người đã đăng ký sẽ thấy kèo bị hủy. Không hoàn tác được.</p>
       <div className="mt-4 flex justify-end gap-2"><Button variant="ghost" onClick={() => setConfirmCancel(null)}>Giữ kèo</Button>
         <Button variant="outline" className="border-danger text-danger" disabled={busy} onClick={async () => { if (confirmCancel && await run({ type: 'cancel_event', event_id: confirmCancel.id }, 'Đã hủy kèo.')) setConfirmCancel(null) }}>Hủy kèo</Button></div>
@@ -61,10 +71,11 @@ export function ScheduleTab({ snap, actor, run, busy, focusEvent }: { snap: Comm
   </>
 
   if (view === 'past') return <div className="space-y-4">{segment}{dialogs}
+    {snap.events.filter(e => e.status === 'cancelled').map(ev => <p key={ev.id} id={`event-${ev.id}`} className={panel}>Đã hủy · {ev.name} · {formatWhen(ev.starts_at)}</p>)}
     {!snap.sessions.length ? <div className={cn(panel, 'space-y-2 text-center')}><h2 className="text-lg font-semibold">Chưa có kèo đã đấu</h2><p className="text-fg-muted">Sau mỗi lần mở phòng và ghi nhận kết quả, lịch sử từng ván sẽ lưu tại đây.</p></div>
       : snap.sessions.map(s => {
         const sum = sessionSummary(snap, s), open = expanded.has(`s:${s.event_id}`)
-        return <article key={s.event_id} className={panel}>
+        return <article key={s.event_id} id={`event-${s.event_id}`} className={panel}>
           <button type="button" aria-expanded={open} onClick={() => toggle(`s:${s.event_id}`)} className="flex w-full min-w-0 items-start justify-between gap-3 text-left">
             <span className="min-w-0 space-y-1"><span className="flex flex-wrap items-center gap-2 text-sm text-fg-muted">{fullDate(s.played_at)}<Badge tone={s.format === 'single' ? 'neutral' : 'gold-outline'}>{FORMAT_LABEL[s.format]}</Badge></span>
               <span className="block font-semibold break-words">{s.name}</span>
@@ -86,26 +97,20 @@ export function ScheduleTab({ snap, actor, run, busy, focusEvent }: { snap: Comm
       <p className="text-fg-muted">{manager ? 'Tạo kèo đầu tiên để thành viên đăng ký tham gia.' : 'Chủ hoặc quản trị viên chưa đăng lịch kèo mới. Xem mục Đã đấu hoặc Bảng tin trong lúc chờ nhé.'}</p>
       {manager && <Button leftIcon={<Plus size={16} aria-hidden />} onClick={() => setDialog({ event: null })}>Tạo kèo đầu tiên</Button>}</div></div>
 
-  const [hero, ...rest] = upcoming
   return <div className="space-y-4">{segment}{dialogs}
-    <EventCard key={hero.id} snap={snap} ev={hero} uid={uid} hero expanded={expanded.has(hero.id)} onToggle={() => toggle(hero.id)} busy={busy||opening}
-      onRsvp={k => void rsvp(hero, k)} onEnter={() => void enter(hero)} onShare={() => void share(hero)} onEdit={() => setDialog({ event: hero })} onCancel={() => setConfirmCancel(hero)} />
-    {rest.length > 0 && <h3 className="pt-2 font-semibold">Các kèo tiếp theo</h3>}
-    {rest.map(ev => <EventCard key={ev.id} snap={snap} ev={ev} uid={uid} expanded={expanded.has(ev.id)} onToggle={() => toggle(ev.id)} busy={busy||opening}
-      onRsvp={k => void rsvp(ev, k)} onEnter={() => void enter(ev)} onShare={() => void share(ev)} onEdit={() => setDialog({ event: ev })} onCancel={() => setConfirmCancel(ev)} />)}
+    {focusEvent && !upcoming.some(e => e.id === focusEvent) && <p role="status">Kèo này không còn nhận đăng ký. Xem mục Đã đấu để kiểm tra lịch sử.</p>}
+    {upcoming.map((ev,i) => <div key={ev.id} className="space-y-2">
+      {(!i || group(ev) !== group(upcoming[i-1])) && <h3 className="font-semibold text-gold">{group(ev)}</h3>}
+      <EventCard now={now} hero={!i} snap={snap} ev={ev} uid={uid} expanded={expanded.has(ev.id)} onToggle={() => toggle(ev.id)} busy={busy||opening}
+        onRsvp={k => void rsvp(ev, k)} onEnter={() => void enter(ev)} onShare={() => void share(ev)} onEdit={() => setDialog({ event: ev })} onCancel={() => setConfirmCancel(ev)} />
+    </div>)}
   </div>
 }
 
-function EventCard({ snap, ev, uid, hero, expanded, onToggle, busy, onRsvp, onEnter, onShare, onEdit, onCancel }: {
-  snap: CommunitySnapshot; ev: CommunityEvent; uid?: string; hero?: boolean; expanded: boolean; onToggle: () => void; busy: boolean
+function EventCard({ now, snap, ev, uid, hero, expanded, onToggle, busy, onRsvp, onEnter, onShare, onEdit, onCancel }: {
+  now: Date; snap: CommunitySnapshot; ev: CommunityEvent; uid?: string; hero?: boolean; expanded: boolean; onToggle: () => void; busy: boolean
   onRsvp: (k: 'going' | 'reserve' | 'none') => void; onEnter: () => void; onShare: () => void; onEdit: () => void; onCancel: () => void
 }) {
-  const [now, tick] = useState(() => new Date())
-  useEffect(() => {
-    if (ev.room_id) return
-    const timer = window.setInterval(() => tick(new Date()), 15000)
-    return () => window.clearInterval(timer)
-  }, [ev.room_id])
   const st = rsvpOf(ev, uid), open = canOpenRoom(snap, ev, uid, now), live = Boolean(ev.room_id)
   const manage = isManagerRole(snap.my_role) || ev.host_id === uid
   const entrants = [ev.host_id, ...ev.going.filter(id => id !== ev.host_id)]
@@ -126,7 +131,7 @@ function EventCard({ snap, ev, uid, hero, expanded, onToggle, busy, onRsvp, onEn
     </div>
     <div className="min-w-0"><h2 className={cn('font-semibold break-words', hero ? 'text-lg' : 'text-base')}>{ev.name}</h2>
       <p className="text-sm text-fg-muted">{formatWhen(ev.starts_at)} · Chủ phòng: {nameOf(snap, ev.host_id)}</p></div>
-    {hero && ev.note && <p className="text-sm whitespace-pre-line text-fg-muted">{ev.note}</p>}
+    {(hero || expanded) && ev.note && <p className="text-sm whitespace-pre-line text-fg-muted">{ev.note}</p>}
     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
       <span className="text-sm font-semibold">{ev.going.length} người đăng ký{ev.reserve.length ? ` · ${ev.reserve.length} dự bị` : ''}</span>
       <Button size="sm" variant="ghost" aria-expanded={expanded} onClick={onToggle} rightIcon={<ChevronDown size={16} aria-hidden className={cn(expanded && 'rotate-180')} />}>{expanded ? 'Ẩn danh sách' : 'Xem danh sách'}</Button>
@@ -141,7 +146,7 @@ function EventCard({ snap, ev, uid, hero, expanded, onToggle, busy, onRsvp, onEn
       {live ? <Button variant={primary} onClick={onEnter}>{open === 'yes' || st.kind !== 'none' ? 'Vào phòng' : 'Xem phòng'}</Button>
         : open === 'yes' && <Button variant={primary} disabled={busy} onClick={onEnter}>{manage ? 'Mở phòng' : 'Vào phòng'}</Button>}
       {!live && rsvpControls}
-      {hero && <Button size="sm" variant="outline" onClick={onShare}>{live ? 'Mời vào phòng' : 'Chia sẻ kèo'}</Button>}
+      <Button size="sm" variant="outline" onClick={onShare}>Chia sẻ kèo</Button>
       {open === 'later' && <span className="text-sm text-fg-muted">Phòng mở từ {limitOf('early')} phút trước giờ hẹn.</span>}
     </div>}
     {changing && !live && st.kind === 'going' && <div className="flex flex-wrap gap-2 rounded-btn bg-surface-2 p-3">
@@ -161,7 +166,11 @@ function EventDialog({ snap, event, busy, onClose, onSave }: { snap: CommunitySn
   const [form, setForm] = useState(() => ({ name: event?.name ?? '', when: toLocalInput(event?.starts_at ?? defaultStart()), format: event?.format ?? 'single' as CommunityEventFormat,
     host_id: event?.host_id ?? snap.members.find(m => m.role === 'owner')?.user_id ?? '', note: event?.note ?? '', recurring: event?.recurring ?? false }))
   const [error, setError] = useState('')
+  const [version, review] = useState(snap.version)
+  const stale = !!event && snap.version !== version
+  const current = snap.events.find(e=>e.id === event?.id)
   const save = () => {
+    if (stale) return
     const t = Date.parse(form.when)
     if (form.name.trim().length < 3) return setError('Tên kèo cần từ 3 đến 80 ký tự.')
     if (Number.isNaN(t) || t < Date.now()) return setError('Chọn thời gian trong tương lai.')
@@ -181,7 +190,14 @@ function EventDialog({ snap, event, busy, onClose, onSave }: { snap: CommunitySn
         <span className="block text-sm text-fg-muted">Thành viên bất kỳ; người này điều hành phòng của kèo.</span></label>
       <label className="block space-y-2"><span className="font-semibold">Ghi chú</span><textarea className={field} rows={2} maxLength={COMMUNITY_LIMITS.eventNote} value={form.note} onChange={e => setForm({ ...form, note: e.target.value })} /></label>
       <label className="flex gap-2"><input type="checkbox" checked={form.recurring} onChange={e => setForm({ ...form, recurring: e.target.checked })} /><span>Lặp lại mỗi tuần</span></label>
-      <div className="flex justify-end gap-2"><Button variant="ghost" onClick={onClose}>Hủy</Button><Button type="submit" disabled={busy}>{event ? 'Lưu kèo' : 'Tạo kèo'}</Button></div>
+      {stale && <section role="alert">Lịch vừa thay đổi.
+        {current?.status === 'scheduled' && !current.room_id ? <>
+          <p>{current.name} · {formatWhen(current.starts_at)} · {FORMAT_LABEL[current.format]} · {nameOf(snap,current.host_id)} · {current.note}</p>
+          <Button type="button" variant="outline" onClick={()=>review(snap.version)}>Đã kiểm tra, giữ bản sửa</Button>
+        </> : ' Kèo đã đóng hoặc đã mở phòng.'}
+      </section>}
+      {form.recurring && <p className="text-sm text-fg-muted">Khi mở phòng, hệ thống tạo kèo tuần sau, không sao chép danh sách đăng ký. Sửa hoặc hủy chỉ áp dụng cho kèo này.</p>}
+      <div className="sticky bottom-0 flex justify-end gap-2 bg-surface py-2"><Button variant="ghost" onClick={onClose}>Hủy</Button><Button type="submit" disabled={busy || stale}>{event ? 'Lưu kèo' : 'Tạo kèo'}</Button></div>
     </form>
   </Modal>
 }

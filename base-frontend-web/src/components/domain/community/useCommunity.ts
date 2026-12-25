@@ -16,15 +16,25 @@ export function useCommunityActor(): CommunityActor | null {
 }
 
 function useLoader<T>(load: () => Promise<T>) {
-  const [data, setData] = useState<T | null>(null), [error, setError] = useState('')
+  const [snapshot, setSnapshot] = useState<{ load: typeof load; value: T }>()
+  const data = snapshot?.load === load ? snapshot.value : null
+  const [error, setError] = useState('')
   const request = useRef({ version: 0 }).current
   const reload = useCallback(async () => {
     const current = ++request.version
     try {
       const next = await load()
-      if (current === request.version) { setData(next); setError('') }
+      if (current !== request.version) return false
+      setSnapshot({load, value: next})
+      setError('')
+      return true
     } catch (e) {
-      if (current === request.version) setError(communityErrorText(e))
+      if (current === request.version) {
+        const offline = e instanceof Error && /Failed to fetch|NetworkError|Load failed/i.test(e.message)
+        if (!offline) setSnapshot(undefined)
+        setError(offline ? 'Mất kết nối. Hãy kiểm tra mạng và thử lại.' : communityErrorText(e))
+      }
+      return false
     }
   }, [load, request])
   useEffect(() => {
@@ -50,21 +60,24 @@ export function useCommunitySnapshot(actor: CommunityActor | null, id: string) {
   const load = useCallback(() => readCommunity(actor, id), [key, id])
   const { data, error, reload } = useLoader<CommunitySnapshot>(load)
   const { notify } = useToast()
+  const sending = useRef(false)
   const [busy, setBusy] = useState(false)
   /** Sends one command; toasts only after the authoritative snapshot reloads. */
   const run = useCallback(async (action: CommunityAction, ok?: string): Promise<boolean> => {
-    if (!data) return false
+    if (!data || sending.current) return false
+    sending.current = true
     setBusy(true)
     try {
       await commandCommunity(actor, id, data.version, action)
-      await reload()
-      if (ok) notify(ok)
+      if (action.type === 'delete_community' || await reload()) {
+        if (ok) notify(ok)
+      } else notify('Đã gửi thay đổi. Chưa thể cập nhật dữ liệu, vui lòng tải lại.')
       return true
     } catch (e) {
       if (isStale(e)) await reload()
       notify('Chưa thực hiện được', communityErrorText(e))
       return false
-    } finally { setBusy(false) }
+    } finally { sending.current = false; setBusy(false) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, key, id, reload, notify])
   return { snap: data, error, reload, run, busy }
