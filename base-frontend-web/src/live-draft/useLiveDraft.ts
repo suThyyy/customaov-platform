@@ -162,13 +162,17 @@ export function useLiveDraft(input: UseLiveDraftInput): LiveDraftSession {
     if (cur.draft && !isDone(cur.draft)) {
       const secondsChanged = cur.draft.config.seconds !== nextConfig.seconds
       const freeOrderChanged = cur.draft.config.freeOrder !== nextConfig.freeOrder
-      if (secondsChanged || freeOrderChanged) {
+      const firstChanged = !cur.draft.entries.length && cur.draft.config.first !== nextConfig.first
+      if (secondsChanged || freeOrderChanged || firstChanged) {
         commitDraft({
           ...cur.draft,
+          // Các bước cũ đi theo thứ tự cũ, hoàn tác về đó sẽ lệch lượt.
+          past: firstChanged ? [] : cur.draft.past,
           config: {
             ...cur.draft.config,
             seconds: nextConfig.seconds,
             freeOrder: nextConfig.freeOrder,
+            first: firstChanged ? nextConfig.first : cur.draft.config.first,
           },
           turnStartedAt: secondsChanged ? Date.now() : cur.draft.turnStartedAt,
         })

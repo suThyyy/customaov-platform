@@ -396,6 +396,7 @@ function LiveGame({ streamer, advanced, r, t, g, blocked, send, saveLineup, forf
             onGlobalBanChange={onGlobalBanChange}
             uniqueAcrossTeams
             blueSide={blueSide}
+            fixedSides={Boolean(r.game_sides)}
             showFirstPick
             onLockedChange={setLineupLocked}
           />
@@ -672,10 +673,10 @@ export function TournamentRoom() {
         phase={matchLabel({ ...m, room_phase: r.phase })} live={r.phase === 'IN_GAME' && !m.finalized_at}
         seriesLabel={`BO${m.best_of}` + (g ? ' · Ván ' + g.game.game_no : '')}
         score={r.official_score[blue] + ' – ' + r.official_score[red]} blue={stageTeam(blue)} red={stageTeam(red)} />
-      {sidesOpen && (
+      {sidesOpen && r.game_sides && (
         <div className="line side-choice">
           <span>Ván {gameNoInView(r)} · {name(blue)} chọn trước</span>
-          {r.can_manage && r.game_sides && (
+          {r.can_manage && (
             <button type="button" onClick={() => void send({ type: 'side', blue_side: red })}>Đổi bên</button>
           )}
         </div>

@@ -12,10 +12,10 @@ const players: QuickPickPlayer[] = (['a', 'b'] as const).flatMap(side =>
 const heroes = Array.from({ length: 24 }, (_, i) => 'Tướng ' + String(i + 1).padStart(2, '0'))
 const locks = vi.fn()
 
-function Desk({ initial = [] }: { initial?: QuickPickRow[] }) {
+function Desk({ initial = [], fixedSides }: { initial?: QuickPickRow[]; fixedSides?: boolean }) {
   const [rows, setRows] = useState(initial)
   const session = useLiveDraft({ roomId: 'r', gameId: 'g1', players, rows, onRows: setRows, enabled: true })
-  return <DraftDesk session={session} players={players} heroes={heroes} value={rows} onChange={setRows} resetKey="g1"
+  return <DraftDesk session={session} players={players} heroes={heroes} value={rows} onChange={setRows} resetKey="g1" fixedSides={fixedSides} showFirstPick
     onLockedChange={locks} actions={<button type="button">Hủy ván</button>} />
 }
 const use = (mode: DraftMode) => writeDraftConfig('r', { ...DEFAULT_CONFIG, mode })
@@ -134,4 +134,31 @@ it('tải lại trang sau khi đã đủ đội hình thì coi như đã chốt,
   render(<Desk initial={players.map((p, i) => ({ member_id: p.id, hero: heroes[i], lane: lanes[p.slot - 1] }))} />)
   expect(locks).toHaveBeenLastCalledWith(true)
   expect(screen.getByRole('button', { name: 'Sửa đội hình' })).toBeTruthy()
+})
+
+it('chọn nhầm đội đi trước thì sửa được khi chưa đi lượt nào, kể cả sau Làm lại từ đầu', () => {
+  use('turns')
+  const { container } = render(<Desk />)
+  const turnText = () => container.querySelector('.ld-turn-text')?.textContent
+  click('Đội Đỏ')
+  click('Bắt đầu cấm chọn')
+  expect(turnText()).toContain('Đội Đỏ chọn')
+  click('Đội Xanh')
+  expect(turnText()).toContain('Đội Xanh chọn')
+  click('Đội Đỏ')
+  pick(1)
+  expect(turnText()).toContain('Đội Xanh chọn 2 tướng')
+  expect(screen.queryByRole('group', { name: 'Đội đi trước' })).toBeNull()
+  click('Làm lại từ đầu')
+  click('Xác nhận làm lại')
+  expect(screen.getByRole('group', { name: 'Đội đi trước' })).toBeTruthy()
+  pick(10)
+  const first = container.querySelector('.qp-first-pick')
+  expect(first?.closest('.qp-team')?.getAttribute('aria-label')).toBe('Đội Đỏ')
+})
+
+it('phòng đã có nút Đổi bên thì không hỏi đội đi trước nữa', () => {
+  use('turns')
+  render(<Desk fixedSides />)
+  expect(screen.queryByRole('group', { name: 'Đội đi trước' })).toBeNull()
 })

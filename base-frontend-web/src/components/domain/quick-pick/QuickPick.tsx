@@ -58,6 +58,8 @@ export interface QuickPickProps {
   uniqueAcrossTeams?: boolean
   /** Đội ở bên xanh: đứng cột trái và được chọn tướng trước. */
   blueSide?: 'a' | 'b'
+  /** Đội có nhãn Chọn trước, mặc định là bên xanh. */
+  firstSide?: 'a' | 'b'
   showFirstPick?: boolean
   /** Báo khi chủ phòng chốt hoặc mở lại đội hình. Chỉ là bước kiểm tra trên màn hình, tướng vẫn tự lưu từng lượt. */
   onLockedChange?: (locked: boolean) => void
@@ -115,6 +117,7 @@ export function QuickPick({
   onGlobalBanChange,
   uniqueAcrossTeams = false,
   blueSide = 'a',
+  firstSide = blueSide,
   showFirstPick = false,
   onLockedChange,
   startOpen = false,
@@ -507,7 +510,7 @@ export function QuickPick({
       <section className={`qp-team qp-team--${toneOf(side)}`} aria-label={label}>
         <div className="qp-team-head">
           <h3 className="qp-team-title">{label}</h3>
-          {showFirstPick && side === blueSide && <span className="qp-first-pick">Chọn trước</span>}
+          {showFirstPick && side === firstSide && <span className="qp-first-pick">Chọn trước</span>}
           <span className="qp-team-count">
             {teamDone}/{teamPlayers.length}
           </span>

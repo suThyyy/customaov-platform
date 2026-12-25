@@ -23,6 +23,7 @@ function cleanConfig(value: unknown): DraftConfig {
     phases: raw.phases === 1 ? 1 : 2,
     seconds: (SECONDS_CHOICES as readonly number[]).includes(raw.seconds as number) ? raw.seconds! : 0,
     freeOrder: raw.freeOrder === true,
+    first: raw.first === 'red' ? 'red' : 'blue',
   }
 }
 

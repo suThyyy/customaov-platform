@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Eye, EyeOff, Settings } from 'lucide-react'
+import { ArrowLeftRight, Eye, EyeOff, Settings } from 'lucide-react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { currentUser } from '../../../api'
 import { communityPersona } from '../../../api/community'
@@ -423,6 +423,10 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
     return perform(send => send({ kind: 'swap', preparationId: s.preparation!.id, first, second }),
       `Đã đổi chỗ ${nameOf(first)} và ${nameOf(second)}.`).then(saved => { if (!saved) reveal.clearSwap() })
   }
+  // Tỉ số gắn với từng đội, nên có ván đã tính điểm trong loạt thì không đảo người nữa.
+  const canSwapSides = host && open && stage === 'split' && !(midway && score.a + score.b > 0)
+  const swapSides = () => perform((send, st) => saveLineup(send, st,
+    Object.fromEntries(fillTeams(st.currentPlayers).map(p => [p.member_id, p.team === 'a' ? 'b' : 'a']))), 'Đã đổi bên hai đội.')
   const requeue = (id: string) => perform(send => send({ kind: 'requeue', memberId: id }), `Đã chuyển ${nameOf(id)} xuống hàng chờ.`)
   const kickWithoutFill = (id: string) => setSheet({ kind: 'confirm', title: `Xóa ${nameOf(id)} khỏi phòng?`, label: 'Kick', danger: true,
     text: 'Người chơi sẽ bị xóa khỏi phòng và vị trí hiện tại sẽ để trống.', work: send => send({ kind: 'kick', memberId: id }), done: `Đã xóa ${nameOf(id)} khỏi phòng.` })
@@ -590,7 +594,7 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
         <span className="flex items-center justify-between gap-2"><strong className={cn('text-sm', tool === t.key && 'text-gold')}>{t.label}</strong>{tool === t.key && <Badge tone="gold-outline">Đang chọn</Badge>}</span><span className="text-xs text-fg-muted">{t.desc}</span>
       </button>)}
     </div>
-  </section> : host && midway ? <p className="text-sm text-fg-muted">Đang trong loạt {formatLabel(bo)}. Giữ nguyên hai đội, chọn tên để đổi chỗ nếu cần.</p>
+  </section> : host && midway ? <p className="text-sm text-fg-muted">Đang trong loạt {formatLabel(bo)}. Giữ nguyên hai đội, chọn tên để đổi chỗ nếu cần.{score.a + score.b > 0 && ' Đội đi trước chọn ở bước cấm chọn.'}</p>
     : <div className="flex flex-wrap items-center gap-2"><Badge>{SPLIT_TOOLS.find(t => t.key === tool)?.label}</Badge></div>
   const missingStrip = host && tool !== 'random' && missing.length > 0 && <p role="status" className="rounded-btn border border-warning/40 bg-warning-bg px-3 py-2 text-sm text-warning">Còn {missing.length} người chưa chọn {levelWord}. Điền đủ rồi bấm {stage === 'split' ? 'Chia lại' : 'Chia đội'}.</p>
 
@@ -640,6 +644,8 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
     {missingStrip}
     {s.currentPlayers.length < 10 && <p role="status" className="rounded-btn border border-warning/40 bg-warning-bg px-3 py-2 text-sm text-warning">Còn thiếu {10 - s.currentPlayers.length} người trong đội hình. Chọn người ở Hàng chờ để thay vào.</p>}
     {reveal.motion && (!host || midway) && <Button variant="outline" size="sm" className="justify-self-end" onClick={reveal.skip}>Bỏ qua</Button>}
+    {canSwapSides && <Button variant="outline" className="justify-self-center" disabled={disabled || s.currentPlayers.length !== 10 || missing.length > 0}
+      onClick={() => void swapSides()}><ArrowLeftRight size={18} aria-hidden /> Đổi bên</Button>}
     <div ref={reveal.board} className="rv-teams" onPointerDownCapture={reveal.skip} onKeyDownCapture={reveal.skip}>
       {splitSide('a', blueIds)}
       {splitSide('b', redIds)}

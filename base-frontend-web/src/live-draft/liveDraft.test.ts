@@ -33,6 +33,10 @@ describe('thứ tự lượt', () => {
     expect(code(config({ mode: 'custom', bans: 2, phases: 1 }))).toBe('xb xr xb xr b r r b b r r b b r')
     expect(code(config({ mode: 'custom', bans: 0, phases: 2 }))).toBe('b r r b b r r b b r')
   })
+  it('đội đỏ đi trước thì cả thứ tự đảo theo, số lượt liền nhau giữ nguyên', () => {
+    expect(code(config({ first: 'red' }))).toBe('xr xb xr xb r b b r r b xb xr xb xr b r r b')
+    expect(buildTurns(config({ mode: 'turns', first: 'red' })).map(t => t.group)).toEqual([0, 1, 1, 2, 2, 3, 3, 4, 4, 5])
+  })
 })
 
 describe('đi lượt', () => {

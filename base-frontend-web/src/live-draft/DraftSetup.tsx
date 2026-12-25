@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { MAX_BANS, SECONDS_CHOICES, type DraftMode } from './order'
+import { MAX_BANS, SECONDS_CHOICES, type DraftMode, type Tone } from './order'
 import type { LiveDraftSession } from './useLiveDraft'
 import './liveDraft.css'
 
@@ -15,6 +15,8 @@ function Options({ folded, summary, children }: { folded: boolean; summary: stri
 export interface DraftSetupProps {
   session: LiveDraftSession
   hasHeroes: boolean
+  /** Tên hai đội để chọn đội đi trước. Không truyền khi phòng đã có nút Đổi bên. */
+  firstLabels?: Record<Tone, string>
 }
 
 const MODE_OPTIONS: readonly { value: DraftMode; label: string; desc: string }[] = [
@@ -26,7 +28,7 @@ const MODE_OPTIONS: readonly { value: DraftMode; label: string; desc: string }[]
 
 const BAN_COUNTS = Array.from({ length: MAX_BANS + 1 }, (_, i) => i)
 
-export function DraftSetup({ session, hasHeroes }: DraftSetupProps) {
+export function DraftSetup({ session, hasHeroes, firstLabels }: DraftSetupProps) {
   const freeOrderId = useId()
   const radioRefs = useRef<(HTMLButtonElement | null)[]>([])
   const [confirmingStart, setConfirmingStart] = useState(false)
@@ -66,6 +68,27 @@ export function DraftSetup({ session, hasHeroes }: DraftSetupProps) {
     session.start()
   }
 
+  // Cấm chọn đã bắt đầu mà chưa đi lượt nào thì vẫn đổi được, khỏi phải làm lại.
+  const untouched = locked && !session.draft?.entries.length
+  const firstChoice = firstLabels && activeConfig.mode !== 'quick' && (!locked || untouched) && (
+    <div className="ld-opt-group" role="group" aria-label="Đội đi trước">
+      <span className="ld-opt-label">Đi trước</span>
+      <div className="ld-seg">
+        {(['blue', 'red'] as const).map(tone => (
+          <button
+            key={tone}
+            type="button"
+            className="ld-seg-btn"
+            aria-pressed={activeConfig.first === tone}
+            onClick={() => session.setConfig(prev => ({ ...prev, first: tone }))}
+          >
+            {firstLabels[tone]}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+
   return (
     <section className="ld ld-setup" aria-label="Cài đặt cấm chọn" data-mode={activeConfig.mode} data-running={locked}>
       {!locked && <>
@@ -103,8 +126,10 @@ export function DraftSetup({ session, hasHeroes }: DraftSetupProps) {
       <p className="ld-mode-desc">{currentMode.desc}</p>
       </>}
 
+      {locked && firstChoice}
       {activeConfig.mode !== 'quick' && (
-        <Options folded={locked} summary={`${currentMode.label} · ${activeConfig.seconds ? `${activeConfig.seconds} giây mỗi lượt` : 'Không đồng hồ'}${activeConfig.freeOrder ? ' · Đi tự do' : ''}`}>
+        <Options folded={locked} summary={`${currentMode.label} · ${activeConfig.seconds ? `${activeConfig.seconds} giây mỗi lượt` : 'Không đồng hồ'}${activeConfig.freeOrder ? ' · Đi tự do' : ''}${firstLabels ? ` · ${firstLabels[activeConfig.first]} đi trước` : ''}`}>
+          {!locked && firstChoice}
           {activeConfig.mode === 'custom' && !locked && (
             <>
               <div className="ld-opt-group" role="group" aria-label="Số lượt cấm mỗi đội">

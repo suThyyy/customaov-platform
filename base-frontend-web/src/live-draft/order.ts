@@ -11,6 +11,8 @@ export interface DraftConfig {
   seconds: number
   /** Host được bấm cho đội nào trước cũng được. */
   freeOrder: boolean
+  /** Đội đi lượt đầu. Đội đỏ đi trước thì cả thứ tự lượt đảo theo. */
+  first: Tone
 }
 
 export interface DraftTurn {
@@ -23,7 +25,7 @@ export interface DraftTurn {
 
 export const MAX_BANS = 5
 export const SECONDS_CHOICES = [0, 30, 45, 60] as const
-export const DEFAULT_CONFIG: DraftConfig = { mode: 'quick', bans: 4, phases: 2, seconds: 0, freeOrder: false }
+export const DEFAULT_CONFIG: DraftConfig = { mode: 'quick', bans: 4, phases: 2, seconds: 0, freeOrder: false, first: 'blue' }
 
 const FIRST_PICKS: readonly Tone[] = ['blue', 'red', 'red', 'blue', 'blue', 'red']
 const LAST_PICKS: readonly Tone[] = ['red', 'blue', 'blue', 'red']
@@ -52,8 +54,10 @@ export function buildTurns(config: DraftConfig): DraftTurn[] {
   ban(bans - early, ['red', 'blue'], 2)
   pick(LAST_PICKS, phases)
   let group = -1
-  return turns.map((turn, i) => {
-    const before = turns[i - 1]
+  const ordered = config.first === 'red'
+    ? turns.map(turn => ({ ...turn, tone: turn.tone === 'blue' ? 'red' as const : 'blue' as const })) : turns
+  return ordered.map((turn, i) => {
+    const before = ordered[i - 1]
     if (!before || before.kind !== turn.kind || before.tone !== turn.tone || before.phase !== turn.phase) group++
     return { ...turn, group }
   })
