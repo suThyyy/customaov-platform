@@ -28,6 +28,9 @@
   gap: 0.75rem;
   flex-wrap: wrap;
 }
+.cup .side-choice {
+  justify-content: center;
+}
 .cup .spread {
   justify-content: space-between;
 }

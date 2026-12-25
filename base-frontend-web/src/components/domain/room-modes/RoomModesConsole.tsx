@@ -652,7 +652,7 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
   const heroPicker = () => live && <div ref={pickerRef} tabIndex={-1} className="grid min-w-0 scroll-mt-24 gap-2">
     <QuickPick key={live.id} resetKey={live.id} players={pickPlayers} value={autosave.value} heroes={heroes} previousLanes={lastLanes}
       readOnly={!host || !open} saveState={autosave.saveState} onChange={rows => { setRandomError(''); autosave.onChange(rows) }} onRetry={autosave.retry}
-      globalBan={globalBan} globalBanEnabled={globalBanEnabled} onGlobalBanChange={toggleGlobalBan} uniqueAcrossTeams={uniqueHeroes}
+      globalBan={globalBan} globalBanEnabled={globalBanEnabled} onGlobalBanChange={toggleGlobalBan} uniqueAcrossTeams={uniqueHeroes} showFirstPick={uniqueHeroes}
       actions={<>
         {host && open && <><Button variant="ghost" size="sm" disabled={disabled || !declared} onClick={() => setSheet({kind:'confirm',title:'Xóa toàn bộ khai báo?',text:'Bỏ tướng và đường của cả hai đội.',danger:true,label:'Xác nhận xóa',run:()=>{setSheet(null); void declare([])}})}>Xóa hết</Button>
           <Button variant="outline" size="sm" disabled={disabled || heroes.length < 5} onClick={askRandomHeroes}>Tướng ngẫu nhiên</Button></>}

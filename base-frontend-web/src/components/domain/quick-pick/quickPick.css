@@ -117,6 +117,17 @@
   overflow-wrap: anywhere;
 }
 
+.qp-first-pick {
+  flex: none;
+  margin-inline-end: auto;
+  padding: 2px 8px;
+  border-radius: var(--qp-btn-r);
+  background: var(--qp-side-bg);
+  color: var(--qp-side-fg);
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: 700;
+}
+
 .qp-team-count {
   flex: none;
   font-size: var(--text-xs, 0.75rem);

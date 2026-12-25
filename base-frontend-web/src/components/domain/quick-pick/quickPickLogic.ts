@@ -43,10 +43,13 @@ const LANE_TO_ROLES: Readonly<Record<GameLane, readonly HeroRole[]>> = {
   support: ['Trợ thủ', 'Đỡ đòn'],
 }
 
-/** Sorts players in board order: team 'a' (blue) by slot, then team 'b' (red) by slot. */
-export function sortQuickPickPlayers(players: readonly QuickPickPlayer[]): QuickPickPlayer[] {
+/** Sorts players in board order: the team on the blue side by slot, then the other team by slot. */
+export function sortQuickPickPlayers(
+  players: readonly QuickPickPlayer[],
+  blueSide: 'a' | 'b' = 'a',
+): QuickPickPlayer[] {
   return [...players].sort((a, b) => {
-    if (a.side !== b.side) return a.side === 'a' ? -1 : 1
+    if (a.side !== b.side) return a.side === blueSide ? -1 : 1
     return a.slot - b.slot
   })
 }
@@ -280,8 +283,9 @@ export function nextIncompletePlayer(
 export function initialActivePlayerId(
   slots: readonly DraftSlot[],
   players: readonly QuickPickPlayer[],
+  blueSide: 'a' | 'b' = 'a',
 ): string | null {
-  const ordered = sortQuickPickPlayers(players)
+  const ordered = sortQuickPickPlayers(players, blueSide)
   if (ordered.length === 0) return null
   const firstIncomplete = nextEmptySlot(
     ordered.map(p => slots.find(s => s.memberId === p.id) ?? { memberId: p.id, lane: null, hero: null }),

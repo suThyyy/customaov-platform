@@ -53,6 +53,9 @@ export interface QuickPickProps {
   onGlobalBanChange?: (enabled: boolean) => void
   /** Tướng một đội đã chọn thì đội kia không chọn được. */
   uniqueAcrossTeams?: boolean
+  /** Đội ở bên xanh: đứng cột trái và được chọn tướng trước. */
+  blueSide?: 'a' | 'b'
+  showFirstPick?: boolean
 }
 
 function LaneSvg({ lane }: { lane: GameLane }) {
@@ -102,15 +105,19 @@ export function QuickPick({
   globalBanEnabled,
   onGlobalBanChange,
   uniqueAcrossTeams = false,
+  blueSide = 'a',
+  showFirstPick = false,
 }: QuickPickProps) {
   const searchId = useId()
   const autoId = useId()
   const globalBanId = useId()
   const [localGlobalBan, setLocalGlobalBan] = useState(false)
 
-  const orderedPlayers = useMemo(() => sortQuickPickPlayers(players), [players])
-  const bluePlayers = useMemo(() => orderedPlayers.filter(p => p.side === 'a'), [orderedPlayers])
-  const redPlayers = useMemo(() => orderedPlayers.filter(p => p.side === 'b'), [orderedPlayers])
+  const redSide = blueSide === 'a' ? 'b' : 'a'
+  const toneOf = (side: 'a' | 'b') => (side === blueSide ? 'a' : 'b')
+  const orderedPlayers = useMemo(() => sortQuickPickPlayers(players, blueSide), [players, blueSide])
+  const bluePlayers = useMemo(() => orderedPlayers.filter(p => p.side === blueSide), [orderedPlayers, blueSide])
+  const redPlayers = useMemo(() => orderedPlayers.filter(p => p.side !== blueSide), [orderedPlayers, blueSide])
   const teamLabels = useMemo(
     () => ({
       a: sideLabels?.a ?? 'Đội Xanh',
@@ -126,7 +133,7 @@ export function QuickPick({
   )
 
   const [activeId, setActiveId] = useState<string | null>(() =>
-    initialActivePlayerId(state.draft.slots, orderedPlayers),
+    initialActivePlayerId(state.draft.slots, orderedPlayers, blueSide),
   )
   const [activeHistory, setActiveHistory] = useState<(string | null)[]>([])
   const [autoAdvance, setAutoAdvance] = useState(true)
@@ -167,7 +174,7 @@ export function QuickPick({
       lastEmittedSigRef.current = null
       const fresh = createDraftFromRows(orderedPlayers, value, resetKey)
       dispatch({ type: 'RESET', draft: fresh.draft })
-      setActiveId(initialActivePlayerId(fresh.draft.slots, orderedPlayers))
+      setActiveId(initialActivePlayerId(fresh.draft.slots, orderedPlayers, blueSide))
       setActiveHistory([])
       setQuery('')
       setShowAll(false)
@@ -189,7 +196,17 @@ export function QuickPick({
       dispatch({ type: 'RESET', draft: fresh.draft })
       setActiveHistory([])
     }
-  }, [resetKey, value, saveState, orderedPlayers])
+  }, [resetKey, value, saveState, orderedPlayers, blueSide])
+
+  // Đổi bên khi chưa ai chọn gì thì lượt đầu chuyển sang đội vừa lên bên xanh.
+  const blueSideRef = useRef(blueSide)
+  useEffect(() => {
+    if (blueSideRef.current === blueSide) return
+    blueSideRef.current = blueSide
+    if (state.draft.slots.every(slot => !slot.hero && !slot.lane)) {
+      setActiveId(initialActivePlayerId(state.draft.slots, orderedPlayers, blueSide))
+    }
+  }, [blueSide, orderedPlayers, state.draft.slots])
 
   useEffect(() => {
     dispatch({ type: 'RECONCILE', members: toControlMembers(orderedPlayers) })
@@ -214,8 +231,8 @@ export function QuickPick({
 
   const resolvedActiveId = useMemo(() => {
     if (activeId && orderedPlayers.some(p => p.id === activeId)) return activeId
-    return initialActivePlayerId(state.draft.slots, orderedPlayers)
-  }, [activeId, orderedPlayers, state.draft.slots])
+    return initialActivePlayerId(state.draft.slots, orderedPlayers, blueSide)
+  }, [activeId, orderedPlayers, state.draft.slots, blueSide])
 
   const activePlayer = useMemo(
     () => orderedPlayers.find(p => p.id === resolvedActiveId) ?? null,
@@ -228,10 +245,10 @@ export function QuickPick({
 
   const activeTeamIndex = useMemo(() => {
     if (!activePlayer) return 1
-    const team = activePlayer.side === 'a' ? bluePlayers : redPlayers
+    const team = activePlayer.side === blueSide ? bluePlayers : redPlayers
     const idx = team.findIndex(p => p.id === activePlayer.id)
     return idx >= 0 ? idx + 1 : 1
-  }, [activePlayer, bluePlayers, redPlayers])
+  }, [activePlayer, bluePlayers, redPlayers, blueSide])
 
   const teammateUsedHeroes = useMemo(
     () => teammateUsedHeroMap(state.draft.slots, orderedPlayers, resolvedActiveId),
@@ -437,11 +454,12 @@ export function QuickPick({
 
   const renderTeamColumn = (side: 'a' | 'b', teamPlayers: QuickPickPlayer[]) => {
     const label = teamLabels[side]
-    const teamDone = side === 'a' ? blueDone : redDone
+    const teamDone = side === blueSide ? blueDone : redDone
     return (
-      <section className={`qp-team qp-team--${side}`} aria-label={label}>
+      <section className={`qp-team qp-team--${toneOf(side)}`} aria-label={label}>
         <div className="qp-team-head">
           <h3 className="qp-team-title">{label}</h3>
+          {showFirstPick && side === blueSide && <span className="qp-first-pick">Chọn trước</span>}
           <span className="qp-team-count">
             {teamDone}/{teamPlayers.length}
           </span>
@@ -597,10 +615,10 @@ export function QuickPick({
               )}
               {hasGlobalUsedHeroes ? (
                 <div className="qp-gb-teams">
-                  {(['a', 'b'] as const).map(side => {
+                  {([blueSide, redSide] as const).map(side => {
                     const list = globalBan.usedListBySide[side]
                     return (
-                      <div key={side} className={`qp-gb-team qp-gb-team--${side}`}>
+                      <div key={side} className={`qp-gb-team qp-gb-team--${toneOf(side)}`}>
                         <span className="qp-gb-team-name">
                           {teamLabels[side]} ({list.length})
                         </span>
@@ -639,12 +657,12 @@ export function QuickPick({
       )}
 
       <div className="qp-board">
-        {renderTeamColumn('a', bluePlayers)}
+        {renderTeamColumn(blueSide, bluePlayers)}
 
         {!readOnly && !collapsed && activePlayer && (
           <nav className="qp-mobile-strip" aria-label="Chuyển nhanh người chơi">
-            {([['a', bluePlayers], ['b', redPlayers]] as const).map(([side, list]) => (
-              <div key={side} className={`qp-strip-row qp-strip-row--${side}`}>
+            {([[blueSide, bluePlayers], [redSide, redPlayers]] as const).map(([side, list]) => (
+              <div key={side} className={`qp-strip-row qp-strip-row--${toneOf(side)}`}>
                 {list.map(player => {
                   const slot = slotById.get(player.id)
                   const done = Boolean(slot?.hero && slot?.lane)
@@ -917,7 +935,7 @@ export function QuickPick({
           </section>
         )}
 
-        {renderTeamColumn('b', redPlayers)}
+        {renderTeamColumn(redSide, redPlayers)}
       </div>
 
       <footer className="qp-footer">
@@ -932,7 +950,7 @@ export function QuickPick({
               return (
                 <span
                   key={player.id}
-                  className={`qp-tick${done ? ` qp-tick--${player.side}` : ''}`}
+                  className={`qp-tick${done ? ` qp-tick--${toneOf(player.side)}` : ''}`}
                 />
               )
             })}

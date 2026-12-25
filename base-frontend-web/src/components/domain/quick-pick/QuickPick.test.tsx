@@ -701,4 +701,23 @@ describe('QuickPick component', () => {
     expect(within(screen.getByRole('region', { name: 'Đội Đỏ' })).getByText('Đội Xanh cũng chọn')).toBeTruthy()
     expect(onChange).not.toHaveBeenCalled()
   })
+
+  it('puts the blue side first, marks its first pick and moves the first turn there when sides change', async () => {
+    const onChange = vi.fn()
+    const props = { players: PLAYERS, value: [], heroes: HEROES, onChange, resetKey: 'g-1', showFirstPick: true }
+    const { container, rerender } = render(<QuickPick {...props} />)
+    await flushLazyRoleMap()
+    const teams = () => [...container.querySelectorAll('.qp-team')].map(node => node.getAttribute('aria-label'))
+    expect(teams()).toEqual(['Đội Xanh', 'Đội Đỏ'])
+    expect(within(screen.getByRole('region', { name: 'Đội Xanh' })).getByText('Chọn trước')).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Chọn tướng cho Kaito' })).toBeTruthy()
+
+    rerender(<QuickPick {...props} blueSide="b" />)
+    expect(teams()).toEqual(['Đội Đỏ', 'Đội Xanh'])
+    expect(container.querySelector('.qp-team--a')?.getAttribute('aria-label')).toBe('Đội Đỏ')
+    expect(within(screen.getByRole('region', { name: 'Đội Đỏ' })).getByText('Chọn trước')).toBeTruthy()
+    expect(within(screen.getByRole('region', { name: 'Đội Xanh' })).queryByText('Chọn trước')).toBeNull()
+    expect(screen.getByRole('region', { name: 'Chọn tướng cho An Nhiên' })).toBeTruthy()
+    expect(onChange).not.toHaveBeenCalled()
+  })
 })

@@ -1225,6 +1225,30 @@ describe('BroadcastControlProvider, LineupAirButton, LineupPreviewButton & Auto 
       winner: 'a' as const,
     })
 
+    it('phòng giải đã chọn bên thì bảng OBS theo phòng, chỉ cho trận của phòng đó', async () => {
+      const source = makeSource('ch-room-sides')
+      const { api } = await setupChannel(() => source)
+      await air(api, 'ch-room-sides', 'IN_GAME', false)
+      const locked = (roomSwapSides: boolean | null) => (
+        <BroadcastControlProvider target={{ roomId: ROOM }} initialRoomId={ROOM} api={api} roomSwapSides={roomSwapSides} enabled>
+          <Probe />
+        </BroadcastControlProvider>
+      )
+      const { rerender } = render(locked(true))
+      await waitFor(() => expect(ctx.control.state?.editing).toBeTruthy())
+      expect([ctx.swapSides, ctx.swapSidesLocked]).toEqual([true, true])
+      act(() => ctx.setSwapSides(false))
+      expect(ctx.swapSides).toBe(true)
+      rerender(locked(false))
+      expect(ctx.swapSides).toBe(false)
+      rerender(locked(true))
+      await act(async () => { await ctx.control.selectRoom('other-room') })
+      expect([ctx.swapSides, ctx.swapSidesLocked]).toEqual([false, false])
+      rerender(locked(null))
+      act(() => ctx.setSwapSides(true))
+      expect([ctx.swapSides, ctx.swapSidesLocked]).toEqual([true, false])
+    })
+
     it.each([
       ['không truyền ref', undefined],
       ['chưa từng thao tác', { current: 0 }],

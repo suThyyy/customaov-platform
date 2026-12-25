@@ -190,6 +190,8 @@ export type Room = {
   active_game: Game | null
   completed_games: Game[]
   cancelled_games: Game[]
+  /** Undefined while the backend has no side selection (migration 30). */
+  game_sides?: { game_no: number; blue_side: Side }[]
 }
 type Review = { decision: 'approve' | 'reject'; reason?: string }
 export type Admin =
@@ -212,6 +214,7 @@ export type Action =
 export type Play =
   | { type: 'lineup'; players: Starter[] }
   | { type: 'start' }
+  | { type: 'side'; blue_side: Side }
   | { type: 'result'; winner: Side; match_id: string | null; game_id: string; confirm: true }
   | { type: 'forfeit'; loser_team_id: string; reason: string; confirm: true }
 export type Receipt = { team_id?: string; tournament_id?: string; token?: string; replayed?: boolean }

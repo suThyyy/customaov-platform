@@ -14,6 +14,8 @@ export interface BroadcastControlContextValue {
   control: UseControlReturn
   swapSides: boolean
   setSwapSides: (next: boolean) => void
+  /** Bên do phòng đấu quyết định, bảng OBS chỉ hiển thị theo. */
+  swapSidesLocked: boolean
   resultProfile: ResultProfile
   setResultProfile: (next: ResultProfile) => void
   autoScene: boolean

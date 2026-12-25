@@ -43,6 +43,7 @@ import { useLineupAutosave, type LineupSaveResult } from '../components/domain/q
 import { Modal } from '../components/ui/Modal'
 import { Crest, Loading, Member, Persona } from './Shared'
 import { useData, type Api } from './useData'
+import { blueTeamOf, gameNoInView, otherSide } from './sides'
 import { teamName, threshold, when, type Room, type Game, type Starter, type EventData } from './types'
 type Op = Parameters<Api['play']>[1]
 type Send = (a: Op) => Promise<unknown>
@@ -56,7 +57,7 @@ function roomStep(r: Room, preparing: boolean, entering: boolean): RoomStep {
   if (r.match.finalized_at) return 'result-saved'
   return r.completed_games.length && !preparing ? 'result-saved' : 'waiting'
 }
-function Preparation({ r, t, send, onEdit }: { r: Room; t: EventData; send: Send; onEdit: () => void }) {
+function Preparation({ r, t, blue, send, onEdit }: { r: Room; t: EventData; blue: Side; send: Send; onEdit: () => void }) {
   const [line, set] = useState(r.preparation.players)
   const edit = r.preparation.editable
   function change(p: Starter) {
@@ -67,7 +68,7 @@ function Preparation({ r, t, send, onEdit }: { r: Room; t: EventData; send: Send
   return (
     <>
       <div className="duel selection-board">
-        {sides.map((side) => {
+        {[blue, otherSide(blue)].map((side) => {
           const members = r.live_roster.filter((p) => p.side === side),
             starters = line.filter((p) => p.side === side)
           return (
@@ -152,12 +153,12 @@ function Lobby({ game }: { game: string }) {
     <small>{q.error || 'Chưa có mã phòng'}</small>
   )
 }
-function Snapshot({ g }: { g: Game }) {
+function Snapshot({ g, blue, name }: { g: Game; blue: Side; name: (side: Side) => string }) {
   return (
     <div className="duel snapshot-board">
-      {sides.map((side) => (
+      {[blue, otherSide(blue)].map((side) => (
         <div className="plate stack" key={side}>
-          <h3>{side === 'a' ? 'Bên xanh' : 'Bên đỏ'}</h3>
+          <h3>{side === blue ? 'Bên xanh' : 'Bên đỏ'} · {name(side)}</h3>
           {g.roster.players
             .filter((p) => p.team === side)
             .map((p) => {
@@ -365,6 +366,8 @@ function LiveGame({ streamer, advanced, r, t, g, blocked, send, saveLineup, forf
             globalBanEnabled={globalBanEnabled}
             onGlobalBanChange={onGlobalBanChange}
             uniqueAcrossTeams
+            blueSide={blueTeamOf(r, g.game.game_no)}
+            showFirstPick
           />
         </fieldset>
       </section>
@@ -561,7 +564,7 @@ export function TournamentRoom() {
     return next
   }
   const send: Send = (a) => {
-    if (a.type !== 'lobby' && a.type !== 'lineup') hostAction.current = Date.now()
+    if (a.type !== 'lobby' && a.type !== 'lineup' && a.type !== 'side') hostAction.current = Date.now()
     setRunning((n) => n + 1)
     return inTurn(() => {
       const at = latest.current ?? r
@@ -601,6 +604,9 @@ export function TournamentRoom() {
       return outcome
     })
   const name = (s: Side) => teamName(t, s === 'a' ? m.team_a : m.team_b)
+  const blue = blueTeamOf(r, gameNoInView(r)),
+    red = otherSide(blue)
+  const canSwap = r.can_manage && r.game_sides && m.team_a && m.team_b && !m.finalized_at && r.phase !== 'CLOSED'
   const forfeit = r.can_manage && !m.finalized_at && m.team_a && m.team_b && <Forfeit r={r} t={t} send={send} />
   const stageTeam = (side: Side) => ({
     name: name(side),
@@ -677,12 +683,20 @@ export function TournamentRoom() {
           m.node_id === t.graph?.final ? t.champion_team_id : null, preparedAfter === r.completed_games.length)}/> : null} title={t.name + ' · BO' + m.best_of}
         phase={matchLabel({ ...m, room_phase: r.phase })} live={r.phase === 'IN_GAME' && !m.finalized_at}
         seriesLabel={`BO${m.best_of}` + (g ? ' · Ván ' + g.game.game_no : '')}
-        score={r.official_score.a + ' – ' + r.official_score.b} blue={stageTeam('a')} red={stageTeam('b')} />
+        firstPick={!m.finalized_at}
+        score={r.official_score[blue] + ' – ' + r.official_score[red]} blue={stageTeam(blue)} red={stageTeam(red)} />
+      {canSwap && (
+        <div className="line side-choice">
+          <span>Ván {gameNoInView(r)} · {name(blue)} chọn trước</span>
+          <button type="button" onClick={() => void send({ type: 'side', blue_side: red })}>Đổi bên</button>
+        </div>
+      )}
       {!m.finalized_at && !['IN_GAME', 'CLOSED'].includes(r.phase) && (
         <Preparation
-          key={JSON.stringify([r.room_id, r.version, r.preparation, r.live_roster.map((p) => p.account_id)])}
+          key={JSON.stringify([r.room_id, r.completed_games.length, r.preparation, r.live_roster.map((p) => p.account_id)])}
           r={r}
           t={t}
+          blue={blue}
           send={send}
           onEdit={() => {
             if (preparedAfter === r.completed_games.length) return
@@ -767,7 +781,7 @@ export function TournamentRoom() {
           <summary>
             Ván {game.game.game_no} · {game.game.winner ? name(game.game.winner) + ' thắng' : 'Đã hủy'}
           </summary>
-          <Snapshot g={game} />
+          <Snapshot g={game} blue={blueTeamOf(r, game.game.game_no)} name={name} />
         </details>
       ))}
     </fieldset>
@@ -783,6 +797,7 @@ export function TournamentRoom() {
         step={roomStep(r, preparedAfter === r.completed_games.length, enteringGame === g?.game.id)}
         refreshKey={r.room_id + ':' + r.version}
         hostActionRef={hostAction}
+        roomSwapSides={r.game_sides ? blue === 'b' : null}
       >
         {page}
       </BroadcastProvider>
