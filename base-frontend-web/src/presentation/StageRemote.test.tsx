@@ -27,18 +27,18 @@ afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
 it('gửi đúng phím cho từng cảnh, phát lại và tự chuyển cảnh', () => {
   render(<StageRemote {...props()} />)
-  for (const name of ['Chờ', 'Cấm chọn', 'Đội hình', 'Kết quả', 'Phát lại']) click(name)
+  for (const name of ['Mở trận', 'Cấm chọn', 'Kết quả', 'Phát lại']) click(name)
   fireEvent.click(screen.getByRole('switch', { name: 'Tự chuyển cảnh', checked: true }))
-  expect(onKey.mock.calls.flat()).toEqual(['1', 'b', '2', '3', 'r', 'a'])
+  expect(onKey.mock.calls.flat()).toEqual(['1', 'b', '2', 'r', 'a'])
   expect(onPause).not.toHaveBeenCalled()
-  expect(screen.getAllByRole('button', { pressed: true }).map(el => el.textContent)).toEqual(['Đội hình'])
+  expect(screen.getAllByRole('button', { pressed: true }).map(el => el.textContent)).toEqual(['Mở trận'])
 })
 
 it('ẩn hoặc khóa phần chưa dùng được', () => {
   render(<StageRemote {...props({ scene: 1, hasDraft: false, canLineup: false, canResult: false, autoCapable: false })} />)
   expect(screen.queryByRole('button', { name: 'Cấm chọn' })).toBeNull()
   expect(screen.queryByRole('switch')).toBeNull()
-  expect(button('Đội hình').disabled).toBe(true)
+  expect(button('Mở trận').disabled).toBe(true)
   expect(button('Kết quả').disabled).toBe(true)
   expect(button('Kết quả').title).toBe('Cần kết quả đã xác nhận')
 })
@@ -55,7 +55,7 @@ it('chỉ cho bỏ qua khi đang giới thiệu và không tạm nghỉ', () => 
 
 it('chọn kiểu giới thiệu bằng chuột và phím mũi tên', () => {
   render(<StageRemote {...props()} />)
-  expect(radio('Đầy đủ').title).toBe('25 giây')
+  expect(radio('Đầy đủ').title).toBe('Tối đa 27 giây')
   expect(radio('Đầy đủ').tabIndex).toBe(0)
   expect(radio('Tắt').tabIndex).toBe(-1)
   fireEvent.click(radio('Tắt'))
@@ -138,7 +138,7 @@ it('đang nghỉ: báo rõ, tiếp tục được, bấm cảnh thì hết ngh�
   expect(screen.queryByRole('button', { name: '+1 phút' })).toBeNull()
   click('Tiếp tục')
   click('Kết quả')
-  expect(calls).toEqual([null, null, '3'])
+  expect(calls).toEqual([null, null, '2'])
 })
 
 it('+1 phút cộng vào giờ còn lại, hết giờ thì tính từ bây giờ', () => {

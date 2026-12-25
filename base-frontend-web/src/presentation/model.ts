@@ -4,7 +4,6 @@ import type { RoomV2State } from '../api/roomModesTypes'
 import type { Room } from '../competition/types'
 import { blueTeamOf, otherSide } from '../competition/sides'
 import { LANES } from '../broadcast/v2/control/lineup/lanes'
-import { computeLineupTimeline } from '../broadcast/v2/lineupTimeline'
 import { formatLabel, formatOf, seriesGameNumber, stageOf } from '../components/domain/room-modes/roomFlow'
 import type { DraftView } from '../live-draft/state'
 import type { IntroMode } from './control'
@@ -112,16 +111,22 @@ export function pairs(players: Player[]) {
   })
 }
 
-/** Bỏ đoạn vào cảnh của dòng thời gian OBS, vì cửa sổ trình chiếu đã chuyển cảnh xong. */
-export const INTRO_TIMING = { full: { seconds: 30, lead: 1000 }, fast: { seconds: 10, lead: 500 } } as const
+export type IntroPhase = 'ready' | 'overview' | 'pair' | 'assembly' | 'team'
+export interface IntroFrame { phase: IntroPhase; pairIndex: number | null; offset: number }
 
-export function intro(players: Player[], elapsed: number, mode: IntroMode = 'full') {
-  if (mode === 'off') return 'team'
-  const duels = pairs(players)
-  const { seconds, lead } = INTRO_TIMING[mode]
-  const timeline = computeLineupTimeline(elapsed + lead, seconds, !duels.length)
-  if (timeline.phase === 'overview') return 'overview'
-  return duels[timeline.pairIndex ?? -1] ?? 'team'
+// The presentation clock is independent of the timed OBS browser source.
+export function intro(players: Player[], elapsed: number, mode: IntroMode = 'full'): IntroFrame {
+  const count = pairs(players).length
+  const full = mode === 'full'
+  const laneMs = full ? 3000 : 1000
+  const frame = (phase: IntroPhase, offset: number, pairIndex: number | null = null) => ({ phase, offset, pairIndex })
+  if (mode === 'off') return frame('team', 0)
+  if (full && elapsed < 5000) return frame('ready', elapsed)
+  if (full && elapsed < 9000) return frame('overview', elapsed - 5000)
+  const laneTime = elapsed - (full ? 9000 : 0)
+  if (laneTime < count * laneMs) return frame('pair', laneTime % laneMs, Math.floor(laneTime / laneMs))
+  const dropTime = laneTime - count * laneMs
+  return full && dropTime < 3000 ? frame('assembly', dropTime) : frame('team', 0)
 }
 
 export type Scene = 1 | 'b' | 2 | 3

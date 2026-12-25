@@ -39,18 +39,56 @@ afterEach(() => {
 })
 
 describe('Điều khiển trình chiếu từ trang phòng', () => {
+  it('phát âm thanh theo cặp, không phát bù khi bật tiếng hoặc giữ hình', () => {
+    const start = vi.fn()
+    const disconnect = vi.fn()
+    const close = vi.fn(async () => {})
+    const param = { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn() }
+    class Audio {
+      currentTime = 0
+      close = close
+      async resume() {}
+      createGain() { return { context: this, gain: param, connect: vi.fn(), disconnect } }
+      createOscillator() { return { frequency: param, connect: (node: unknown) => node, start, stop: vi.fn() } }
+    }
+    vi.stubGlobal('AudioContext', Audio)
+    try {
+      const view = render(ui(playing, true))
+      wait(24_000)
+      expect(root.querySelector('[data-intro=assembly]')).not.toBeNull()
+      start.mockClear()
+      wait(400)
+      expect(start).toHaveBeenCalledTimes(2)
+      press('Tắt âm')
+      expect(disconnect).toHaveBeenCalled()
+      wait(400)
+      press('Bật âm')
+      expect(start).toHaveBeenCalledTimes(2)
+      wait(400)
+      expect(start).toHaveBeenCalledTimes(4)
+      press('Bỏ qua giới thiệu')
+      wait(60_000)
+      expect(start).toHaveBeenCalledTimes(4)
+      view.unmount()
+      expect(close).toHaveBeenCalledOnce()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('chuyển cảnh và bỏ qua giới thiệu mà không cần sang cửa sổ trình chiếu', () => {
     render(ui(playing, false))
-    press('Đội hình')
+    press('Mở trận')
     expect(scene()).toBe('2')
-    expect(phase()).toBe('overview')
+    expect(root.querySelector('.ready')).not.toBeNull()
     press('Bỏ qua giới thiệu')
     expect(phase()).toBe('team')
     expect(within(dock).queryByRole('button', { name: 'Bỏ qua giới thiệu' })).toBeNull()
-    press('Đội hình')
+    press('Mở trận')
     expect(phase()).toBe('team')
-    press('Chờ')
-    expect(scene()).toBe('1')
+    press('Tắt âm')
+    press('Bật âm')
+    expect(scene()).toBe('2')
   })
 
   it('mức Nhanh lướt đủ năm lane trong khoảng 5 giây, mức Tắt vào thẳng bảng đội hình và được nhớ lại', () => {
@@ -85,6 +123,8 @@ describe('Điều khiển trình chiếu từ trang phòng', () => {
     wait(60_000)
     press('Tiếp tục')
     expect(onBreak()).toBe(false)
+    expect(root.querySelector('.ready')).not.toBeNull()
+    wait(3_000)
     expect(phase()).toBe('overview')
     wait(3_000)
     expect(phase()).toBe('pair')
@@ -106,9 +146,9 @@ describe('Điều khiển trình chiếu từ trang phòng', () => {
     wait(400)
     fireEvent.click(root.querySelector('main')!)
     expect(onBreak()).toBe(true)
-    press('Chờ')
+    press('Mở trận')
     expect(onBreak()).toBe(false)
-    expect(scene()).toBe('1')
+    expect(scene()).toBe('2')
   })
 
   it('phím P trong cửa sổ trình chiếu bật và tắt màn nghỉ', () => {
