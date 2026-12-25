@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { rpc, heroes } = vi.hoisted(() => ({ rpc: vi.fn(), heroes: [] as string[] }))
+const { rpc, remove, heroes } = vi.hoisted(() => ({ rpc: vi.fn(), remove: vi.fn(), heroes: [] as string[] }))
 vi.mock('./source', () => ({ DATA_SOURCE: 'supabase' }))
-vi.mock('./supabase/client', () => ({ getSupabaseClient: () => ({ rpc, from: () => ({ select: () => ({ order: () => ({ returns: async () => ({ data: heroes.map(hero => ({ hero })), error: null }) }) }) }) }) }))
+vi.mock('./supabase/client', () => ({ getSupabaseClient: () => ({ rpc, storage: { from: () => ({ remove }) }, from: () => ({ select: () => ({ order: () => ({ returns: async () => ({ data: heroes.map(hero => ({ hero })), error: null }) }) }) }) }) }))
 import { adminErrorText, platformAdmin as admin } from './platformAdmin'
 import { readCommunityLock, readInbox, readPublicAsset, readPublicConfig, reportContent } from './platformPublic'
 import { DEFAULTS } from '../platform/config'
@@ -16,6 +16,16 @@ describe('Supabase calls', () => {
     expect(rpc).toHaveBeenLastCalledWith('set_platform_role', { p_target: 'u', p_expected_role: 'user', p_role: 'admin', p_reason: 'Lý do' })
     answer(null, 4); expect(await admin.applyConfig('settings', 3, DEFAULTS.settings, 'Lý do')).toBe(4)
     expect(rpc).toHaveBeenLastCalledWith('apply_app_config', { p_key: 'settings', p_expected_version: 3, p_value: DEFAULTS.settings, p_reason: 'Lý do' })
+  })
+  it('deletes the picture file before clearing the profile', async () => {
+    const id = '00000000-0000-4000-8000-000000000001', path = `${id}/00000000-0000-4000-8000-000000000002.jpg`
+    remove.mockImplementation(async () => { expect(rpc).not.toHaveBeenCalled(); return { data: [], error: null } })
+    answer(null); await admin.removeAvatar(id, 'upload:' + path, 'Lý do')
+    expect(remove).toHaveBeenCalledWith([path])
+    expect(rpc).toHaveBeenLastCalledWith('remove_account_avatar', { p_target: id, p_expected: 'upload:' + path, p_reason: 'Lý do' })
+    remove.mockReset()
+    await expect(admin.removeAvatar(id, 'avatar:tuong-murad', 'Lý do')).rejects.toMatchObject({ code: 'invalid_input' })
+    expect(remove).not.toHaveBeenCalled()
   })
   it('rebuilds the base heroes from the visible list and the catalogue', async () => {
     heroes.push('Krixi', 'Tướng Khác')

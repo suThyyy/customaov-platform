@@ -103,6 +103,18 @@ describe('accounts', () => {
     await closed()
     expect((await admin.account('a-chi')).restriction).toMatchObject({ kind: 'lock', days: 30, reason: WHY })
   })
+  it('removes an uploaded picture, and offers it only for one', async () => {
+    open('/tai-khoan')
+    await press(/Chi Trần/)
+    await button('Khóa tài khoản')
+    expect(screen.queryByRole('button', { name: 'Gỡ ảnh đại diện' })).toBeNull()
+    await press(/Phúc T/)
+    await press('Gỡ ảnh đại diện')
+    await confirm('Gỡ ảnh')
+    await closed()
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Gỡ ảnh đại diện' })).toBeNull())
+    expect((await admin.account('a-phuc')).avatar_url).toBeNull()
+  })
   it('shows the invite link once, with the token after #', async () => {
     open('/tai-khoan')
     await press('Tạo link cấp quyền')

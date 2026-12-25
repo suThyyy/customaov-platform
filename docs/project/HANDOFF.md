@@ -4,7 +4,7 @@ Cập nhật: 25/12/2026 · Claude (Opus 5.6)
 
 ## Đang ở đâu
 
-- **Bộ ảnh thương hiệu và chọn avatar (HUY-110, HUY-112, HUY-117):** đã commit ở nhánh `feat/brand-assets`, chưa push. Tải ảnh lên và thấy avatar của nhau (HUY-118) cần apply migration `_29` (backend nhánh `feat/avatars`, worktree `C:/Users/DELL/orca/workspaces/ProjectCustom/avatars`) trước khi đưa web lên, chờ Owner duyệt. Tiếp theo: BA3c, BA3d, BA4 trong `TASKS.md`.
+- **Bộ ảnh thương hiệu và chọn avatar (HUY-110, HUY-112, HUY-117):** PR web #51 vào `dev`, chờ merge. Tải ảnh lên và thấy avatar của nhau (HUY-118) cần apply migration `_29` (backend PR #30, nhánh `feat/avatars`, worktree `C:/Users/DELL/orca/workspaces/ProjectCustom/avatars`) trước khi đưa web lên; Owner đã duyệt 25/12, chưa chạy vì kết nối Supabase chỉ đọc. Nút gỡ ảnh cho Super Admin (HUY-125) xong ở nhánh `feat/avatar-takedown` của hai repo, nối tiếp hai nhánh trên, chưa push; migration `_30` chờ duyệt. Tiếp theo: BA3c, BA4 trong `TASKS.md`.
 - **Nền video (HUY-97):** đã mở PR vào `dev` từ nhánh `feat/video-backgrounds`, chờ merge. Dấu ngôi sao ở góc video: Owner bảo chưa cần bỏ. Super Admin chọn được nền cho 10 trang; thêm trang khác cần migration mới.
 - **Header và thanh dưới (HUY-98):** chung PR với HUY-97.
 - **Quick Pick (HUY-88):** vào `dev` qua PR `customaov-platform` #44 (24/12, Owner duyệt), chưa lên `main`. Còn: Huy Hoàng thử OBS Studio cùng HUY-85 và thử với Supabase thật. Trước khi lên `main`: kiểm `broadcast_v2_drafts` vẫn trống. Chi tiết: `QUICK_PICK_TASKS.md`.
