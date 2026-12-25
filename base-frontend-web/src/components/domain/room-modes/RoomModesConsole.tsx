@@ -47,8 +47,10 @@ import type { BroadcastControlProviderProps } from '../../../broadcast/v2/contro
 import {
   availableHeroesForSide,
   computeGlobalBan,
+  drawUniqueHeroes,
   QuickPick,
   readGlobalBanSetting,
+  requiresUniqueHeroes,
   writeGlobalBanSetting,
   type GlobalBanGameInput,
   type QuickPickPlayer,
@@ -428,6 +430,7 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
     await send({ kind: 'fill', preparationId: addedState.preparation.id, slot: nextVacantRosterSlot(addedState) ?? nextVacantRosterSlot(current) ?? slot, memberId: added.id })
   }, `Đã thêm ${name} vào vị trí ${slot}.`)
   const declare = (rows: GameAssignment[]) => { setRandomError(''); autosave.onChange(rows); return autosave.flush() }
+  const uniqueHeroes = requiresUniqueHeroes(s.room.play_style)
   const randomPools = () => {
     const pools = {
       a: availableHeroesForSide(heroes, 'a', globalBan, globalBanEnabled),
@@ -447,13 +450,18 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
             : `Không đủ tướng chưa dùng cho ${sideName('b')} để chọn ngẫu nhiên (còn ${pools.b.length}/${needB}).`,
       }
     }
-    return { pools, error: '' }
+    const drawn = uniqueHeroes
+      ? drawUniqueHeroes(pools, { a: needA, b: needB }, shuffle)
+      : { a: shuffle(pools.a), b: shuffle(pools.b) }
+    return drawn
+      ? { pools: drawn, error: '' }
+      : { pools: null, error: 'Không đủ tướng để hai đội chọn ngẫu nhiên mà không trùng nhau.' }
   }
   const randomHeroes = () => {
     const { pools, error: poolError } = randomPools()
     if (!pools) { setRandomError(poolError); return }
     void declare((['a', 'b'] as const).flatMap(team => {
-      const ids = shuffle(roster.filter(p => p.team === team).map(p => p.member_id)), pool = shuffle(pools[team])
+      const ids = shuffle(roster.filter(p => p.team === team).map(p => p.member_id)), pool = pools[team]
       return ids.map((id, i) => ({ member_id: id, lane: LANES[i]?.[0] ?? null, hero: pool[i] ?? null }))
     }))
   }
@@ -642,7 +650,7 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
   const heroPicker = () => live && <div ref={pickerRef} tabIndex={-1} className="grid min-w-0 scroll-mt-24 gap-2">
     <QuickPick key={live.id} resetKey={live.id} players={pickPlayers} value={autosave.value} heroes={heroes} previousLanes={lastLanes}
       readOnly={!host || !open} saveState={autosave.saveState} onChange={rows => { setRandomError(''); autosave.onChange(rows) }} onRetry={autosave.retry}
-      globalBan={globalBan} globalBanEnabled={globalBanEnabled} onGlobalBanChange={toggleGlobalBan}
+      globalBan={globalBan} globalBanEnabled={globalBanEnabled} onGlobalBanChange={toggleGlobalBan} uniqueAcrossTeams={uniqueHeroes}
       actions={<>
         {host && open && <><Button variant="ghost" size="sm" disabled={disabled || !declared} onClick={() => setSheet({kind:'confirm',title:'Xóa toàn bộ khai báo?',text:'Bỏ tướng và đường của cả hai đội.',danger:true,label:'Xác nhận xóa',run:()=>{setSheet(null); void declare([])}})}>Xóa hết</Button>
           <Button variant="outline" size="sm" disabled={disabled || heroes.length < 5} onClick={askRandomHeroes}>Tướng ngẫu nhiên</Button></>}

@@ -654,4 +654,51 @@ describe('QuickPick component', () => {
     expect(screen.getByText('Ván 7: cấm chọn thường')).toBeTruthy()
     expect(within(blueTeam).queryByText(/Đã dùng ván/)).toBeNull()
   })
+
+  it('blocks heroes the other team holds when both teams must differ', async () => {
+    const onChange = vi.fn()
+    const props = {
+      players: PLAYERS,
+      value: [{ member_id: 'b1', hero: 'Yena', lane: 'top' as GameLane }],
+      heroes: HEROES,
+      onChange,
+      resetKey: 'g-1',
+    }
+    const { rerender } = render(<QuickPick {...props} uniqueAcrossTeams />)
+    await flushLazyRoleMap()
+
+    expect(screen.getByText('Hai đội không được chọn trùng tướng.')).toBeTruthy()
+    const search = screen.getByRole('searchbox', { name: 'Tìm tướng' })
+    fireEvent.change(search, { target: { value: 'yena' } })
+    const yena = screen.getByRole('button', { name: 'Yena, Đội Đỏ đã chọn' }) as HTMLButtonElement
+    expect(yena.disabled).toBe(true)
+    expect(yena.title).toBe('Yena · Đội Đỏ đã chọn')
+    fireEvent.keyDown(search, { key: 'Enter' })
+    expect(onChange).not.toHaveBeenCalled()
+
+    rerender(<QuickPick {...props} />)
+    expect((screen.getByRole('button', { name: 'Yena' }) as HTMLButtonElement).disabled).toBe(false)
+    expect(screen.queryByText('Hai đội không được chọn trùng tướng.')).toBeNull()
+  })
+
+  it('warns about an existing cross-team duplicate without removing it', async () => {
+    const onChange = vi.fn()
+    render(
+      <QuickPick
+        players={PLAYERS}
+        value={[
+          { member_id: 'a1', hero: 'Yena', lane: 'top' },
+          { member_id: 'b1', hero: 'Yena', lane: 'top' },
+        ]}
+        heroes={HEROES}
+        onChange={onChange}
+        uniqueAcrossTeams
+        resetKey="g-1"
+      />,
+    )
+    await flushLazyRoleMap()
+    expect(within(screen.getByRole('region', { name: 'Đội Xanh' })).getByText('Đội Đỏ cũng chọn')).toBeTruthy()
+    expect(within(screen.getByRole('region', { name: 'Đội Đỏ' })).getByText('Đội Xanh cũng chọn')).toBeTruthy()
+    expect(onChange).not.toHaveBeenCalled()
+  })
 })

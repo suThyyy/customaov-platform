@@ -5,6 +5,7 @@ export {
   type QuickPickPlayer,
   type QuickPickRow,
 } from './quickPickLogic'
+export { drawUniqueHeroes, requiresUniqueHeroes } from './mirrorPick'
 export {
   availableHeroesForSide,
   computeGlobalBan,

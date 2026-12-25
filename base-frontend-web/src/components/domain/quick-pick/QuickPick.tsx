@@ -13,6 +13,7 @@ import {
   type GlobalBanResult,
   type UsedHeroEntry,
 } from './globalBan'
+import { findMirrorConflicts, opponentHeroKeys } from './mirrorPick'
 import {
   applyClearSlot,
   applyPickHero,
@@ -50,6 +51,8 @@ export interface QuickPickProps {
   globalBan?: GlobalBanResult | null
   globalBanEnabled?: boolean
   onGlobalBanChange?: (enabled: boolean) => void
+  /** Tướng một đội đã chọn thì đội kia không chọn được. */
+  uniqueAcrossTeams?: boolean
 }
 
 function LaneSvg({ lane }: { lane: GameLane }) {
@@ -98,6 +101,7 @@ export function QuickPick({
   globalBan,
   globalBanEnabled,
   onGlobalBanChange,
+  uniqueAcrossTeams = false,
 }: QuickPickProps) {
   const searchId = useId()
   const autoId = useId()
@@ -265,9 +269,15 @@ export function QuickPick({
     return globalBan.usedBySide[activePlayer.side]
   }, [globalBanActive, globalBan, activePlayer])
 
+  const opponentHeroes = useMemo(
+    () => opponentHeroKeys(state.draft.slots, orderedPlayers, uniqueAcrossTeams ? activePlayer?.side : null),
+    [state.draft.slots, orderedPlayers, uniqueAcrossTeams, activePlayer?.side],
+  )
+  const opponentLabel = activePlayer ? teamLabels[activePlayer.side === 'a' ? 'b' : 'a'] : ''
+
   const activeBlockedHeroKeys = useMemo(
-    () => new Set(activeGlobalUsedHeroes.keys()),
-    [activeGlobalUsedHeroes],
+    () => new Set([...activeGlobalUsedHeroes.keys(), ...opponentHeroes]),
+    [activeGlobalUsedHeroes, opponentHeroes],
   )
 
   const currentRows = useMemo(
@@ -278,9 +288,21 @@ export function QuickPick({
     () => findGlobalBanConflicts(orderedPlayers, currentRows, globalBan, globalBanOn),
     [orderedPlayers, currentRows, globalBan, globalBanOn],
   )
+  const mirrorConflicts = useMemo(
+    () => (uniqueAcrossTeams ? findMirrorConflicts(orderedPlayers, currentRows) : new Set<string>()),
+    [uniqueAcrossTeams, orderedPlayers, currentRows],
+  )
+  const warningOf = (playerId: string) => {
+    const used = globalBanConflicts.get(playerId)
+    const side = orderedPlayers.find(p => p.id === playerId)?.side
+    return [
+      used && formatUsedGamesLabel(used.gameNos),
+      mirrorConflicts.has(playerId) && `${teamLabels[side === 'a' ? 'b' : 'a']} cũng chọn`,
+    ].filter(Boolean).join(' · ')
+  }
   const undeclaredNotice =
     globalBanActive && globalBan ? formatUndeclaredGamesNotice(globalBan.undeclaredGameNos) : null
-  const activeConflict = resolvedActiveId ? globalBanConflicts.get(resolvedActiveId) : undefined
+  const activeWarning = resolvedActiveId ? warningOf(resolvedActiveId) : ''
   const doneCount = useMemo(
     () => completeCount(orderedPlayers, currentRows),
     [orderedPlayers, currentRows],
@@ -432,7 +454,7 @@ export function QuickPick({
             const laneMeta = lane ? LANE_BY_KEY[lane] : null
             const stage = getHeroStage(hero)
             const isActive = !readOnly && resolvedActiveId === player.id
-            const conflict = !readOnly ? globalBanConflicts.get(player.id) : undefined
+            const conflict = !readOnly ? warningOf(player.id) : ''
             const warnId = conflict ? `${globalBanId}-warn-${player.id}` : undefined
             const slotNumber = String(index + 1).padStart(2, '0')
             const heroText = hero ?? (isActive ? 'Chọn tướng' : 'Chưa xếp')
@@ -470,7 +492,7 @@ export function QuickPick({
                   </span>
                   {conflict && (
                     <span id={warnId} className="qp-card-warn">
-                      {formatUsedGamesLabel(conflict.gameNos)}
+                      {conflict}
                     </span>
                   )}
                 </div>
@@ -612,6 +634,10 @@ export function QuickPick({
         </section>
       )}
 
+      {uniqueAcrossTeams && !readOnly && !collapsed && (
+        <p className="qp-rule">Hai đội không được chọn trùng tướng.</p>
+      )}
+
       <div className="qp-board">
         {renderTeamColumn('a', bluePlayers)}
 
@@ -623,7 +649,7 @@ export function QuickPick({
                   const slot = slotById.get(player.id)
                   const done = Boolean(slot?.hero && slot?.lane)
                   const active = resolvedActiveId === player.id
-                  const hasWarn = globalBanConflicts.has(player.id)
+                  const hasWarn = Boolean(warningOf(player.id))
                   return (
                     <button
                       key={player.id}
@@ -682,9 +708,9 @@ export function QuickPick({
               </label>
             </div>
 
-            {activeConflict && activeSlot?.hero && (
+            {activeWarning && activeSlot?.hero && (
               <p className="qp-picker-warn" role="status">
-                {activePlayer.name} đang dùng {activeSlot.hero} ({formatUsedGamesLabel(activeConflict.gameNos)}).
+                {activePlayer.name} đang dùng {activeSlot.hero} ({activeWarning}).
               </p>
             )}
 
@@ -738,7 +764,7 @@ export function QuickPick({
                     if (event.repeat || !query.trim()) return
                     const firstEnabled = filtered.heroes.find(heroName => {
                       const key = normalizeHeroKey(heroName)
-                      return !teammateUsedHeroes.has(key) && !activeGlobalUsedHeroes.has(key)
+                      return !teammateUsedHeroes.has(key) && !activeBlockedHeroKeys.has(key)
                     })
                     if (firstEnabled) {
                       event.preventDefault()
@@ -808,27 +834,16 @@ export function QuickPick({
                   const heldBy = teammateUsedHeroes.get(key)
                   const globalUsed = globalBanActive ? activeGlobalUsedHeroes.get(key) : undefined
                   const globalLabel = globalUsed ? formatUsedGamesLabel(globalUsed.gameNos) : null
-                  const isDisabled = Boolean(heldBy || globalLabel)
-                  const badgeText =
-                    heldBy && globalLabel
-                      ? `${heldBy} · ${globalLabel}`
-                      : globalLabel ?? heldBy ?? null
-                  const heroAriaLabel =
-                    heldBy && globalLabel
-                      ? `${heroName}, ${heldBy} đã chọn, ${globalLabel}`
-                      : globalLabel
-                        ? `${heroName}, ${globalLabel}`
-                        : heldBy
-                          ? `${heroName}, ${heldBy} đã chọn`
-                          : heroName
-                  const heroTitle =
-                    heldBy && globalLabel
-                      ? `${heroName} · ${heldBy} đã chọn · ${globalLabel}`
-                      : globalLabel
-                        ? `${heroName} · ${globalLabel}`
-                        : heldBy
-                          ? `${heroName} · ${heldBy} đã chọn`
-                          : heroName
+                  const opponentHolds = opponentHeroes.has(key)
+                  const isDisabled = Boolean(heldBy || globalLabel || opponentHolds)
+                  const badgeText = [heldBy, opponentHolds && opponentLabel, globalLabel].filter(Boolean).join(' · ')
+                  const reasons = [
+                    heldBy && `${heldBy} đã chọn`,
+                    opponentHolds && `${opponentLabel} đã chọn`,
+                    globalLabel,
+                  ].filter(Boolean)
+                  const heroAriaLabel = [heroName, ...reasons].join(', ')
+                  const heroTitle = [heroName, ...reasons].join(' · ')
                   const isSelected = Boolean(
                     activeSlot?.hero && normalizeHeroKey(activeSlot.hero) === key,
                   )

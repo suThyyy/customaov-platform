@@ -364,6 +364,7 @@ function LiveGame({ streamer, advanced, r, t, g, blocked, send, saveLineup, forf
             globalBan={globalBan}
             globalBanEnabled={globalBanEnabled}
             onGlobalBanChange={onGlobalBanChange}
+            uniqueAcrossTeams
           />
         </fieldset>
       </section>

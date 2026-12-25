@@ -835,6 +835,7 @@ button.qp-card.qp-card--active:hover {
   font-weight: 600;
 }
 
+.qp-rule,
 .qp-gb-hint {
   margin: 0;
   font-size: var(--text-xs, 0.75rem);
