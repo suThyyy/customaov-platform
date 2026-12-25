@@ -32,6 +32,9 @@ const LANES = ['Caesar', 'Rừng', 'Giữa', 'Rồng', 'Trợ thủ']
 const LANE_KEYS = ['top', 'jungle', 'mid', 'adc', 'support']
 const HEROES_G1 = ['Florentino', 'Nakroth', 'Tulen', 'Violet', 'Alice']
 const HEROES_G2 = ['Alice', 'Violet', 'Tulen', 'Nakroth', 'Florentino']
+// A tournament never lets both teams hold the same hero, so the other team has its own five.
+const RED_G1 = ['Omen', 'Murad', 'Krixi', 'Yorn', 'Mina']
+const RED_G2 = ['Mina', 'Yorn', 'Krixi', 'Murad', 'Omen']
 const WIDTHS = [390, 768, 1280, 1440]
 const PARALLEL = 4
 const DESKTOP = { width: 1440, height: 960 }
@@ -353,7 +356,7 @@ async function flowA(browser) {
   assert.equal(teams.length, 2)
   await overlayScene(overlay, 'DRAFT_FRAME')
 
-  await declare(page, [...HEROES_G1, ...HEROES_G1])
+  await declare(page, [...HEROES_G1, ...RED_G1])
   // Swap two lanes by hand, so carried lanes cannot be mistaken for automatic ones.
   const first = (await readCards(page))[0]
   await lineup(page).getByRole('button', { name: new RegExp(`^${first.name}, `) }).click()
@@ -396,10 +399,10 @@ async function flowA(browser) {
   await page.bringToFront()
   await assertFinishedGame(page, `Ván 1 · ${teams[0]} thắng`, declared.map((c) => `${c.hero} · ${c.lane}`))
   await startGame(page, 2)
-  await declare(page, [...HEROES_G2, ...HEROES_G2])
+  await declare(page, [...HEROES_G2, ...RED_G2])
   const second = await readCards(page)
   assert.deepEqual(second.map((c) => [c.name, c.lane]), declared.map((c) => [c.name, c.lane]), 'Game 2 carries the lanes of game 1')
-  assert.deepEqual(second.map((c) => c.hero), [...HEROES_G2, ...HEROES_G2])
+  assert.deepEqual(second.map((c) => c.hero), [...HEROES_G2, ...RED_G2])
   await waitSaved(page)
   await airLineup(page)
   await assertOverlayLineup(overlay, page, { teams, score: [1, 0], tag: 'VÁN 2 / BO5', visible: false })
@@ -425,7 +428,7 @@ async function flowB(browser, origin, tag) {
   await dialog.waitFor({ state: 'hidden' })
   await until(() => lineup(page).evaluate((n) => n.contains(document.activeElement)), 'focus moves to the lineup')
   assert.deepEqual(await readCards(page), before, '"Khai tiếp" keeps what was declared')
-  await declare(page, [...HEROES_G1, ...HEROES_G1], 4)
+  await declare(page, [...HEROES_G1, ...RED_G1], 4)
   const full = await readCards(page)
   await confirmResult(page, otherTeam)
   await assertFinishedGame(page, `Ván 1 · ${otherTeam} thắng`, full.map((c) => `${c.hero} · ${c.lane}`))
@@ -477,7 +480,7 @@ async function flowC(browser) {
   await confirmResult(pageB, teamsB[0])
   await pageB.getByText(`Ván 1 · ${teamsB[0]} thắng`, { exact: true }).waitFor()
   await startGame(pageB, 2)
-  await declare(pageB, [...HEROES_G2, ...HEROES_G2])
+  await declare(pageB, [...HEROES_G2, ...RED_G2])
   await waitSaved(pageB)
 
   const panel = await openPanel(pageB)
@@ -524,7 +527,7 @@ async function flowD(browser, origin, tag) {
   const session = await createSession(browser, `D-${tag}`)
   const page = await openRoom(session, origin, 'W1-1')
   await startGame(page, 1)
-  await declare(page, [...HEROES_G1, ...HEROES_G1])
+  await declare(page, [...HEROES_G1, ...RED_G1])
   await waitSaved(page)
   const cards = await readCards(page)
   const [team, otherTeam] = [...new Set(cards.map((c) => c.team))]
@@ -583,12 +586,65 @@ async function flowE(browser) {
   await dialog.waitFor()
   await assertNoOverflow(page, 'E3-dialog')
   await button(dialog, 'Khai tiếp').click()
-  await declare(page, [...HEROES_G1, ...HEROES_G1], 4)
+  await declare(page, [...HEROES_G1, ...RED_G1], 4)
   await openPanel(page)
   await assertNoOverflow(page, 'E4-declared-obs-panel')
   await confirmResult(page, team)
   await page.getByText(`Ván 1 · ${team} thắng`, { exact: true }).click()
   await assertNoOverflow(page, 'E5-finished-game')
+}
+
+// G: side swap, first pick and no shared heroes, on the page and on air.
+async function flowG(browser) {
+  const session = await createSession(browser, 'G')
+  const page = await openRoom(session, URL_ON, 'W1-1')
+  const overlay = await openOverlay(session, page, URL_ON)
+  await startGame(page, 1)
+  const teamOrder = () => lineup(page).locator('.qp-team').evaluateAll((n) => n.map((x) => x.getAttribute('aria-label')))
+  const [first, second] = await teamOrder()
+  await page.getByText(`Ván 1 · ${first} chọn trước`, { exact: true }).waitFor()
+  await lineup(page).getByRole('region', { name: first, exact: true }).getByText('Chọn trước', { exact: true }).waitFor()
+
+  await button(page, 'Đổi bên').click()
+  await page.getByText(`Ván 1 · ${second} chọn trước`, { exact: true }).waitFor()
+  assert.deepEqual(await teamOrder(), [second, first], 'The team on the blue side moves to the left')
+
+  // The first turn belongs to the blue side; its hero is then closed to the other team.
+  await declare(page, HEROES_G1)
+  const cards = await readCards(page)
+  assert.deepEqual(cards.filter((c) => HEROES_G1.includes(c.hero)).map((c) => c.team), Array(5).fill(second))
+  const search = lineup(page).getByRole('searchbox', { name: 'Tìm tướng' })
+  await search.fill(HEROES_G1[0])
+  const taken = lineup(page).getByRole('button', { name: `${HEROES_G1[0]}, ${second} đã chọn`, exact: true })
+  assert.equal(await taken.isDisabled(), true, 'A hero of the other team must be disabled')
+  await search.press('Enter')
+  await countText(page, 5)
+  await declare(page, [...HEROES_G1, ...RED_G1], 5)
+  await waitSaved(page)
+  await assertNoOverflow(page, 'G1-sides')
+  await airLineup(page)
+  await assertOverlayLineup(overlay, page, { teams: [second, first], score: [0, 0], tag: 'VÁN 1 / BO5' })
+  await shootOverlay(overlay, 'G2-overlay-swapped')
+
+  await page.bringToFront()
+  await confirmResult(page, second)
+  await overlay.waitForFunction(() => document.querySelector('[data-result-status="game_won"]'), null, { timeout: 12_000 })
+  assert.equal(await overlay.locator('[data-result-status="game_won"]').getAttribute('data-winner'), 'blue')
+  await page.getByText(`Ván 2 · ${second} chọn trước`, { exact: true }).waitFor()
+
+  // Unsaved starters survive a side swap between games.
+  const slot = page.getByLabel('Đội a vị trí 1')
+  await slot.selectOption('')
+  await button(page, 'Đổi bên').click()
+  await page.getByText(`Ván 2 · ${first} chọn trước`, { exact: true }).waitFor()
+  assert.equal(await slot.inputValue(), '', 'Swapping sides keeps the lineup being edited')
+  await assertFinishedGame(page, `Ván 1 · ${second} thắng`, [])
+  // Game 1 keeps the sides it was played on.
+  await page.getByRole('heading', { name: `Bên xanh · ${second}`, exact: true }).waitFor()
+  await page.getByRole('heading', { name: `Bên đỏ · ${first}`, exact: true }).waitFor()
+  await page.reload()
+  await page.getByText(`Ván 2 · ${first} chọn trước`, { exact: true }).waitFor()
+  await shoot(page, 'G3-next-game')
 }
 
 // F: BO3 global ban in a tournament room.
@@ -654,8 +710,8 @@ async function flowF(browser) {
   await countText(page, 1)
   assert.equal(await lineup(page).getByRole('switch', { name: 'Cấm chọn quốc tế' }).isChecked(), true, 'Global ban switch must persist after reload')
 
-  // Fill remaining 9 players using each team's opponent heroes while keeping Team A slot 1's pre-existing conflict.
-  await declare(page, [heroesA[0], ...heroesB.slice(0, 4), ...heroesA], 1)
+  // Fill remaining 9 players mostly with the opponent's game 1 heroes while keeping Team A slot 1's pre-existing conflict.
+  await declare(page, [heroesA[0], ...heroesB.slice(0, 4), 'Omen', ...heroesA.slice(1)], 1)
   await waitSaved(page)
   await confirmResult(page, teams[1])
   await page.getByText(`Ván 2 · ${teams[1]} thắng`, { exact: true }).waitFor()
@@ -675,6 +731,7 @@ try {
     'D-off': () => flowD(browser, URL_OFF, 'off'),
     E: () => flowE(browser),
     F: () => flowF(browser),
+    G: () => flowG(browser),
   }).filter(([name]) => !only || name.startsWith(only))
   const needOn = allEntries.some(([name]) => !name.endsWith('-off'))
   const needOff = allEntries.some(([name]) => name.endsWith('-off'))
