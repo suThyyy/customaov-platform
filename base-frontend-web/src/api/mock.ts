@@ -12,7 +12,7 @@ import {
   updateMockRoomConfig,
   tournaments,
 } from '../mocks'
-import { resolveAvatar } from '../brand/defaults'
+import { resolveAvatar, sampleUploads } from '../brand/defaults'
 import type { CreateTournamentBody, UpdateMeBody } from '@customaov/contracts'
 import { normalizeVi } from '../lib/text'
 import type {
@@ -88,6 +88,8 @@ export const createMockTournament = (body: CreateTournamentBody, signal?: AbortS
       .replace(/^-+|-+$/g, '') || 'giai-dau-moi'
   return resolved({ slug: `${base}-mock` }, signal)
 }
+const SAMPLE_UPLOAD = '00000000-0000-4000-8000-000000000000'
+
 /** Dữ liệu mẫu chỉ đổi tới khi tải lại trang. */
 const updateMockProfile = ({ displayName, avatarUrl, bio, bioExtra }: UpdateMeBody) => {
   for (const player of [profile.player, currentUser]) {
@@ -148,6 +150,11 @@ export const mockAdapter: DataAdapter = {
     initial: readMockProfile,
     load: (username, signal) => resolved(readMockProfile(username), signal),
     update: (body, signal) => resolved(updateMockProfile(body), signal),
+    uploadAvatar: async (image) => {
+      const code = `upload:${SAMPLE_UPLOAD}/${SAMPLE_UPLOAD.slice(0, -4)}${String(sampleUploads.size + 1).padStart(4, '0')}.jpg`
+      sampleUploads.set(code, URL.createObjectURL(image))
+      return code
+    },
   },
   rooms: {
     ...capabilities,

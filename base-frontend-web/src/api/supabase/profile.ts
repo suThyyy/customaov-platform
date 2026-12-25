@@ -2,6 +2,7 @@ import type { UpdateMeBody } from '@customaov/contracts'
 import { resolveAvatar } from '../../brand/defaults'
 import type { ProfileAdapter } from '../adapter'
 import type { UserProfile } from '../types'
+import { setAccountAvatar } from '../avatars'
 import { getSupabaseClient } from './client'
 import { SupabaseAdapterError, throwSupabase } from './errors'
 import type { GameProfileRow, ProfileRow } from './types'
@@ -53,6 +54,16 @@ async function currentUserId(): Promise<string | null> {
   return !user || user.is_anonymous || user.app_metadata?.is_anonymous === true ? null : user.id
 }
 
+/** Xóa ảnh cũ trong thư mục của mình. Lỗi thì bỏ qua: lần đổi ảnh sau sẽ dọn tiếp. */
+async function removeOldUploads(userId: string, keep?: string | null) {
+  try {
+    const files = getSupabaseClient().storage.from('avatars')
+    const { data } = await files.list(userId)
+    const old = (data ?? []).map((file) => `${userId}/${file.name}`).filter((path) => `upload:${path}` !== keep)
+    if (old.length) await files.remove(old)
+  } catch { /* như trên */ }
+}
+
 export const supabaseProfileAdapter: ProfileAdapter = {
   ...capabilities,
   publicProfileIsLimited: true,
@@ -78,6 +89,22 @@ export const supabaseProfileAdapter: ProfileAdapter = {
     const patch = { display_name: body.displayName, avatar_url: body.avatarUrl, bio: body.bio }
     const { error } = await getSupabaseClient().from('profiles').update(patch).eq('id', userId)
     if (error) throwSupabase(error)
+    if (body.avatarUrl !== undefined) {
+      setAccountAvatar(userId, resolveAvatar(body.avatarUrl))
+      await removeOldUploads(userId, body.avatarUrl)
+    }
+  },
+  async uploadAvatar(image) {
+    const userId = await currentUserId()
+    if (!userId) throw new SupabaseAdapterError('Bạn cần đăng nhập để đổi ảnh đại diện.', 'AUTH_REQUIRED', 401)
+    const client = getSupabaseClient()
+    const { data, error: readError } = await client.from('profiles').select('avatar_url').eq('id', userId).maybeSingle<Pick<ProfileRow, 'avatar_url'>>()
+    if (readError) throwSupabase(readError)
+    await removeOldUploads(userId, data?.avatar_url)
+    const path = `${userId}/${crypto.randomUUID()}.jpg`
+    const { error } = await client.storage.from('avatars').upload(path, image, { contentType: 'image/jpeg', cacheControl: '31536000' })
+    if (error) throw new SupabaseAdapterError('Không tải được ảnh lên. Vui lòng thử lại sau.', 'AVATAR_UPLOAD')
+    return `upload:${path}`
   },
   async requestGameUidChange(gameUid) {
     const normalized = gameUid.trim()

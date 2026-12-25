@@ -44,6 +44,7 @@ import { Studio } from '../../../broadcast/Broadcast'
 import { BROADCAST_V2_ENABLED } from '../../../broadcast/v2/flags'
 import { buildRoomBroadcastSource } from '../../../broadcast/v2/control/sourceAdapters'
 import type { BroadcastControlProviderProps } from '../../../broadcast/v2/control/BroadcastControl'
+import { useAccountAvatars } from '../../../api/avatars'
 import { defaultAvatar, roomAvatars } from '../../../brand/defaults'
 import { QuickPick, type QuickPickPlayer } from '../quick-pick'
 import { lineupKey, useLineupAutosave, type LineupSaveResult } from '../quick-pick/useLineupAutosave'
@@ -230,10 +231,12 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
     return 'ok'
   }), [accept, actor, exclusive, refresh, roomId])
   const liveGame = liveGameId ? state?.games.at(-1) : undefined
+  const accountAvatar = useAccountAvatars(state?.members.map(m => m.user_id) ?? [])
+  const accountOf = useCallback((id: string) => state?.members.find(m => m.id === id)?.user_id, [state?.members])
   const pickPlayers = useMemo<QuickPickPlayer[]>(() => (state?.gamePlayers ?? []).filter(p => p.game_id === liveGameId)
     .map(p => ({ id: p.member_id, name: p.display_name, side: p.team, slot: p.slot,
-      avatar: state?.members.find(m=>m.id===p.member_id)?.user_id===actor.id ? user?.avatarUrl ?? undefined : undefined })),
-    [state?.gamePlayers, state?.members, liveGameId, actor.id, user?.avatarUrl])
+      avatar: accountOf(p.member_id) === actor.id ? user?.avatarUrl ?? undefined : accountAvatar(accountOf(p.member_id)) })),
+    [state?.gamePlayers, liveGameId, actor.id, user?.avatarUrl, accountOf, accountAvatar])
   const autosave = useLineupAutosave({ gameId: liveGameId, serverRows: liveGame?.assignments ?? NO_ROWS, players: pickPlayers, save: saveLineupRows })
   const lastLanes = useMemo(() => state && liveGameId ? previousLanesOf(state, liveGameId) : undefined, [state, liveGameId])
   const broadcastTarget = useMemo(() => ({ roomId }), [roomId])
@@ -310,8 +313,8 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
   const disabled = busy || !online || refreshing || connection !== 'connected'
   const nameOf = (id: string) => s.members.find(m => m.id === id)?.display_name ?? 'Người chơi'
   const defaultAvatars = roomAvatars(s.members)
-  const avatarOf = (id: string) => (s.members.find(m => m.id === id)?.user_id === actor.id && user?.avatarUrl)
-    || (defaultAvatars.get(id) ?? defaultAvatar(id))
+  const avatarOf = (id: string) => (accountOf(id) === actor.id && user?.avatarUrl)
+    || accountAvatar(accountOf(id)) || (defaultAvatars.get(id) ?? defaultAvatar(id))
   const me = s.members.find(m => m.user_id === actor.id && m.status === 'active')
   const waiting = waitingIds(s)
   const gatherIds = s.room.phase_v2 === 'OPEN' ? waiting.slice(0, 10) : s.currentPlayers.map(p => p.member_id)
@@ -583,7 +586,7 @@ export function RoomModesConsole({ roomId }: { roomId: string }) {
 
   const resultRoster = lastPlayed ? s.gamePlayers.filter(p => p.game_id === lastPlayed.id) : []
   const aborted = Boolean(series?.aborted)
-  const resultCard = <RoomResultBoard state={s} streamer={streamer} self={me?.id} avatar={user?.avatarUrl ?? undefined}
+  const resultCard = <RoomResultBoard state={s} streamer={streamer} self={me?.id} avatar={avatarOf}
     actions={host && open && boRunning && <Button variant="ghost" className="text-danger" disabled={disabled} onClick={abortSeries}>Dừng loạt</Button>} />
 
   const closedCard = <section aria-label="Phòng đã đóng" className={cn(card, 'grid gap-3')}>

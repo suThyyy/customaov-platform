@@ -30,7 +30,7 @@ it('stores a pickable avatar as a code and turns it back into an image', () => {
   expect(resolveAvatar('')).toBeUndefined()
   expect(resolveAvatar('https://example.com/a.png')).toBe('https://example.com/a.png')
   expect(UpdateMeBodySchema.safeParse({ avatarUrl: 'avatar:tuong-murad' }).success).toBe(true)
-  expect(UpdateMeBodySchema.safeParse({ avatarUrl: 'http://example.com/a.png' }).success).toBe(false)
+  expect(UpdateMeBodySchema.safeParse({ avatarUrl: 'https://example.com/a.png' }).success).toBe(false)
   expect(UpdateMeBodySchema.safeParse({ avatarUrl: 'avatar:../x' }).success).toBe(false)
 })
 

@@ -29,6 +29,7 @@ export * from './hooks'
 export * from './types'
 export type { RoomsPage, RoomsPageParams } from './adapter'
 export * from './roomConfig'
+export { setAccountAvatar, useAccountAvatars } from './avatars'
 export * from './supabase'
 
 export async function createTournament(body: CreateTournamentBody, signal?: AbortSignal): Promise<{ slug: string }> {
@@ -40,6 +41,8 @@ export async function updateProfile(body: UpdateMeBody, signal?: AbortSignal): P
   const parsed = UpdateMeBodySchema.parse(body)
   await profileAdapter.update(parsed, signal)
 }
+
+export const uploadAvatar = (image: Blob): Promise<string> => profileAdapter.uploadAvatar(image)
 
 /**
  * Vào phòng với vai trò người chơi (adapter tương ứng), trả về mã phòng để điều hướng.

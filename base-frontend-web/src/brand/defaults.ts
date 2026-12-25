@@ -1,3 +1,4 @@
+import { AVATAR_UPLOAD_PATTERN } from '@customaov/contracts'
 import { HEROES } from '../game-data'
 import { hashOf } from './monogram'
 
@@ -16,9 +17,18 @@ export const BRAND_AVATARS: BrandAvatar[] = [
   ...Object.entries(import.meta.glob<string>('../../asset/avatar/chi-*.jpg', { eager: true, import: 'default', query: '?url&no-inline' }))
     .map(([path, url]) => ({ code: 'avatar:' + fileName(path), kind: 'chibi' as const, url, name: CHIBI[Number(fileName(path).slice(4)) - 2] })),
 ]
-/** Đổi mã ảnh có sẵn thành link; mã lạ thì coi như chưa đặt ảnh. */
-export const resolveAvatar = (value?: string | null) =>
-  value?.startsWith('avatar:') ? BRAND_AVATARS.find((item) => item.code === value)?.url : value || undefined
+/** Bản mock giữ ảnh tải lên trong bộ nhớ của trang. */
+export const sampleUploads = new Map<string, string>()
+
+/** Đổi mã trong hồ sơ thành link; mã lạ thì coi như chưa đặt ảnh. Link cũ (tài khoản Google) giữ nguyên. */
+export function resolveAvatar(value?: string | null): string | undefined {
+  if (!value) return undefined
+  if (value.startsWith('avatar:')) return BRAND_AVATARS.find((item) => item.code === value)?.url
+  if (!value.startsWith('upload:')) return value
+  const path = AVATAR_UPLOAD_PATTERN.exec(value)?.[1]
+  const project = import.meta.env.VITE_SUPABASE_URL?.trim().replace(/\/+$/, '')
+  return sampleUploads.get(value) ?? (path && project ? `${project}/storage/v1/object/public/avatars/${path}` : undefined)
+}
 
 const avatars = BRAND_AVATARS.map((item) => item.url)
 const cups = Object.values(import.meta.glob<string>('./cups/*.png', { eager: true, import: 'default', query: '?url&no-inline' }))

@@ -2,6 +2,12 @@
 
 Mục mới thêm lên đầu.
 
+## 25/12/2026 · Claude (Opus 5.6) · Tải avatar lên và thấy avatar của nhau (HUY-118)
+
+- Backend, migration `_29` (chưa apply): kho ảnh `avatars` chỉ nhận JPEG tới 200 KB, mỗi người ghi và xóa trong thư mục của mình, tối đa 5 file. RPC `read_avatars` trả mã `avatar:` hoặc `upload:`, không trả link ngoài; tài khoản bị khóa thì ảnh tải lên bị ẩn.
+- Web: `src/lib/squareImage.ts` cắt vuông 256px và bỏ dữ liệu ẩn của ảnh trước khi gửi. `src/api/avatars.ts` gộp các lượt hỏi avatar trên trang; RPC lỗi thì vẫn hiện ảnh mặc định. Hiện ở phòng, kết quả, giải, đội và danh sách thành viên cộng đồng. Bỏ ô dán link.
+- Kiểm tra: 874 test web, 89 test contract, 47 test backend, test Postgres cho avatar và 506 kiểm tra Super Admin đạt; typecheck, lint 0 lỗi, build mock và build chế độ Supabase đạt. Bấm thử bằng Chrome ở mock: ảnh hỏng, ảnh 3000×1600, lưu. Chưa thử với Supabase thật.
+
 ## 25/12/2026 · Claude (Opus 5.6) · Chọn avatar: chibi hoặc tướng pixel (HUY-117)
 
 - 40 avatar tướng kiểu pixel ở `src/brand/avatars/` (176 KB). `BRAND_AVATARS` trong `src/brand/defaults.ts` gộp với 40 chibi; ảnh mặc định lấy từ cả hai.

@@ -1,6 +1,7 @@
 import { useState, type HTMLAttributes, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Crown } from 'lucide-react'
+import { useAccountAvatars } from '../../api/avatars'
 import { defaultAvatar } from '../../brand/defaults'
 import { cn } from '../../lib/cn'
 
@@ -219,7 +220,8 @@ export function Avatar({
 }) {
   // Lưu src đã lỗi (thay vì boolean) để khi src đổi thì tự thử tải lại
   const [failed, setFailed] = useState<string[]>([])
-  const shown = [src, seed && defaultAvatar(seed)].find((url) => url && !failed.includes(url))
+  const accountAvatar = useAccountAvatars([src ? undefined : seed])
+  const shown = [src, accountAvatar(seed), seed && defaultAvatar(seed)].find((url) => url && !failed.includes(url))
   const shape = cn(
     'shrink-0',
     rounded === 'full' && 'rounded-full',

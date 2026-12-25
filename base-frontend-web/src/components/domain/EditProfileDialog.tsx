@@ -1,22 +1,22 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { UpdateMeBodySchema, type UpdateMeBody } from '@customaov/contracts'
-import { profileAdapter, updateProfile, type UserProfile } from '../../api'
-import { BRAND_AVATARS, resolveAvatar } from '../../brand/defaults'
+import { profileAdapter, updateProfile, uploadAvatar, type UserProfile } from '../../api'
+import { resolveAvatar } from '../../brand/defaults'
 import { useAuth, useToast } from '../../context/AppContext'
+import { squareImage } from '../../lib/squareImage'
 import { Button } from '../ui/Button'
 import { Modal } from '../ui/Modal'
 import { Avatar } from '../ui/primitives'
 import { AvatarPicker } from './AvatarPicker'
 
-type FieldName = 'displayName' | 'bio' | 'bioExtra' | 'avatarUrl'
+type FieldName = 'displayName' | 'bio' | 'bioExtra'
 type FieldErrors = Partial<Record<FieldName, string>>
 
 const fieldClass =
   'mt-2 w-full rounded-btn border border-line-strong bg-surface-2 px-3 py-2 text-base text-fg outline-none transition-colors placeholder:text-fg-subtle focus:border-gold/70 focus:ring-2 focus:ring-gold/15 aria-invalid:border-danger aria-invalid:ring-danger/15'
 
-/** Hồ sơ giữ link ảnh đã giải mã; form cần lại mã của ảnh có sẵn. */
-const editableAvatarUrl = (value: string | undefined): string =>
-  BRAND_AVATARS.find((item) => item.url === value)?.code ?? (value?.startsWith('https://') ? value : '')
+/** `code` null là bỏ chọn; `image` là ảnh từ máy, chỉ tải lên khi bấm Lưu. */
+type AvatarChoice = { url?: string; code: string | null; image?: Blob }
 
 export function EditProfileDialog({
   open,
@@ -34,7 +34,8 @@ export function EditProfileDialog({
   const [displayName, setDisplayName] = useState(profile.player.name)
   const [bio, setBio] = useState(profile.bio)
   const [bioExtra, setBioExtra] = useState(profile.bioExtra)
-  const [avatarUrl, setAvatarUrl] = useState(editableAvatarUrl(profile.player.avatar))
+  const [choice, setChoice] = useState<AvatarChoice>()
+  const [avatarError, setAvatarError] = useState('')
   const [errors, setErrors] = useState<FieldErrors>({})
   const [serverError, setServerError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -44,11 +45,25 @@ export function EditProfileDialog({
     setDisplayName(profile.player.name)
     setBio(profile.bio)
     setBioExtra(profile.bioExtra)
-    setAvatarUrl(editableAvatarUrl(profile.player.avatar))
+    setChoice(undefined)
+    setAvatarError('')
     setErrors({})
     setServerError('')
     setSaving(false)
   }, [open, profile])
+
+  useEffect(() => () => { if (choice?.image && choice.url) URL.revokeObjectURL(choice.url) }, [choice])
+  const avatar = choice ? choice.url : profile.player.avatar || undefined
+
+  const pickFile = async (file: File) => {
+    setAvatarError('')
+    try {
+      const image = await squareImage(file)
+      setChoice({ image, url: URL.createObjectURL(image), code: null })
+    } catch (error) {
+      setAvatarError(error instanceof Error ? error.message : 'Không đọc được ảnh này.')
+    }
+  }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -57,7 +72,7 @@ export function EditProfileDialog({
       displayName,
       bio,
       bioExtra,
-      avatarUrl: avatarUrl.trim() || null,
+      ...(choice && { avatarUrl: choice.code }),
     }
     const parsed = UpdateMeBodySchema.safeParse(candidate)
     if (!parsed.success) {
@@ -75,9 +90,11 @@ export function EditProfileDialog({
     setErrors({})
     setSaving(true)
     try {
-      await updateProfile(parsed.data)
+      const body = choice?.image ? { ...parsed.data, avatarUrl: await uploadAvatar(choice.image) } : parsed.data
+      await updateProfile(body)
       notify(profileAdapter.persistsWrites ? 'Đã cập nhật hồ sơ' : 'Đã lưu (giả lập)')
-      if (user) login({ ...user, displayName: parsed.data.displayName ?? user.displayName, avatarUrl: resolveAvatar(parsed.data.avatarUrl) ?? null })
+      if (user) login({ ...user, displayName: body.displayName ?? user.displayName,
+        avatarUrl: body.avatarUrl === undefined ? user.avatarUrl : resolveAvatar(body.avatarUrl) ?? null })
       if (profileAdapter.persistsWrites) onSaved()
       onClose()
     } catch (error) {
@@ -96,11 +113,12 @@ export function EditProfileDialog({
     <Modal open={open} onClose={onClose} title="Chỉnh sửa hồ sơ" className="max-w-[560px]" placement="sheet">
       <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
         <div className="flex items-center gap-4">
-          <Avatar src={resolveAvatar(avatarUrl)} seed={profile.player.id} name={displayName} alt="" size={64} />
-          <p className="min-w-0 flex-1 text-sm text-fg-muted">{avatarUrl ? 'Ảnh bạn đang chọn.' : 'Bạn chưa chọn ảnh nên đang dùng ảnh mặc định.'}</p>
-          {avatarUrl && <Button variant="ghost" size="sm" onClick={() => setAvatarUrl('')}>Dùng ảnh mặc định</Button>}
+          <Avatar src={avatar} seed={profile.player.id} name={displayName} alt="" size={64} />
+          <p className="min-w-0 flex-1 text-sm text-fg-muted">{avatar ? 'Ảnh bạn đang chọn.' : 'Bạn chưa chọn ảnh nên đang dùng ảnh mặc định.'}</p>
+          {avatar && <Button variant="ghost" size="sm" onClick={() => setChoice({ code: null })}>Dùng ảnh mặc định</Button>}
         </div>
-        <AvatarPicker value={avatarUrl} onChange={setAvatarUrl} error={errors.avatarUrl} />
+        <AvatarPicker url={avatar} error={avatarError} onFile={pickFile}
+          onPick={({ code, url }) => { setAvatarError(''); setChoice({ code, url }) }} />
         <label className="text-sm font-medium">
           Tên hiển thị
           <input

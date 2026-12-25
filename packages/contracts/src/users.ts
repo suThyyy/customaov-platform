@@ -42,13 +42,17 @@ export const UserProfileSchema = z.object({
 });
 export type UserProfile = z.infer<typeof UserProfileSchema>;
 
-/** Ảnh có sẵn trong app lưu bằng mã, ví dụ `avatar:tuong-murad`, vì link ảnh đổi sau mỗi lần build. */
+/**
+ * `profiles.avatar_url` giữ mã, không giữ link: `avatar:tuong-murad` là ảnh có sẵn trong app,
+ * `upload:<id tài khoản>/<uuid>.jpg` là ảnh người dùng tải lên. RPC `read_avatars` chỉ trả đúng hai dạng này.
+ */
 export const AVATAR_CODE_PATTERN = /^avatar:[a-z0-9-]{1,40}$/;
+export const AVATAR_UPLOAD_PATTERN = /^upload:([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.jpg)$/;
 
-const AvatarSchema = z.union([
-  z.string().regex(AVATAR_CODE_PATTERN),
-  z.url().max(300).refine((value) => value.startsWith("https://")),
-], "Ảnh đại diện phải là ảnh có sẵn hoặc link https");
+const AvatarSchema = z.string().refine(
+  (value) => AVATAR_CODE_PATTERN.test(value) || AVATAR_UPLOAD_PATTERN.test(value),
+  "Ảnh đại diện không hợp lệ",
+);
 
 export const UpdateMeBodySchema = z
   .object({

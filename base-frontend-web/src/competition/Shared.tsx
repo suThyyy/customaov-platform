@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useAccountAvatars } from '../api/avatars'
 import { defaultAvatar, defaultCup } from '../brand/defaults'
 import { TeamCrest } from '../brand/TeamCrest'
 import { communityIsDemo, setCommunityPersona } from '../api/community'
@@ -38,9 +39,10 @@ export function Persona() {
 /** Thiếu ảnh hoặc ảnh lỗi: `team` hiện logo chữ, `person` hiện nhân vật mặc định, không có cả hai thì hiện chữ cái. */
 export function Crest({ name, url, team, person }: { name: string; url?: string; team?: string | null; person?: string }) {
   const [failed, set] = useState<string[]>([])
+  const accountAvatar = useAccountAvatars([url ? undefined : person])
   const own = url && /^https?:\/\//i.test(url) && !failed.includes(url) ? url : undefined
   if (!own && team) return <TeamCrest name={name} id={team} className="crest crest-default" />
-  const src = own ?? [person && defaultAvatar(person)].find((x) => x && !failed.includes(x))
+  const src = own ?? [accountAvatar(person), person && defaultAvatar(person)].find((x) => x && !failed.includes(x))
   return src ? (
     <img className="crest" alt="" draggable={false} referrerPolicy="no-referrer" src={src}
       onError={() => set((urls) => [...urls, src])} />
