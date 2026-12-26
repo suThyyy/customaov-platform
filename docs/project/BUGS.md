@@ -2,6 +2,12 @@
 
 Mục mới thêm lên đầu. Tìm ở đây trước khi sửa lỗi.
 
+## 26/12/2026 · Hai kiểm tra báo hỏng dù app đúng
+
+- `PageHeader.test.tsx`, trường hợp `/wiki/heroes`: chạy riêng file thì rớt 3/3 lần, cả trên `origin/dev` 2c85833, vì trang nạp lần đầu quá 1 giây chờ mặc định. Chạy cả bộ thường qua. Chưa sửa.
+- `e2e-community.mjs`: đọc `aria-selected` ngay sau khi bấm tab nên đôi lúc rớt; router đổi tab sau khoảng 60 đến 120ms. Đã sửa: chờ tab được chọn.
+- Phòng tránh: chờ trạng thái mong đợi, không đọc ngay sau khi bấm.
+
 ## 25/12/2026 · Đóng cửa sổ Trình chiếu làm trắng cả trang phòng
 
 - Triệu chứng: đóng popup, trang phòng của host thỉnh thoảng trắng xóa, phải tải lại. Có sẵn trên `dev` và `main`.

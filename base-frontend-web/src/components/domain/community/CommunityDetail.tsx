@@ -13,7 +13,11 @@ import { readCommunityLock } from '../../../api/platformPublic'
 import { FeedTab, ReportDialog } from './FeedTab'
 import { useSendReport } from './useSendReport'
 import { MembersTab, RankingTab } from './MembersTab'
+import { EventCard, SessionCard } from './EventCard'
+import { MatchCard } from './MatchCard'
+import { comingEvents, lastSession, nightFocus } from './matchNight'
 import { ScheduleTab } from './ScheduleTab'
+import { useNightActions, useNow } from './useNight'
 import { FORMAT_LABEL, formatWhen, isManagerRole, JOIN_MODE_LABEL, nameOf, pendingTasks, ROLE_LABEL } from './communityUi'
 import { useCommunitySnapshot } from './useCommunity'
 
@@ -57,9 +61,6 @@ export function CommunityDetail({ actor, id }: { actor: CommunityActor | null; i
   </>
   const tab: Tab = TABS.some(t => t.id === tabParam) ? tabParam as Tab : 'overview'
   const setTab = (t: Tab) => setParams(t === 'overview' ? {} : { tab: t }, {state})
-  const next = snap.events.filter(e => e.status === 'scheduled' && !e.room_id)
-    .sort((a,b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))[0]
-  const last = snap.sessions[0]
   return <div className="min-w-0 space-y-3 md:space-y-4">
     <PageHeader variant={tabParam ? 'desk' : 'cover'} art="community" title={snap.name} leading={<Monogram name={snap.name} large />}
       description={<>{snap.member_count} thành viên{snap.events_this_month > 0 && ` · ${snap.events_this_month} kèo tháng này`}</>}
@@ -73,38 +74,13 @@ export function CommunityDetail({ actor, id }: { actor: CommunityActor | null; i
     {failure}
     <LockNotice reason={lock} />
     <Crumbs name={snap.name} />
-    {snap.open_room_id && tab !== 'schedule' && <Link to={`/rooms/${snap.open_room_id}`} className="flex items-center justify-between gap-2 rounded-card border border-success/40 bg-success-bg p-4 text-success">
+    {snap.open_room_id && tab !== 'schedule' && !(tab === 'overview' && snap.events.some(e => e.room_id === snap.open_room_id && e.status === 'scheduled')) && <Link to={`/rooms/${snap.open_room_id}`} className="flex items-center justify-between gap-2 rounded-card border border-success/40 bg-success-bg p-4 text-success">
       <span className="flex items-center gap-2"><span aria-hidden className="size-2 rounded-full bg-success" />Phòng kèo đang mở</span><span className="flex items-center gap-1 font-semibold">Vào phòng<ArrowRight size={16} aria-hidden /></span></Link>}
     {params.get('welcome') && snap.my_role === 'owner' && <Welcome onTab={setTab} onDismiss={() => setParams({}, { replace: true })} />}
     <Tabs items={TABS} value={tab} onChange={setTab} label="Mục trong cộng đồng" idPrefix="community" itemClassName="max-md:flex-1 max-md:px-1 max-md:text-xs" />
     <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <div id="community-panel" role="tabpanel" aria-labelledby={`community-tab-${tab}`} className="min-w-0">
-        {tab === 'overview' && <div className="space-y-4">
-          {next ? <section className="journey-focus">
-            <div><small>KÈO GIAO LƯU TIẾP THEO · {FORMAT_LABEL[next.format]}</small>
-              <h2>{next.name}</h2><strong>{formatWhen(next.starts_at)}</strong>
-              <p>Chủ phòng {nameOf(snap,next.host_id)} · {next.going.length} người nhận lời</p>
-              {actor && <p>{next.going.includes(actor.id) ? 'Bạn đã nhận lời' : next.reserve.includes(actor.id) ? 'Bạn đang dự bị' : 'Bạn chưa đăng ký'}</p>}
-            </div>
-            <Button variant={snap.open_room_id ? 'outline' : 'primary'} onClick={() => setParams({tab:'schedule',event:next.id},{state})}>Xem kèo</Button>
-          </section> : <div className={panel}>Chưa có kèo sắp tới. <Button variant="outline" onClick={() => setTab('schedule')}>Xem lịch kèo</Button></div>}
-          <div className="grid gap-3 md:grid-cols-2">
-            <section className={cn(panel,'space-y-2')}><h2 className="font-semibold">Đội tuyển</h2>
-              <p className="text-sm text-fg-muted">Xem đội của bạn hoặc đề nghị thành lập đội để dự giải.</p>
-              <Button variant="outline" onClick={() => setTab('teams')}>Tìm đội</Button>
-            </section>
-            <section className={cn(panel,'space-y-2')}><h2 className="font-semibold">Hoạt động gần đây</h2>
-              <p className="text-sm text-fg-muted">{last ? last.name + ' · ' + last.games.length + ' ván đã ghi nhận' : 'Chưa có kết quả kèo.'}</p>
-              <Button variant="outline" onClick={() => setTab('ranking')}>Xem xếp hạng</Button>
-            </section>
-          </div>
-          {manager && <section className={cn(panel,'flex flex-wrap items-center gap-3')}>
-            <strong>Quản lý cộng đồng</strong>
-            <Button variant="outline" onClick={() => setTab('members')}>Mời thành viên</Button>
-            <Button variant="outline" onClick={() => setTab('schedule')}>Lên lịch kèo</Button>
-            <ButtonLink variant="ghost" to={'/tournaments?community='+snap.id}>Giải của cộng đồng</ButtonLink>
-          </section>}
-        </div>}
+      <div id="community-panel" role="tabpanel" aria-labelledby={`community-tab-${tab}`} className={cn('min-w-0', tab === 'overview' && 'contents')}>
+        {tab === 'overview' && <Overview snap={snap} actor={actor} run={run} busy={busy} onTab={setTab} onEvent={id => setParams({ tab: 'schedule', event: id }, { state })} />}
         {tab === 'schedule' && <ScheduleTab key={params.get('event')} snap={snap} actor={actor} run={run} busy={busy} focusEvent={params.get('event')} />}
         {tab === 'ranking' && <RankingTab snap={snap} uid={actor?.id} />}
         {tab === 'teams' && <Teams locked={!!lock || !!error} snap={snap} key={actor?.id}/>}
@@ -120,6 +96,43 @@ export function CommunityDetail({ actor, id }: { actor: CommunityActor | null; i
     </Modal>
     {inbox && manager && <Inbox snap={snap} run={run} busy={busy} onClose={() => setInbox(false)} />}
   </div>
+}
+
+function Overview({ snap, actor, run, busy, onTab, onEvent }: { snap: CommunitySnapshot; actor: CommunityActor | null; run: Run; busy: boolean; onTab: (t: Tab) => void; onEvent: (id: string) => void }) {
+  const now = useNow(), actions = useNightActions(snap, actor, run, busy), [open, setOpen] = useState('')
+  const focus = nightFocus(snap, now), last = lastSession(snap), manager = isManagerRole(snap.my_role)
+  const lead = focus && focus.kind !== 'recap' ? focus.event.id : null
+  const coming = comingEvents(snap, now).filter(e => e.id !== lead).slice(0, 2)
+  const recent = focus?.kind === 'recap' ? undefined : last
+  const toggle = (id: string) => setOpen(v => v === id ? '' : id)
+  return <>
+    <div className="min-w-0 lg:col-span-2">
+      {focus ? <MatchCard key={focus.kind === 'recap' ? focus.session.event_id : focus.event.id} focus={focus} snap={snap} actor={actor} busy={busy} now={now} actions={actions} onSession={onEvent} />
+        : <div className={cn(panel, 'space-y-3')}><h2 className="text-lg font-semibold">Chưa có kèo sắp tới</h2><p className="text-fg-muted">{manager ? 'Lên lịch kèo để thành viên đăng ký.' : 'Chủ hoặc quản trị viên chưa đăng lịch kèo mới.'}</p>
+          <Button variant={manager ? 'primary' : 'outline'} onClick={() => onTab('schedule')}>{manager ? 'Lên lịch kèo' : 'Xem lịch kèo'}</Button></div>}
+    </div>
+    <div className="min-w-0 space-y-4">
+      {manager && <section className={cn(panel, 'flex flex-wrap items-center gap-3')}>
+        <strong>Quản lý cộng đồng</strong>
+        <Button variant="outline" onClick={() => onTab('members')}>Mời thành viên</Button>
+        {focus && <Button variant="outline" onClick={() => onTab('schedule')}>Lên lịch kèo</Button>}
+        <ButtonLink variant="ghost" to={'/tournaments?community=' + snap.id}>Giải của cộng đồng</ButtonLink>
+      </section>}
+      {coming.length > 0 && <section className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">Kèo sắp tới</h2><Button size="sm" variant="ghost" onClick={() => onTab('schedule')}>Xem lịch kèo</Button></div>
+        {coming.map(ev => <EventCard key={ev.id} now={now} snap={snap} ev={ev} uid={actor?.id} expanded={open === ev.id} onToggle={() => toggle(ev.id)} busy={busy || actions.opening}
+          onRsvp={k => void actions.rsvp(ev, k)} onEnter={() => void actions.enter(ev)} onShare={() => void actions.share(ev)} />)}
+      </section>}
+      {recent && <section className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">Kèo gần nhất</h2><Button size="sm" variant="ghost" onClick={() => onTab('ranking')}>Xem xếp hạng</Button></div>
+        <SessionCard snap={snap} session={recent} expanded={open === recent.event_id} onToggle={() => toggle(recent.event_id)} onShare={() => void actions.shareResult(recent)} />
+      </section>}
+      <section className={cn(panel, 'flex flex-wrap items-center justify-between gap-3')}>
+        <div className="min-w-0"><h2 className="font-semibold">Đội tuyển</h2><p className="text-sm text-fg-muted">Xem đội của bạn hoặc đề nghị thành lập đội để dự giải.</p></div>
+        <Button variant="outline" onClick={() => onTab('teams')}>Tìm đội</Button>
+      </section>
+    </div>
+  </>
 }
 
 /** Reason shown to everyone while Super Admin keeps the community locked. A failed read shows nothing; the server still refuses. */

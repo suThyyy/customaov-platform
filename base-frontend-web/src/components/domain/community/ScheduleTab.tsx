@@ -1,55 +1,29 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { ChevronDown, Plus } from 'lucide-react'
-import { communityErrorText, openEventRoom } from '../../../api/community'
-import { COMMUNITY_LIMITS, EVENT_PLAYERS, type CommunityAction, type CommunityActor, type CommunityEvent, type CommunityEventFormat, type CommunityEventInput, type CommunitySnapshot } from '../../../api/communityTypes'
-import { useToast } from '../../../context/AppContext'
+import { Plus } from 'lucide-react'
+import { COMMUNITY_LIMITS, type CommunityActor, type CommunityEvent, type CommunityEventFormat, type CommunityEventInput, type CommunitySnapshot } from '../../../api/communityTypes'
 import { cn } from '../../../lib/cn'
-import { limitOf } from '../../../platform/store'
 import { Button } from '../../ui/Button'
 import { Modal } from '../../ui/Modal'
-import { Badge } from '../../ui/primitives'
 import { field, panel } from './CommunityList'
-import { canOpenRoom, countdown, FORMAT_DESC, FORMAT_LABEL, formatWhen, fullDate, isManagerRole, nameOf, rsvpOf, sessionSummary, toLocalInput } from './communityUi'
-
-type Run = (action: CommunityAction, ok?: string) => Promise<boolean>
+import { FORMAT_DESC, FORMAT_LABEL, formatWhen, fullDate, isManagerRole, nameOf, toLocalInput } from './communityUi'
+import { EventCard, SessionCard } from './EventCard'
+import { useNightActions, useNow, type Run } from './useNight'
 
 export function ScheduleTab({ snap, actor, run, busy, focusEvent }: { snap: CommunitySnapshot; actor: CommunityActor | null; run: Run; busy: boolean; focusEvent: string | null }) {
   const uid = actor?.id, manager = isManagerRole(snap.my_role)
   const [view, setView] = useState<'upcoming' | 'past'>(() =>
-    focusEvent && snap.events.some(ev=>ev.id === focusEvent && ev.status !== 'scheduled') ? 'past' : 'upcoming')
-  const [opening, setOpening] = useState(false)
+    focusEvent && !snap.events.some(ev => ev.id === focusEvent && ev.status === 'scheduled')
+      && (snap.events.some(ev => ev.id === focusEvent) || snap.sessions.some(s => s.event_id === focusEvent)) ? 'past' : 'upcoming')
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(focusEvent ? [focusEvent, 's:' + focusEvent] : []))
   const [dialog, setDialog] = useState<{ event: CommunityEvent | null } | null>(null)
   const [confirmCancel, setConfirmCancel] = useState<CommunityEvent | null>(null)
-  const { notify } = useToast(), navigate = useNavigate()
-  const [now, tick] = useState(() => new Date())
-  useEffect(() => {
-    if (view !== 'upcoming') return
-    const timer = window.setInterval(() => tick(new Date()), 15000)
-    return () => window.clearInterval(timer)
-  }, [view])
+  const now = useNow(view === 'upcoming'), actions = useNightActions(snap, actor, run, busy)
   const upcoming = snap.events.filter(e => e.status === 'scheduled')
     .sort((a,b) => Number(!!b.room_id) - Number(!!a.room_id) || Date.parse(a.starts_at) - Date.parse(b.starts_at))
   const group = (ev: CommunityEvent) => ev.room_id ? 'Phòng đang mở' :
     fullDate(ev.starts_at) === fullDate(now.toISOString()) ? 'Hôm nay' : fullDate(ev.starts_at)
   const toggle = (id: string) => setExpanded(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
   useEffect(() => { if (focusEvent) document.getElementById(`event-${focusEvent}`)?.scrollIntoView({ block: 'center' }) }, [focusEvent])
-
-  const enter = async (ev: CommunityEvent) => {
-    if (ev.room_id) { navigate(`/rooms/${ev.room_id}`); return }
-    if (busy || opening) return
-    setOpening(true)
-    try { const id = await openEventRoom(actor, ev.id); navigate(`/rooms/${id}`) } catch (e) { notify('Chưa mở được phòng', communityErrorText(e)) }
-    finally { setOpening(false) }
-  }
-  const share = async (ev: CommunityEvent) => {
-    const url = `${window.location.origin}/communities/${snap.id}?event=${ev.id}`
-    const text = `${ev.name} · ${formatWhen(ev.starts_at)} · ${snap.name}\n${url}`
-    try { await navigator.clipboard.writeText(text); notify('Đã sao chép lời mời vào kèo.') } catch { notify('Không sao chép được', url) }
-  }
-  const rsvp = (ev: CommunityEvent, kind: 'going' | 'reserve' | 'none') =>
-    run({ type: 'rsvp', event_id: ev.id, kind }, kind === 'going' ? 'Đã đăng ký kèo.' : kind === 'reserve' ? 'Đã đăng ký dự bị.' : 'Đã hủy đăng ký.')
 
   const segment = <div className="flex flex-wrap items-center justify-between gap-3">
     <div role="group" aria-label="Chế độ xem lịch kèo" className="inline-flex rounded-btn border border-line p-1">
@@ -73,23 +47,7 @@ export function ScheduleTab({ snap, actor, run, busy, focusEvent }: { snap: Comm
   if (view === 'past') return <div className="space-y-4">{segment}{dialogs}
     {snap.events.filter(e => e.status === 'cancelled').map(ev => <p key={ev.id} id={`event-${ev.id}`} className={panel}>Đã hủy · {ev.name} · {formatWhen(ev.starts_at)}</p>)}
     {!snap.sessions.length ? <div className={cn(panel, 'space-y-2 text-center')}><h2 className="text-lg font-semibold">Chưa có kèo đã đấu</h2><p className="text-fg-muted">Sau mỗi lần mở phòng và ghi nhận kết quả, lịch sử từng ván sẽ lưu tại đây.</p></div>
-      : snap.sessions.map(s => {
-        const sum = sessionSummary(snap, s), open = expanded.has(`s:${s.event_id}`)
-        return <article key={s.event_id} id={`event-${s.event_id}`} className={panel}>
-          <button type="button" aria-expanded={open} onClick={() => toggle(`s:${s.event_id}`)} className="flex w-full min-w-0 items-start justify-between gap-3 text-left">
-            <span className="min-w-0 space-y-1"><span className="flex flex-wrap items-center gap-2 text-sm text-fg-muted">{fullDate(s.played_at)}<Badge tone={s.format === 'single' ? 'neutral' : 'gold-outline'}>{FORMAT_LABEL[s.format]}</Badge></span>
-              <span className="block font-semibold break-words">{s.name}</span>
-              <span className="block text-sm text-fg-muted">{sum.playerCount} người · {sum.gameCount} ván{sum.top ? ` · Thắng nhiều nhất: ${sum.top.name} (${sum.top.wins}/${sum.top.games} ván)` : ''}</span></span>
-            <span className="flex shrink-0 items-center gap-1 text-sm text-fg-muted">{open ? 'Thu gọn' : 'Xem các ván'}<ChevronDown size={16} aria-hidden className={cn(open && 'rotate-180')} /></span>
-          </button>
-          {open && <div className="mt-4 space-y-3">{s.games.map(g => <div key={g.game_no} className="space-y-2 rounded-btn border border-line p-3">
-            <div className="flex items-center justify-between gap-2"><strong>Ván {g.game_no}</strong><Badge tone={g.winner === 'blue' ? 'neutral' : 'danger'} className={g.winner === 'blue' ? 'bg-team-blue-bg text-team-blue-fg' : undefined}>{g.winner === 'blue' ? 'Đội Xanh thắng' : 'Đội Đỏ thắng'}</Badge></div>
-            <div className="grid gap-2 md:grid-cols-2">{(['blue', 'red'] as const).map(side => <div key={side} className={cn('min-w-0 rounded-btn p-3', side === 'blue' ? 'bg-team-blue-bg' : 'bg-team-red-bg')}>
-              <p className={cn('text-sm font-semibold', side === 'blue' ? 'text-team-blue-fg' : 'text-team-red-fg')}>{side === 'blue' ? 'Đội Xanh' : 'Đội Đỏ'} · {g.winner === side ? 'Thắng' : 'Thua'}</p>
-              <p className="text-sm break-words">{g[side].map(id => nameOf(snap, id)).join(' · ') || 'Khách'}</p></div>)}</div>
-          </div>)}</div>}
-        </article>
-      })}
+      : snap.sessions.map(s => <SessionCard key={s.event_id} snap={snap} session={s} expanded={expanded.has(`s:${s.event_id}`)} onToggle={() => toggle(`s:${s.event_id}`)} onShare={() => void actions.shareResult(s)} />)}
   </div>
 
   if (!upcoming.length) return <div className="space-y-4">{segment}{dialogs}
@@ -100,65 +58,11 @@ export function ScheduleTab({ snap, actor, run, busy, focusEvent }: { snap: Comm
   return <div className="space-y-4">{segment}{dialogs}
     {focusEvent && !upcoming.some(e => e.id === focusEvent) && <p role="status">Kèo này không còn nhận đăng ký. Xem mục Đã đấu để kiểm tra lịch sử.</p>}
     {upcoming.map((ev,i) => <div key={ev.id} className="space-y-2">
-      {(!i || group(ev) !== group(upcoming[i-1])) && <h3 className="font-semibold text-gold">{group(ev)}</h3>}
-      <EventCard now={now} hero={!i} snap={snap} ev={ev} uid={uid} expanded={expanded.has(ev.id)} onToggle={() => toggle(ev.id)} busy={busy||opening}
-        onRsvp={k => void rsvp(ev, k)} onEnter={() => void enter(ev)} onShare={() => void share(ev)} onEdit={() => setDialog({ event: ev })} onCancel={() => setConfirmCancel(ev)} />
+      {(!i || group(ev) !== group(upcoming[i-1])) && <h2 className="font-semibold text-gold">{group(ev)}</h2>}
+      <EventCard now={now} hero={!i} snap={snap} ev={ev} uid={uid} expanded={expanded.has(ev.id)} onToggle={() => toggle(ev.id)} busy={busy || actions.opening}
+        onRsvp={k => void actions.rsvp(ev, k)} onEnter={() => void actions.enter(ev)} onShare={() => void actions.share(ev)} onEdit={() => setDialog({ event: ev })} onCancel={() => setConfirmCancel(ev)} />
     </div>)}
   </div>
-}
-
-function EventCard({ now, snap, ev, uid, hero, expanded, onToggle, busy, onRsvp, onEnter, onShare, onEdit, onCancel }: {
-  now: Date; snap: CommunitySnapshot; ev: CommunityEvent; uid?: string; hero?: boolean; expanded: boolean; onToggle: () => void; busy: boolean
-  onRsvp: (k: 'going' | 'reserve' | 'none') => void; onEnter: () => void; onShare: () => void; onEdit: () => void; onCancel: () => void
-}) {
-  const st = rsvpOf(ev, uid), open = canOpenRoom(snap, ev, uid, now), live = Boolean(ev.room_id)
-  const manage = isManagerRole(snap.my_role) || ev.host_id === uid
-  const entrants = [ev.host_id, ...ev.going.filter(id => id !== ev.host_id)]
-  const shortfall = Math.max(0, EVENT_PLAYERS - entrants.length)
-  const [changing, setChanging] = useState(false)
-  // At most one solid gold button: only the first card gets a primary action.
-  const primary = hero ? 'primary' : 'outline'
-  const rsvpControls = st.kind === 'going'
-    ? <><Badge tone="success">Đã đăng ký · số {st.slot}</Badge><Button size="sm" variant="ghost" onClick={() => setChanging(v => !v)} aria-expanded={changing}>Thay đổi</Button></>
-    : st.kind === 'reserve'
-      ? <><Badge tone="waiting">Đang dự bị</Badge><Button size="sm" variant="outline" disabled={busy} onClick={() => onRsvp('going')}>Đăng ký chính thức</Button><Button size="sm" variant="ghost" disabled={busy} onClick={() => onRsvp('none')}>Hủy dự bị</Button></>
-      : <><Button size="sm" variant={live || open === 'yes' ? 'outline' : primary} disabled={busy} onClick={() => onRsvp('going')}>Đăng ký</Button><Button size="sm" variant="ghost" disabled={busy} onClick={() => onRsvp('reserve')}>Dự bị</Button></>
-  return <article id={`event-${ev.id}`} tabIndex={-1} className={cn(panel, 'space-y-3', hero && live && 'border-success/50', hero && !live && 'border-gold/40')}>
-    <div className="flex flex-wrap items-center gap-2">
-      {live ? <Badge tone="live" icon={<span aria-hidden className="size-2 rounded-full bg-success" />}>Phòng đã mở</Badge> : hero ? <Badge tone="gold-outline">{countdown(ev.starts_at)}</Badge> : <span className="text-sm text-fg-muted">{formatWhen(ev.starts_at)}</span>}
-      <Badge>{FORMAT_LABEL[ev.format]}</Badge>{ev.recurring && <Badge>Lặp hằng tuần</Badge>}
-      {!live && shortfall > 0 && <Badge tone="waiting">Cần thêm {shortfall} người</Badge>}
-    </div>
-    <div className="min-w-0"><h2 className={cn('font-semibold break-words', hero ? 'text-lg' : 'text-base')}>{ev.name}</h2>
-      <p className="text-sm text-fg-muted">{formatWhen(ev.starts_at)} · Chủ phòng: {nameOf(snap, ev.host_id)}</p></div>
-    {(hero || expanded) && ev.note && <p className="text-sm whitespace-pre-line text-fg-muted">{ev.note}</p>}
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-      <span className="text-sm font-semibold">{ev.going.length} người đăng ký{ev.reserve.length ? ` · ${ev.reserve.length} dự bị` : ''}</span>
-      <Button size="sm" variant="ghost" aria-expanded={expanded} onClick={onToggle} rightIcon={<ChevronDown size={16} aria-hidden className={cn(expanded && 'rotate-180')} />}>{expanded ? 'Ẩn danh sách' : 'Xem danh sách'}</Button>
-    </div>
-    {hero && !live && <div className="event-order">
-      <strong>Thứ tự vào phòng</strong>
-      <span>Chủ phòng vào trước, tiếp theo là người đăng ký chính rồi đến dự bị. Tối đa 50 người.</span>
-      <ol>{entrants.slice(0, EVENT_PLAYERS).map((id,i) =>
-        <li key={id}><b>{String(i+1).padStart(2,'0')}</b>{nameOf(snap,id)}{id===uid && <small>Bạn</small>}</li>)}</ol>
-    </div>}
-    {snap.my_role && <div className="flex flex-wrap items-center gap-2">
-      {live ? <Button variant={primary} onClick={onEnter}>{open === 'yes' || st.kind !== 'none' ? 'Vào phòng' : 'Xem phòng'}</Button>
-        : open === 'yes' && <Button variant={primary} disabled={busy} onClick={onEnter}>{manage ? 'Mở phòng' : 'Vào phòng'}</Button>}
-      {!live && rsvpControls}
-      <Button size="sm" variant="outline" onClick={onShare}>Chia sẻ kèo</Button>
-      {open === 'later' && <span className="text-sm text-fg-muted">Phòng mở từ {limitOf('early')} phút trước giờ hẹn.</span>}
-    </div>}
-    {changing && !live && st.kind === 'going' && <div className="flex flex-wrap gap-2 rounded-btn bg-surface-2 p-3">
-      <Button size="sm" variant="outline" disabled={busy} onClick={() => { setChanging(false); onRsvp('reserve') }}>Chuyển sang dự bị</Button>
-      <Button size="sm" variant="outline" className="text-danger" disabled={busy} onClick={() => { setChanging(false); onRsvp('none') }}>Hủy đăng ký</Button></div>}
-    {expanded && <div className="grid gap-3 md:grid-cols-2">
-      <div className="min-w-0"><p className="mb-2 text-sm font-semibold">Đăng ký ({ev.going.length})</p>{ev.going.length ? <ol className="space-y-1 text-sm">{ev.going.map((id, i) => <li key={id} className={cn('flex gap-2', id === uid && 'text-gold')}>
-        <span className="w-6 shrink-0 text-fg-subtle">{i + 1}.</span><span className="min-w-0 break-words">{nameOf(snap, id)}{entrants.indexOf(id) >= EVENT_PLAYERS ? ' · chờ lượt' : ''}</span></li>)}</ol> : <p className="text-sm text-fg-muted">Chưa có ai đăng ký.</p>}</div>
-      <div className="min-w-0"><p className="mb-2 text-sm font-semibold">Dự bị ({ev.reserve.length})</p>{ev.reserve.length ? <ul className="space-y-1 text-sm">{ev.reserve.map(id => <li key={id} className={cn('break-words', id === uid && 'text-gold')}>{nameOf(snap, id)}</li>)}</ul> : <p className="text-sm text-fg-muted">Chưa có dự bị.</p>}</div>
-    </div>}
-    {manage && !live && isManagerRole(snap.my_role) && <div className="flex gap-2 border-t border-line pt-3"><Button size="sm" variant="ghost" onClick={onEdit}>Sửa kèo</Button><Button size="sm" variant="ghost" className="text-danger" onClick={onCancel}>Hủy kèo</Button></div>}
-  </article>
 }
 
 function EventDialog({ snap, event, busy, onClose, onSave }: { snap: CommunitySnapshot; event: CommunityEvent | null; busy: boolean; onClose: () => void; onSave: (e: CommunityEventInput) => void }) {

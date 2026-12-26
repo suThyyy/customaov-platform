@@ -205,6 +205,8 @@ Trạng thái, quyết định và task QP1–QP9: `QUICK_PICK_TASKS.md`. Owner 
 
 ## Việc phát sinh
 
+- [~] Cộng đồng: thẻ kèo ở Tổng quan, lịch kèo và tổng kết sau trận (HUY-156, gồm HUY-157 đến HUY-159, nhánh `feat/community-match-night`): xong ở local, chờ Owner bấm thử và duyệt để push.
+- [ ] `PageHeader.test.tsx` trường hợp `/wiki/heroes` rớt khi chạy riêng file, xem `BUGS.md`.
 - [~] Thêm video nền Murad Chí tôn thần kiếm (HUY-154, nhánh `feat/murad-video`): xong ở local, chờ Owner duyệt để push.
 - [~] Làm lại cửa sổ Trình chiếu theo Thiên Quang (HUY-139, gồm HUY-140 đến HUY-144): đã lên `main` 25/12/2026 (PR #61, #62).
   - Còn kiểm: OBS Studio thật, nghe âm thanh, Supabase thật.

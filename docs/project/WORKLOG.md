@@ -2,6 +2,16 @@
 
 Mục mới thêm lên đầu.
 
+## 26/12/2026 · Claude (Opus 5.6) · HUY-156 Cộng đồng: thẻ kèo, lịch kèo, tổng kết sau trận
+
+- Nhánh `feat/community-match-night` từ `origin/dev` 2c85833, chỉ sửa frontend. Theo mock v3 Owner chốt 26/12 (HUY-155).
+- Tổng quan (`MatchCard.tsx`): mười chỗ bằng tranh tướng, đăng ký, dự bị, hủy ngay trên thẻ; phòng mở thì có nút Vào phòng; đấu xong thì hiện tỉ số, số ván thắng, thứ hạng tháng và nút đăng ký kèo kế tiếp.
+- Lịch kèo, Đã đấu (`EventCard.tsx`): mười ô chân dung, thứ tự vào phòng chuyển vào phần mở rộng. Tin chia sẻ có số chỗ còn lại.
+- `heroCards.ts` gán tướng theo đường chơi và thứ tự vào cộng đồng, chưa phải "tướng tủ" người chơi tự chọn. 38 ảnh ở `asset/heroes/cards`, mười ảnh khoảng 210 KB.
+- Chủ phòng không còn nút Hủy đăng ký vì phòng luôn xếp chủ phòng vào chỗ số 1; đổi chủ phòng bằng Sửa kèo.
+- Kiểm tra (Mock, Chrome): typecheck PASS; lint 0 lỗi, 2 warning cũ; vitest 1237 PASS; build mock và supabase PASS; `e2e-community.mjs` 115 mục PASS; 11 trạng thái ở 390/768/1280/1440 không tràn ngang, không cắt tên, tối đa một nút vàng.
+- Chưa kiểm: điện thoại thật, Supabase thật, bản deploy.
+
 ## 25/12/2026 · Claude (Opus 5.6) · HUY-154 Video nền Murad Chí tôn thần kiếm
 
 - Nhánh `feat/murad-video` từ `origin/dev` 8c2dd5c. Thêm `51-Murad-Chi-Ton-Than-Kiem`: 1080p 3,4 MB, 720p 1,3 MB cho điện thoại, ảnh khung đầu `.webp`. Thêm tên vào `src/platform/skins.ts`, hai test đếm video 14 → 15. Không đổi nền trang nào, không đổi SQL.
