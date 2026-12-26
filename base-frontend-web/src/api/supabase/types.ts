@@ -11,14 +11,21 @@ export interface GameProfileRow {
   id: string
   user_id: string
   ingame_name: string
-  game_uid: string | null
   current_tier: string | null
   current_rank: string | null
   main_roles: string[]
   system_mmr: number
-  uid_changed_at?: string | null
-  uid_change_available_at?: string | null
   created_at: string
+}
+
+export interface MyGameLinkRow {
+  uid: string | null
+  worldId: number | null
+  ingameName: string | null
+  linkedAt: string | null
+  changeAvailableAt: string | null
+  canChangeUid: boolean
+  verified: boolean
 }
 
 export interface OpenRoomRow {

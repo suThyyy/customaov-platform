@@ -67,10 +67,28 @@ export interface AdapterCapabilities {
   showsSampleBadge?: boolean
 }
 
+export interface RecoveryState {
+  status: 'none' | 'checking' | 'ready' | 'failed'
+  email: string | null
+}
+
+/** Khớp `useSyncExternalStore`. */
+export interface RecoverySource {
+  get(): RecoveryState
+  subscribe(onChange: () => void): () => void
+  clear(): void
+}
+
 export interface EmailAuthCapability {
   login(email: string, password: string): Promise<{ user: Me }>
   signUp(email: string, password: string, displayName: string): Promise<{ needsOtp: boolean; user: Me | null }>
   verifyOtp(email: string, token: string): Promise<{ user: Me }>
+  requestPasswordReset(email: string, next?: string): Promise<void>
+  /** Ném lỗi mã `insufficient_aal` khi tài khoản cần thêm mã xác thực hai lớp. */
+  updatePassword(password: string, code?: string): Promise<void>
+  googleEnabled(): Promise<boolean>
+  signInWithGoogle(next?: string): Promise<void>
+  recovery?: RecoverySource
 }
 
 export interface AuthAdapter extends AdapterCapabilities {
@@ -90,7 +108,9 @@ export interface ProfileAdapter extends AdapterCapabilities {
   initial(username?: string): UserProfile | undefined
   load(username?: string, signal?: AbortSignal): Promise<UserProfile | undefined>
   update(body: UpdateMeBody, signal?: AbortSignal): Promise<void>
-  requestGameUidChange?(gameUid: string): Promise<void>
+  /** Tải ảnh đã cắt lên, trả về mã để lưu vào hồ sơ bằng `update`. */
+  uploadAvatar(image: Blob): Promise<string>
+  requestGameUidChange?(input: { worldId: number; uid: string; ingameName?: string | null }): Promise<void>
 }
 
 export interface RoomsAdapter extends AdapterCapabilities {
