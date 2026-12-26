@@ -110,7 +110,7 @@ export interface ProfileAdapter extends AdapterCapabilities {
   update(body: UpdateMeBody, signal?: AbortSignal): Promise<void>
   /** Tải ảnh đã cắt lên, trả về mã để lưu vào hồ sơ bằng `update`. */
   uploadAvatar(image: Blob): Promise<string>
-  requestGameUidChange?(gameUid: string): Promise<void>
+  requestGameUidChange?(input: { worldId: number; uid: string; ingameName?: string | null }): Promise<void>
 }
 
 export interface RoomsAdapter extends AdapterCapabilities {
